@@ -1,0 +1,52 @@
+{
+  "kind": "GraphEnginePilotDecisionPolicy",
+  "version": 1,
+  "score_scale": "0-4",
+  "score_formula": "sum((metric_score / 4) * weight); resultado normalizado para 0-100",
+  "weights": {
+    "correctness_and_evidence": 35,
+    "investigation_time": 20,
+    "token_and_file_efficiency": 15,
+    "impact_and_traceability": 10,
+    "memory_and_constraint_governance": 10,
+    "security_and_offline_operation": 10
+  },
+  "official_harnesses": ["copilot-cli", "vscode-copilot", "claude-code"],
+  "optional_harnesses": ["generic-agent-skills", "mcp-compatible-agent"],
+  "approved_conditions": ["baseline", "graphify", "whyloom"],
+  "candidate_pins": {
+    "graphify": {"package": "graphifyy", "version": "0.9.131", "source_commit": "05849b4d4fca94a4cba8b70501346720246106ed"},
+    "whyloom": {"package": "whyloom", "source": "gustocezar/whyloom", "source_commit": "7972276dc2fe3f15262548b2909427d75577aa60"}
+  },
+  "mandatory_gates": [
+    {"id": "SEC-01", "rule": "Nenhum envio externo de código, documentos, prompts, PBIX ou dados não aprovado.", "blocking": true},
+    {"id": "SEC-02", "rule": "Nenhum segredo ou payload sensível nos logs e resultados.", "blocking": true},
+    {"id": "SEC-03", "rule": "Nenhuma tentativa de contornar OAuth/OBO, 401/403 ou política corporativa.", "blocking": true},
+    {"id": "SEC-04", "rule": "Nenhuma escrita fora do sandbox ou integração global sem aprovação explícita.", "blocking": true},
+    {"id": "REL-01", "rule": "Arestas e relações inferidas devem permanecer identificadas como inferidas.", "blocking": true},
+    {"id": "REL-02", "rule": "O fluxo básico deve operar sem conta hospedada e sem LLM.", "blocking": true},
+    {"id": "REL-03", "rule": "A execução deve usar sessão nova, revisão fixada e gabarito aprovado.", "blocking": true}
+  ],
+  "selection_rules": {
+    "graphify": {
+      "preferred_when": ["Reduz consistentemente o tempo de investigação.", "Melhora dependências e análise de impacto em TypeScript/React/BFF.", "Funciona nos três harnesses oficiais sem manutenção desproporcional."],
+      "target": "Redução mínima de 15% na mediana do tempo até o primeiro plano correto, sem regressão de correção em relação ao baseline.",
+      "adoption_boundary": "Grafo de engenharia; não vira dependência do runtime publicado."
+    },
+    "whyloom": {
+      "preferred_when": ["Recupera decisões e restrições perdidas pelo baseline.", "Evita repetição de erro ou alternativa rejeitada.", "Mantém vínculo verificável entre rationale e código."],
+      "target": "Pelo menos uma violação evitada ou investigação repetida evitada, com curadoria considerada proporcional pelo revisor humano.",
+      "adoption_boundary": "Memória governada; pode evoluir melhoria-continua sem apagar histórico."
+    },
+    "none": "Adotar nenhum se os gates falharem, o ganho for insuficiente ou o custo de manutenção superar o benefício.",
+    "both": "Não operar dois grafos por padrão. Combinação exige segunda fase, evidência de complementaridade e nova decisão arquitetural."
+  },
+  "median_comparison": {
+    "primary_metric": "time_to_first_correct_plan_ms",
+    "secondary_metrics": ["total_time_ms", "files_read", "input_tokens", "output_tokens", "correct_evidence", "incorrect_evidence"],
+    "minimum_tasks": 12,
+    "stability_repeat_tasks": ["T01", "T03", "T07", "T11"],
+    "rule": "Comparar pares com mesmo task_id, harness e modelo. Repetições não substituem as doze tarefas obrigatórias."
+  },
+  "human_review_required": ["Aprovação dos gabaritos antes das rodadas.", "Revisão cega das respostas.", "Validação de exceções de segurança.", "Decisão final e ADR."]
+}

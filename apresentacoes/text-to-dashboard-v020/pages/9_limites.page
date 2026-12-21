@@ -1,0 +1,96 @@
+pageType: content
+background: {type: solid, color: "$paper"}
+notes: Limites para o primeiro teste no trabalho. O laboratório Power BI não foi publicado no Databricks Apps.
+elements:
+  - elementId: header
+    elementType: text
+    bounds: [52, 28, 500, 16]
+    content: {style: "$small", bold: true, letterSpacing: 1.1, wrap: false, text: "07 · LIMITES E TESTE NO TRABALHO"}
+  - elementId: title
+    elementType: text
+    bounds: [52, 58, 850, 65]
+    content: {style: "$title", text: "Pronto para um teste controlado; ainda não é um conversor completo"}
+  - elementId: h1
+    elementType: text
+    bounds: [52, 145, 210, 20]
+    content: {style: "$small", bold: true, wrap: false, text: "PRÓXIMO GATE"}
+  - elementId: h2
+    elementType: text
+    bounds: [300, 145, 290, 20]
+    content: {style: "$small", bold: true, wrap: false, text: "POR QUE IMPORTA"}
+  - elementId: h3
+    elementType: text
+    bounds: [640, 145, 250, 20]
+    content: {style: "$small", bold: true, wrap: false, text: "EVIDÊNCIA EXIGIDA"}
+  - elementId: top-rule
+    elementType: shape
+    bounds: [52, 174, 856, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$green"}
+  - elementId: p1
+    elementType: text
+    bounds: [52, 192, 210, 49]
+    content: {style: "$body", bold: true, color: "$red", text: "Arquivo real + reconciliação"}
+  - elementId: w1
+    elementType: text
+    bounds: [300, 192, 290, 49]
+    content: {style: "$body", text: "A estrutura recuperada não garante números ou interações equivalentes."}
+  - elementId: g1
+    elementType: text
+    bounds: [640, 192, 268, 49]
+    content: {style: "$body", text: "DAX, medidas, filtros e screenshots comparados por página."}
+  - elementId: r1
+    elementType: shape
+    bounds: [52, 247, 856, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$line"}
+  - elementId: p2
+    elementType: text
+    bounds: [52, 264, 210, 49]
+    content: {style: "$body", bold: true, color: "$red", text: "Link Microsoft + destino"}
+  - elementId: w2
+    elementType: text
+    bounds: [300, 264, 290, 49]
+    content: {style: "$body", text: "OAuth, publicação AI/BI e dados React ainda não foram executados."}
+  - elementId: g2
+    elementType: text
+    bounds: [640, 264, 268, 49]
+    content: {style: "$body", text: "Consentimento, dataset governado e publicação aceita separadamente."}
+  - elementId: r2
+    elementType: shape
+    bounds: [52, 319, 856, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$line"}
+  - elementId: p3
+    elementType: text
+    bounds: [52, 336, 210, 49]
+    content: {style: "$body", bold: true, color: "$red", text: "Segunda identidade + negação"}
+  - elementId: w3
+    elementType: text
+    bounds: [300, 336, 290, 49]
+    content: {style: "$body", text: "Uma conta com HTTP 200 não comprova isolamento ou RLS."}
+  - elementId: g3
+    elementType: text
+    bounds: [640, 336, 268, 49]
+    content: {style: "$body", text: "Acesso permitido, negado, RLS/OLS e conversas isoladas."}
+  - elementId: r3
+    elementType: shape
+    bounds: [52, 391, 856, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$line"}
+  - elementId: p4
+    elementType: text
+    bounds: [52, 408, 210, 49]
+    content: {style: "$body", bold: true, color: "$amber", text: "Operação + demais canais"}
+  - elementId: w4
+    elementType: text
+    bounds: [300, 408, 290, 49]
+    content: {style: "$body", text: "MemoryStore, erros reais, auditoria e Teams têm riscos próprios."}
+  - elementId: g4
+    elementType: text
+    bounds: [640, 408, 268, 49]
+    content: {style: "$body", text: "401/403/429, timeout, logs, store externo e tenant real."}
+  - elementId: footer
+    elementType: text
+    bounds: [52, 500, 856, 26]
+    content: {style: "$small", text: "Ontologia formal não existe nesta versão. O laboratório Power BI permanece local e não foi publicado no Apps. 09 / 10"}

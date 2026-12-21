@@ -1,0 +1,9 @@
+# Fontes, dados e artefatos locais não devem ser publicados.
+*.pbit
+*.pbix
+*.pbip
+*.zip
+*.spec.json
+.sandboxes/
+raw/
+exports/

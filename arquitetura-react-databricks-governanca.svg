@@ -1,0 +1,98 @@
+<svg width="1900" height="1080" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" baseProfile="full" viewBox="0 0 1900 1080">
+<rect width="1900" height="1080" x="0" y="0" fill="#F5F7FB"></rect>
+<path d="M12 0L523 0A12 12 0 0 1 535 12L535 703A12 12 0 0 1 523 715L12 715A12 12 0 0 1 0 703L0 12A12 12 0 0 1 12 0" transform="translate(35 140)" fill="#F4F7FF" stroke="#C9D6F5" stroke-width="1.5" class="zr0-cls-0"></path>
+<path d="M12 0L258 0A12 12 0 0 1 270 12L270 703A12 12 0 0 1 258 715L12 715A12 12 0 0 1 0 703L0 12A12 12 0 0 1 12 0" transform="translate(595 140)" fill="#F8F5FF" stroke="#D9CDFA" stroke-width="1.5" class="zr0-cls-0"></path>
+<path d="M12 0L963 0A12 12 0 0 1 975 12L975 703A12 12 0 0 1 963 715L12 715A12 12 0 0 1 0 703L0 12A12 12 0 0 1 12 0" transform="translate(890 140)" fill="#FFFAF2" stroke="#F0D9B5" stroke-width="1.5" class="zr0-cls-0"></path>
+<text dominant-baseline="central" text-anchor="start" style="font: bold 14px Arial" xml:space="preserve" y="7" transform="translate(60 160)" fill="#315EFB">NAVEGADOR / FRONT EXTERNO</text>
+<text dominant-baseline="central" text-anchor="start" style="font: bold 14px Arial" xml:space="preserve" y="7" transform="translate(620 160)" fill="#6D4AFF">SEU BACKEND</text>
+<text dominant-baseline="central" text-anchor="start" style="font: bold 14px Arial" y="7" transform="translate(915 160)" fill="#D97706">DATABRICKS</text>
+<path d="M0 0l1830 0l0 140l-1830 0Z" transform="translate(35 885)" fill="#172033" class="zr0-cls-0"></path>
+<text dominant-baseline="central" text-anchor="start" style="font: bold 16px Arial" xml:space="preserve" y="8" transform="translate(65 910)" fill="#FFFFFF">REGRAS DE GOVERNANÇA</text>
+<text dominant-baseline="central" text-anchor="start" style="font: 16px Arial" xml:space="preserve" y="8" transform="translate(65 950)" fill="#DCE5F5">Sem PAT ou client secret no React   •   Conta Databricks: OAuth U2M/OBO   •   Usuário externo: service principal + claims assinadas</text>
+<text dominant-baseline="central" text-anchor="start" style="font: 15px Arial" xml:space="preserve" y="7.5" transform="translate(65 987)" fill="#9FB1CC">Filtros e máscaras no Databricks; claims definidas no servidor; conversas vinculadas ao usuário; auditoria e mínimo privilégio.</text>
+<path d="M196 500L238.9 500" fill="none" pointer-events="visible" stroke="#93A2B9" stroke-width="2.2" class="zr0-cls-0"></path>
+<path d="M471.1 500L580.4 500" fill="none" pointer-events="visible" stroke="#93A2B9" stroke-width="2.2" class="zr0-cls-0"></path>
+<path d="M355 452.5L355 280.4" fill="none" pointer-events="visible" stroke="#93A2B9" stroke-width="2.2" class="zr0-cls-0"></path>
+<path d="M355 547.5L355 722.5" fill="none" pointer-events="visible" stroke="#93A2B9" stroke-width="2.2" class="zr0-cls-0"></path>
+<path d="M710 550.8L710 724.6" fill="none" pointer-events="visible" stroke="#93A2B9" stroke-width="2.2" class="zr0-cls-0"></path>
+<path d="M415.8 280.4L642 449.2" fill="none" pointer-events="visible" stroke="#93A2B9" stroke-width="2.2" class="zr0-cls-0"></path>
+<path d="M777 449.2L997.2 282.5" fill="none" pointer-events="visible" stroke="#93A2B9" stroke-width="2.2" class="zr0-cls-0"></path>
+<path d="M1178.8 235L1300.4 235" fill="none" pointer-events="visible" stroke="#93A2B9" stroke-width="2.2" class="zr0-cls-0"></path>
+<path d="M839.6 494.4L935.8 490.3" fill="none" pointer-events="visible" stroke="#93A2B9" stroke-width="2.2" class="zr0-cls-0"></path>
+<path d="M787.2 550.8L987.7 682.5" fill="none" pointer-events="visible" stroke="#93A2B9" stroke-width="2.2" class="zr0-cls-0"></path>
+<path d="M1442.7 282.5L1496.2 483.2" fill="none" pointer-events="visible" stroke="#93A2B9" stroke-width="2.2" class="zr0-cls-0"></path>
+<path d="M1184.2 498.8L1356.1 517.9" fill="none" pointer-events="visible" stroke="#93A2B9" stroke-width="2.2" class="zr0-cls-0"></path>
+<path d="M1169.7 682.5L1390.4 586.8" fill="none" pointer-events="visible" stroke="#93A2B9" stroke-width="2.2" class="zr0-cls-0"></path>
+<polygon points="238.9 500 226.9 506.6 226.9 493.4" fill="#93A2B9" class="zr0-cls-0"></polygon>
+<polygon points="580.4 500 568.4 506.6 568.4 493.4" fill="#93A2B9" class="zr0-cls-0"></polygon>
+<polygon points="355 280.4 361.6 292.4 348.4 292.4" fill="#93A2B9" class="zr0-cls-0"></polygon>
+<polygon points="355 722.5 348.4 710.5 361.6 710.5" fill="#93A2B9" class="zr0-cls-0"></polygon>
+<polygon points="710 724.6 703.4 712.6 716.6 712.6" fill="#93A2B9" class="zr0-cls-0"></polygon>
+<polygon points="642 449.2 628.4 447.4 636.3 436.8" fill="#93A2B9" class="zr0-cls-0"></polygon>
+<polygon points="997.2 282.5 991.7 295 983.7 284.5" fill="#93A2B9" class="zr0-cls-0"></polygon>
+<polygon points="1300.4 235 1288.4 241.6 1288.4 228.4" fill="#93A2B9" class="zr0-cls-0"></polygon>
+<polygon points="935.8 490.3 924.1 497.4 923.5 484.2" fill="#93A2B9" class="zr0-cls-0"></polygon>
+<polygon points="987.7 682.5 974 681.4 981.3 670.4" fill="#93A2B9" class="zr0-cls-0"></polygon>
+<polygon points="1496.2 483.2 1486.7 473.3 1499.5 469.9" fill="#93A2B9" class="zr0-cls-0"></polygon>
+<polygon points="1356.1 517.9 1343.4 523.1 1344.9 510" fill="#93A2B9" class="zr0-cls-0"></polygon>
+<polygon points="1390.4 586.8 1382 597.7 1376.7 585.6" fill="#93A2B9" class="zr0-cls-0"></polygon>
+<path d="M-5 -5l874.3 0l0 66l-874.3 0Z" transform="translate(55 33)" fill="rgb(0,0,0)" fill-opacity="0" stroke="#ccc" stroke-width="0" class="zr0-cls-0"></path>
+<path d="M22 0L128 0A22 22 0 0 1 150 22L150 58A22 22 0 0 1 128 80L22 80A22 22 0 0 1 0 58L0 22A22 22 0 0 1 22 0" transform="translate(40 460)" fill="#315EFB" stroke="#FFFFFF" stroke-width="2" filter="url(#zr0-s0)" class="zr0-cls-0"></path>
+<path d="M22 0L193 0A22 22 0 0 1 215 22L215 66A22 22 0 0 1 193 88L22 88A22 22 0 0 1 0 66L0 22A22 22 0 0 1 22 0" transform="translate(247.5 456)" fill="#315EFB" stroke="#FFFFFF" stroke-width="2" filter="url(#zr0-s0)" class="zr0-cls-0"></path>
+<path d="M22 0L183 0A22 22 0 0 1 205 22L205 62A22 22 0 0 1 183 84L22 84A22 22 0 0 1 0 62L0 22A22 22 0 0 1 22 0" transform="translate(252.5 193)" fill="#15803D" stroke="#FFFFFF" stroke-width="2" filter="url(#zr0-s0)" class="zr0-cls-0"></path>
+<path d="M22 0L198 0A22 22 0 0 1 220 22L220 66A22 22 0 0 1 198 88L22 88A22 22 0 0 1 0 66L0 22A22 22 0 0 1 22 0" transform="translate(245 726)" fill="#15803D" stroke="#FFFFFF" stroke-width="2" filter="url(#zr0-s0)" class="zr0-cls-0"></path>
+<path d="M22 0L218 0A22 22 0 0 1 240 22L240 72A22 22 0 0 1 218 94L22 94A22 22 0 0 1 0 72L0 22A22 22 0 0 1 22 0" transform="translate(590 453)" fill="#6D4AFF" stroke="#FFFFFF" stroke-width="2" filter="url(#zr0-s0)" class="zr0-cls-0"></path>
+<path d="M22 0L178 0A22 22 0 0 1 200 22L200 62A22 22 0 0 1 178 84L22 84A22 22 0 0 1 0 62L0 22A22 22 0 0 1 22 0" transform="translate(610 728)" fill="#6D4AFF" stroke="#FFFFFF" stroke-width="2" filter="url(#zr0-s0)" class="zr0-cls-0"></path>
+<path d="M22 0L198 0A22 22 0 0 1 220 22L220 66A22 22 0 0 1 198 88L22 88A22 22 0 0 1 0 66L0 22A22 22 0 0 1 22 0" transform="translate(950 191)" fill="#D97706" stroke="#FFFFFF" stroke-width="2" filter="url(#zr0-s0)" class="zr0-cls-0"></path>
+<path d="M22 0L218 0A22 22 0 0 1 240 22L240 66A22 22 0 0 1 218 88L22 88A22 22 0 0 1 0 66L0 22A22 22 0 0 1 22 0" transform="translate(1310 191)" fill="#D97706" stroke="#FFFFFF" stroke-width="2" filter="url(#zr0-s0)" class="zr0-cls-0"></path>
+<path d="M22 0L208 0A22 22 0 0 1 230 22L230 66A22 22 0 0 1 208 88L22 88A22 22 0 0 1 0 66L0 22A22 22 0 0 1 22 0" transform="translate(945 441)" fill="#D97706" stroke="#FFFFFF" stroke-width="2" filter="url(#zr0-s0)" class="zr0-cls-0"></path>
+<path d="M22 0L198 0A22 22 0 0 1 220 22L220 66A22 22 0 0 1 198 88L22 88A22 22 0 0 1 0 66L0 22A22 22 0 0 1 22 0" transform="translate(950 686)" fill="#D97706" stroke="#FFFFFF" stroke-width="2" filter="url(#zr0-s0)" class="zr0-cls-0"></path>
+<path d="M22 0L263 0A22 22 0 0 1 285 22L285 74A22 22 0 0 1 263 96L22 96A22 22 0 0 1 0 74L0 22A22 22 0 0 1 22 0" transform="translate(1367.5 487)" fill="#0F8B8D" stroke="#FFFFFF" stroke-width="2" filter="url(#zr0-s0)" class="zr0-cls-0"></path>
+<text dominant-baseline="central" text-anchor="start" style="font-size:29px;font-family:Arial, sans-serif;font-weight:700;" xml:space="preserve" y="14.5" transform="translate(55 33)" fill="#172033">React externo com governança no Databricks</text>
+<text dominant-baseline="central" text-anchor="start" style="font-size:17px;font-family:Arial, sans-serif;" xml:space="preserve" y="47.5" transform="translate(55 33)" fill="#5D6B82">O navegador consome seu backend; tokens e políticas permanecem sob controle do servidor e do Unity Catalog</text>
+<path d="M-31.1 -11.5l62.2 0l0 23l-62.2 0Z" transform="translate(115 500)" fill="none" pointer-events="visible" class="zr0-cls-0"></path>
+<text dominant-baseline="central" text-anchor="middle" style="font: 600 16px Arial" transform="translate(115 500)" fill="#FFFFFF">Usuário</text>
+<path d="M-59.8 -23l119.5 0l0 46l-119.5 0Z" transform="translate(355 500)" fill="none" pointer-events="visible" class="zr0-cls-0"></path>
+<text dominant-baseline="central" text-anchor="middle" style="font: 600 16px Arial" xml:space="preserve" y="-11.5" transform="translate(355 500)" fill="#FFFFFF">React externo</text>
+<text dominant-baseline="central" text-anchor="middle" style="font: 600 16px Arial" xml:space="preserve" y="11.5" transform="translate(355 500)" fill="#FFFFFF">páginas e filtros</text>
+<path d="M-46.6 -23l93.1 0l0 46l-93.1 0Z" transform="translate(355 235)" fill="none" pointer-events="visible" class="zr0-cls-0"></path>
+<text dominant-baseline="central" text-anchor="middle" style="font: 600 16px Arial" xml:space="preserve" y="-11.5" transform="translate(355 235)" fill="#FFFFFF">React + SDK</text>
+<text dominant-baseline="central" text-anchor="middle" style="font: 600 16px Arial" xml:space="preserve" y="11.5" transform="translate(355 235)" fill="#FFFFFF">AI/BI embed</text>
+<path d="M-56.2 -23l112.5 0l0 46l-112.5 0Z" transform="translate(355 770)" fill="none" pointer-events="visible" class="zr0-cls-0"></path>
+<text dominant-baseline="central" text-anchor="middle" style="font: 600 16px Arial" xml:space="preserve" y="-11.5" transform="translate(355 770)" fill="#FFFFFF">ECharts / Plotly</text>
+<text dominant-baseline="central" text-anchor="middle" style="font: 600 16px Arial" xml:space="preserve" y="11.5" transform="translate(355 770)" fill="#FFFFFF">TanStack Table</text>
+<path d="M-75.4 -23l150.9 0l0 46l-150.9 0Z" transform="translate(710 500)" fill="none" pointer-events="visible" class="zr0-cls-0"></path>
+<text dominant-baseline="central" text-anchor="middle" style="font: 600 16px Arial" y="-11.5" transform="translate(710 500)" fill="#FFFFFF">Backend-for-frontend</text>
+<text dominant-baseline="central" text-anchor="middle" style="font: 600 16px Arial" xml:space="preserve" y="11.5" transform="translate(710 500)" fill="#FFFFFF">autenticação + API</text>
+<path d="M-50.2 -23l100.3 0l0 46l-100.3 0Z" transform="translate(710 770)" fill="none" pointer-events="visible" class="zr0-cls-0"></path>
+<text dominant-baseline="central" text-anchor="middle" style="font: 600 16px Arial" xml:space="preserve" y="-11.5" transform="translate(710 770)" fill="#FFFFFF">IdP + sessão</text>
+<text dominant-baseline="central" text-anchor="middle" style="font: 600 16px Arial" y="11.5" transform="translate(710 770)" fill="#FFFFFF">segura</text>
+<path d="M-59.4 -23l118.7 0l0 46l-118.7 0Z" transform="translate(1060 235)" fill="none" pointer-events="visible" class="zr0-cls-0"></path>
+<text dominant-baseline="central" text-anchor="middle" style="font: 600 16px Arial" xml:space="preserve" y="-11.5" transform="translate(1060 235)" fill="#FFFFFF">OIDC / tokeninfo</text>
+<text dominant-baseline="central" text-anchor="middle" style="font: 600 16px Arial" xml:space="preserve" y="11.5" transform="translate(1060 235)" fill="#FFFFFF">token restrito</text>
+<path d="M-82.6 -23l165.3 0l0 46l-165.3 0Z" transform="translate(1430 235)" fill="none" pointer-events="visible" class="zr0-cls-0"></path>
+<text dominant-baseline="central" text-anchor="middle" style="font: 600 16px Arial" xml:space="preserve" y="-11.5" transform="translate(1430 235)" fill="#FFFFFF">AI/BI publicado</text>
+<text dominant-baseline="central" text-anchor="middle" style="font: 600 16px Arial" xml:space="preserve" y="11.5" transform="translate(1430 235)" fill="#FFFFFF">dashboard incorporado</text>
+<path d="M-81.7 -23l163.4 0l0 46l-163.4 0Z" transform="translate(1060 485)" fill="none" pointer-events="visible" class="zr0-cls-0"></path>
+<text dominant-baseline="central" text-anchor="middle" style="font: 600 16px Arial" xml:space="preserve" y="-11.5" transform="translate(1060 485)" fill="#FFFFFF">Genie API</text>
+<text dominant-baseline="central" text-anchor="middle" style="font: 600 16px Arial" xml:space="preserve" y="11.5" transform="translate(1060 485)" fill="#FFFFFF">pergunta em texto livre</text>
+<path d="M-55 -23l109.9 0l0 46l-109.9 0Z" transform="translate(1060 730)" fill="none" pointer-events="visible" class="zr0-cls-0"></path>
+<text dominant-baseline="central" text-anchor="middle" style="font: 600 16px Arial" xml:space="preserve" y="-11.5" transform="translate(1060 730)" fill="#FFFFFF">SQL Statement</text>
+<text dominant-baseline="central" text-anchor="middle" style="font: 600 16px Arial" xml:space="preserve" y="11.5" transform="translate(1060 730)" fill="#FFFFFF">Execution API</text>
+<path d="M-118 -23l236 0l0 46l-236 0Z" transform="translate(1510 535)" fill="none" pointer-events="visible" class="zr0-cls-0"></path>
+<text dominant-baseline="central" text-anchor="middle" style="font: 600 16px Arial" xml:space="preserve" y="-11.5" transform="translate(1510 535)" fill="#FFFFFF">Unity Catalog</text>
+<text dominant-baseline="central" text-anchor="middle" style="font: 600 16px Arial" xml:space="preserve" y="11.5" transform="translate(1510 535)" fill="#FFFFFF">ABAC · views · RLS · masks</text>
+<defs >
+<filter id="zr0-s0" x="-100%" y="-100%" width="300%" height="300%">
+<feDropShadow dx="0" dy="4" stdDeviation="5 5" flood-color="rgb(23,32,51)" flood-opacity="0.13"></feDropShadow>
+</filter>
+</defs>
+<style ><![CDATA[
+.zr0-cls-0:hover {
+pointer-events:none;
+}
+
+]]>
+
+</style>
+</svg>

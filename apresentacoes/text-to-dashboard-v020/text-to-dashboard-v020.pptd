@@ -1,0 +1,42 @@
+version: v2
+title: Text-to-Dashboard v0.2.0 + laboratório Power BI local
+size: [960, 540]
+theme:
+  colors:
+    ink: "#18211D"
+    green: "#24544B"
+    orange: "#C6532D"
+    paper: "#F7F5F0"
+    muted: "#68716B"
+    line: "#D8D5CD"
+    pale: "#E9EEE9"
+    amber: "#9B6A24"
+    red: "#93443C"
+    white: "#FFFFFF"
+  textStyles:
+    title:
+      fontFamily: Arial
+      fontSize: 29
+      color: "$ink"
+      lineHeight: 1.15
+    body:
+      fontFamily: Arial
+      fontSize: 15
+      color: "$ink"
+      lineHeight: 1.35
+    small:
+      fontFamily: Arial
+      fontSize: 10
+      color: "$muted"
+      lineHeight: 1.25
+pages:
+  - pages/1_capa.page
+  - pages/2_fluxo.page
+  - pages/3_correcoes.page
+  - pages/4_evidencias.page
+  - pages/5_demonstracao.page
+  - pages/6_powerbi_fluxo.page
+  - pages/7_powerbi_rotas.page
+  - pages/8_powerbi_evidencias.page
+  - pages/9_limites.page
+  - pages/10_release.page

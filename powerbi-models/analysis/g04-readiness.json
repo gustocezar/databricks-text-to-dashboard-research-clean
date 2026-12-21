@@ -1,0 +1,76 @@
+{
+  "kind": "GraphEngineG04ReadinessPreparation",
+  "version": 1,
+  "status": "blocked-human-decision-and-authorization",
+  "ready_for_execution": false,
+  "source_gate": {
+    "manifest": "powerbi-models/analysis/g03-resumo-sanitizado.json",
+    "expected_status": "G03-passed-local-memory-approved",
+    "expected_human_memory_approval": "approved"
+  },
+  "authorization": {
+    "smoke_model_access_authorized": false,
+    "authorization_text": null,
+    "processing_scope_approved": false,
+    "cleanup_authorized": false,
+    "pilot_execution_authorized": false
+  },
+  "harnesses": [
+    {
+      "id": "copilot-cli",
+      "fixed_model": null,
+      "max_budget_usd_per_run": null,
+      "token_limit": null,
+      "timeout_seconds": null,
+      "disposable_profile_ready": false,
+      "skills_reviewed": false,
+      "unapproved_mcps_disabled": false,
+      "minimum_permissions_reviewed": false,
+      "human_login_completed": false,
+      "execution_mode": "headless"
+    },
+    {
+      "id": "claude-code",
+      "fixed_model": null,
+      "max_budget_usd_per_run": null,
+      "token_limit": null,
+      "timeout_seconds": null,
+      "disposable_profile_ready": false,
+      "skills_reviewed": false,
+      "unapproved_mcps_disabled": false,
+      "minimum_permissions_reviewed": false,
+      "human_login_completed": false,
+      "execution_mode": "headless"
+    },
+    {
+      "id": "vscode-copilot",
+      "fixed_model": null,
+      "max_budget_usd_per_run": null,
+      "token_limit": null,
+      "timeout_seconds": null,
+      "disposable_profile_ready": false,
+      "skills_reviewed": false,
+      "unapproved_mcps_disabled": false,
+      "minimum_permissions_reviewed": false,
+      "human_login_completed": false,
+      "execution_mode": "interactive-assisted",
+      "manual_timing_required": true,
+      "metric_gaps_expected": [
+        "tokens",
+        "cost",
+        "automated-timing"
+      ]
+    }
+  ],
+  "execution_counters": {
+    "model_calls_executed": 0,
+    "smoke_runs_executed": 0,
+    "campaign_runs_executed": 0,
+    "cleanup_actions_executed": 0
+  },
+  "notes": [
+    "null significa não informado; nunca converter para zero.",
+    "Este manifest prepara decisões e não executa login, modelo, smoke, campanha ou limpeza.",
+    "Autorização smoke-model-access não inclui cleanup nem pilot-execution."
+  ]
+}

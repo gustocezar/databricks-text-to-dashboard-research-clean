@@ -1,0 +1,73 @@
+pageType: content
+background: {type: solid, color: "$paper"}
+notes: Evidências locais e reais observadas em 17 de dezembro de 2026. O laboratório Power BI não foi publicado no Apps.
+elements:
+  - elementId: header
+    elementType: text
+    bounds: [52, 28, 500, 16]
+    content: {style: "$small", bold: true, letterSpacing: 1.1, wrap: false, text: "03 · EVIDÊNCIAS DO PACOTE"}
+  - elementId: title
+    elementType: text
+    bounds: [52, 58, 850, 65]
+    content: {style: "$title", text: "A regressão ampliada reúne 65 testes; o aceite real continua delimitado"}
+  - elementId: big-number
+    elementType: text
+    bounds: [52, 150, 260, 80]
+    content: {fontFamily: Arial, fontSize: 62, bold: true, color: "$green", wrap: false, text: "65 / 65"}
+  - elementId: big-label
+    elementType: text
+    bounds: [55, 235, 260, 44]
+    content: {fontFamily: Arial, fontSize: 17, bold: true, color: "$ink", text: "testes aprovados, incluindo o laboratório Power BI"}
+  - elementId: scope
+    elementType: text
+    bounds: [55, 320, 255, 90]
+    content:
+      style: "$body"
+      color: "$muted"
+      text: |
+        <p><strong>Qualidade técnica</strong></p><p style="margin-top:7px">Lint + build aprovados<br/>npm audit: 0 vulnerabilidades</p><p style="margin-top:10px">17 de dezembro de 2026</p>
+  - elementId: divider
+    elementType: line
+    bounds: [356, 150, 1, 295]
+    viewBox: [1, 295]
+    points: "0,0 0,295"
+    curve: sharp
+    border: {width: 1, color: "$line"}
+  - elementId: e1-title
+    elementType: text
+    bounds: [397, 150, 500, 24]
+    content: {fontFamily: Arial, fontSize: 18, bold: true, color: "$green", wrap: false, text: "Apps · quatro perguntas reais repetidas"}
+  - elementId: e1-body
+    elementType: text
+    bounds: [397, 181, 500, 52]
+    content: {style: "$body", text: "HTTP 200 e sem truncamento; KPIs 55.713, 18.960, 2.634 e 66.471, com uma identidade e os casos Bakehouse."}
+  - elementId: er1
+    elementType: shape
+    bounds: [397, 239, 500, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$line"}
+  - elementId: e2-title
+    elementType: text
+    bounds: [397, 258, 500, 24]
+    content: {fontFamily: Arial, fontSize: 18, bold: true, color: "$green", wrap: false, text: "Power BI · PBIT e PBIP navegados"}
+  - elementId: e2-body
+    elementType: text
+    bounds: [397, 289, 500, 52]
+    content: {style: "$body", text: "1 página, 11 visuais, 6 tabelas, 51 colunas, 1 medida e 5 relacionamentos por fixture; nenhum dado incorporado."}
+  - elementId: er2
+    elementType: shape
+    bounds: [397, 347, 500, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$line"}
+  - elementId: e3-title
+    elementType: text
+    bounds: [397, 366, 500, 24]
+    content: {fontFamily: Arial, fontSize: 18, bold: true, color: "$green", wrap: false, text: "HTML offline · pesquisa, filtro e ausência de rede"}
+  - elementId: e3-body
+    elementType: text
+    bounds: [397, 397, 500, 52]
+    content: {style: "$body", text: "Três canvas no teste sintético; pesquisa 1 de 5 linhas, filtro aplicado/restaurado e nenhuma requisição HTTP/HTTPS."}
+  - elementId: footer
+    elementType: text
+    bounds: [52, 500, 856, 26]
+    content: {style: "$small", text: "Escopo: uma identidade no aceite Apps; laboratório Power BI somente local, sem deploy ou dados conectados.       04 / 10"}

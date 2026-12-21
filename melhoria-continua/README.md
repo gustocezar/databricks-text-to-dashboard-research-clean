@@ -1,0 +1,103 @@
+# Memória de erros e melhoria contínua
+
+Esta pasta é a memória operacional do projeto. Ela evita repetir investigações e soluções já testadas, preserva o raciocínio e transforma cada correção em prevenção verificável.
+
+Ela **não substitui** testes automatizados, aceite funcional, changelog ou observabilidade. Cada mecanismo tem um papel:
+
+| Mecanismo | Pergunta respondida |
+|---|---|
+| `registros.json` | O que aconteceu, por quê, o que foi tentado e como evitar repetição? |
+| Testes automatizados | A mesma falha técnica voltou? |
+| `docs/ACEITE-FUNCIONAL-GOVERNANCA.md` | Qual evidência comprova o comportamento no ambiente? |
+| `CHANGELOG.md` | O que mudou em cada versão? |
+| Telemetria e futuros alertas | O problema está ocorrendo agora, com qual frequência e impacto? |
+
+## Duplo diamante obrigatório
+
+Cada registro percorre quatro fases. É permitido voltar uma etapa quando uma hipótese falha; não é permitido apagar a tentativa frustrada.
+
+1. **Descobrir — divergir:** sintomas, ambiente, identidade sem dados pessoais desnecessários, versão, evidências, impacto e hipóteses alternativas.
+2. **Definir — convergir:** reprodução mínima, causa raiz, fatores contribuintes e diferença entre sintoma, causa e consequência.
+3. **Desenvolver — divergir:** opções consideradas, tentativas que falharam, solução escolhida, trade-offs e teste preventivo.
+4. **Entregar — convergir:** validação local, deploy quando houver, smoke test, documentação, monitoramento e critério de encerramento.
+
+## Como consultar antes de trabalhar
+
+Na raiz do repositório:
+
+```bash
+cd app
+npm run history:search -- "nomes truncados"
+npm run history:search -- "deploy variáveis perguntas genéricas"
+npm run history:search -- "readline CLI"
+```
+
+Também é possível listar ou abrir um registro:
+
+```bash
+npm run history -- list
+npm run history -- show DEPLOY-002
+npm run history:validate
+```
+
+A busca ignora maiúsculas e acentos e procura em sintomas, causa, solução, fases, evidências e histórico. Um resultado é uma **hipótese priorizada**, não autorização para aplicar uma correção sem confirmar que o contexto é o mesmo.
+
+## Regras para não errar duas vezes
+
+1. Pesquise por sintoma, mensagem de erro, área e causa suspeita antes de investigar do zero.
+2. Se o problema já existir, **reabra ou complemente o mesmo ID**. Não crie duplicata apenas porque aconteceu em outra data.
+3. Registre tentativas rejeitadas e o motivo. Isso evita repetir uma solução que parece óbvia, mas já falhou.
+4. Em reincidência, incremente `occurrences`, acrescente um item em `history`, registre o novo contexto e revise a causa raiz; não finja que a solução anterior nunca existiu.
+5. Toda correção definitiva precisa de teste automatizado ou aceite reproduzível. “Funcionou na minha tela” não encerra o problema.
+6. Não registre tokens, segredos, conteúdo de `.env`, dados empresariais ou informações pessoais. Use IDs técnicos somente quando necessários para reproduzir o ambiente.
+7. Evidências devem usar caminhos relativos do repositório. Artefatos locais podem ser citados, mas não são versionados.
+8. Uma limitação conhecida permanece `open` até existir implementação e evidência. Documentação não conta como correção.
+
+## Estados
+
+- `open`: problema ou limitação confirmada, ainda sem correção completa.
+- `investigating`: reprodução e definição da causa em andamento.
+- `validated-local`: correção validada localmente, ainda não publicada.
+- `published`: correção publicada e verificada no ambiente previsto.
+- `monitoring`: entrega concluída, aguardando janela de observação.
+- `resolved`: encerrado com evidência e prevenção; pode ser reaberto.
+- `reopened`: o mesmo problema reapareceu; o histórico anterior deve ser conservado.
+
+## Formato e manutenção
+
+O arquivo `registros.json` é a fonte de verdade legível por pessoas e agentes. Cada item contém:
+
+- `id`, `title`, `status`, `areas`, `symptoms` e `occurrences`;
+- `root_cause` e as quatro fases de `double_diamond`;
+- `solution`, `prevention`, `evidence` e `regression`;
+- `history`, uma linha do tempo imutável de eventos relevantes.
+
+`npm test` e `npm run build` validam automaticamente o esquema, IDs duplicados, estados, fases e histórico. Ao adicionar um registro, execute também uma busca para confirmar que ele pode ser encontrado pelos sintomas prováveis.
+
+## Índice — 23 registros
+
+| ID | Problema | Estado |
+|---|---|---|
+| GENIE-001 | IDs, medidas, rankings e períodos apresentados incorretamente | published |
+| GENIE-002 | Recomendação genérica, limites dispersos e calendário fiscal sem validação | open |
+| PBI-001 | Assessment perdia estado ao alternar abas | validated-local |
+| PBI-002 | Mensagem de truncamento confundia amostra sintética e limite do BFF | validated-local |
+| PBI-003 | Nomes truncados e desalinhamento nas prévias | published |
+| PBI-004 | Blueprint chamava `.catch()` em função síncrona | validated-local |
+| PBI-005 | Aquisição autônoma de valores e reconciliação completa ainda ausentes | open |
+| SETUP-001 | Ausência do Databricks CLI bloqueava a configuração | validated-local |
+| DEPLOY-001 | Perfil padrão apontava para outro workspace | published |
+| DEPLOY-002 | Código enviado sem ativação e deploy direto sem variáveis | published |
+| DEPLOY-003 | JSON com vírgulas rejeitado por `--var` do bundle | published |
+| DEPLOY-004 | Aplicativo publicado parado impedia o login gerenciado | published |
+| DEPLOY-005 | Build do Apps exigia histórico fora do pacote do aplicativo | published |
+| GOV-001 | Governança multiusuário e persistência de sessões incompletas | open |
+| UX-001 | Narrativa HTML exibe marcadores Markdown | published |
+| UX-002 | Resultado ficava limitado ao modelo escolhido antes da consulta | published |
+| UX-003 | Resultado não oferecia narrativas para diferentes públicos e decisões | published |
+| HISTORY-001 | Busca do histórico apontava para o diretório errado | validated-local |
+| EXP-001 | Dimensionamento da campanha subestimou a matriz de harnesses | validated-local |
+| EXP-002 | Verificação G02 rejeitava links legítimos do cache e do interpretador | validated-local |
+| EXP-003 | Datas YAML sem aspas impediam a validação dos registros Whyloom | validated-local |
+| EXP-004 | Verificação G03 classificava stubs externos como nós semânticos | validated-local |
+| EXP-005 | Aceite Whyloom produzia YAML inválido ao verificar lista vazia | validated-local |

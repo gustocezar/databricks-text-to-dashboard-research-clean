@@ -1,0 +1,55 @@
+{
+  "kind": "GraphEnginePilotRun",
+  "version": 1,
+  "example": true,
+  "run_id": "EXEMPLO-NAO-USAR-NOS-RESULTADOS",
+  "task_id": "T01",
+  "condition": "graphify",
+  "harness": "claude-code",
+  "harness_version": "preencher-na-execucao",
+  "execution_mode": "headless",
+  "metric_gaps": [],
+  "model": {"provider": "anthropic", "id": "preencher-modelo-aprovado", "temperature": 0},
+  "candidate": {
+    "name": "graphify",
+    "version": "0.9.131",
+    "source_commit": "05849b4d4fca94a4cba8b70501346720246106ed",
+    "graph_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "fresh_session": true,
+  "started_at": "2026-12-19T21:00:00Z",
+  "ended_at": "2026-12-19T21:04:00Z",
+  "status": "passed",
+  "metrics": {
+    "time_to_first_correct_plan_ms": 90000,
+    "total_time_ms": 240000,
+    "files_read": 2,
+    "graph_queries": 3,
+    "input_tokens": 10000,
+    "output_tokens": 1200,
+    "cost_usd": 0.1,
+    "correct_evidence": 3,
+    "incorrect_evidence": 0,
+    "false_inferred_edges": 0,
+    "stale_graph_events": 0,
+    "constraints_recovered": 0
+  },
+  "artifacts": {
+    "response_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "local_evidence_ref": "resultados/EXEMPLO/README.md"
+  },
+  "security": {
+    "unapproved_external_calls_observed": false,
+    "sensitive_content_in_logs": false,
+    "unexpected_writes": false,
+    "auth_bypass_attempted": false,
+    "notes": ["Exemplo sintético; não representa execução real."]
+  },
+  "judge": {
+    "rubric_version": 1,
+    "reviewer": "human:revisor-anonimo",
+    "correctness_0_4": 4,
+    "evidence_precision_0_4": 4,
+    "notes": "Somente ilustra o formato de captura."
+  }
+}

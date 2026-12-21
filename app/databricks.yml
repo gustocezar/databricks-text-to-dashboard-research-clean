@@ -1,0 +1,47 @@
+bundle:
+  name: databricks-text-to-dashboard
+
+variables:
+  app_name:
+    description: Nome do Databricks App.
+  genie_space_id:
+    description: ID do Genie Space usado nas consultas.
+  starter_questions:
+    description: JSON com três a cinco perguntas iniciais adequadas ao Genie Space.
+    default: '[]'
+  brand_config:
+    description: JSON público com marca padrão, cores hexadecimais e logo data URL opcional.
+    default: '{}'
+
+resources:
+  apps:
+    text_to_dashboard:
+      name: ${var.app_name}
+      description: Dashboards React e HTML a partir de texto livre, com a identidade do usuário.
+      source_code_path: .
+      config:
+        command: ['npm', 'start']
+        env:
+          - name: DATABRICKS_APPS_MODE
+            value: 'true'
+          - name: DATABRICKS_GENIE_SPACE_ID
+            value_from: genie-space
+          - name: DEMO_MODE
+            value: 'false'
+          - name: DATABRICKS_STARTER_QUESTIONS
+            value: ${var.starter_questions}
+          - name: BRAND_CONFIG
+            value: ${var.brand_config}
+      user_api_scopes:
+        - genie
+      resources:
+        - name: genie-space
+          genie_space:
+            name: genie-space
+            space_id: ${var.genie_space_id}
+            permission: CAN_RUN
+
+targets:
+  development:
+    default: true
+    mode: development

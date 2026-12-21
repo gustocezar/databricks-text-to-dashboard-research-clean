@@ -1,0 +1,42 @@
+{
+  "kind": "AcquisitionSupportMatrix",
+  "version": 1,
+  "recordStatus": "proposed-not-executed",
+  "backlogItem": "B1",
+  "historyId": "PBI-005",
+  "adr": "docs/adr/PBI-005-aquisicao-reconciliacao.md",
+  "realPilotExecutable": false,
+  "humanDecisionDependencies": {
+    "pendingCount": 20,
+    "queue": "powerbi-models/analysis/fila-decisoes-negocio.json",
+    "requiredBeforeImplementation": ["pilot-scope", "canonical-grain-and-relationships", "two-divergent-measures", "target-route"]
+  },
+  "authorizations": {
+    "oauthMicrosoftConsent": "pending",
+    "onlineRead": "not-authorized",
+    "cloudChanges": "not-authorized",
+    "realEvidenceCapture": "not-executed"
+  },
+  "capabilities": [
+    {"id": "structure-pbit", "area": "source", "capability": "Leitura estrutural PBIT/PBIR/TMDL", "localState": "implemented-local", "realState": "four-files-structural-only", "pilotSupport": "available-structure-only", "limits": "containsData=false; não adquire valores nem executa DAX/Power Query"},
+    {"id": "manual-evidence", "area": "source", "capability": "Importação de evidências fornecidas", "localState": "implemented-local", "realState": "synthetic-acceptance-only", "pilotSupport": "fallback-controlled", "limits": "Não é aquisição autônoma; contexto e proveniência atuais são limitados"},
+    {"id": "online-definition", "area": "source", "capability": "Leitura online de definição Power BI/Fabric", "localState": "designed-not-implemented", "realState": "blocked-authorization", "pilotSupport": "candidate", "limits": "Exige OAuth, consentimento, permissões e validação de API/tenant"},
+    {"id": "online-dax", "area": "source", "capability": "Consulta DAX read-only ao modelo original", "localState": "designed-not-implemented", "realState": "blocked-authorization", "pilotSupport": "candidate-after-A1", "limits": "Somente medidas/contextos aprovados; disponibilidade e restrições precisam ser verificadas no tenant"},
+    {"id": "power-query", "area": "source", "capability": "Execução de Power Query e refresh", "localState": "not-implemented", "realState": "not-executed", "pilotSupport": "not-in-default-route", "limits": "Não presumir suporte; credenciais, gateway e efeitos de refresh exigem ADR/autorização"},
+    {"id": "vertipaq", "area": "source", "capability": "Extração DataModel/VertiPaq ou automação Desktop", "localState": "not-implemented", "realState": "not-executed", "pilotSupport": "not-in-default-route", "limits": "Rota alternativa sujeita a ADR, ambiente e autorização próprios"},
+    {"id": "target-genie", "area": "target", "capability": "Aquisição pelo fluxo Genie/OBO existente", "localState": "implemented-for-app", "realState": "previous-controlled-app-evidence", "pilotSupport": "candidate-after-A2", "limits": "Não é reconciliação automática Power BI e não permite SQL arbitrário"},
+    {"id": "target-native", "area": "target", "capability": "Destino AI/BI, metric views ou SQL governado", "localState": "designed-not-implemented", "realState": "blocked-dependency", "pilotSupport": "pending-A2", "limits": "Destino, consultas, permissões e publicação não foram escolhidos/executados"},
+    {"id": "reconciliation", "area": "validation", "capability": "Tolerâncias, diagnóstico e aprovação por escopo", "localState": "implemented-local", "realState": "synthetic-acceptance-only", "pilotSupport": "reusable-core", "limits": "Depende de pares independentes no mesmo contexto; cobertura parcial não aprova o todo"},
+    {"id": "dax-simple", "area": "dax", "capability": "SUM, AVERAGE, MIN, MAX, COUNT, DISTINCTCOUNT e COUNTROWS sem filtros", "localState": "synthetic-evaluator-only", "realState": "not-executed", "pilotSupport": "not-real-homologation", "limits": "Avaliação somente sobre massa fictícia; não usar como tradução ou aquisição real"},
+    {"id": "dax-filter-context", "area": "dax", "capability": "CALCULATE, filtros e contexto de avaliação", "localState": "structural-dependencies-only", "realState": "not-executed", "pilotSupport": "pending-explicit-support", "limits": "Seleção/dependência estrutural não equivale a avaliação"},
+    {"id": "dax-time", "area": "dax", "capability": "Time intelligence e calendário fiscal", "localState": "not-implemented-for-real-acquisition", "realState": "not-executed", "pilotSupport": "pending-domain-calendar", "limits": "AF-06 e calendário governado precisam de decisão e testes de limites"},
+    {"id": "dax-relationships", "area": "dax", "capability": "Relações inativas, USERELATIONSHIP e filtros bidirecionais", "localState": "structural-inventory-only", "realState": "not-executed", "pilotSupport": "pending-explicit-support", "limits": "Reconciliar cardinalidade, direção e ativação antes de consultar"},
+    {"id": "dax-semiadditive", "area": "dax", "capability": "Medidas semiaditivas, estoques e saldos", "localState": "not-implemented", "realState": "not-executed", "pilotSupport": "pending-explicit-support", "limits": "Nunca agregar por heurística de nome"},
+    {"id": "dax-advanced", "area": "dax", "capability": "Calculation groups, field parameters e escopo de cálculo", "localState": "not-implemented", "realState": "not-executed", "pilotSupport": "pending-explicit-support", "limits": "Não prometer paridade; requer casos e evidências específicas"},
+    {"id": "security-rls-ols", "area": "governance", "capability": "Equivalência RLS/OLS e identidade", "localState": "partial-structural-extraction", "realState": "not-validated", "pilotSupport": "mandatory-real-gate", "limits": "Zero regras extraídas não prova ausência; exige identidades permitida/negada"},
+    {"id": "evidence-context", "area": "validation", "capability": "Mesma baseline, filtros, período, moeda, timezone, granularidade e identidade", "localState": "contract-v2-validated-synthetic-only", "realState": "not-validated", "pilotSupport": "contract-v2-local-ready-adapters-pending", "limits": "Contrato e scope policy locais; UI, adaptadores online e evidências reais continuam pendentes"},
+    {"id": "evidence-retention", "area": "operations", "capability": "Persistência, retenção e hashes de evidências", "localState": "designed-not-implemented", "realState": "blocked-authorization", "pilotSupport": "required-before-real-runs", "limits": "Brutos fora do Git; segredos e dados desnecessários fora de logs"}
+  ],
+  "releaseRule": "Somente capacidades do recorte com suporte explícito e evidências reais podem entrar em approved-scope; todas as demais permanecem null/pending/not-applicable ou exclusões aprovadas.",
+  "noCloudOrModelCallsExecuted": true
+}

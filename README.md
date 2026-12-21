@@ -1,0 +1,171 @@
+# Databricks Text-to-Dashboard
+
+Pesquisa, arquitetura e MVP controlado para transformar pedidos em linguagem natural em dashboards React interativos e relatórios HTML autocontidos, usando Databricks Genie, SQL warehouse e Unity Catalog.
+
+**Versão atual:** `0.2.0` · [notas da versão](CHANGELOG.md) · [apresentação em PPTX](apresentacoes/text-to-dashboard-v020/text-to-dashboard-v020.pptx) · [fonte editável](apresentacoes/text-to-dashboard-v020/text-to-dashboard-v020.pptd)
+
+## Entregáveis principais
+
+- O [MVP React + BFF](app/README.md) implementa pergunta em texto livre, três recomendações visuais, seis modelos de dashboard, modo demonstração, OAuth/OBO + Genie, Databricks Apps e exportação HTML interativa. A v0.2.0 foi publicada no Apps e revalidada com as mesmas quatro perguntas reais e uma identidade; as correções AF-01 a AF-04 foram confirmadas nesses casos controlados.
+- O estúdio de apresentações, **publicado e validado no Databricks Apps**, deriva cinco narrativas do mesmo resultado: Números & indicadores, Storytelling técnico, Mista, Diretoria/executiva e Defesa de indicador, com tons de avanço ou risco. Ele aponta outliers por 1,5 × IQR, não inventa causalidade ou metas e baixa HTML navegável/imprimível em PDF, sem nova consulta. Não é PPTX.
+- O [laboratório Power BI → Databricks](docs/POWERBI-PARA-DATABRICKS.md), publicado e verificado no Databricks Apps em 17/12/2026, adiciona upload único ou em lote por pasta de PBIX/PBIT/PBIP, assessment com baseline e impressão digital, observabilidade de tabelas/joins/regras/indicadores/big numbers, matriz de homologação com ciclos de correção e reconciliação de evidências de valores, além da prévia React, blueprint HTML offline e **sete rotas de migração ou coexistência**. O incremento mais recente, publicado e verificado no Apps em 19/12/2026, acrescenta recomendações, linhagem UC candidata, comparativo de tempos, o estúdio **Planejar e simular** e a integridade visual com nomes longos. Dados reais, link online, tradução DAX completa, escrita PBIP e publicação AI/BI permanecem pendentes.
+- A [memória de erros e melhoria contínua](melhoria-continua/README.md) aplica o duplo diamante a problemas reais do projeto, com sintomas, causa raiz, tentativas, solução, prevenção, evidências e linha do tempo. Os agentes consultam essa base antes de investigar; `npm run history:search` localiza aprendizados e a validação do esquema integra testes e build.
+- A [especificação de reconstrução](docs/ESPECIFICACAO-RECONSTRUCAO.md) reúne arquitetura, contratos, endpoints, fluxos OAuth/Genie, normalização visual, segurança, configuração, testes, limitações e referências para análise por outra LLM ou reimplementação.
+- A [configuração assistida](docs/CONFIGURACAO-ASSISTIDA.md) oferece um assistente guiado (`npm run setup`) que consulta Apps, Genie e warehouses somente para leitura e recomenda um modo sem bloquear a escolha: Apps, React+BFF ou HTML permanecem disponíveis. Comandos diretos: `setup:apps`, `setup:local`, `setup:html`, `setup:no-cli` e `setup:auto`. Sem Databricks CLI, o assistente recomenda a melhor rota conhecida — Apps/BFF publicado, OAuth local pronto ou HTML — e mantém as alternativas. O modo automático verifica saúde, evita servidor duplicado, aplica fallback explícito e abre o navegador sem criar recursos. O [roteiro do Free Edition](docs/SIMULACAO-FREE-EDITION.md) orienta login, Genie, deploy e primeira consulta. As instruções para agentes estão em `AGENTS.md` e `.github/copilot-instructions.md`.
+- O [guia de entrega e Teams](docs/ENTREGA-E-TEAMS.md) compara React local/externo, Apps, HTML, Genie oficial, Adaptive Card, Teams Tab e iframe. A fase implementada do Teams customizado recebe texto no bot externo e devolve cartão + link autenticado para revisar/gerar; não executa HTML/React na mensagem nem gera dados reais sem a interface.
+- O [playbook do usuário](docs/PLAYBOOK-USUARIO.md) explica, sem jargões, como perguntar, escolher um modelo, interpretar KPIs e gráficos, exportar HTML e compartilhar dados com segurança.
+- O [aceite funcional e de governança](docs/ACEITE-FUNCIONAL-GOVERNANCA.md) preserva as evidências das duas rodadas das quatro perguntas reais, os achados AF-01 a AF-06, as validações locais, a validação no Apps da v0.2.0 e a publicação/verificação do laboratório Power BI, além dos testes multiusuário ainda pendentes.
+- O [relatório completo](relatorio-dashboards-html-databricks.md) analisa **205 repositórios públicos** das organizações `databrickslabs` e `databricks-solutions`, compara as alternativas e propõe arquiteturas com front-end separado e governança.
+- O [catálogo funcional dos 205 repositórios](catalogo-funcional-repositorios-databricks.md) resume, projeto por projeto, situação, última atualização pública, capacidades documentadas, problema resolvido, impacto potencial e aderência ao texto-to-dashboard. Os impactos são hipóteses de valor, não resultados medidos.
+- A [galeria interativa de modelos](galeria-modelos/README.md) permite escolher a apresentação antes da geração, comparando seis modelos e 18 gráficos com dados sintéticos.
+
+## Fluxograma do projeto
+
+```mermaid
+flowchart LR
+  U[Usuário escreve uma pergunta] --> S[Sugestão de três modelos]
+  T[Teams: cartão + link] --> S
+  S --> C{Escolha humana do layout}
+  C -->|dados reais| A[React + BFF local/externo ou Databricks Apps]
+  C -->|demonstração| D[Dados sintéticos]
+  A --> I[OAuth/OBO: identidade do usuário]
+  I --> G[Databricks Genie Space/Agent]
+  G --> W[SQL warehouse]
+  W --> UC[Tabelas, views e permissões no Unity Catalog]
+  UC --> G
+  G --> N[Normalização e DashboardSpec validado]
+  D --> N
+  N --> R[Dashboard React interativo]
+  R --> H[HTML autocontido e interativo]
+  H --> O[Snapshot offline: filtros e pesquisa]
+  R --> AP[Cinco narrativas locais + outliers + defesa de indicador]
+  AP --> AH[HTML de lâminas: navegação e impressão em PDF]
+  R --> F[Revisão de KPIs, gráficos, tabela, narrativa e SQL]
+  P[PBIX, PBIT, ZIP ou pasta PBIP] --> PA[Assessment e baseline Power BI]
+  PA --> PL[Mapa Power BI ↔ Databricks · UC não verificado]
+  PA --> PM[Recomendações: performance, governança, ontologia e segurança]
+  PA --> PS[PowerBIReportSpec + cobertura + fingerprint]
+  PS --> PV[Matriz de homologação e ciclos de correção]
+  PV --> PE[Evidências Power BI x destino]
+  PS --> PF[Comparativo de abertura e visuais por evidências]
+  PS --> PR[Prévia React sem dados]
+  PS --> PH[Blueprint HTML offline]
+  PS --> PB[Sete planos: Power BI, AI/BI, embedding, React, HTML, Genie e híbrido]
+  PS --> MS[Planejar e simular: acesso, estratégia e seleção]
+  MS --> SY[Gêmeo sintético + dependências + seis layouts]
+  SY --> SR[Prévia React e HTML sintético]
+  SY --> SD[Plano JSON + amostra + script dbldatagen sem escrita]
+  MS --> MA[AI/BI e cópia PBIP/TMDL: somente plano]
+  PL[Link Power BI] --> PO[OAuth Microsoft: pendente]
+```
+
+**Fronteira de governança:** o navegador não recebe tokens Databricks nem client secret. No caminho real, o BFF consulta o Genie com a identidade do usuário. O HTML é uma cópia offline dos dados exibidos; não reautentica, não atualiza e não pode ser revogado depois do download.
+
+## MVP React + Databricks
+
+O diretório `app/` contém o MVP com React, ECharts e BFF Express. O usuário escreve uma pergunta, escolhe entre três modelos recomendados e recebe KPIs, gráficos, narrativa, tabela, SQL e perguntas de continuação. Cada dashboard pode ser baixado como **HTML autônomo e interativo**, com filtros locais e funcionamento offline. O modo demonstração usa dados sintéticos e não consulta o Databricks.
+
+```bash
+cd app
+npm ci
+cp .env.example .env
+npm run dev
+```
+
+Abra `http://localhost:7100` e selecione **Explorar demonstração**. Se a porta estiver ocupada, o servidor escolhe outra em uma faixa limitada e mostra a URL real; no modo Apps, a porta da plataforma é preservada. Para habilitar a conexão real, use a configuração assistida ou preencha o `.env` com um OAuth App e um Genie Space. Tokens e client secret permanecem no BFF.
+
+### Estado das evidências
+
+- **Real, 16/12/2026 — histórico:** deploy no Databricks Apps e quatro perguntas Bakehouse concluídas com uma identidade. SQL, tabelas e narrativas foram coerentes, mas IDs, KPIs, ordenação e séries temporais geraram restrições AF-01 a AF-04.
+- **Local, v0.2.0:** as quatro restrições foram corrigidas no normalizador e cobertas por regressões. A suíte tem **56 testes aprovados**; lint, build e abertura automática do HTML no Chrome offline também foram verificados.
+- **Real, 17/12/2026 — v0.2.0:** o novo build foi publicado e as quatro perguntas foram repetidas com HTTP 200 e sem truncamento. IDs ficaram fora das medidas/KPIs, rankings foram ordenados e os KPIs agregaram 55.713, 18.960, 2.634 e 66.471 conforme o recorte. O trimestre de período único usou barras por produto; o HTML real abriu automaticamente e passou em pesquisa, filtro e ausência de rede.
+- **Local, laboratório Power BI:** os exemplos públicos Bakehouse em PBIT e PBIP foram analisados com 1 página, 11 visuais, 6 tabelas, 51 colunas, 1 medida e 5 relacionamentos cada, sem dados. A regressão final aprovou **74 testes**, lint, build, `npm audit` e Chrome offline. Além das sete rotas e dos downloads JSON/HTML, o aceite cobriu baseline/fingerprint, divergência numérica sintética e reconciliação em três tentativas, lote com versões, pasta PBIP sem falhas e viewport de 375 px sem overflow; detalhes nas seções 11 e 12 do aceite.
+- **Local, laboratório Power BI — incremento de recomendações e performance:** a regressão aprovou **81 testes**, lint, build e `npm audit`. PBIT e PBIP exibiram seis recomendações, seis linhagens Databricks e 12 observações de performance; a evidência sintética e a navegação entre abas foram verificadas em 1440/375 px, com importação HTTP 200 e console sem erros. Este incremento é local e ainda não substitui a versão verificada no Apps; o aceite com relatório empresarial real permanece em espera. Detalhes na seção 14 do aceite.
+- **Databricks Apps, 17/12/2026 — laboratório Power BI:** o incremento foi publicado no mesmo app, sem alterar recursos, Genie, escopo, marca ou perguntas iniciais. O PBIT gerou a baseline `5b1633268bcb97b8` e o inventário estrutural esperado; uma evidência sintética resultou em **Escopo homologado**. O lote PBIT + PBIP produziu duas baselines e zero falhas. Essa verificação não usou dados conectados nem homologou números de um relatório real; detalhes na seção 13 do aceite.
+- **Local, laboratório Power BI — planejamento e gêmeo sintético:** o estúdio percorreu migração completa, seletiva, aprimoramento e redesenho, além do perfil de carga. A regressão aprovou **93 testes**, lint, build e `npm audit`; o Chrome validou downloads, HTML sintético offline, viewports 1440/375 px e console/rede sem erros. O script `dbldatagen` passou na verificação de sintaxe, sem execução Spark ou escrita no UC. Este incremento permanece local e não homologa números, RLS ou desempenho reais. Detalhes na seção 15 do aceite.
+- **Local, configuração Sem CLI e automática:** `setup:no-cli`, `setup:html` e o fallback do setup geral foram executados com `PATH` sem o Databricks CLI. O `setup:auto` detecta e testa as rotas na ordem Apps/BFF publicado → OAuth pronto → HTML, reutiliza servidor saudável e aplica fallback técnico explícito. O aceite real de `setup:auto --demo` respondeu HTTP 200 no health check e encerrou sem servidor remanescente. Não houve provisionamento, teste de URL publicada ou OAuth real. Detalhes nas seções 16 e 17 do aceite.
+- **Local, integridade visual da migração Power BI:** nomes longos de páginas, visuais, KPIs e categorias deixaram de ser cortados por reticências; um inventário externo ao canvas preserva os nomes completos e o blueprint síncrono foi corrigido. React, blueprint e HTML offline foram verificados em 1440/375 px com 11 visuais, sem overflow horizontal nem erros de console. A regressão final aprovou **106 testes**, lint, build, `npm audit` e Chrome offline. Detalhes na seção 18 do aceite.
+- **Local, narrativa HTML UX-001 — histórico:** o runtime passou a renderizar um subconjunto restrito de Markdown sem `innerHTML`; HTML bruto e links inseguros ficam como texto. A regressão daquela etapa aprovou **111 testes**, lint, build, `npm audit` e os aceites Chrome sintético e real em 1440/375 px, sem rede. O HTML real anterior foi preservado. Detalhes na seção 19 do aceite.
+- **Databricks Apps, 20/12/2026 — variantes, narrativa e empacotamento:** após uma falha inicial de build diagnosticada como DEPLOY-005, o deployment `01f1fca3fd961d048448c173fab4636f` foi concluído sem alterar recursos ou permissões. A regressão aprovou **120 testes**. A consulta das 15:38 retornou cinco linhas e KPI 55.713; as seis versões mantiveram o snapshot e somente uma geração. O HTML analítico publicado passou sem rede e com narrativa em negrito, e o smoke `RELATORIO-D.pbit` importou 8 páginas e 190 visuais sem regressão estrutural. UX-001, UX-002 e DEPLOY-005 estão `published`. Detalhes na seção 24 do aceite.
+- **Databricks Apps, 20/12/2026 — apresentações e defesa de indicador:** cinco narrativas foram derivadas sem nova consulta, com outliers por 1,5 × IQR, dois tons de defesa e HTML navegável/imprimível em PDF. A regressão aprovou **131 testes**, lint, build e auditoria. O deployment `01f1fcd050ae1e6ebf4df5a6866fbb33` foi aceito com uma pergunta real, KPI 55.713, uma única geração e download sem runtime; o HTML real abriu offline em 1440/375 px sem overflow. A entrega não é PPTX e o aceite usa uma identidade. Detalhes nas seções 25 e 26 do aceite.
+- **Pendente para piloto ampliado:** segunda identidade, acesso negado controlado, erros reais, auditoria persistente e store externo de sessões. AF-05, AF-06 e os aceites de Teams oficial/customizado também permanecem separados.
+
+## Regras visuais da v0.2.0
+
+- IDs e colunas de ranking não viram medidas nem KPIs.
+- Rankings são ordenados pela primeira medida válida quando o pedido indica “maior”, “maiores”, “top” ou “ranking”.
+- Medidas aditivas mostram soma e quantidade de linhas; medidas não aditivas identificam “primeira linha”, sem fingir um total.
+- Dimensões múltiplas formam rótulos compostos; ano + trimestre formam períodos como `Q2/2024`.
+- Múltiplos períodos usam `seriesField` para separar categorias; período único usa barras por categoria.
+- React e HTML compartilham o mesmo `DashboardSpec` e as mesmas opções visuais.
+
+## Laboratório Power BI: sete rotas
+
+A fábrica aceita PBIX, PBIT e PBIP compactado para recuperar a estrutura disponível e comparar estes caminhos:
+
+| Rota | Estado atual | Melhor uso |
+|---|---|---|
+| Manter Power BI + Databricks SQL | Plano de otimização da fonte | Conservar DAX, visuais e interações no produto original. |
+| Databricks AI/BI + metric views | Plano do caminho nativo | Migrar para BI governado; PBIT com modelo legível é a entrada recomendada. |
+| AI/BI publicado ou incorporado | Plano de integração | Entregar o dashboard nativo por link ou em um portal. |
+| React + BFF | **Prévia estrutural + simulação sintética local** | Personalizar marca, navegação e componentes antes de conectar dados validados. |
+| HTML autocontido | **Blueprint estrutural + snapshot sintético** | Revisar páginas ou testar layout/carga fictícia offline, sem dados reais. |
+| Genie + ontologia Power BI | Plano semântico | Conversar com a terminologia do modelo sem recriar páginas. |
+| Transição híbrida | Plano por etapas | Coexistir e migrar por página/medida com aceite antes da desativação. |
+
+O download JSON preserva a especificação para outra LLM ou desenvolvedor. As opções de plano não criam recursos nem alteram workspaces. Detalhes, projetos reutilizáveis e limites estão em [Power BI → Databricks](docs/POWERBI-PARA-DATABRICKS.md).
+
+## Galeria de modelos
+
+A galeria demonstra:
+
+- **Visão executiva:** linha comparativa, barras e rosca.
+- **Performance comercial:** funil, barras horizontais e dispersão.
+- **Operação em tempo real:** área, gauge e heatmap.
+- **Explorador analítico:** coorte, boxplot e treemap.
+- **Relatório financeiro:** waterfall, linha comparativa e rosca.
+- **Qualidade & governança:** radar, barras e combinação barras + linha.
+
+Também é possível alterar o período, comparar finalidades e limitações, copiar um prompt e baixar um `DashboardSpec` em JSON. Não há conexão com Databricks nem dados reais.
+
+```bash
+cd galeria-modelos
+npm install
+npm run dev
+```
+
+## Verificações do MVP
+
+```bash
+cd app
+npm test
+npm run lint
+npm run build
+npm run test:offline:chrome
+npm run test:presentations:chrome # requer servidor local já ativo
+npm audit
+```
+
+O teste de Chrome gera artefatos locais ignorados pelo Git em `artifacts/`, abre o HTML automaticamente, verifica três gráficos, pesquisa, filtro e ausência de requisições HTTP/HTTPS. Requer Google Chrome ou `CHROME_BIN` apontando para o executável.
+
+## Conclusões principais da pesquisa
+
+- **Menor esforço com governança:** React + AI/BI embedding + backend-for-frontend (BFF).
+- **Maior personalização e aderência ao texto livre:** React + ECharts/TanStack Table + BFF + Genie/SQL.
+- **Relatório HTML para download:** Agent Foundry é a base mais próxima, mas o HTML analisado era estático.
+- **HTML autônomo interativo:** adequado para snapshots offline; não substitui autenticação e governança online.
+- Não foi encontrado um repositório pronto que entregue genericamente todo o fluxo texto livre → Databricks → biblioteca de layouts e gráficos → React interativo + HTML interativo para download.
+
+## Diagramas e dados da pesquisa
+
+- `arquitetura-react-databricks-governanca.svg`: arquitetura React com BFF, identidade e Unity Catalog.
+- `arquitetura-relatorio-html-databricks.svg`: fluxo de texto livre para relatório HTML.
+- `catalogo-repositorios-por-capacidade.png`: distribuição dos **204 projetos da coleta original de 15/12** por capacidade principal; o inventário atualizado em 17/12 tem 205 projetos, e o novo item foi classificado em governança/segurança no catálogo textual.
+- `databrickslabs-repos.json`, `databricks-solutions-repos.json`, `readme-inventory.json` e `screening.json`: metadados e triagem.
+- `fetch_readmes.py` e `screen_repos.py`: coleta e classificação por sinais de HTML, dashboards, Genie, linguagem natural e visualização.
+
+A coleta original foi realizada em 15 de dezembro de 2026 e os metadados foram atualizados em 17 de dezembro, quando o inventário passou a 205 projetos. Dos 204 projetos anteriores, preserva-se a triagem documental original; o README do novo projeto foi lido e os candidatos de migração Power BI foram aprofundados. Não houve releitura integral de todos os READMEs nem auditoria linha a linha dos 205 repositórios. Mudanças posteriores não estão incorporadas.
+
+## Escopo da v0.2.0
+
+Este repositório contém **pesquisa, catálogo funcional, arquitetura, galeria visual, especificação, playbook, apresentação e um MVP React + BFF**. A versão é um **MVP controlado**, não uma declaração de prontidão para produção ou governança multiusuário. Consulte o [changelog](CHANGELOG.md) e o [aceite](docs/ACEITE-FUNCIONAL-GOVERNANCA.md) antes de reutilizar ou publicar em outro workspace.
