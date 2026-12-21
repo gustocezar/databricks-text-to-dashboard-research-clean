@@ -434,7 +434,7 @@ Não reabrir por hipótese. Nova falha exige reincidência no mesmo ID com evid�
 - Nove sandboxes e artefatos verificados.
 - Memória Whyloom revisada/aprovada.
 - **Engenharia local madura concluída:** manifesto determinístico com 144 descritores, fixtures sanitizadas, pacote cego com mapa separado, agregação por pares, pesos, cobertura perdida, retries, timeout, gates e limpeza simulada.
-- **Regressão atual:** 100 testes de harness; seis contratos JSON Schema 2020-12 e 150 instâncias válidas; CI sem modelos; histórico com 24 registros, incluindo EXP-006.
+- **Regressão atual:** 100 testes de harness; seis contratos JSON Schema 2020-12 e 150 instâncias válidas; CI sem modelos; histórico com 25 registros, incluindo EXP-006 e EXP-007.
 - A simulação retorna `engineering_simulation_passed: true`, mas mantém `adoption_decision: pending-human-review-and-real-campaign`; fixtures não entram em estatísticas reais.
 - Nenhum modelo, smoke ou campanha real executado. G04–G06/C6 continuam pendentes.
 

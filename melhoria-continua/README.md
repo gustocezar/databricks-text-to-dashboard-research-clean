@@ -74,7 +74,7 @@ O arquivo `registros.json` é a fonte de verdade legível por pessoas e agentes.
 
 `npm test` e `npm run build` validam automaticamente o esquema, IDs duplicados, estados, fases e histórico. Ao adicionar um registro, execute também uma busca para confirmar que ele pode ser encontrado pelos sintomas prováveis.
 
-## Índice — 24 registros
+## Índice — 25 registros
 
 | ID | Problema | Estado |
 |---|---|---|
@@ -102,3 +102,4 @@ O arquivo `registros.json` é a fonte de verdade legível por pessoas e agentes.
 | EXP-004 | Verificação G03 classificava stubs externos como nós semânticos | validated-local |
 | EXP-005 | Aceite Whyloom produzia YAML inválido ao verificar lista vazia | validated-local |
 | EXP-006 | Validação do manifesto não detectava troca de ordem entre execuções | validated-local |
+| EXP-007 | Aspas parciais no comando tornavam o workflow YAML inválido | validated-local |

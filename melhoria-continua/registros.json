@@ -490,6 +490,28 @@
     ]
   },
   {
+    "id": "EXP-007",
+    "title": "Aspas parciais no comando tornavam o workflow YAML inválido",
+    "status": "validated-local",
+    "areas": ["experimentos", "ci", "github actions", "yaml"],
+    "symptoms": ["workflow concluído com failure sem jobs", "log not found", "expected block end na linha run", "CI local aprovado mas remoto não inicia"],
+    "root_cause": "O comando run abria aspas somente em torno do executável e continuava com argumentos fora delas; essa combinação é inválida em YAML e impediu o GitHub Actions de materializar qualquer job.",
+    "double_diamond": {
+      "discover": "O push gerou uma execução remota com failure, lista de jobs vazia e logs indisponíveis. O carregamento local com PyYAML reproduziu o erro de parser na etapa de validação JSON Schema.",
+      "define": "A falha estava na sintaxe do workflow, não nos testes, no jsonschema nem nas credenciais. Repetir o CI sem corrigir o documento não produziria jobs ou evidência útil.",
+      "develop": "As aspas foram ampliadas para delimitar o comando inteiro. O validador de schemas passou a carregar o workflow com PyYAML antes dos demais testes e a exigir um mapeamento de jobs; a dependência foi fixada para uso no venv do CI.",
+      "deliver": "O YAML voltou a ser aceito pelo parser local e a prevenção ficou integrada ao mesmo comando de validação dos contratos. A nova execução remota é verificada na branch do PR antes do encerramento."
+    },
+    "solution": "Delimitar o comando run inteiro e validar o workflow com yaml.safe_load e a presença de jobs antes de publicar alterações.",
+    "prevention": ["Executar validar_schemas.py depois de editar workflows", "Não interpretar ausência de jobs como falha de teste", "Validar sintaxe YAML localmente antes do push", "Manter PyYAML e jsonschema fixados no ambiente descartável do CI"],
+    "evidence": [".github/workflows/experimentos-graph-engine.yml", "experimentos/graphify-vs-whyloom/scripts/validar_schemas.py", "experimentos/graphify-vs-whyloom/requirements-ci.txt"],
+    "regression": ["python experimentos/graphify-vs-whyloom/scripts/validar_schemas.py", "Execução remota com jobs criados após a correção do workflow"],
+    "occurrences": 1,
+    "history": [
+      {"date": "2026-12-21", "event": "Push inicial falhou antes da criação de jobs por YAML inválido; causa reproduzida localmente, comando corrigido e validação preventiva adicionada."}
+    ]
+  },
+  {
     "id": "UX-002",
     "title": "Resultado ficava limitado ao modelo escolhido antes da consulta",
     "status": "published",

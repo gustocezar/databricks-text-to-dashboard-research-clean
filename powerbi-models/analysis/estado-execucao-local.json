@@ -43,7 +43,7 @@
     "applicationTestsSource": "feat/residual-robustness",
     "focusedGovernanceContractTestsPassed": 20,
     "focusedResidualRobustnessTestsPassed": 23,
-    "historyRecords": 24,
+    "historyRecords": 25,
     "af05Recommendation": "validated-local-and-chrome-human-choice-preserved",
     "af06FiscalCalendar": "open-pending-domain-owner-no-fiscal-rules-invented",
     "runtimeLimits": "90s-default-180s-cap-200-rows-default-1000-rows-cap-validated-local",

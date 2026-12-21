@@ -65,11 +65,18 @@
       "dashboardChartChunkGzipKb": 240.1,
       "knownBuildWarning": "Chunk DashboardChart acima de 500 kB; sem alteração de escopo ou otimização não avaliada."
     },
+    "workflowValidation": {
+      "command": "python experimentos/graphify-vs-whyloom/scripts/validar_schemas.py",
+      "status": "passed",
+      "pyyamlVersion": "6.0.4",
+      "remoteFailureWithoutJobsReproduced": true,
+      "regressionRecord": "EXP-007"
+    },
     "historyValidation": {
       "command": "npm --prefix app run history:validate",
       "status": "passed",
-      "records": 24,
-      "newRecord": "EXP-006"
+      "records": 25,
+      "newRecords": ["EXP-006", "EXP-007"]
     },
     "gitDiffCheck": "passed"
   },

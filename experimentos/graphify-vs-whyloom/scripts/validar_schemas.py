@@ -10,8 +10,9 @@ from typing import Any
 
 try:
     import jsonschema
+    import yaml
 except ImportError:  # pragma: no cover - mensagem para ambiente ainda não preparado
-    print("ERRO: jsonschema 4.26.0 é necessário; use requirements-ci.txt em ambiente isolado.", file=sys.stderr)
+    print("ERRO: use requirements-ci.txt em ambiente isolado para validar schemas e workflow.", file=sys.stderr)
     raise SystemExit(2)
 
 from campanha import build_blind_review, build_campaign_manifest, simulate_run_records
@@ -27,6 +28,16 @@ def validate_instance(validator: jsonschema.Draft202012Validator, instance: Any,
 
 
 def main() -> int:
+    workflow_path = PILOT.parents[1] / ".github/workflows/experimentos-graph-engine.yml"
+    try:
+        workflow = yaml.safe_load(workflow_path.read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError) as exc:
+        print(f"ERRO: workflow YAML inválido: {exc}", file=sys.stderr)
+        return 1
+    if not isinstance(workflow, dict) or not isinstance(workflow.get("jobs"), dict):
+        print("ERRO: workflow deve conter jobs em um mapeamento válido", file=sys.stderr)
+        return 1
+
     plan, tasks, policy, _ = load_context(PILOT)
     manifest = build_campaign_manifest(tasks, plan, policy)
     records = simulate_run_records(manifest)
@@ -78,6 +89,8 @@ def main() -> int:
         "ok": True,
         "schemaDialect": "https://json-schema.org/draft/2020-12/schema",
         "jsonschemaVersion": version("jsonschema"),
+        "pyyamlVersion": version("PyYAML"),
+        "workflowYaml": "valid",
         "schemaDocuments": len(schemas),
         "validatedInstances": validated,
         "campaignRunRecords": len(records),
