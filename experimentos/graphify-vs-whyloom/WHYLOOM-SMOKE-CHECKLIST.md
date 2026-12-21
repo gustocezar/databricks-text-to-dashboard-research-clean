@@ -66,6 +66,16 @@ python experimentos/graphify-vs-whyloom/scripts/whyloom_adapter.py \
 
 ## 5. Autorização e preflight de G04
 
+Usar uma cópia local ignorada do manifesto, nunca o template público para valores reais:
+
+```bash
+cp powerbi-models/analysis/g04-readiness.json \
+  experimentos/graphify-vs-whyloom/.sandboxes/g04-readiness.local.json
+python powerbi-models/validate-g04-readiness.py \
+  --manifest experimentos/graphify-vs-whyloom/.sandboxes/g04-readiness.local.json \
+  --no-write
+```
+
 - [ ] Aprovar expressamente `smoke-model-access`, com texto, escopo e data registrados fora do Git público.
 - [ ] Aprovar o processamento do código e dos prompts pelos provedores escolhidos.
 - [ ] Fixar modelo, orçamento, limite de tokens quando disponível e timeout para cada harness.
