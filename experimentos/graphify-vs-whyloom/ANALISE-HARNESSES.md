@@ -175,6 +175,12 @@ O contrato `execucao.schema.json` exige `execution_mode` e `metric_gaps`. Campos
 - comparações de eficiência ignoram pares sem medida equivalente e declaram a redução de cobertura;
 - nenhum agregado pode transformar ausência de custo em vantagem financeira.
 
+## Simulação de engenharia concluída
+
+Em 21/12/2026, a bancada passou a exercitar localmente o fluxo completo com fixtures determinísticas: 144 descritores únicos, ordem intercalada, hashes de prompt, sessões únicas, resultados sanitizados, revisão cega sem identidade da condição, mapa separado, medianas pareadas, seis dimensões ponderadas e gates de segurança/limpeza. O VS Code sintético mantém tokens e custo como `null`, e as comparações declaram 12 pares de cobertura perdida para essas métricas.
+
+A suíte contém 100 testes e o validador completo cobre 150 instâncias com seis JSON Schemas 2020-12. A simulação não executa adaptadores reais, não gera arquivos, não chama modelos e não conta smoke/campanha. O resultado permanece `pending-human-review-and-real-campaign`, mesmo com notas sintéticas máximas; C6 não pode ser derivado dessas fixtures.
+
 ## Decisão de aplicabilidade
 
 | Pergunta | Decisão atual |
@@ -183,4 +189,4 @@ O contrato `execucao.schema.json` exige `execution_mode` e `metric_gaps`. Campos
 | Copilot CLI e Claude Code são candidatos headless? | **Sim, condicionados a preflight e smoke** |
 | VS Code pode entrar no mesmo runner autônomo? | **Não nesta etapa; usar rota interativa-assistida** |
 | O CI deve chamar modelos? | **Não** |
-| O piloto já pode ser executado? | **Não; faltam adaptadores reais, sandboxes, smoke, orçamento e autorização específica** |
+| O piloto já pode ser executado? | **Não; faltam adaptadores reais, preflight, nove smokes, modelos/orçamento e autorização específica** |

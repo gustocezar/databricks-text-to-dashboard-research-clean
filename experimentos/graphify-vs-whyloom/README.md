@@ -2,6 +2,8 @@
 
 > **Estado: G00–G03 concluídos localmente, com memória aprovada; gabaritos aprovados.** Os 12 gabaritos foram verificados contra o código e aprovados explicitamente pelo usuário em 19/12/2026. Os nove sandboxes foram criados; Graphify 0.9.131 e Whyloom 0.8.0 no commit fixado foram instalados somente nos seis ambientes candidatos, com três baselines limpos. O G03 produziu três grafos code-only idênticos, três índices Whyloom válidos e três registros de memória por ambiente. O usuário revisou e aprovou explicitamente `PBI-003`, `PBI-005` e `SETUP-001`; os nove arquivos estão `stable` e possuem verificação `human:owner`. As evidências estão em `.sandboxes/g02-manifest.json` e `.sandboxes/g03-manifest.json`. Nenhuma integração de harness, rodada mensurável ou chamada de modelo foi realizada. G04–G06 permanecem bloqueados; G04 ainda exige autorização `smoke-model-access`. Este diretório não faz parte do runtime nem do aplicativo publicado.
 
+> **Engenharia local finalizada em 21/12/2026:** a bancada agora exercita de ponta a ponta, somente com fixtures determinísticas, o manifesto de 144 execuções, registros sanitizados, revisão cega com mapa separado, agregação pareada, pesos, gates e limpeza simulada. São 100 testes de harness e 150 instâncias validadas contra seis JSON Schemas 2020-12. Isso conclui a engenharia local, **não** a campanha empírica: `adoption_decision` permanece `pending-human-review-and-real-campaign`; G04–G06/C6 e os nove smokes reais continuam pendentes.
+
 ## Objetivo
 
 Medir se uma camada local de contexto melhora o trabalho dos agentes neste repositório, sem transformar o experimento em dependência do produto:
@@ -36,8 +38,11 @@ A via principal é **CLI/grafo local → skill ou instrução no projeto → Cop
 `plano-execucao.json` transforma o protocolo em dez fases (`P00`–`P09`). Cada fase declara dependências, autorização, entrada, saída, prova, comandos planejados, tentativas, paradas, testes de CI e ação de dry-run. O contrato canônico está em `contratos/plano-execucao.schema.json`.
 
 ```bash
-# Valida tarefas, plano e contratos; não executa o piloto.
+# Valida tarefas, plano, simulação e invariantes; não executa o piloto.
 python experimentos/graphify-vs-whyloom/scripts/validar.py
+
+# Valida os seis contratos JSON Schema 2020-12 e 150 instâncias.
+python experimentos/graphify-vs-whyloom/scripts/validar_schemas.py
 
 # Testa transições, retries, gates e cobertura com fixtures sintéticas.
 python -m unittest discover \
@@ -53,7 +58,19 @@ python experimentos/graphify-vs-whyloom/scripts/executar.py \
 
 Não existe opção `--execute`. O runner lê somente os arquivos do experimento, verifica disponibilidade booleana de comandos e escreve JSON na saída padrão. Não cria sandboxes, não instala Graphify/Whyloom e não chama harnesses. Estados `passed-simulated` não podem entrar nos resultados.
 
+A validação JSON Schema completa usa `jsonschema==4.26.0`, fixado em `requirements-ci.txt`. O CI instala essa dependência somente em um venv descartável; o validador de invariantes e os demais runners continuam usando a biblioteca padrão.
+
 Os construtores `scripts/harnesses.py` e `scripts/harness_dry_run.py` também produzem o pré-flight sanitizado dos adaptadores Copilot CLI e Claude Code: UUID novo, modelo fixo, orçamento específico, hash do prompt, flags de segurança e `metric_gaps`. `real_execution_ready` é sempre falso nesta versão. O plano usa placeholders não executáveis; autenticação, skills, permissões e limpeza reais dependem de smoke autorizado. Exemplos completos estão em `ANALISE-HARNESSES.md`.
+
+### Simulação de engenharia da campanha
+
+```bash
+python experimentos/graphify-vs-whyloom/scripts/campanha_dry_run.py --dry-run --compact
+```
+
+`campanha.py` deriva 108 execuções obrigatórias e 36 repetições, com UUIDs únicos, hashes de prompt, ordem determinística e condições intercaladas. Os modelos e orçamentos são placeholders não executáveis. A simulação também produz 144 registros sintéticos, um pacote cego sem condição/candidato/harness/modelo/run_id, um mapa de identidade separado e a agregação por pares `task_id + harness + modelo`.
+
+A agregação exercita medianas, pesos 35/20/15/10/10/10, cobertura perdida e preservação de `null`/`metric_gaps`. Retries de infraestrutura não substituem obrigatórias; timeout é terminal; segurança e limpeza incompleta bloqueiam. Mesmo com todas as fixtures aprovadas, o resultado é somente `engineering_simulation_passed: true`, com zero chamadas de modelo e sem adoção automática. Nenhum arquivo é criado e os números sintéticos não entram em estatísticas reais.
 
 O smoke isolado está especificado em `smoke-test.json` e detalhado em `SMOKE-PLAYBOOK.md`: sete gates e nove casos não mensuráveis, cobrindo todas as combinações de harness e condição. Nenhum caso entra nas 144 execuções da campanha.
 
@@ -63,7 +80,7 @@ python experimentos/graphify-vs-whyloom/scripts/smoke_dry_run.py --dry-run --com
 
 ### Bootstrap G01 — preparação real, sem instalação
 
-O termo correto é **bootstrap**: ele valida G00 e cria os nove ambientes descartáveis de G01. Um `Makefile` na raiz oferece atalhos, mas o caminho canônico é Python 3.12+ com biblioteca padrão, para não depender de `make` no ambiente corporativo. O Git é necessário somente para exportar o commit baseline.
+O termo correto é **bootstrap**: ele valida G00 e cria os nove ambientes descartáveis de G01. Um `Makefile` na raiz oferece atalhos, mas o caminho canônico é Python 3.12+; o núcleo usa biblioteca padrão e somente a validação JSON Schema completa requer o pacote fixado em venv, para não depender de `make` no ambiente corporativo. O Git é necessário somente para exportar o commit baseline.
 
 ```bash
 # Apenas planeja; não escreve arquivos.
@@ -80,7 +97,7 @@ Cada `.sandboxes/<CASE_ID>/` contém `repo/`, `home/`, `cache/`, `raw/` e `manif
 
 A criação é idempotente: conteúdo idêntico retorna `unchanged`; configuração ou conteúdo divergente falha sem sobrescrever. O bootstrap não tem modo de instalação nem de limpeza. Na execução de G01, G02–G06 permaneciam bloqueados; os estados locais posteriores estão documentados abaixo. O manifest agregado de G01 registra `installations_executed: 0` e `model_calls_executed: 0`.
 
-Atalhos opcionais: `make pilot-check`, `make pilot-dry-run`, `make smoke-dry-run`, `make smoke-bootstrap-dry-run`, `make smoke-g01`, `make smoke-g02-check` e `make smoke-g03-check`. O bootstrap **não instala todas as dependências do aplicativo nem dos candidatos**: o app já possui seus comandos próprios em `app/README.md`.
+Atalhos opcionais: `make pilot-check`, `make pilot-dry-run`, `make campaign-dry-run`, `make smoke-dry-run`, `make smoke-bootstrap-dry-run`, `make smoke-g01`, `make smoke-g02-check` e `make smoke-g03-check`. O bootstrap **não instala todas as dependências do aplicativo nem dos candidatos**: o app já possui seus comandos próprios em `app/README.md`.
 
 ### Resultado de G02 — candidatos instalados
 
@@ -294,16 +311,20 @@ A amostra pequena serve para decidir se vale ampliar o experimento, não para pr
 - `contratos/execucao.schema.json`: contrato canônico de cada execução;
 - `contratos/plano-execucao.schema.json`: contrato canônico da spec executável;
 - `contratos/smoke.schema.json`: contrato canônico do smoke isolado;
+- `contratos/campanha.schema.json`: manifesto sintético de 144 descritores;
+- `contratos/revisao-cega.schema.json`: pacote cego sintético sem identidade da condição;
 - `exemplos/execucao.exemplo.json`: exemplo sintético do formato;
 - `RELATORIO-TEMPLATE.md`: consolidação sanitizada da campanha;
 - `scripts/validar.py`: invariantes locais sem dependências externas;
 - `scripts/plano.py` e `scripts/executar.py`: núcleo e CLI exclusivamente dry-run;
+- `scripts/campanha.py` e `scripts/campanha_dry_run.py`: manifesto, fixtures, revisão cega e agregação sem efeitos colaterais;
+- `scripts/validar_schemas.py` e `requirements-ci.txt`: validação JSON Schema 2020-12 completa e dependência fixada;
 - `scripts/harnesses.py` e `scripts/harness_dry_run.py`: construtores headless sem subprocessos;
 - `scripts/smoke.py` e `scripts/smoke_dry_run.py`: núcleo e CLI do smoke sem efeitos colaterais;
 - `scripts/bootstrap.py`: G00/G01, criação idempotente e verificação dos nove sandboxes;
 - `scripts/verify_g02.py`: versões, pins, baselines, extras, integrações, processos e evidência G02;
 - `scripts/verify_g03.py`: código, grafos code-only, stubs de importação, índices, aceite humano, baselines e evidência G03;
-- `scripts/test_plano.py`, `scripts/test_harnesses.py`, `scripts/test_smoke.py`, `scripts/test_bootstrap.py`, `scripts/test_g02.py` e `scripts/test_g03.py`: testes sintéticos das transições, adaptadores, smoke, isolamento e políticas;
+- `scripts/test_plano.py`, `scripts/test_harnesses.py`, `scripts/test_smoke.py`, `scripts/test_bootstrap.py`, `scripts/test_g02.py`, `scripts/test_g03.py` e `scripts/test_campanha.py`: 100 testes sintéticos das transições, adaptadores, smoke, isolamento, campanha e políticas;
 - `Makefile`: atalhos opcionais; Python permanece o caminho canônico;
 - `.github/workflows/experimentos-graph-engine.yml`: validação estática no CI;
 - `.sandboxes/`, `resultados/`, `graphify-out/` e `.whyloom/`: saídas locais ignoradas pelo Git.
@@ -314,7 +335,7 @@ Validação local da preparação:
 python experimentos/graphify-vs-whyloom/scripts/validar.py
 ```
 
-O script verifica invariantes críticos, caminhos e símbolos literais. Os JSON Schemas são canônicos; a validação JSON Schema completa deve ser adicionada à futura automação de CI, sem apresentar o script como substituto completo.
+O script verifica invariantes críticos, caminhos e símbolos literais. `validar_schemas.py` complementa essas regras com validação JSON Schema 2020-12 completa dos seis contratos, dos documentos canônicos, do exemplo e das 144 fixtures de execução, totalizando 150 instâncias. O CI executa ambos e a simulação compacta, sem credenciais ou modelos.
 
 ## Limpeza depois da rodada
 
