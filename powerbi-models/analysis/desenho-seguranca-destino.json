@@ -1,0 +1,79 @@
+{
+  "kind": "DestinationSecurityDesign",
+  "version": 1,
+  "recordStatus": "proposed-not-validated",
+  "containsData": false,
+  "cloudChangesExecuted": false,
+  "realIdentityTestsExecuted": false,
+  "identityPolicy": "OAuth/OBO por usuário; sem PAT ou service principal compartilhado",
+  "appsTokenPolicy": "x-forwarded-access-token somente na requisição e em memória",
+  "unknownPolicyBehavior": "fail-closed",
+  "recoveredStructure": {
+    "roles": 0,
+    "rlsRules": 0,
+    "filters": 0,
+    "zeroDoesNotProveAbsence": true
+  },
+  "semanticExposure": {
+    "sharedCoreApproved": false,
+    "catalogBusinessExposureApproved": false,
+    "olsEquivalence": "not-verified",
+    "rlsEquivalence": "not-verified"
+  },
+  "requiredIdentities": [
+    {
+      "id": "user-1",
+      "purpose": "acesso autorizado ao recorte",
+      "realIdentity": null
+    },
+    {
+      "id": "user-2",
+      "purpose": "acesso autorizado com permissões distinguíveis",
+      "realIdentity": null
+    },
+    {
+      "id": "user-3",
+      "purpose": "acesso negado a objeto controlado",
+      "realIdentity": null
+    }
+  ],
+  "acceptanceCases": [
+    {
+      "id": "SEC-01",
+      "case": "mesmo usuário e contexto na origem e no destino",
+      "status": "blocked-real-identities"
+    },
+    {
+      "id": "SEC-02",
+      "case": "usuário autorizado 2 sem herança da sessão do usuário 1",
+      "status": "blocked-real-identities"
+    },
+    {
+      "id": "SEC-03",
+      "case": "acesso negado à identidade 3 sem bypass",
+      "status": "blocked-real-identities"
+    },
+    {
+      "id": "SEC-04",
+      "case": "RLS/OLS equivalentes ou exceção formal",
+      "status": "blocked-policy-discovery"
+    },
+    {
+      "id": "SEC-05",
+      "case": "logs, erros, HTML e downloads sem segredos ou metadados proibidos",
+      "status": "blocked-real-evidence"
+    },
+    {
+      "id": "SEC-06",
+      "case": "store indisponível falha fechado sem fallback para memória",
+      "status": "blocked-external-store"
+    }
+  ],
+  "requiredBeforeRealExecution": [
+    "descoberta autorizada de RLS/OLS, grupos e filtros",
+    "mapeamento de identidades e menor privilégio",
+    "testes permitido/negado e isolamento",
+    "revisão de logs e minimização",
+    "aceite de segurança e domínio"
+  ]
+}

@@ -1,0 +1,47 @@
+pageType: content
+background: {type: solid, color: "$paper"}
+elements:
+  - elementId: header
+    elementType: text
+    bounds: [52, 28, 500, 16]
+    content: {style: "$small", bold: true, letterSpacing: 1.1, wrap: false, text: "06 · ACEITE VISUAL POWER BI"}
+  - elementId: title
+    elementType: text
+    bounds: [52, 58, 850, 65]
+    content: {style: "$title", text: "Navegação, downloads e responsividade foram exercitados no app local"}
+  - elementId: desktop
+    elementType: image
+    bounds: [52, 142, 560, 292]
+    src: media/powerbi-paginas-1440.png
+    fit: {mode: cover}
+    crop: {bottom: 0.48}
+    border: {width: 1, color: "$line"}
+  - elementId: mobile
+    elementType: image
+    bounds: [631, 142, 126, 292]
+    src: media/powerbi-mobile-375.png
+    fit: {mode: cover}
+    crop: {left: 0.02, right: 0.55}
+    border: {width: 1, color: "$line"}
+  - elementId: proof-title
+    elementType: text
+    bounds: [783, 145, 125, 42]
+    content: {fontFamily: Arial, fontSize: 17, bold: true, color: "$green", text: "O que foi confirmado"}
+  - elementId: proof
+    elementType: text
+    bounds: [783, 198, 125, 205]
+    content:
+      fontFamily: Arial
+      fontSize: 12
+      lineHeight: 1.35
+      color: "$ink"
+      text: |
+        <p><strong>65/65</strong> testes</p><p style="margin-top:10px"><strong>4</strong> viewports sem overflow</p><p style="margin-top:10px"><strong>2</strong> downloads inspecionados</p><p style="margin-top:10px"><strong>0</strong> dados no contrato</p>
+  - elementId: caption
+    elementType: text
+    bounds: [52, 450, 856, 36]
+    content: {style: "$small", text: "Fixtures públicos PBIT e PBIP. JSON com containsData=false e sete targets; blueprint HTML com connect-src 'none'. O mapeamento visual não mede fidelidade numérica ou de interações."}
+  - elementId: footer-page
+    elementType: text
+    bounds: [825, 510, 83, 14]
+    content: {style: "$small", align: [right, top], wrap: false, text: "08 / 10"}

@@ -1,0 +1,154 @@
+{
+  "kind": "MatureVersionLocalExecutionState",
+  "version": 1,
+  "date": "2026-12-21",
+  "versionMatureDone": false,
+  "executionFoundation": {
+    "F0": "done",
+    "A1Package": "prepared-pending-human-decisions",
+    "A1Review": "ready-for-human-review",
+    "pendingBusinessDecisions": 20,
+    "decisionsWithOptions": 20,
+    "decisionOptionSets": 7,
+    "selectedOptions": 20,
+    "note": "As 20 direções foram selecionadas pelo caminho recomendado autorizado; todas as decisões de negócio e evidências de reconciliação continuam pendentes."
+  },
+  "integratedDoneGate": {
+    "depends_on": [
+      "A6",
+      "B4",
+      "C6"
+    ],
+    "authorization": "owner-final-acceptance",
+    "rule": "As três frentes precisam estar done; done-structural não satisfaz o gate."
+  },
+  "statusCounts": {
+    "blocked-authorization": 3,
+    "blocked-dependency": 10,
+    "blocked-human-decision": 2,
+    "done": 2,
+    "done-structural": 2
+  },
+  "completedLocally": [
+    "B0",
+    "B3"
+  ],
+  "completedStructuralOnly": [
+    "A0",
+    "C0"
+  ],
+  "evidence": {
+    "applicationTestsPassed": 160,
+    "applicationTestsFailed": 0,
+    "applicationTestsSource": "feat/residual-robustness",
+    "focusedGovernanceContractTestsPassed": 20,
+    "focusedResidualRobustnessTestsPassed": 23,
+    "historyRecords": 23,
+    "af05Recommendation": "validated-local-and-chrome-human-choice-preserved",
+    "af06FiscalCalendar": "open-pending-domain-owner-no-fiscal-rules-invented",
+    "runtimeLimits": "90s-default-180s-cap-200-rows-default-1000-rows-cap-validated-local",
+    "evidenceV2Contract": "validated-local-synthetic-only",
+    "sessionPolicy": "fail-closed-validated-local-external-store-not-implemented",
+    "auditVulnerabilities": 0,
+    "realHtmlAcceptance": "powerbi-models/analysis/ux001-html-real.json",
+    "productDeployment": {
+      "application": "text-to-dashboard",
+      "deploymentId": "01f1fcd050ae1e6ebf4df5a6866fbb33",
+      "status": "published",
+      "connectedAcceptanceIdentities": 1,
+      "scope": "Um workspace, uma identidade e recortes controlados; não comprova multiusuário ou produção distribuída."
+    },
+    "publishedHistoryIds": [
+      "UX-001",
+      "UX-002",
+      "UX-003",
+      "DEPLOY-005"
+    ],
+    "visualVariants": 6,
+    "presentationNarratives": 5,
+    "presentationHtml": true,
+    "pptxGenerated": false,
+    "acquisitionCapabilitiesDesigned": 18,
+    "multiuserCasesDesigned": 14,
+    "harnessTestsPassed": 68,
+    "g04ReadyForExecution": false,
+    "modelCallsExecuted": 0,
+    "smokeRunsExecuted": 0,
+    "a1DirectionsSelected": 20,
+    "a1BusinessDecisionsApproved": 0,
+    "pilotProposal": "Implantação (ordinal 0), proposta e não aprovada",
+    "a2ArchitectureProposal": "hybrid-transition-proposed-not-approved",
+    "lineageCandidates": 47,
+    "lineageVerified": 0,
+    "approvedSharedSemanticObjects": 0,
+    "destinationSecurityCasesDesigned": 6,
+    "mainChunkMinifiedKb": 448.68,
+    "mainChunkGzipKb": 141.06,
+    "dashboardChartChunkMinifiedKb": 708.24,
+    "dashboardChartChunkGzipKb": 240.1,
+    "localContractsRegression": "powerbi-models/analysis/regressao-contratos-locais.json",
+    "residualRobustnessRegression": "powerbi-models/analysis/regressao-robustez-residual.json",
+    "chromeAcceptance": "variants-presentations-offline-passed-zero-console-http-errors-desktop-mobile-reviewed"
+  },
+  "blockedNextActions": [
+    {
+      "gate": "A1",
+      "needed": "Reconciliar evidências e obter aceite de domínio/produto para as 20 direções; confirmar indicadores, dependências, segurança e exclusões do piloto."
+    },
+    {
+      "gate": "B1/A2",
+      "needed": "Aprovar A1/A2 para o recorte; validar linhagem/permissões, aquisição, identidades, segurança e consentimentos antes de execução online."
+    },
+    {
+      "gate": "B2",
+      "needed": "Aprovar provedor/store e ambiente com três identidades e duas réplicas."
+    },
+    {
+      "gate": "B4",
+      "needed": "Validar AF-06 com o responsável pelos dados, erros reais, operação e aceite final; AF-05 e limites estão somente validados localmente."
+    },
+    {
+      "gate": "C1/G04",
+      "needed": "Aprovar escopo, modelos fixos, orçamento, timeouts, perfis, skills, MCPs e logins; autorizar smoke-model-access."
+    },
+    {
+      "gate": "C3/C5",
+      "needed": "Autorizações cleanup e pilot-execution separadas, somente após dependências."
+    },
+    {
+      "gate": "release",
+      "needed": "Aceites reais e autorizações específicas de publicação/deploy; não presumidos."
+    }
+  ],
+  "notExecuted": [
+    "migração",
+    "aquisição online",
+    "OAuth/consentimento",
+    "store externo",
+    "identidades reais",
+    "modelos",
+    "smokes",
+    "cleanup",
+    "campanha"
+  ],
+  "primaryArtifacts": [
+    "powerbi-models/analysis/backlog-versao-madura.json",
+    "powerbi-models/analysis/regressao-pos-ux001.json",
+    "powerbi-models/analysis/ux001-html-real.json",
+    "powerbi-models/analysis/matriz-suporte-aquisicao.json",
+    "powerbi-models/analysis/matriz-aceite-multiusuario.json",
+    "powerbi-models/analysis/g04-readiness.json",
+    "docs/adr/PBI-005-aquisicao-reconciliacao.md",
+    "docs/adr/GOV-001-sessoes-multiusuario.md",
+    "artifacts/real-v020/dashboard-real-ux001.html",
+    "powerbi-models/analysis/direcoes-a1-recomendadas.json",
+    "powerbi-models/analysis/recorte-piloto-proposto.json",
+    "docs/adr/PBI-006-arquitetura-transicao-hibrida.md",
+    "powerbi-models/analysis/linhagem-uc-proposta.json",
+    "powerbi-models/analysis/desenho-seguranca-destino.json",
+    "app/shared/powerbi-evidence-v2.ts",
+    "app/server/session-policy.ts",
+    "powerbi-models/analysis/regressao-contratos-locais.json",
+    "powerbi-models/analysis/regressao-robustez-residual.json"
+  ]
+}

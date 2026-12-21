@@ -1,0 +1,82 @@
+pageType: content
+background: {type: solid, color: "$paper"}
+elements:
+  - elementId: header
+    elementType: text
+    bounds: [52, 28, 500, 16]
+    content: {style: "$small", bold: true, letterSpacing: 1.1, wrap: false, text: "04 · LABORATÓRIO POWER BI · LOCAL"}
+  - elementId: title
+    elementType: text
+    bounds: [52, 58, 850, 65]
+    content: {style: "$title", text: "O arquivo vira uma especificação canônica antes de qualquer reconstrução"}
+  - elementId: step1
+    elementType: text
+    bounds: [52, 139, 178, 62]
+    content: {style: "$body", text: "<p><span style=\"color:$orange\"><strong>01 · ENTRADA</strong></span></p><p style=\"margin-top:6px\">PBIX, PBIT ou PBIP em ZIP</p>"}
+  - elementId: arrow1
+    elementType: line
+    bounds: [236, 169, 28, 1]
+    viewBox: [28, 1]
+    points: "0,0 28,0"
+    curve: sharp
+    arrow: [null, stealth]
+    border: {width: 1.5, color: "$orange"}
+  - elementId: step2
+    elementType: text
+    bounds: [270, 139, 178, 62]
+    content: {style: "$body", text: "<p><span style=\"color:$orange\"><strong>02 · LEITURA</strong></span></p><p style=\"margin-top:6px\">PBIR, Layout, BIM e TMDL</p>"}
+  - elementId: arrow2
+    elementType: line
+    bounds: [454, 169, 28, 1]
+    viewBox: [28, 1]
+    points: "0,0 28,0"
+    curve: sharp
+    arrow: [null, stealth]
+    border: {width: 1.5, color: "$orange"}
+  - elementId: step3
+    elementType: text
+    bounds: [488, 139, 178, 62]
+    content: {style: "$body", text: "<p><span style=\"color:$orange\"><strong>03 · CONTRATO</strong></span></p><p style=\"margin-top:6px\">PowerBIReportSpec + cobertura</p>"}
+  - elementId: arrow3
+    elementType: line
+    bounds: [672, 169, 28, 1]
+    viewBox: [28, 1]
+    points: "0,0 28,0"
+    curve: sharp
+    arrow: [null, stealth]
+    border: {width: 1.5, color: "$orange"}
+  - elementId: step4
+    elementType: text
+    bounds: [706, 139, 202, 62]
+    content: {style: "$body", text: "<p><span style=\"color:$orange\"><strong>04 · DECISÃO</strong></span></p><p style=\"margin-top:6px\">React, HTML, JSON e sete planos</p>"}
+  - elementId: flow-rule
+    elementType: shape
+    bounds: [52, 215, 856, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$line"}
+  - elementId: detail-title
+    elementType: text
+    bounds: [52, 240, 300, 28]
+    content: {fontFamily: Arial, fontSize: 19, bold: true, color: "$green", text: "Estrutura antes dos números"}
+  - elementId: detail-body
+    elementType: text
+    bounds: [52, 278, 300, 125]
+    content:
+      style: "$body"
+      text: |
+        <p>• páginas, visuais, posições e filtros;</p><p>• tabelas, DAX, relacionamentos e RLS;</p><p>• linhagem quando legível;</p><p>• cobertura e lacunas por componente.</p>
+  - elementId: detail-warning
+    elementType: text
+    bounds: [52, 419, 300, 55]
+    content: {style: "$small", color: "$red", text: "containsData=false. Nenhum DAX é avaliado, nenhum dado é carregado e nenhuma permissão é migrada. Link online exige OAuth Microsoft."}
+  - elementId: screenshot
+    elementType: image
+    bounds: [390, 238, 518, 236]
+    src: media/powerbi-paginas-1440.png
+    fit: {mode: cover}
+    crop: {bottom: 0.48}
+    border: {width: 1, color: "$line"}
+  - elementId: footer
+    elementType: text
+    bounds: [52, 500, 856, 26]
+    content: {style: "$small", text: "Captura real do fixture público BakehouseReport.pbit no app local. Leitura em memória, sem persistência.       06 / 10"}

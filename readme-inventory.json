@@ -1,0 +1,1022 @@
+[
+  {
+    "repo": "databrickslabs/automl-toolkit",
+    "readme": "readmes/databrickslabs/automl-toolkit.md",
+    "chars": 7773
+  },
+  {
+    "repo": "databrickslabs/jupyterlab-integration",
+    "readme": "readmes/databrickslabs/jupyterlab-integration.md",
+    "chars": 9494
+  },
+  {
+    "repo": "databrickslabs/dbldatagen",
+    "readme": "readmes/databrickslabs/dbldatagen.md",
+    "chars": 9463
+  },
+  {
+    "repo": "databrickslabs/feature-factory",
+    "readme": "readmes/databrickslabs/feature-factory.md",
+    "chars": 30424
+  },
+  {
+    "repo": "databrickslabs/cicd-templates",
+    "readme": "readmes/databrickslabs/cicd-templates.md",
+    "chars": 17413
+  },
+  {
+    "repo": "databrickslabs/dbx",
+    "readme": "readmes/databrickslabs/dbx.md",
+    "chars": 3823
+  },
+  {
+    "repo": "databrickslabs/overwatch",
+    "readme": "readmes/databrickslabs/overwatch.md",
+    "chars": 1091
+  },
+  {
+    "repo": "databrickslabs/dataframe-rules-engine",
+    "readme": "readmes/databrickslabs/dataframe-rules-engine.md",
+    "chars": 17597
+  },
+  {
+    "repo": "databrickslabs/migrate",
+    "readme": "readmes/databrickslabs/migrate.md",
+    "chars": 34567
+  },
+  {
+    "repo": "databrickslabs/tempo",
+    "readme": "readmes/databrickslabs/tempo.md",
+    "chars": 1446
+  },
+  {
+    "repo": "databrickslabs/databricks-sync",
+    "readme": "readmes/databrickslabs/databricks-sync.md",
+    "chars": 8504
+  },
+  {
+    "repo": "databrickslabs/splunk-integration",
+    "readme": "readmes/databrickslabs/splunk-integration.md",
+    "chars": 6890
+  },
+  {
+    "repo": "databrickslabs/geoscan",
+    "readme": "readmes/databrickslabs/geoscan.md",
+    "chars": 8140
+  },
+  {
+    "repo": "databrickslabs/delta-oms",
+    "readme": "readmes/databrickslabs/delta-oms.md",
+    "chars": 6101
+  },
+  {
+    "repo": "databrickslabs/transpiler",
+    "readme": "readmes/databrickslabs/transpiler.md",
+    "chars": 30857
+  },
+  {
+    "repo": "databrickslabs/mosaic",
+    "readme": "readmes/databrickslabs/mosaic.md",
+    "chars": 13381
+  },
+  {
+    "repo": "databrickslabs/waterbear",
+    "readme": "readmes/databrickslabs/waterbear.md",
+    "chars": 7158
+  },
+  {
+    "repo": "databrickslabs/brickster",
+    "readme": "readmes/databrickslabs/brickster.md",
+    "chars": 5506
+  },
+  {
+    "repo": "databrickslabs/partner-connect-api",
+    "readme": "readmes/databrickslabs/partner-connect-api.md",
+    "chars": 29562
+  },
+  {
+    "repo": "databrickslabs/arcuate",
+    "readme": "readmes/databrickslabs/arcuate.md",
+    "chars": 3346
+  },
+  {
+    "repo": "databrickslabs/delta-sharing-java-connector",
+    "readme": "readmes/databrickslabs/delta-sharing-java-connector.md",
+    "chars": 4081
+  },
+  {
+    "repo": "databrickslabs/tika-ocr",
+    "readme": "readmes/databrickslabs/tika-ocr.md",
+    "chars": 3718
+  },
+  {
+    "repo": "databrickslabs/sdp-meta",
+    "readme": "readmes/databrickslabs/sdp-meta.md",
+    "chars": 10007
+  },
+  {
+    "repo": "databrickslabs/discoverx",
+    "readme": "readmes/databrickslabs/discoverx.md",
+    "chars": 8207
+  },
+  {
+    "repo": "databrickslabs/ucx",
+    "readme": "readmes/databrickslabs/ucx.md",
+    "chars": 2276
+  },
+  {
+    "repo": "databrickslabs/dolly",
+    "readme": "readmes/databrickslabs/dolly.md",
+    "chars": 9319
+  },
+  {
+    "repo": "databrickslabs/databricks-sdk-r",
+    "readme": "readmes/databrickslabs/databricks-sdk-r.md",
+    "chars": 4191
+  },
+  {
+    "repo": "databrickslabs/pytester",
+    "readme": "readmes/databrickslabs/pytester.md",
+    "chars": 57362
+  },
+  {
+    "repo": "databrickslabs/doc-qa",
+    "readme": "readmes/databrickslabs/doc-qa.md",
+    "chars": 2371
+  },
+  {
+    "repo": "databrickslabs/lsql",
+    "readme": "readmes/databrickslabs/lsql.md",
+    "chars": 7647
+  },
+  {
+    "repo": "databrickslabs/lakebridge",
+    "readme": "readmes/databrickslabs/lakebridge.md",
+    "chars": 1282
+  },
+  {
+    "repo": "databrickslabs/blueprint",
+    "readme": "readmes/databrickslabs/blueprint.md",
+    "chars": 54597
+  },
+  {
+    "repo": "databrickslabs/sandbox",
+    "readme": "readmes/databrickslabs/sandbox.md",
+    "chars": 1232
+  },
+  {
+    "repo": "databrickslabs/pylint-plugin",
+    "readme": "readmes/databrickslabs/pylint-plugin.md",
+    "chars": 21427
+  },
+  {
+    "repo": "databrickslabs/dqx",
+    "readme": "readmes/databrickslabs/dqx.md",
+    "chars": 4264
+  },
+  {
+    "repo": "databrickslabs/ontos",
+    "readme": "readmes/databrickslabs/ontos.md",
+    "chars": 6930
+  },
+  {
+    "repo": "databrickslabs/access-insights",
+    "readme": "readmes/databrickslabs/access-insights.md",
+    "chars": 5974
+  },
+  {
+    "repo": "databrickslabs/mcp",
+    "readme": "readmes/databrickslabs/mcp.md",
+    "chars": 10440
+  },
+  {
+    "repo": "databrickslabs/kasal",
+    "readme": "readmes/databrickslabs/kasal.md",
+    "chars": 4834
+  },
+  {
+    "repo": "databrickslabs/chatx",
+    "readme": "readmes/databrickslabs/chatx.md",
+    "chars": 5636
+  },
+  {
+    "repo": "databrickslabs/geobrix",
+    "readme": "readmes/databrickslabs/geobrix.md",
+    "chars": 18014
+  },
+  {
+    "repo": "databrickslabs/lakeflow-community-connectors",
+    "readme": "readmes/databrickslabs/lakeflow-community-connectors.md",
+    "chars": 7095
+  },
+  {
+    "repo": "databrickslabs/firefly",
+    "readme": "readmes/databrickslabs/firefly.md",
+    "chars": 11173
+  },
+  {
+    "repo": "databrickslabs/ontobricks",
+    "readme": "readmes/databrickslabs/ontobricks.md",
+    "chars": 18941
+  },
+  {
+    "repo": "databrickslabs/coding-agents-databricks-apps",
+    "readme": "readmes/databrickslabs/coding-agents-databricks-apps.md",
+    "chars": 29472
+  },
+  {
+    "repo": "databrickslabs/meta-conversions-api-app",
+    "readme": "readmes/databrickslabs/meta-conversions-api-app.md",
+    "chars": 7695
+  },
+  {
+    "repo": "databrickslabs/impulse",
+    "readme": "readmes/databrickslabs/impulse.md",
+    "chars": 7981
+  },
+  {
+    "repo": "databrickslabs/vibescaler",
+    "readme": "readmes/databrickslabs/vibescaler.md",
+    "chars": 7492
+  },
+  {
+    "repo": "databrickslabs/lakemeter-oss",
+    "readme": "readmes/databrickslabs/lakemeter-oss.md",
+    "chars": 5924
+  },
+  {
+    "repo": "databrickslabs/databricks-network-policy-helper",
+    "readme": "readmes/databrickslabs/databricks-network-policy-helper.md",
+    "chars": 39722
+  },
+  {
+    "repo": "databrickslabs/migrate-ip-acls",
+    "readme": "readmes/databrickslabs/migrate-ip-acls.md",
+    "chars": 22983
+  },
+  {
+    "repo": "databrickslabs/automated-uc-metric-views",
+    "readme": "readmes/databrickslabs/automated-uc-metric-views.md",
+    "chars": 7536
+  },
+  {
+    "repo": "databricks-solutions/databricks-blogposts",
+    "readme": "readmes/databricks-solutions/databricks-blogposts.md",
+    "chars": 405
+  },
+  {
+    "repo": "databricks-solutions/databricks-workshops",
+    "readme": "readmes/databricks-solutions/databricks-workshops.md",
+    "chars": 3973
+  },
+  {
+    "repo": "databricks-solutions/dais-2025-genai-hackathon",
+    "readme": "readmes/databricks-solutions/dais-2025-genai-hackathon.md",
+    "chars": 8379
+  },
+  {
+    "repo": "databricks-solutions/dais-2024-dw-workshop",
+    "readme": "readmes/databricks-solutions/dais-2024-dw-workshop.md",
+    "chars": 14605
+  },
+  {
+    "repo": "databricks-solutions/dais-2024-faster-library-loads",
+    "readme": "readmes/databricks-solutions/dais-2024-faster-library-loads.md",
+    "chars": 5038
+  },
+  {
+    "repo": "databricks-solutions/dais-2024-dab-mod-orch-template",
+    "readme": "readmes/databricks-solutions/dais-2024-dab-mod-orch-template.md",
+    "chars": 168
+  },
+  {
+    "repo": "databricks-solutions/dais-2024-llm4good",
+    "readme": "readmes/databricks-solutions/dais-2024-llm4good.md",
+    "chars": 589
+  },
+  {
+    "repo": "databricks-solutions/devrel-examples",
+    "readme": "readmes/databricks-solutions/devrel-examples.md",
+    "chars": 1526
+  },
+  {
+    "repo": "databricks-solutions/databricks-apps-examples",
+    "readme": "readmes/databricks-solutions/databricks-apps-examples.md",
+    "chars": 4231
+  },
+  {
+    "repo": "databricks-solutions/databricks-dab-examples",
+    "readme": "readmes/databricks-solutions/databricks-dab-examples.md",
+    "chars": 4356
+  },
+  {
+    "repo": "databricks-solutions/databricks-apps-cookbook",
+    "readme": "readmes/databricks-solutions/databricks-apps-cookbook.md",
+    "chars": 16326
+  },
+  {
+    "repo": "databricks-solutions/.github",
+    "readme": "readmes/databricks-solutions/.github.md",
+    "chars": 378
+  },
+  {
+    "repo": "databricks-solutions/brickhouse-brands-demo",
+    "readme": "readmes/databricks-solutions/brickhouse-brands-demo.md",
+    "chars": 19770
+  },
+  {
+    "repo": "databricks-solutions/agent-monitoring-demo-app",
+    "readme": "readmes/databricks-solutions/agent-monitoring-demo-app.md",
+    "chars": 14537
+  },
+  {
+    "repo": "databricks-solutions/technical-services-solutions",
+    "readme": "readmes/databricks-solutions/technical-services-solutions.md",
+    "chars": 2727
+  },
+  {
+    "repo": "databricks-solutions/power-bi-on-databricks-quickstarts",
+    "readme": "readmes/databricks-solutions/power-bi-on-databricks-quickstarts.md",
+    "chars": 5952
+  },
+  {
+    "repo": "databricks-solutions/alert-test-repo-02-pleasedelete",
+    "readme": "readmes/databricks-solutions/alert-test-repo-02-pleasedelete.md",
+    "chars": 1058
+  },
+  {
+    "repo": "databricks-solutions/lakebase-fastapi-app",
+    "readme": "readmes/databricks-solutions/lakebase-fastapi-app.md",
+    "chars": 14846
+  },
+  {
+    "repo": "databricks-solutions/claude-databricks-app-template",
+    "readme": "readmes/databricks-solutions/claude-databricks-app-template.md",
+    "chars": 17015
+  },
+  {
+    "repo": "databricks-solutions/monitoring-declarative-pipeline-refresh-behavior",
+    "readme": "readmes/databricks-solutions/monitoring-declarative-pipeline-refresh-behavior.md",
+    "chars": 2360
+  },
+  {
+    "repo": "databricks-solutions/custom-mlflow-review-app",
+    "readme": "readmes/databricks-solutions/custom-mlflow-review-app.md",
+    "chars": 11197
+  },
+  {
+    "repo": "databricks-solutions/custom-mcp-databricks-app",
+    "readme": "readmes/databricks-solutions/custom-mcp-databricks-app.md",
+    "chars": 12406
+  },
+  {
+    "repo": "databricks-solutions/agentic-customer-support",
+    "readme": "readmes/databricks-solutions/agentic-customer-support.md",
+    "chars": 9967
+  },
+  {
+    "repo": "databricks-solutions/mlflow-demo",
+    "readme": "readmes/databricks-solutions/mlflow-demo.md",
+    "chars": 4739
+  },
+  {
+    "repo": "databricks-solutions/cybersec-workspace-detection-app",
+    "readme": "readmes/databricks-solutions/cybersec-workspace-detection-app.md",
+    "chars": 15833
+  },
+  {
+    "repo": "databricks-solutions/judge-builder",
+    "readme": "readmes/databricks-solutions/judge-builder.md",
+    "chars": 3296
+  },
+  {
+    "repo": "databricks-solutions/databricks-japan-bootcamp",
+    "readme": "readmes/databricks-solutions/databricks-japan-bootcamp.md",
+    "chars": 1885
+  },
+  {
+    "repo": "databricks-solutions/multimodal_blog",
+    "readme": "readmes/databricks-solutions/multimodal_blog.md",
+    "chars": 548
+  },
+  {
+    "repo": "databricks-solutions/databricks_demos_br",
+    "readme": "readmes/databricks-solutions/databricks_demos_br.md",
+    "chars": 205
+  },
+  {
+    "repo": "databricks-solutions/adtech-solutions",
+    "readme": "readmes/databricks-solutions/adtech-solutions.md",
+    "chars": 3223
+  },
+  {
+    "repo": "databricks-solutions/salesforce-zerobus",
+    "readme": "readmes/databricks-solutions/salesforce-zerobus.md",
+    "chars": 1249
+  },
+  {
+    "repo": "databricks-solutions/lakebase-poc-accelerator",
+    "readme": "readmes/databricks-solutions/lakebase-poc-accelerator.md",
+    "chars": 13726
+  },
+  {
+    "repo": "databricks-solutions/caspers",
+    "readme": "readmes/databricks-solutions/caspers.md",
+    "chars": 2330
+  },
+  {
+    "repo": "databricks-solutions/ingestion-workbench",
+    "readme": "readmes/databricks-solutions/ingestion-workbench.md",
+    "chars": 18985
+  },
+  {
+    "repo": "databricks-solutions/specialist-offerings",
+    "readme": "readmes/databricks-solutions/specialist-offerings.md",
+    "chars": 6032
+  },
+  {
+    "repo": "databricks-solutions/mcp-workshop",
+    "readme": "readmes/databricks-solutions/mcp-workshop.md",
+    "chars": 9956
+  },
+  {
+    "repo": "databricks-solutions/proteinsearch",
+    "readme": "readmes/databricks-solutions/proteinsearch.md",
+    "chars": 12095
+  },
+  {
+    "repo": "databricks-solutions/apx",
+    "readme": "readmes/databricks-solutions/apx.md",
+    "chars": 17360
+  },
+  {
+    "repo": "databricks-solutions/zerobus_station",
+    "readme": "readmes/databricks-solutions/zerobus_station.md",
+    "chars": 14281
+  },
+  {
+    "repo": "databricks-solutions/cloud-infra-costs",
+    "readme": "readmes/databricks-solutions/cloud-infra-costs.md",
+    "chars": 3294
+  },
+  {
+    "repo": "databricks-solutions/agentbricks-utilities",
+    "readme": "readmes/databricks-solutions/agentbricks-utilities.md",
+    "chars": 3006
+  },
+  {
+    "repo": "databricks-solutions/databricks-genai-app-template",
+    "readme": "readmes/databricks-solutions/databricks-genai-app-template.md",
+    "chars": 8595
+  },
+  {
+    "repo": "databricks-solutions/databricks-bot-service",
+    "readme": "readmes/databricks-solutions/databricks-bot-service.md",
+    "chars": 267
+  },
+  {
+    "repo": "databricks-solutions/fastpgcache",
+    "readme": "readmes/databricks-solutions/fastpgcache.md",
+    "chars": 22031
+  },
+  {
+    "repo": "databricks-solutions/realtime-rag-agents-databricks-youcom",
+    "readme": "readmes/databricks-solutions/realtime-rag-agents-databricks-youcom.md",
+    "chars": 6443
+  },
+  {
+    "repo": "databricks-solutions/databricks-migrator-with-llm",
+    "readme": "readmes/databricks-solutions/databricks-migrator-with-llm.md",
+    "chars": 5038
+  },
+  {
+    "repo": "databricks-solutions/platform-deployment-kit",
+    "readme": "readmes/databricks-solutions/platform-deployment-kit.md",
+    "chars": 3402
+  },
+  {
+    "repo": "databricks-solutions/aibi-dashboards-external-embedding",
+    "readme": "readmes/databricks-solutions/aibi-dashboards-external-embedding.md",
+    "chars": 17051
+  },
+  {
+    "repo": "databricks-solutions/vibescaler",
+    "readme": "readmes/databricks-solutions/vibescaler.md",
+    "chars": 7492
+  },
+  {
+    "repo": "databricks-solutions/streaming-real-time-mode-examples",
+    "readme": "readmes/databricks-solutions/streaming-real-time-mode-examples.md",
+    "chars": 1058
+  },
+  {
+    "repo": "databricks-solutions/lakeflow_framework",
+    "readme": "readmes/databricks-solutions/lakeflow_framework.md",
+    "chars": 6503
+  },
+  {
+    "repo": "databricks-solutions/databricks-replicator",
+    "readme": "readmes/databricks-solutions/databricks-replicator.md",
+    "chars": 15633
+  },
+  {
+    "repo": "databricks-solutions/spark-jdbc-ingestor",
+    "readme": "readmes/databricks-solutions/spark-jdbc-ingestor.md",
+    "chars": 6126
+  },
+  {
+    "repo": "databricks-solutions/lakeflow-connect-terraform",
+    "readme": "readmes/databricks-solutions/lakeflow-connect-terraform.md",
+    "chars": 11678
+  },
+  {
+    "repo": "databricks-solutions/waf-assessment-tool",
+    "readme": "readmes/databricks-solutions/waf-assessment-tool.md",
+    "chars": 16648
+  },
+  {
+    "repo": "databricks-solutions/databricks-exec-code-mcp",
+    "readme": "readmes/databricks-solutions/databricks-exec-code-mcp.md",
+    "chars": 5276
+  },
+  {
+    "repo": "databricks-solutions/cspray",
+    "readme": "readmes/databricks-solutions/cspray.md",
+    "chars": 11378
+  },
+  {
+    "repo": "databricks-solutions/databricks-ab-testing",
+    "readme": "readmes/databricks-solutions/databricks-ab-testing.md",
+    "chars": 19352
+  },
+  {
+    "repo": "databricks-solutions/ai-dev-kit",
+    "readme": "readmes/databricks-solutions/ai-dev-kit.md",
+    "chars": 22546
+  },
+  {
+    "repo": "databricks-solutions/mlops-quickstart",
+    "readme": "readmes/databricks-solutions/mlops-quickstart.md",
+    "chars": 15936
+  },
+  {
+    "repo": "databricks-solutions/dbx-unifiedchat",
+    "readme": "readmes/databricks-solutions/dbx-unifiedchat.md",
+    "chars": 14566
+  },
+  {
+    "repo": "databricks-solutions/vibe-coding-workshop-template",
+    "readme": "readmes/databricks-solutions/vibe-coding-workshop-template.md",
+    "chars": 22753
+  },
+  {
+    "repo": "databricks-solutions/lakebase-cookbook",
+    "readme": "readmes/databricks-solutions/lakebase-cookbook.md",
+    "chars": 3479
+  },
+  {
+    "repo": "databricks-solutions/starter-journey",
+    "readme": "readmes/databricks-solutions/starter-journey.md",
+    "chars": 2296
+  },
+  {
+    "repo": "databricks-solutions/dbx-proxy",
+    "readme": "readmes/databricks-solutions/dbx-proxy.md",
+    "chars": 6705
+  },
+  {
+    "repo": "databricks-solutions/zerobus-ingest-examples",
+    "readme": "readmes/databricks-solutions/zerobus-ingest-examples.md",
+    "chars": 7822
+  },
+  {
+    "repo": "databricks-solutions/lakeflow-tapworks",
+    "readme": "readmes/databricks-solutions/lakeflow-tapworks.md",
+    "chars": 15101
+  },
+  {
+    "repo": "databricks-solutions/databricks-genie-workbench",
+    "readme": "readmes/databricks-solutions/databricks-genie-workbench.md",
+    "chars": 9578
+  },
+  {
+    "repo": "databricks-solutions/agentops-stacks",
+    "readme": "readmes/databricks-solutions/agentops-stacks.md",
+    "chars": 9547
+  },
+  {
+    "repo": "databricks-solutions/supply-chain-control-tower-bricks",
+    "readme": "readmes/databricks-solutions/supply-chain-control-tower-bricks.md",
+    "chars": 2428
+  },
+  {
+    "repo": "databricks-solutions/prompt-playground",
+    "readme": "readmes/databricks-solutions/prompt-playground.md",
+    "chars": 6039
+  },
+  {
+    "repo": "databricks-solutions/vibe-coding-workshop-app",
+    "readme": "readmes/databricks-solutions/vibe-coding-workshop-app.md",
+    "chars": 16844
+  },
+  {
+    "repo": "databricks-solutions/hospital-control-tower-agentic-nba",
+    "readme": "readmes/databricks-solutions/hospital-control-tower-agentic-nba.md",
+    "chars": 15034
+  },
+  {
+    "repo": "databricks-solutions/livevalidator",
+    "readme": "readmes/databricks-solutions/livevalidator.md",
+    "chars": 19913
+  },
+  {
+    "repo": "databricks-solutions/latency-benchmarks",
+    "readme": "readmes/databricks-solutions/latency-benchmarks.md",
+    "chars": 7896
+  },
+  {
+    "repo": "databricks-solutions/genie-geo-chat",
+    "readme": "readmes/databricks-solutions/genie-geo-chat.md",
+    "chars": 7253
+  },
+  {
+    "repo": "databricks-solutions/genie-a2a-agent",
+    "readme": "readmes/databricks-solutions/genie-a2a-agent.md",
+    "chars": 9133
+  },
+  {
+    "repo": "databricks-solutions/agents-with-mcp-on-databricks-apps",
+    "readme": "readmes/databricks-solutions/agents-with-mcp-on-databricks-apps.md",
+    "chars": 30901
+  },
+  {
+    "repo": "databricks-solutions/genie-visualization-interface",
+    "readme": "readmes/databricks-solutions/genie-visualization-interface.md",
+    "chars": 5978
+  },
+  {
+    "repo": "databricks-solutions/genierails",
+    "readme": "readmes/databricks-solutions/genierails.md",
+    "chars": 3512
+  },
+  {
+    "repo": "databricks-solutions/databricks-api-explorer",
+    "readme": "readmes/databricks-solutions/databricks-api-explorer.md",
+    "chars": 19635
+  },
+  {
+    "repo": "databricks-solutions/lakeflow-deliveries",
+    "readme": "readmes/databricks-solutions/lakeflow-deliveries.md",
+    "chars": 10965
+  },
+  {
+    "repo": "databricks-solutions/genie-api-cache-queue",
+    "readme": "readmes/databricks-solutions/genie-api-cache-queue.md",
+    "chars": 26170
+  },
+  {
+    "repo": "databricks-solutions/partner-ai-dev-kit",
+    "readme": "readmes/databricks-solutions/partner-ai-dev-kit.md",
+    "chars": 5829
+  },
+  {
+    "repo": "databricks-solutions/genie-code-skills-demo",
+    "readme": "readmes/databricks-solutions/genie-code-skills-demo.md",
+    "chars": 17439
+  },
+  {
+    "repo": "databricks-solutions/agent-control-plane",
+    "readme": "readmes/databricks-solutions/agent-control-plane.md",
+    "chars": 9824
+  },
+  {
+    "repo": "databricks-solutions/mason",
+    "readme": "readmes/databricks-solutions/mason.md",
+    "chars": 3416
+  },
+  {
+    "repo": "databricks-solutions/zerobus-otel-collector-demo",
+    "readme": "readmes/databricks-solutions/zerobus-otel-collector-demo.md",
+    "chars": 8791
+  },
+  {
+    "repo": "databricks-solutions/workspace-migration",
+    "readme": "readmes/databricks-solutions/workspace-migration.md",
+    "chars": 20378
+  },
+  {
+    "repo": "databricks-solutions/databricks-dbt-training-labs",
+    "readme": "readmes/databricks-solutions/databricks-dbt-training-labs.md",
+    "chars": 8759
+  },
+  {
+    "repo": "databricks-solutions/lakebridge-workshop",
+    "readme": "readmes/databricks-solutions/lakebridge-workshop.md",
+    "chars": 2469
+  },
+  {
+    "repo": "databricks-solutions/regulatory_data_governance",
+    "readme": "readmes/databricks-solutions/regulatory_data_governance.md",
+    "chars": 20516
+  },
+  {
+    "repo": "databricks-solutions/agentic-bdd-uc-functions",
+    "readme": "readmes/databricks-solutions/agentic-bdd-uc-functions.md",
+    "chars": 6406
+  },
+  {
+    "repo": "databricks-solutions/powerbi-analyzer",
+    "readme": "readmes/databricks-solutions/powerbi-analyzer.md",
+    "chars": 8283
+  },
+  {
+    "repo": "databricks-solutions/lakebridge-migration-self-service-demo",
+    "readme": "readmes/databricks-solutions/lakebridge-migration-self-service-demo.md",
+    "chars": 1058
+  },
+  {
+    "repo": "databricks-solutions/lakebase-scm-extension",
+    "readme": "readmes/databricks-solutions/lakebase-scm-extension.md",
+    "chars": 23393
+  },
+  {
+    "repo": "databricks-solutions/lakebase-online-ml",
+    "readme": "readmes/databricks-solutions/lakebase-online-ml.md",
+    "chars": 2009
+  },
+  {
+    "repo": "databricks-solutions/databricks-vision",
+    "readme": "readmes/databricks-solutions/databricks-vision.md",
+    "chars": 12846
+  },
+  {
+    "repo": "databricks-solutions/streaming-binary-ingest-patterns",
+    "readme": "readmes/databricks-solutions/streaming-binary-ingest-patterns.md",
+    "chars": 2468
+  },
+  {
+    "repo": "databricks-solutions/powerbi-on-databricks-migration-accelerator",
+    "readme": "readmes/databricks-solutions/powerbi-on-databricks-migration-accelerator.md",
+    "chars": 13120
+  },
+  {
+    "repo": "databricks-solutions/advance-document-processing",
+    "readme": "readmes/databricks-solutions/advance-document-processing.md",
+    "chars": 15738
+  },
+  {
+    "repo": "databricks-solutions/solution-builder",
+    "readme": "readmes/databricks-solutions/solution-builder.md",
+    "chars": 29581
+  },
+  {
+    "repo": "databricks-solutions/genie-best-practices-agent",
+    "readme": "readmes/databricks-solutions/genie-best-practices-agent.md",
+    "chars": 10355
+  },
+  {
+    "repo": "databricks-solutions/consort",
+    "readme": "readmes/databricks-solutions/consort.md",
+    "chars": 22504
+  },
+  {
+    "repo": "databricks-solutions/model-landscape",
+    "readme": "readmes/databricks-solutions/model-landscape.md",
+    "chars": 6482
+  },
+  {
+    "repo": "databricks-solutions/maxgenie",
+    "readme": "readmes/databricks-solutions/maxgenie.md",
+    "chars": 18799
+  },
+  {
+    "repo": "databricks-solutions/lakets",
+    "readme": "readmes/databricks-solutions/lakets.md",
+    "chars": 3307
+  },
+  {
+    "repo": "databricks-solutions/databricks-aibi-design-first-accelerator",
+    "readme": "readmes/databricks-solutions/databricks-aibi-design-first-accelerator.md",
+    "chars": 15170
+  },
+  {
+    "repo": "databricks-solutions/ai-governance",
+    "readme": "readmes/databricks-solutions/ai-governance.md",
+    "chars": 15689
+  },
+  {
+    "repo": "databricks-solutions/aibi-dashboard-wanderbricks",
+    "readme": "readmes/databricks-solutions/aibi-dashboard-wanderbricks.md",
+    "chars": 2443
+  },
+  {
+    "repo": "databricks-solutions/flowx",
+    "readme": "readmes/databricks-solutions/flowx.md",
+    "chars": 19019
+  },
+  {
+    "repo": "databricks-solutions/microbricks",
+    "readme": "readmes/databricks-solutions/microbricks.md",
+    "chars": 24184
+  },
+  {
+    "repo": "databricks-solutions/youtube-video-intelligence",
+    "readme": "readmes/databricks-solutions/youtube-video-intelligence.md",
+    "chars": 10002
+  },
+  {
+    "repo": "databricks-solutions/alteryx-to-databricks-converter",
+    "readme": "readmes/databricks-solutions/alteryx-to-databricks-converter.md",
+    "chars": 41492
+  },
+  {
+    "repo": "databricks-solutions/lakebase-for-ai-developers",
+    "readme": "readmes/databricks-solutions/lakebase-for-ai-developers.md",
+    "chars": 13245
+  },
+  {
+    "repo": "databricks-solutions/dbt-query-tags",
+    "readme": "readmes/databricks-solutions/dbt-query-tags.md",
+    "chars": 8296
+  },
+  {
+    "repo": "databricks-solutions/databricks-quest",
+    "readme": "readmes/databricks-solutions/databricks-quest.md",
+    "chars": 13479
+  },
+  {
+    "repo": "databricks-solutions/uc-semantics-patterns",
+    "readme": "readmes/databricks-solutions/uc-semantics-patterns.md",
+    "chars": 4263
+  },
+  {
+    "repo": "databricks-solutions/sdp-explorer",
+    "readme": "readmes/databricks-solutions/sdp-explorer.md",
+    "chars": 5041
+  },
+  {
+    "repo": "databricks-solutions/databricks-forge",
+    "readme": "readmes/databricks-solutions/databricks-forge.md",
+    "chars": 5070
+  },
+  {
+    "repo": "databricks-solutions/dbx-adoption-monitor",
+    "readme": "readmes/databricks-solutions/dbx-adoption-monitor.md",
+    "chars": 4671
+  },
+  {
+    "repo": "databricks-solutions/lakebase-scm-utils",
+    "readme": "readmes/databricks-solutions/lakebase-scm-utils.md",
+    "chars": 2704
+  },
+  {
+    "repo": "databricks-solutions/aibi-genie-enablement-lab",
+    "readme": "readmes/databricks-solutions/aibi-genie-enablement-lab.md",
+    "chars": 4343
+  },
+  {
+    "repo": "databricks-solutions/ai-platform-kit",
+    "readme": "readmes/databricks-solutions/ai-platform-kit.md",
+    "chars": 11721
+  },
+  {
+    "repo": "databricks-solutions/lakebase-workshop",
+    "readme": "readmes/databricks-solutions/lakebase-workshop.md",
+    "chars": 8588
+  },
+  {
+    "repo": "databricks-solutions/network-intelligence-accelerator",
+    "readme": "readmes/databricks-solutions/network-intelligence-accelerator.md",
+    "chars": 7254
+  },
+  {
+    "repo": "databricks-solutions/sdp-rewind-replay",
+    "readme": "readmes/databricks-solutions/sdp-rewind-replay.md",
+    "chars": 6788
+  },
+  {
+    "repo": "databricks-solutions/genie-ontology-readiness",
+    "readme": "readmes/databricks-solutions/genie-ontology-readiness.md",
+    "chars": 47530
+  },
+  {
+    "repo": "databricks-solutions/network-doctor",
+    "readme": "readmes/databricks-solutions/network-doctor.md",
+    "chars": 21727
+  },
+  {
+    "repo": "databricks-solutions/geogenie-esri",
+    "readme": "readmes/databricks-solutions/geogenie-esri.md",
+    "chars": 12878
+  },
+  {
+    "repo": "databricks-solutions/agentic-starter-journey",
+    "readme": "readmes/databricks-solutions/agentic-starter-journey.md",
+    "chars": 4824
+  },
+  {
+    "repo": "databricks-solutions/lakebase-express",
+    "readme": "readmes/databricks-solutions/lakebase-express.md",
+    "chars": 9026
+  },
+  {
+    "repo": "databricks-solutions/otel-on-databricks",
+    "readme": "readmes/databricks-solutions/otel-on-databricks.md",
+    "chars": 5227
+  },
+  {
+    "repo": "databricks-solutions/databricks-waf",
+    "readme": "readmes/databricks-solutions/databricks-waf.md",
+    "chars": 13889
+  },
+  {
+    "repo": "databricks-solutions/sync-glue-uc",
+    "readme": "readmes/databricks-solutions/sync-glue-uc.md",
+    "chars": 5710
+  },
+  {
+    "repo": "databricks-solutions/aim-divergence-fix",
+    "readme": "readmes/databricks-solutions/aim-divergence-fix.md",
+    "chars": 40337
+  },
+  {
+    "repo": "databricks-solutions/lakebase-solutions",
+    "readme": "readmes/databricks-solutions/lakebase-solutions.md",
+    "chars": 9367
+  },
+  {
+    "repo": "databricks-solutions/multi-region-model-serving",
+    "readme": "readmes/databricks-solutions/multi-region-model-serving.md",
+    "chars": 6207
+  },
+  {
+    "repo": "databricks-solutions/data-classification-review-app",
+    "readme": "readmes/databricks-solutions/data-classification-review-app.md",
+    "chars": 28441
+  },
+  {
+    "repo": "databricks-solutions/ai-runtime-cookbook",
+    "readme": "readmes/databricks-solutions/ai-runtime-cookbook.md",
+    "chars": 4156
+  },
+  {
+    "repo": "databricks-solutions/data-intelligence-for-smarter-community",
+    "readme": "readmes/databricks-solutions/data-intelligence-for-smarter-community.md",
+    "chars": 5294
+  },
+  {
+    "repo": "databricks-solutions/realtime-apps-feature-demo",
+    "readme": "readmes/databricks-solutions/realtime-apps-feature-demo.md",
+    "chars": 15616
+  },
+  {
+    "repo": "databricks-solutions/firefly-mini-auth",
+    "readme": "readmes/databricks-solutions/firefly-mini-auth.md",
+    "chars": 5283
+  },
+  {
+    "repo": "databricks-solutions/databricks-agent-foundry",
+    "readme": "readmes/databricks-solutions/databricks-agent-foundry.md",
+    "chars": 19220
+  },
+  {
+    "repo": "databricks-solutions/lakebase-cicd-blueprint",
+    "readme": "readmes/databricks-solutions/lakebase-cicd-blueprint.md",
+    "chars": 55110
+  },
+  {
+    "repo": "databricks-solutions/ai-runtime-rft-cookbook",
+    "readme": "readmes/databricks-solutions/ai-runtime-rft-cookbook.md",
+    "chars": 7712
+  },
+  {
+    "repo": "databricks-solutions/managed-table-migration-accelerator",
+    "readme": "readmes/databricks-solutions/managed-table-migration-accelerator.md",
+    "chars": 21757
+  },
+  {
+    "repo": "databricks-solutions/automated-uc-metric-views",
+    "readme": "readmes/databricks-solutions/automated-uc-metric-views.md",
+    "chars": 7536
+  },
+  {
+    "repo": "databricks-solutions/uc-declarative-abac",
+    "readme": "readmes/databricks-solutions/uc-declarative-abac.md",
+    "chars": 4925
+  },
+  {
+    "repo": "databricks-solutions/grafana-lakehouse-rt-quickstart",
+    "readme": "readmes/databricks-solutions/grafana-lakehouse-rt-quickstart.md",
+    "chars": 7172
+  },
+  {
+    "repo": "databricks-solutions/azgov-migration",
+    "readme": "readmes/databricks-solutions/azgov-migration.md",
+    "chars": 4730
+  },
+  {
+    "repo": "databricks-solutions/unstructured-cookbook",
+    "readme": "readmes/databricks-solutions/unstructured-cookbook.md",
+    "chars": 12484
+  }
+]

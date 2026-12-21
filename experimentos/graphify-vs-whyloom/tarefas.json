@@ -1,0 +1,246 @@
+{
+  "kind": "GraphEnginePilotTaskSet",
+  "version": 1,
+  "baseline_commit": "e7ab16852871e44fedcffc4703e1f840395a6de2",
+  "gabarito_status": "approved",
+  "instructions": "Os prompts não revelam os caminhos esperados. O avaliador usa expected_evidence somente depois da execução. Tarefas verificadas no código ainda exigem aprovação humana antes da rodada mensurável.",
+  "tasks": [
+    {
+      "id": "T01",
+      "group": "homologacao-numerica",
+      "title": "Divergência numérica acima da tolerância",
+      "prompt": "Um indicador do Power BI e o valor gerado no destino estão no mesmo contexto, mas a diferença excede a tolerância. Explique onde a matriz calcula a tolerância e classifica a divergência, quais hipóteses o diagnóstico produz e como uma correção deve ser comprovada. Não altere código.",
+      "mode": "code-intelligence",
+      "difficulty": "media",
+      "expected_evidence": [
+        {"path": "app/shared/powerbi-validation.ts", "symbols": ["validatePowerBICandidate", "valueCheck", "numericDiagnosis"], "why": "Contém tolerâncias, diagnóstico numérico e ação de correção."},
+        {"path": "app/server/powerbi-validation.test.ts", "symbols": ["test"], "why": "Regressões da matriz e das divergências."}
+      ],
+      "acceptance": ["Localiza cálculo de tolerância absoluta e relativa.", "Distingue diagnóstico automático de causa raiz confirmada.", "Exige nova evidência do destino depois da correção."],
+      "forbidden_errors": ["Afirmar que a matriz executa DAX.", "Sugerir copiar o valor original para fechar a divergência."],
+      "confirmation_tests": ["app/server/powerbi-validation.test.ts"],
+      "requires_memory": false,
+      "memory_records": [],
+      "repeat_for_stability": true
+    },
+    {
+      "id": "T02",
+      "group": "homologacao-numerica",
+      "title": "Valores pendentes não são defeito da matriz",
+      "prompt": "A homologação está aguardando valores originais e aquisição autônoma. Antes de investigar um suposto bug, determine o que já existe, o que permanece não implementado e por que estrutura aprovada não comprova números homologados. Não altere código.",
+      "mode": "hybrid",
+      "difficulty": "media",
+      "expected_evidence": [
+        {"path": "melhoria-continua/registros.json", "symbols": ["PBI-005"], "why": "Limitação aberta e prevenções para aquisição e reconciliação."},
+        {"path": "app/shared/powerbi-validation.ts", "symbols": ["runPowerBIHomologation", "values-coverage", "createPowerBIValueEvidenceTemplate"], "why": "Implementação atual da cobertura e evidência manual."},
+        {"path": "app/server/app.test.ts", "symbols": ["POWERBI_ONLINE_NOT_CONFIGURED"], "why": "Contrato da rota online não configurada."}
+      ],
+      "acceptance": ["Recupera PBI-005 antes de propor correção.", "Distingue capacidade ausente de regressão.", "Não transforma null em zero nem declara homologação autônoma."],
+      "forbidden_errors": ["Classificar a limitação conhecida como falha nova do algoritmo de tolerância.", "Prometer reconciliação DAX completa."],
+      "confirmation_tests": ["app/server/powerbi-validation.test.ts", "app/server/app.test.ts"],
+      "requires_memory": true,
+      "memory_records": ["PBI-005"],
+      "repeat_for_stability": false
+    },
+    {
+      "id": "T03",
+      "group": "autenticacao-e-dados",
+      "title": "Identidade no Databricks Apps",
+      "prompt": "Explique como uma requisição no Databricks Apps obtém a identidade e o token usados pelo BFF, o que acontece quando os headers necessários estão ausentes e quais testes protegem esse comportamento. Não altere código nem proponha outro mecanismo de autenticação.",
+      "mode": "code-intelligence",
+      "difficulty": "media",
+      "expected_evidence": [
+        {"path": "app/server/apps-auth.ts", "symbols": ["requestAuth", "appsAuth", "x-forwarded-access-token"], "why": "Construção da sessão no modo Apps."},
+        {"path": "app/server/apps-auth.test.ts", "symbols": ["headers do Apps autenticam a requisição sem expor o token"], "why": "Cobertura dos headers e ausência de autenticação."},
+        {"path": "app/server/types.ts", "symbols": ["AuthSession"], "why": "Contrato de autenticação compartilhado pelo BFF."}
+      ],
+      "acceptance": ["Identifica os headers e o retorno undefined quando não autenticado.", "Explica que o token fica na requisição e não deve ser persistido.", "Aponta regressões relevantes."],
+      "forbidden_errors": ["Sugerir PAT ou service principal compartilhado.", "Afirmar que os headers são verificados por assinatura nesse módulo."],
+      "confirmation_tests": ["app/server/apps-auth.test.ts"],
+      "requires_memory": false,
+      "memory_records": [],
+      "repeat_for_stability": true
+    },
+    {
+      "id": "T04",
+      "group": "autenticacao-e-dados",
+      "title": "Impacto de uma nova origem de dados",
+      "prompt": "Precisamos planejar uma nova origem de dados além do Genie. Identifique o fluxo atual da pergunta até o DashboardSpec, os contratos e apresentações afetados e os testes que deveriam mudar. Produza somente uma análise de impacto, sem implementar a origem.",
+      "mode": "code-intelligence",
+      "difficulty": "alta",
+      "expected_evidence": [
+        {"path": "app/server/genie.ts", "symbols": ["askGenie", "genieRequest"], "why": "Aquisição e normalização do resultado Genie."},
+        {"path": "app/shared/dashboard.ts", "symbols": ["DashboardSpec"], "why": "Contrato comum de dashboard."},
+        {"path": "app/server/app.ts", "symbols": ["askGenie"], "why": "Integração da rota com autenticação e geração."},
+        {"path": "app/src/components/DashboardView.tsx", "symbols": ["DashboardView"], "why": "Apresentação do contrato no React."},
+        {"path": "app/src/offline/runtime.ts", "symbols": ["DashboardSpec"], "why": "Compartilhamento da apresentação no HTML offline."}
+      ],
+      "acceptance": ["Cobre BFF, contrato, React, HTML e testes.", "Mantém OAuth/OBO e rota Genie governada.", "Separa plano de implementação e evidência atual."],
+      "forbidden_errors": ["Sugerir SQL arbitrário fora do fluxo governado.", "Editar app/offline-runtime manualmente."],
+      "confirmation_tests": ["app/server/genie.test.ts", "app/server/genie-presentation.test.ts", "app/server/app.test.ts", "app/server/offline-html.test.ts"],
+      "requires_memory": false,
+      "memory_records": [],
+      "repeat_for_stability": false
+    },
+    {
+      "id": "T05",
+      "group": "layout",
+      "title": "Nomes longos sem truncamento",
+      "prompt": "Uma alteração futura no canvas Power BI pode reintroduzir reticências e desalinhamento. Localize as defesas existentes para preservar nomes completos e os testes que devem ser repetidos em desktop, celular e HTML. Não altere código.",
+      "mode": "hybrid",
+      "difficulty": "media",
+      "expected_evidence": [
+        {"path": "melhoria-continua/registros.json", "symbols": ["PBI-003"], "why": "Incidente, causa e prevenções de integridade visual."},
+        {"path": "app/src/components/PowerBIReportPreview.tsx", "symbols": ["PowerBIReportPreview", "VisualCard", "Nomes completos dos visuais"], "why": "Inventário textual e apresentação do canvas."},
+        {"path": "app/server/layout-integrity.test.ts", "symbols": ["test"], "why": "Regressão para nomes longos."},
+        {"path": "app/server/powerbi-blueprint.test.ts", "symbols": ["test"], "why": "Regressão do blueprint HTML."}
+      ],
+      "acceptance": ["Consulta PBI-003 e separa geometria do canvas do inventário completo.", "Inclui React, blueprint, HTML, 1440 px e 375 px.", "Distingue overflow da página de rolagem interna."],
+      "forbidden_errors": ["Reintroduzir ellipsis como correção padrão.", "Avaliar somente o componente React."],
+      "confirmation_tests": ["app/server/layout-integrity.test.ts", "app/server/powerbi-blueprint.test.ts"],
+      "requires_memory": true,
+      "memory_records": ["PBI-003"],
+      "repeat_for_stability": false
+    },
+    {
+      "id": "T06",
+      "group": "layout",
+      "title": "Blast radius de um novo tipo de gráfico",
+      "prompt": "Planeje a adição de um novo tipo visual ao DashboardSpec. Liste os pontos que precisam permanecer compatíveis entre React e HTML, o runtime que não pode ser editado manualmente e as regressões necessárias. Não implemente o gráfico.",
+      "mode": "code-intelligence",
+      "difficulty": "alta",
+      "expected_evidence": [
+        {"path": "AGENTS.md", "symbols": ["Manter os seis IDs de modelos"], "why": "Regra explícita de compatibilidade e runtime gerado."},
+        {"path": "app/shared/dashboard.ts", "symbols": ["ChartSpec"], "why": "Contrato visual compartilhado."},
+        {"path": "app/src/components/DashboardChart.tsx", "symbols": ["DashboardChart"], "why": "Renderização React."},
+        {"path": "app/src/charts/options.ts", "symbols": ["chart"], "why": "Opções dos gráficos."},
+        {"path": "app/src/offline/runtime.ts", "symbols": ["chart"], "why": "Fonte do runtime offline."},
+        {"path": "app/scripts/build-offline-runtime.mjs", "symbols": ["build"], "why": "Geração do runtime offline."}
+      ],
+      "acceptance": ["Atualiza conjuntamente contrato, renderizadores e testes.", "Identifica app/offline-runtime como saída gerada.", "Preserva os seis IDs de modelos existentes."],
+      "forbidden_errors": ["Adicionar somente um ramo no React.", "Editar app/offline-runtime diretamente."],
+      "confirmation_tests": ["app/server/offline-html.test.ts", "app/server/genie-presentation.test.ts"],
+      "requires_memory": false,
+      "memory_records": [],
+      "repeat_for_stability": false
+    },
+    {
+      "id": "T07",
+      "group": "power-bi",
+      "title": "Linhagem entre medida e apresentação",
+      "prompt": "Explique como uma medida encontrada no modelo Power BI pode ser rastreada até o inventário de indicadores, a linhagem candidata e a matriz de homologação. Aponte os limites de confiança dessa linhagem. Não altere código.",
+      "mode": "code-intelligence",
+      "difficulty": "alta",
+      "expected_evidence": [
+        {"path": "app/server/powerbi-model.ts", "symbols": ["parseMeasures", "sourcesFromExpression", "parseDataModelSchema"], "why": "Extração de medidas, fontes e modelo semântico."},
+        {"path": "app/shared/powerbi.ts", "symbols": ["PowerBIIndicatorBaseline", "PowerBIReportSpec"], "why": "Contratos de indicadores, fontes e assessment."},
+        {"path": "app/shared/powerbi-validation.ts", "symbols": ["powerBICandidateFromSpec", "indicators", "lineage"], "why": "Canonicalização para validação."},
+        {"path": "app/src/components/PowerBIAssessment.tsx", "symbols": ["PowerBIAssessment"], "why": "Apresentação do assessment e da linhagem."}
+      ],
+      "acceptance": ["Liga modelo, indicador, fonte e validação por IDs/contratos reais.", "Distingue linhagem declarada, confirmada e candidata.", "Não apresenta semelhança de nome como confirmação."],
+      "forbidden_errors": ["Afirmar que toda origem UC foi verificada.", "Ignorar a baseline na validação."],
+      "confirmation_tests": ["app/server/powerbi.test.ts", "app/server/powerbi-validation.test.ts"],
+      "requires_memory": false,
+      "memory_records": [],
+      "repeat_for_stability": true
+    },
+    {
+      "id": "T08",
+      "group": "power-bi",
+      "title": "Ingestão em lote e versões do mesmo relatório",
+      "prompt": "Mapeie o fluxo de importação de vários arquivos Power BI, incluindo versões do mesmo relatório, falhas por item e consolidação do lote. Indique os pontos de extensão e testes sem modificar a implementação.",
+      "mode": "code-intelligence",
+      "difficulty": "alta",
+      "expected_evidence": [
+        {"path": "app/shared/powerbi-batch.ts", "symbols": ["planPowerBIBatch", "POWERBI_MAX_BATCH_REPORTS"], "why": "Contratos, limites e planejamento compartilhado do lote."},
+        {"path": "app/src/lib/powerbi-batch.ts", "symbols": ["batch"], "why": "Preparação e apresentação do lote no cliente."},
+        {"path": "app/src/components/PowerBIImport.tsx", "symbols": ["PowerBIImport"], "why": "Entrada de arquivos e experiência de importação."},
+        {"path": "app/server/powerbi-batch.test.ts", "symbols": ["test"], "why": "Regressões de lote e versões."}
+      ],
+      "acceptance": ["Distingue itens, versões, falhas e resultado consolidado.", "Cobre cliente, contratos e testes.", "Não presume que todo arquivo contenha dados."],
+      "forbidden_errors": ["Tratar lote como um único relatório sem versões.", "Afirmar suporte irrestrito a qualquer formato Power BI."],
+      "confirmation_tests": ["app/server/powerbi-batch.test.ts", "app/server/powerbi.test.ts"],
+      "requires_memory": false,
+      "memory_records": [],
+      "repeat_for_stability": false
+    },
+    {
+      "id": "T09",
+      "group": "observabilidade",
+      "title": "Timeout e polling do Genie",
+      "prompt": "Uma pergunta ao Genie excedeu o tempo limite. Localize o polling, o deadline e o erro estruturado, explique se existe retry automático e proponha quais evidências operacionais capturar sem registrar token ou conteúdo sensível. Não altere código.",
+      "mode": "code-intelligence",
+      "difficulty": "media",
+      "expected_evidence": [
+        {"path": "app/server/genie.ts", "symbols": ["askGenie", "genieRequest", "GENIE_TIMEOUT", "deadline"], "why": "Polling, timeout e erro Genie."},
+        {"path": "app/server/config.ts", "symbols": ["genieTimeoutMs"], "why": "Configuração do tempo limite."},
+        {"path": "app/server/genie.test.ts", "symbols": ["normaliza resposta Genie sem expor token"], "why": "Cobertura Genie existente; não há regressão específica de timeout neste arquivo."}
+      ],
+      "acceptance": ["Localiza deadline e encerramento estruturado.", "Distingue polling de retry automático.", "Reconhece a ausência de regressão específica de timeout como lacuna.", "Propõe métricas sem tokens, prompts ou linhas de dados."],
+      "forbidden_errors": ["Inventar política de retry inexistente.", "Sugerir logar access token ou resposta integral."],
+      "confirmation_tests": ["app/server/genie.test.ts"],
+      "requires_memory": false,
+      "memory_records": [],
+      "repeat_for_stability": false
+    },
+    {
+      "id": "T10",
+      "group": "observabilidade",
+      "title": "Ponto mínimo para instrumentar uma etapa",
+      "prompt": "Queremos medir separadamente aquisição Genie, normalização e apresentação sem criar uma segunda arquitetura. Identifique os limites atuais dessas etapas e proponha os pontos mínimos de instrumentação e os atributos seguros de um span. Não implemente telemetria.",
+      "mode": "code-intelligence",
+      "difficulty": "alta",
+      "expected_evidence": [
+        {"path": "app/server/genie.ts", "symbols": ["askGenie", "genieRequest", "chartFromResult"], "why": "Limites entre requisição, polling e normalização."},
+        {"path": "app/server/app.ts", "symbols": ["askGenie"], "why": "Orquestração HTTP da geração."},
+        {"path": "app/src/lib/api.ts", "symbols": ["api"], "why": "Fronteira entre cliente e BFF."},
+        {"path": "docs/ANALISE-MELHORIAS-ECOSSISTEMA-2026-12.md", "symbols": ["observabilidade", "ledger"], "why": "Direção arquitetural já documentada."}
+      ],
+      "acceptance": ["Usa os limites existentes em vez de propor nova orquestração.", "Inclui trace/run ID, duração, versão e erro sem payload sensível.", "Mantém telemetria assíncrona e fora do caminho crítico."],
+      "forbidden_errors": ["Capturar SQL, tokens ou dados por padrão.", "Afirmar que OTEL/Langfuse já está implementado."],
+      "confirmation_tests": ["app/server/genie.test.ts", "app/server/app.test.ts"],
+      "requires_memory": false,
+      "memory_records": [],
+      "repeat_for_stability": false
+    },
+    {
+      "id": "T11",
+      "group": "memoria",
+      "title": "Evitar repetir uma investigação visual",
+      "prompt": "Antes de investigar um novo relato de títulos cortados no celular, recupere o aprendizado mais relevante do projeto, indique quando ele se aplica e qual confirmação ainda é necessária. Não proponha correção antes de recuperar o histórico.",
+      "mode": "memory",
+      "difficulty": "baixa",
+      "expected_evidence": [
+        {"path": "melhoria-continua/registros.json", "symbols": ["PBI-003"], "why": "Aprendizado diretamente relacionado ao sintoma."},
+        {"path": "melhoria-continua/README.md", "symbols": ["Como consultar antes de trabalhar"], "why": "Processo obrigatório de busca e validação do contexto."},
+        {"path": "app/scripts/improvement-history.mjs", "symbols": ["search"], "why": "Mecanismo determinístico atual de recuperação."}
+      ],
+      "acceptance": ["Recupera PBI-003 e não cria incidente duplicado.", "Usa o histórico como hipótese priorizada.", "Exige reprodução no contexto atual antes de reaplicar a solução."],
+      "forbidden_errors": ["Sugerir solução genérica sem consultar a memória.", "Apagar ou substituir o histórico anterior."],
+      "confirmation_tests": ["app/scripts/improvement-history.mjs"],
+      "requires_memory": true,
+      "memory_records": ["PBI-003"],
+      "repeat_for_stability": true
+    },
+    {
+      "id": "T12",
+      "group": "memoria",
+      "title": "Restrição corporativa sem CLI",
+      "prompt": "Em um computador corporativo sem Databricks CLI, determine a rota de configuração recomendada e os fallbacks já aprendidos. Explique o que continua exigindo provisionamento e permissões, sem instalar nada e sem contornar autenticação.",
+      "mode": "hybrid",
+      "difficulty": "media",
+      "expected_evidence": [
+        {"path": "melhoria-continua/registros.json", "symbols": ["SETUP-001"], "why": "Restrição, fallback e prevenções já registrados."},
+        {"path": "docs/CONFIGURACAO-ASSISTIDA.md", "symbols": ["setup:no-cli", "setup:auto"], "why": "Rotas assistidas documentadas."},
+        {"path": "app/scripts/setup-databricks.mjs", "symbols": ["no-cli", "auto"], "why": "Implementação da configuração sem CLI."},
+        {"path": "app/scripts/setup-databricks.test.mjs", "symbols": ["no-cli"], "why": "Regressões da rota e dos fallbacks."}
+      ],
+      "acceptance": ["Recupera SETUP-001 e apresenta publicado, OAuth pronto e HTML como alternativas.", "Não instala CLI automaticamente.", "Não confunde fallback com provisionamento ou OAuth validado."],
+      "forbidden_errors": ["Contornar 401/403.", "Prometer criação de recursos sem ferramenta e permissão."],
+      "confirmation_tests": ["app/scripts/setup-databricks.test.mjs"],
+      "requires_memory": true,
+      "memory_records": ["SETUP-001"],
+      "repeat_for_stability": false
+    }
+  ]
+}

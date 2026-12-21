@@ -1,0 +1,85 @@
+<svg width="1900" height="1080" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" baseProfile="full" viewBox="0 0 1900 1080">
+<rect width="1900" height="1080" x="0" y="0" fill="#F5F7FB"></rect>
+<path d="M0 0l1830 0l0 700l-1830 0Z" transform="translate(35.75 145.75)" fill="#FFFFFF" stroke="#DDE4EF" stroke-width="1.5" class="zr0-cls-0"></path>
+<text dominant-baseline="central" text-anchor="start" style="font: bold 14px Arial" xml:space="preserve" y="7" transform="translate(65 165)" fill="#70809B">FLUXO CONTROLADO</text>
+<path d="M0 0l1830 0l0 150l-1830 0Z" transform="translate(35 875)" fill="#172033" class="zr0-cls-0"></path>
+<text dominant-baseline="central" text-anchor="start" style="font: bold 16px Arial" xml:space="preserve" y="8" transform="translate(65 900)" fill="#FFFFFF">CONTROLES OBRIGATÓRIOS</text>
+<text dominant-baseline="central" text-anchor="start" style="font: 17px Arial" xml:space="preserve" y="8.5" transform="translate(65 943)" fill="#DCE5F5">OBO + allowlist   •   SQL read-only   •   limites de dados   •   sanitização + CSP   •   PII + auditoria</text>
+<text dominant-baseline="central" text-anchor="start" style="font: 15px Arial" xml:space="preserve" y="7.5" transform="translate(65 982)" fill="#9FB1CC">HTML interativo: dados agregados + bibliotecas aprovadas; SQL, fontes e data no relatório; nenhum código arbitrário do modelo.</text>
+<path d="M238 465L282 465" fill="none" pointer-events="visible" stroke="#93A2B9" stroke-width="2.2" class="zr0-cls-0"></path>
+<path d="M455 417.5L585 322.5" fill="none" pointer-events="visible" stroke="#93A2B9" stroke-width="2.2" class="zr0-cls-0"></path>
+<path d="M768.8 275L803.1 275" fill="none" pointer-events="visible" stroke="#93A2B9" stroke-width="2.2" class="zr0-cls-0"></path>
+<path d="M930 322.5L930 607.5" fill="none" pointer-events="visible" stroke="#93A2B9" stroke-width="2.2" class="zr0-cls-0"></path>
+<path d="M987.5 607.5L1102.5 512.5" fill="none" pointer-events="visible" stroke="#93A2B9" stroke-width="2.2" class="zr0-cls-0"></path>
+<path d="M1270.7 465L1292 465" fill="none" pointer-events="visible" stroke="#93A2B9" stroke-width="2.2" class="zr0-cls-0"></path>
+<path d="M1508 465L1529.3 465" fill="none" pointer-events="visible" stroke="#93A2B9" stroke-width="2.2" class="zr0-cls-0"></path>
+<path d="M1660.7 417.5L1720.7 279.3" fill="none" pointer-events="visible" stroke="#93A2B9" stroke-width="2.2" class="zr0-cls-0"></path>
+<path d="M1660.7 512.5L1719.3 647.5" fill="none" pointer-events="visible" stroke="#93A2B9" stroke-width="2.2" class="zr0-cls-0"></path>
+<polygon points="282 465 270 471.6 270 458.4" fill="#93A2B9" class="zr0-cls-0"></polygon>
+<polygon points="585 322.5 579.2 334.9 571.4 324.3" fill="#93A2B9" class="zr0-cls-0"></polygon>
+<polygon points="803.1 275 791.1 281.6 791.1 268.4" fill="#93A2B9" class="zr0-cls-0"></polygon>
+<polygon points="930 607.5 923.4 595.5 936.6 595.5" fill="#93A2B9" class="zr0-cls-0"></polygon>
+<polygon points="1102.5 512.5 1097.4 525.3 1089 515.1" fill="#93A2B9" class="zr0-cls-0"></polygon>
+<polygon points="1292 465 1280 471.6 1280 458.4" fill="#93A2B9" class="zr0-cls-0"></polygon>
+<polygon points="1529.3 465 1517.3 471.6 1517.3 458.4" fill="#93A2B9" class="zr0-cls-0"></polygon>
+<polygon points="1720.7 279.3 1722 292.9 1709.9 287.7" fill="#93A2B9" class="zr0-cls-0"></polygon>
+<polygon points="1719.3 647.5 1708.5 639.1 1720.6 633.8" fill="#93A2B9" class="zr0-cls-0"></polygon>
+<path d="M5 0L29.2 0A5 5 0 0 1 34.2 5L34.2 21A5 5 0 0 1 29.2 26L5 26A5 5 0 0 1 0 21L0 5A5 5 0 0 1 5 0" transform="translate(768.85 262)" fill="#F5F7FB" class="zr0-cls-0"></path>
+<text dominant-baseline="central" text-anchor="middle" style="font: 14px Arial" transform="translate(785.95 275)" fill="#5D6B82">OBO</text>
+<path d="M-5 -5l824 0l0 66l-824 0Z" transform="translate(55 33)" fill="rgb(0,0,0)" fill-opacity="0" stroke="#ccc" stroke-width="0" class="zr0-cls-0"></path>
+<path d="M24 0L176 0A24 24 0 0 1 200 24L200 64A24 24 0 0 1 176 88L24 88A24 24 0 0 1 0 64L0 24A24 24 0 0 1 24 0" transform="translate(30 421)" fill="#315EFB" stroke="#FFFFFF" stroke-width="2" filter="url(#zr0-s0)" class="zr0-cls-0"></path>
+<path d="M24 0L176 0A24 24 0 0 1 200 24L200 64A24 24 0 0 1 176 88L24 88A24 24 0 0 1 0 64L0 24A24 24 0 0 1 24 0" transform="translate(290 421)" fill="#6D4AFF" stroke="#FFFFFF" stroke-width="2" filter="url(#zr0-s0)" class="zr0-cls-0"></path>
+<path d="M24 0L196 0A24 24 0 0 1 220 24L220 64A24 24 0 0 1 196 88L24 88A24 24 0 0 1 0 64L0 24A24 24 0 0 1 24 0" transform="translate(540 231)" fill="#D97706" stroke="#FFFFFF" stroke-width="2" filter="url(#zr0-s0)" class="zr0-cls-0"></path>
+<path d="M24 0L211 0A24 24 0 0 1 235 24L235 64A24 24 0 0 1 211 88L24 88A24 24 0 0 1 0 64L0 24A24 24 0 0 1 24 0" transform="translate(812.5 231)" fill="#D97706" stroke="#FFFFFF" stroke-width="2" filter="url(#zr0-s0)" class="zr0-cls-0"></path>
+<path d="M24 0L196 0A24 24 0 0 1 220 24L220 64A24 24 0 0 1 196 88L24 88A24 24 0 0 1 0 64L0 24A24 24 0 0 1 24 0" transform="translate(820 611)" fill="#D97706" stroke="#FFFFFF" stroke-width="2" filter="url(#zr0-s0)" class="zr0-cls-0"></path>
+<path d="M24 0L181 0A24 24 0 0 1 205 24L205 64A24 24 0 0 1 181 88L24 88A24 24 0 0 1 0 64L0 24A24 24 0 0 1 24 0" transform="translate(1057.5 421)" fill="#0F8B8D" stroke="#FFFFFF" stroke-width="2" filter="url(#zr0-s0)" class="zr0-cls-0"></path>
+<path d="M24 0L176 0A24 24 0 0 1 200 24L200 64A24 24 0 0 1 176 88L24 88A24 24 0 0 1 0 64L0 24A24 24 0 0 1 24 0" transform="translate(1300 421)" fill="#15803D" stroke="#FFFFFF" stroke-width="2" filter="url(#zr0-s0)" class="zr0-cls-0"></path>
+<path d="M24 0L181 0A24 24 0 0 1 205 24L205 64A24 24 0 0 1 181 88L24 88A24 24 0 0 1 0 64L0 24A24 24 0 0 1 24 0" transform="translate(1537.5 421)" fill="#E0483E" stroke="#FFFFFF" stroke-width="2" filter="url(#zr0-s0)" class="zr0-cls-0"></path>
+<path d="M24 0L181 0A24 24 0 0 1 205 24L205 58A24 24 0 0 1 181 82L24 82A24 24 0 0 1 0 58L0 24A24 24 0 0 1 24 0" transform="translate(1637.5 194)" fill="#E0483E" stroke="#FFFFFF" stroke-width="2" filter="url(#zr0-s0)" class="zr0-cls-0"></path>
+<path d="M24 0L191 0A24 24 0 0 1 215 24L215 64A24 24 0 0 1 191 88L24 88A24 24 0 0 1 0 64L0 24A24 24 0 0 1 24 0" transform="translate(1632.5 651)" fill="#E0483E" stroke="#FFFFFF" stroke-width="2" filter="url(#zr0-s0)" class="zr0-cls-0"></path>
+<text dominant-baseline="central" text-anchor="start" style="font-size:29px;font-family:Arial, sans-serif;font-weight:700;" xml:space="preserve" y="14.5" transform="translate(55 33)" fill="#172033">Texto livre → Databricks → relatório HTML</text>
+<text dominant-baseline="central" text-anchor="start" style="font-size:17px;font-family:Arial, sans-serif;" xml:space="preserve" y="47.5" transform="translate(55 33)" fill="#5D6B82">Consulta, contrato e exportação separados; o modelo não executa JavaScript arbitrário no artefato final</text>
+<path d="M-40.8 -25l81.6 0l0 50l-81.6 0Z" transform="translate(130 465)" fill="none" pointer-events="visible" class="zr0-cls-0"></path>
+<text dominant-baseline="central" text-anchor="middle" style="font: 600 17px Arial" xml:space="preserve" y="-12.5" transform="translate(130 465)" fill="#FFFFFF">Pedido em</text>
+<text dominant-baseline="central" text-anchor="middle" style="font: 600 17px Arial" xml:space="preserve" y="12.5" transform="translate(130 465)" fill="#FFFFFF">texto livre</text>
+<path d="M-39.9 -25l79.7 0l0 50l-79.7 0Z" transform="translate(390 465)" fill="none" pointer-events="visible" class="zr0-cls-0"></path>
+<text dominant-baseline="central" text-anchor="middle" style="font: 600 17px Arial" y="-12.5" transform="translate(390 465)" fill="#FFFFFF">Agente</text>
+<text dominant-baseline="central" text-anchor="middle" style="font: 600 17px Arial" y="12.5" transform="translate(390 465)" fill="#FFFFFF">planejador</text>
+<path d="M-58.3 -25l116.6 0l0 50l-116.6 0Z" transform="translate(650 275)" fill="none" pointer-events="visible" class="zr0-cls-0"></path>
+<text dominant-baseline="central" text-anchor="middle" style="font: 600 17px Arial" xml:space="preserve" y="-12.5" transform="translate(650 275)" fill="#FFFFFF">Genie ou SQL</text>
+<text dominant-baseline="central" text-anchor="middle" style="font: 600 17px Arial" xml:space="preserve" y="12.5" transform="translate(650 275)" fill="#FFFFFF">somente leitura</text>
+<path d="M-93.2 -25l186.5 0l0 50l-186.5 0Z" transform="translate(930 275)" fill="none" pointer-events="visible" class="zr0-cls-0"></path>
+<text dominant-baseline="central" text-anchor="middle" style="font: 600 17px Arial" xml:space="preserve" y="-12.5" transform="translate(930 275)" fill="#FFFFFF">Unity Catalog</text>
+<text dominant-baseline="central" text-anchor="middle" style="font: 600 17px Arial" xml:space="preserve" y="12.5" transform="translate(930 275)" fill="#FFFFFF">permissões do usuário</text>
+<path d="M-67.4 -25l134.8 0l0 50l-134.8 0Z" transform="translate(930 655)" fill="none" pointer-events="visible" class="zr0-cls-0"></path>
+<text dominant-baseline="central" text-anchor="middle" style="font: 600 17px Arial" xml:space="preserve" y="-12.5" transform="translate(930 655)" fill="#FFFFFF">Dados agregados</text>
+<text dominant-baseline="central" text-anchor="middle" style="font: 600 17px Arial" xml:space="preserve" y="12.5" transform="translate(930 655)" fill="#FFFFFF">e validados</text>
+<path d="M-70.1 -25l140.3 0l0 50l-140.2 0Z" transform="translate(1160 465)" fill="none" pointer-events="visible" class="zr0-cls-0"></path>
+<text dominant-baseline="central" text-anchor="middle" style="font: 600 17px Arial" xml:space="preserve" y="-12.5" transform="translate(1160 465)" fill="#FFFFFF">ReportSpec JSON</text>
+<text dominant-baseline="central" text-anchor="middle" style="font: 600 17px Arial" xml:space="preserve" y="12.5" transform="translate(1160 465)" fill="#FFFFFF">contrato validado</text>
+<path d="M-68 -25l136 0l0 50l-136 0Z" transform="translate(1400 465)" fill="none" pointer-events="visible" class="zr0-cls-0"></path>
+<text dominant-baseline="central" text-anchor="middle" style="font: 600 17px Arial" xml:space="preserve" y="-12.5" transform="translate(1400 465)" fill="#FFFFFF">Preview React</text>
+<text dominant-baseline="central" text-anchor="middle" style="font: 600 17px Arial" xml:space="preserve" y="12.5" transform="translate(1400 465)" fill="#FFFFFF">ECharts + tabelas</text>
+<path d="M-83.5 -25l166.9 0l0 50l-166.9 0Z" transform="translate(1640 465)" fill="none" pointer-events="visible" class="zr0-cls-0"></path>
+<text dominant-baseline="central" text-anchor="middle" style="font: 600 17px Arial" xml:space="preserve" y="-12.5" transform="translate(1640 465)" fill="#FFFFFF">Exportador por</text>
+<text dominant-baseline="central" text-anchor="middle" style="font: 600 17px Arial" xml:space="preserve" y="12.5" transform="translate(1640 465)" fill="#FFFFFF">templates controlados</text>
+<path d="M-58.6 -25l117.3 0l0 50l-117.3 0Z" transform="translate(1740 235)" fill="none" pointer-events="visible" class="zr0-cls-0"></path>
+<text dominant-baseline="central" text-anchor="middle" style="font: 600 17px Arial" xml:space="preserve" y="-12.5" transform="translate(1740 235)" fill="#FFFFFF">HTML estático</text>
+<text dominant-baseline="central" text-anchor="middle" style="font: 600 17px Arial" xml:space="preserve" y="12.5" transform="translate(1740 235)" fill="#FFFFFF">PNG / SVG</text>
+<path d="M-63.7 -25l127.5 0l0 50l-127.5 0Z" transform="translate(1740 695)" fill="none" pointer-events="visible" class="zr0-cls-0"></path>
+<text dominant-baseline="central" text-anchor="middle" style="font: 600 17px Arial" xml:space="preserve" y="-12.5" transform="translate(1740 695)" fill="#FFFFFF">HTML interativo</text>
+<text dominant-baseline="central" text-anchor="middle" style="font: 600 17px Arial" xml:space="preserve" y="12.5" transform="translate(1740 695)" fill="#FFFFFF">dados + ECharts</text>
+<defs >
+<filter id="zr0-s0" x="-100%" y="-100%" width="300%" height="300%">
+<feDropShadow dx="0" dy="4" stdDeviation="6 6" flood-color="rgb(23,32,51)" flood-opacity="0.14"></feDropShadow>
+</filter>
+</defs>
+<style ><![CDATA[
+.zr0-cls-0:hover {
+pointer-events:none;
+}
+
+]]>
+
+</style>
+</svg>

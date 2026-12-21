@@ -1,0 +1,17 @@
+.visual/
+/artifacts/
+readmes/
+node_modules/
+dist/
+__pycache__/
+*.pyc
+.DS_Store
+
+# Segredos e fontes locais nunca devem ser versionados.
+.env
+.env.*
+!.env.example
+*.pbit
+*.pbix
+*.pbip
+*.zip

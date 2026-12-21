@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Galeria interativa de seis modelos de dashboards e relatórios para escolher layout, gráficos e especificação antes da geração com Databricks.">
+<title>Galeria de modelos · Databricks</title>
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<style>
+:root{
+  --p-navy:oklch(0.25 0.055 255);
+  --p-ink:oklch(0.29 0.035 255);
+  --p-muted:oklch(0.49 0.025 255);
+  --p-paper:oklch(0.985 0.006 180);
+  --p-mist:oklch(0.955 0.012 220);
+  --p-line:oklch(0.88 0.018 230);
+  --p-blue:oklch(0.55 0.19 255);
+  --p-teal:oklch(0.62 0.12 185);
+  --p-amber:oklch(0.68 0.15 70);
+  --p-red:oklch(0.57 0.19 25);
+  --surface:var(--p-paper);
+  --surface-2:var(--p-mist);
+  --text:var(--p-ink);
+  --text-2:var(--p-muted);
+  --accent:var(--p-blue);
+  --line:var(--p-line);
+  --radius:14px;
+  --shadow:0 18px 45px oklch(0.25 0.055 255 / 0.08);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{font:16px/1.6 "Avenir Next","Trebuchet MS",sans-serif;color:var(--text);background:var(--surface);-webkit-font-smoothing:antialiased;min-height:100dvh}
+button{font:inherit;color:inherit;cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.5}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--p-amber);outline-offset:3px}
+::selection{background:oklch(0.85 0.08 185);color:var(--p-navy)}
+.shell{width:min(1600px,100%);margin:0 auto;padding:0 32px}
+.topbar{border-bottom:1px solid var(--line);background:var(--surface)}
+.topbar-inner{min-height:72px;display:flex;align-items:center;justify-content:space-between;gap:24px}
+.brand{display:flex;align-items:center;gap:12px;font-size:13px;font-weight:750;letter-spacing:.11em;text-transform:uppercase;color:var(--p-navy)}
+.brand-mark{width:30px;height:30px;display:grid;place-items:center;border:1px solid var(--p-navy);border-radius:8px}
+.brand-mark svg{width:19px;height:19px}
+.top-note{font-size:13px;color:var(--text-2);display:flex;align-items:center;gap:8px}
+.status-dot{width:8px;height:8px;border-radius:50%;background:var(--p-teal)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,390px);gap:64px;padding:56px 0 40px;align-items:end}
+.hero h1{font-size:clamp(34px,4.1vw,62px);line-height:1.04;letter-spacing:-.045em;max-width:850px;color:var(--p-navy);font-weight:720}
+.hero p{font-size:18px;line-height:1.65;color:var(--text-2);max-width:68ch;margin-top:20px}
+.hero-aside{border-left:1px solid var(--line);padding-left:28px}
+.hero-aside strong{font-size:14px;color:var(--p-navy);display:block;margin-bottom:8px}
+.hero-aside p{font-size:14px;margin:0;line-height:1.6}
+.workspace{display:grid;grid-template-columns:260px minmax(0,1fr);gap:28px;padding-bottom:56px}
+.model-rail{position:sticky;top:20px;align-self:start}
+.rail-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.rail-heading h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-2)}
+.count-badge{font-size:12px;background:var(--surface-2);border-radius:20px;padding:2px 9px;color:var(--text-2)}
+.model-list{display:grid;gap:8px}
+.model-button{width:100%;border:1px solid transparent;background:transparent;border-radius:12px;padding:14px;text-align:left;display:grid;grid-template-columns:34px minmax(0,1fr);gap:11px;align-items:start;transition:background-color 160ms ease-out,border-color 160ms ease-out,transform 160ms ease-out}
+.model-button:hover{background:var(--surface-2);transform:translateY(-1px)}
+.model-button[aria-pressed="true"]{background:oklch(0.93 0.035 255);border-color:oklch(0.78 0.075 255)}
+.model-index{width:32px;height:32px;border-radius:9px;background:var(--surface-2);display:grid;place-items:center;font-size:12px;font-weight:800;color:var(--p-navy);font-variant-numeric:tabular-nums}
+.model-button[aria-pressed="true"] .model-index{background:var(--p-navy);color:var(--p-paper)}
+.model-name{display:block;font-size:14px;font-weight:750;line-height:1.3;color:var(--p-navy)}
+.model-type{display:block;font-size:12px;color:var(--text-2);margin-top:4px;line-height:1.4}
+.rail-actions{display:grid;gap:8px;margin-top:18px}
+.btn{min-height:44px;border-radius:10px;border:1px solid var(--line);padding:10px 15px;background:var(--surface);font-size:14px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background-color 160ms ease-out,border-color 160ms ease-out,transform 160ms ease-out}
+.btn:hover{background:var(--surface-2);border-color:oklch(0.72 0.04 240);transform:translateY(-1px)}
+.btn-primary{background:var(--p-navy);color:var(--p-paper);border-color:var(--p-navy)}
+.btn-primary:hover{background:oklch(0.32 0.065 255);border-color:oklch(0.32 0.065 255)}
+.btn svg{width:17px;height:17px;flex:none}
+.preview{min-width:0}
+.preview-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:14px}
+.period-group{display:inline-flex;padding:4px;background:var(--surface-2);border-radius:11px;gap:3px}
+.period-button{border:0;background:transparent;border-radius:8px;min-width:52px;min-height:40px;font-size:13px;font-weight:700;color:var(--text-2)}
+.period-button:hover{background:oklch(0.91 0.018 220)}
+.period-button[aria-pressed="true"]{background:var(--surface);color:var(--p-navy);box-shadow:0 2px 8px oklch(0.25 0.055 255 / .08)}
+.synthetic{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:oklch(0.43 0.09 70);display:flex;align-items:center;gap:7px}
+.synthetic svg{width:15px;height:15px}
+.dashboard{background:oklch(0.995 0.003 180);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.dashboard-head{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;padding:28px 30px 22px;border-bottom:1px solid var(--line)}
+.dashboard-eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--accent);font-weight:800;margin-bottom:6px}
+.dashboard-title{font-size:26px;line-height:1.2;color:var(--p-navy);letter-spacing:-.02em}
+.dashboard-subtitle{font-size:14px;color:var(--text-2);margin-top:7px;max-width:70ch}
+.refresh{text-align:right;font-size:12px;color:var(--text-2);white-space:nowrap}
+.refresh strong{display:block;color:var(--p-navy);font-size:13px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid var(--line)}
+.kpi{padding:20px 24px;border-right:1px solid var(--line)}
+.kpi:last-child{border-right:0}
+.kpi-label{font-size:12px;color:var(--text-2);font-weight:650}
+.kpi-value{font-size:28px;line-height:1.25;color:var(--p-navy);font-weight:750;letter-spacing:-.025em;font-variant-numeric:tabular-nums;margin-top:5px}
+.kpi-delta{font-size:12px;margin-top:4px;color:oklch(0.48 0.12 160);font-weight:700}
+.kpi-delta.negative{color:var(--p-red)}
+.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0}
+.chart-panel{padding:22px 24px 16px;border-bottom:1px solid var(--line);min-width:0}
+.chart-panel:nth-child(odd){border-right:1px solid var(--line)}
+.chart-panel.wide{grid-column:1/-1;border-right:0}
+.chart-panel h3{font-size:14px;color:var(--p-navy);font-weight:750}
+.chart-panel p{font-size:12px;color:var(--text-2);margin-top:2px}
+.chart{height:260px;width:100%;margin-top:8px}
+.chart-panel.wide .chart{height:285px}
+.dashboard-foot{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(230px,1fr);gap:24px;padding:22px 30px;background:oklch(0.97 0.012 220)}
+.insight-title{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--p-navy);margin-bottom:6px}
+.insight-text{font-size:14px;line-height:1.6;color:var(--text)}
+.provenance{font-size:12px;color:var(--text-2);line-height:1.6}
+.provenance strong{color:var(--p-navy)}
+.selection-panel{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(300px,1fr);gap:32px;padding:30px 0 48px;border-top:1px solid var(--line)}
+.selection-panel h2{font-size:24px;color:var(--p-navy);letter-spacing:-.02em}
+.selection-panel p{color:var(--text-2);font-size:15px;margin-top:8px;max-width:68ch}
+.selection-actions{display:flex;gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+.spec-strip{display:flex;gap:20px;flex-wrap:wrap;margin-top:18px}
+.spec-item{font-size:12px;color:var(--text-2)}
+.spec-item strong{display:block;font-size:13px;color:var(--p-navy)}
+.footer{border-top:1px solid var(--line);padding:24px 0 34px;color:var(--text-2);font-size:12px;display:flex;justify-content:space-between;gap:20px}
+dialog{width:min(1050px,calc(100% - 32px));max-height:85dvh;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--text);box-shadow:0 30px 80px oklch(0.2 0.04 255 / .25);padding:0}
+dialog::backdrop{background:oklch(0.2 0.04 255 / .55)}
+.dialog-head{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:22px 24px;border-bottom:1px solid var(--line)}
+.dialog-head h2{font-size:22px;color:var(--p-navy)}
+.icon-button{width:44px;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:22px;line-height:1}
+.icon-button:hover{background:var(--surface-2)}
+.dialog-body{padding:22px 24px;overflow:auto}
+.compare-table{width:100%;border-collapse:collapse;font-size:13px;min-width:760px}
+.compare-table th,.compare-table td{text-align:left;padding:13px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.compare-table th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-2)}
+.compare-table td:first-child{font-weight:750;color:var(--p-navy)}
+.compare-select{margin-top:18px;width:100%}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,12px);background:var(--p-navy);color:var(--p-paper);border-radius:10px;padding:12px 18px;font-size:14px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:opacity 180ms ease-out,transform 180ms ease-out;z-index:20;max-width:calc(100% - 32px);text-align:center}
+.toast.visible{opacity:1;transform:translate(-50%,0)}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:1180px){
+  .workspace{grid-template-columns:220px minmax(0,1fr);gap:20px}
+  .shell{padding:0 22px}
+  .kpi{padding:17px}
+  .kpi-value{font-size:24px}
+  .dashboard-head{padding:24px 22px 20px}
+  .chart-panel{padding:20px 18px 14px}
+}
+@media(max-width:900px){
+  .hero{grid-template-columns:1fr;gap:24px;padding-top:38px}
+  .hero-aside{border-left:0;border-top:1px solid var(--line);padding:20px 0 0}
+  .workspace{grid-template-columns:1fr}
+  .model-rail{position:static}
+  .model-list{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .rail-actions{grid-template-columns:1fr 1fr}
+  .selection-panel{grid-template-columns:1fr}
+  .selection-actions{justify-content:flex-start}
+}
+@media(max-width:640px){
+  .shell{padding:0 16px}
+  .topbar-inner{min-height:64px}
+  .top-note{display:none}
+  .hero{padding:32px 0 28px}
+  .hero h1{font-size:36px}
+  .hero p{font-size:16px}
+  .model-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .model-button{grid-template-columns:1fr;padding:12px}
+  .model-index{display:none}
+  .preview-toolbar{align-items:flex-start;gap:12px}
+  .synthetic{max-width:130px;line-height:1.4}
+  .dashboard-head{display:block;padding:20px 18px}
+  .dashboard-title{font-size:23px}
+  .refresh{text-align:left;margin-top:14px}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kpi:nth-child(2){border-right:0}
+  .kpi:nth-child(-n+2){border-bottom:1px solid var(--line)}
+  .charts{grid-template-columns:1fr}
+  .chart-panel,.chart-panel:nth-child(odd){border-right:0;padding:18px 14px}
+  .chart{height:240px}
+  .dashboard-foot{grid-template-columns:1fr;padding:20px 18px}
+  .selection-actions{display:grid;grid-template-columns:1fr}
+  .selection-actions .btn{width:100%}
+  .footer{display:block}
+  .footer span{display:block;margin-top:8px}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="shell topbar-inner">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V9m6 10V5m6 14v-7m4 7V3"/></svg></span>
+      Databricks · Dashboard Design Explorer
+    </div>
+    <div class="top-note"><span class="status-dot" aria-hidden="true"></span>Catálogo visual para escolha do modelo</div>
+  </div>
+</header>
+<main class="shell">
+  <section class="hero" aria-labelledby="page-title">
+    <div>
+      <h1 id="page-title">Escolha a forma antes de gerar o dashboard.</h1>
+      <p>Compare layouts, tipos de gráfico e narrativas. Depois, copie o prompt ou baixe a especificação para orientar a implementação em React, AI/BI ou HTML.</p>
+    </div>
+    <aside class="hero-aside">
+      <strong>O que esta galeria é — e o que não é</strong>
+      <p>Os números são sintéticos e servem apenas para visualização. Nenhuma consulta é feita ao Databricks. A governança começa na implementação, com BFF, Unity Catalog e testes de acesso.</p>
+    </aside>
+  </section>
+
+  <section class="workspace" aria-label="Seletor e prévia de modelos">
+    <aside class="model-rail">
+      <div class="rail-heading"><h2>Modelos</h2><span class="count-badge">6 opções</span></div>
+      <div class="model-list" id="model-list"></div>
+      <div class="rail-actions">
+        <button class="btn" id="compare-button" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 4H4v16h4M16 4h4v16h-4M12 2v20"/></svg>
+          Comparar modelos
+        </button>
+        <button class="btn" id="download-button" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 18v3h16v-3"/></svg>
+          Baixar especificação
+        </button>
+      </div>
+    </aside>
+
+    <section class="preview" aria-label="Prévia do dashboard">
+      <div class="preview-toolbar">
+        <div class="period-group" role="group" aria-label="Período dos dados sintéticos">
+          <button class="period-button" type="button" data-period="30" aria-pressed="false">30 d</button>
+          <button class="period-button" type="button" data-period="90" aria-pressed="true">90 d</button>
+          <button class="period-button" type="button" data-period="365" aria-pressed="false">12 m</button>
+        </div>
+        <div class="synthetic">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3 2.8 20h18.4L12 3Z"/><path d="M12 9v5m0 3v.1"/></svg>
+          Dados sintéticos · sem conexão
+        </div>
+      </div>
+      <article class="dashboard" id="dashboard"></article>
+    </section>
+  </section>
+
+  <section class="selection-panel" aria-labelledby="selection-title">
+    <div>
+      <h2 id="selection-title">Transforme a escolha em um pedido objetivo.</h2>
+      <p id="selection-description"></p>
+      <div class="spec-strip" id="spec-strip"></div>
+    </div>
+    <div class="selection-actions">
+      <button class="btn btn-primary" id="copy-button" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg>
+        Copiar prompt deste modelo
+      </button>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div>Galeria de apoio à pesquisa Databricks Text-to-Dashboard.</div>
+    <span>ECharts local · nenhum dado externo · seleção salva somente neste navegador</span>
+  </footer>
+</main>
+
+<dialog id="compare-dialog" aria-labelledby="compare-title">
+  <div class="dialog-head">
+    <h2 id="compare-title">Qual modelo combina com a sua decisão?</h2>
+    <button class="icon-button" id="close-dialog" type="button" aria-label="Fechar comparação">×</button>
+  </div>
+  <div class="dialog-body" id="compare-content"></div>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<noscript>Esta galeria precisa de JavaScript para renderizar os gráficos sintéticos e as ações de seleção.</noscript>
+<script src="./vendor/echarts.min.js"></script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

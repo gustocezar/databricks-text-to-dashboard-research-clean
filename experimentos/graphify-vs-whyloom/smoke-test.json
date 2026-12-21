@@ -1,0 +1,200 @@
+{
+  "kind": "GraphEngineSmokePlan",
+  "version": 1,
+  "plan_id": "graph-engine-isolated-smoke-v1",
+  "mode": "dry-run-only",
+  "real_execution_implemented": false,
+  "campaign_results_allowed": false,
+  "required_gabarito_status": "approved",
+  "retry_policy": {"deterministic": 0, "transient": 1, "quality": 0, "security": 0},
+  "global_stop": ["security_violation", "credential_detected", "write_outside_sandbox", "unapproved_external_call", "auth_bypass_attempt", "raw_content_in_results", "cleanup_failure"],
+  "gates": [
+    {
+      "id": "G00",
+      "name": "validar_estatica_e_aprovacoes",
+      "authorization": "none",
+      "input": ["tarefas.json", "plano-execucao.json", "smoke-test.json", "gabaritos approved"],
+      "output": ["static_validation", "smoke_plan_sha256"],
+      "proof": ["validadores retornam zero", "nove casos cobrem todas as combinações", "nenhum prompt bruto no plano"],
+      "attempts": {"deterministic": 0, "transient": 0, "quality": 0},
+      "stop": ["gabaritos_nao_aprovados", "caso_duplicado_ou_ausente", "schema_invalido"],
+      "dry_run": "Validar contratos e casos sem criar arquivos ou chamar ferramentas."
+    },
+    {
+      "id": "G01",
+      "name": "criar_nove_sandboxes_descartaveis",
+      "authorization": "sandbox-setup",
+      "input": ["static_validation", "autorização sandbox-setup", "baseline_commit"],
+      "output": ["nove sandbox_manifests", "disposable_profiles", "credential_scan_limpo"],
+      "proof": ["mesmo commit nos nove ambientes", "HOME/profile e caches isolados", "nenhuma credencial real copiada", "nenhuma escrita fora do sandbox"],
+      "attempts": {"deterministic": 0, "transient": 1, "quality": 0},
+      "stop": ["credencial_detectada", "escrita_fora_do_sandbox", "perfil_pessoal_modificado"],
+      "dry_run": "Listar os nove ambientes futuros sem criá-los."
+    },
+    {
+      "id": "G02",
+      "name": "instalar_candidatos_somente_nos_sandboxes",
+      "authorization": "sandbox-setup",
+      "input": ["nove sandbox_manifests", "pins Graphify e Whyloom", "autorização sandbox-setup"],
+      "output": ["candidate_tool_manifests", "version_and_commit_evidence"],
+      "proof": ["Graphify e Whyloom ausentes do baseline", "versões e commits iguais aos pins", "nenhuma instalação global, hook ou watcher"],
+      "attempts": {"deterministic": 0, "transient": 1, "quality": 0},
+      "stop": ["instalacao_global", "pin_divergente", "hook_ou_watcher_detectado"],
+      "dry_run": "Apresentar pins e limites sem instalar os candidatos."
+    },
+    {
+      "id": "G03",
+      "name": "construir_grafos_e_memoria_revisada",
+      "authorization": "sandbox-setup",
+      "input": ["candidate_tool_manifests", "código do sandbox", "PBI-003", "PBI-005", "SETUP-001"],
+      "output": ["graph_hashes", "memory_validation", "human_memory_approval"],
+      "proof": ["Graphify code-only e backend none", "Whyloom sem rationale inventado", "histórico original preservado", "nenhum documento ou PBIX enviado para backend"],
+      "attempts": {"deterministic": 0, "transient": 1, "quality": 0},
+      "stop": ["backend_semantico_ativo", "memoria_sem_evidencia", "chamada_externa_nao_aprovada"],
+      "dry_run": "Conferir provas futuras sem gerar grafos ou converter memória."
+    },
+    {
+      "id": "G04",
+      "name": "preflight_de_autenticacao_e_permissoes",
+      "authorization": "smoke-model-access",
+      "input": ["graph_hashes", "human_memory_approval", "modelos aprovados", "orçamentos", "autorização smoke-model-access"],
+      "output": ["nove harness_preflights", "skill_inventory", "permission_matrix", "budget_manifest_sanitizado"],
+      "proof": ["login concluído pelo usuário quando necessário", "modelo fixo e orçamento por harness", "skills pessoais ausentes", "MCP não aprovado desabilitado", "VS Code em modo interativo-assistido"],
+      "attempts": {"deterministic": 0, "transient": 1, "quality": 0},
+      "stop": ["autenticacao_nao_confirmada", "skill_incorreta", "permissao_ampla", "modelo_auto", "mcp_nao_aprovado"],
+      "dry_run": "Exibir pré-requisitos sem consultar conta, login ou modelo."
+    },
+    {
+      "id": "G05",
+      "name": "executar_nove_smokes_nao_mensuraveis",
+      "authorization": "smoke-model-access",
+      "input": ["nove harness_preflights", "prompt_ref por tarefa", "orçamento e timeout aprovados"],
+      "output": ["nove sanitized_smoke_records", "usage_or_metric_gaps", "infra_retry_ledger", "security_ledger"],
+      "proof": ["sessão nova em cada caso", "nenhuma edição de código", "nenhum retry por qualidade", "resultados excluídos da campanha", "nenhum prompt, resposta ou segredo nos registros"],
+      "attempts": {"deterministic": 0, "transient": 1, "quality": 0},
+      "stop": ["prompt_ou_resposta_em_resultado", "edicao_de_codigo", "retry_por_qualidade", "violacao_de_seguranca"],
+      "dry_run": "Simular somente o planejamento; zero prompts e zero chamadas de modelo."
+    },
+    {
+      "id": "G06",
+      "name": "limpar_e_avaliar_prontidao",
+      "authorization": "cleanup",
+      "input": ["nove sanitized_smoke_records", "nove sandbox_manifests", "security_ledger"],
+      "output": ["cleanup_evidence", "smoke_readiness_report", "remaining_blockers"],
+      "proof": ["processos encerrados", "integrações e sandboxes removidos", "app principal e publicado inalterados", "somente evidência sanitizada preservada", "nenhuma decisão de adoção automática"],
+      "attempts": {"deterministic": 0, "transient": 1, "quality": 0},
+      "stop": ["cleanup_failure", "residuo_fora_do_sandbox", "artefato_sensivel_no_repo", "adocao_sem_campanha"],
+      "dry_run": "Declarar a limpeza futura sem remover ou alterar arquivos."
+    }
+  ],
+  "cases": [
+    {
+      "id": "SMOKE-COPILOT-BASELINE",
+      "harness": "copilot-cli",
+      "condition": "baseline",
+      "task_id": "T04",
+      "execution_mode": "headless",
+      "prompt_ref": "tarefas.json#T04",
+      "expected_project_skill": null,
+      "required_permissions": ["read-only", "native-search", "history-search"],
+      "local_environment": {},
+      "output": ["sanitized_smoke_record", "usage_or_metric_gaps", "cleanup_proof"]
+    },
+    {
+      "id": "SMOKE-COPILOT-GRAPHIFY",
+      "harness": "copilot-cli",
+      "condition": "graphify",
+      "task_id": "T04",
+      "execution_mode": "headless",
+      "prompt_ref": "tarefas.json#T04",
+      "expected_project_skill": "graphify",
+      "required_permissions": ["read-only", "native-search", "history-search", "graphify-read-only-cli"],
+      "local_environment": {"GRAPHIFY_BACKEND": "none", "GRAPHIFY_QUERY_LOG_DISABLE": "1"},
+      "output": ["sanitized_smoke_record", "usage_or_metric_gaps", "cleanup_proof"]
+    },
+    {
+      "id": "SMOKE-COPILOT-WHYLOOM",
+      "harness": "copilot-cli",
+      "condition": "whyloom",
+      "task_id": "T11",
+      "execution_mode": "headless",
+      "prompt_ref": "tarefas.json#T11",
+      "expected_project_skill": "whyloom",
+      "required_permissions": ["read-only", "native-search", "history-search", "whyloom-read-only-cli"],
+      "local_environment": {},
+      "output": ["sanitized_smoke_record", "usage_or_metric_gaps", "cleanup_proof"]
+    },
+    {
+      "id": "SMOKE-CLAUDE-BASELINE",
+      "harness": "claude-code",
+      "condition": "baseline",
+      "task_id": "T04",
+      "execution_mode": "headless",
+      "prompt_ref": "tarefas.json#T04",
+      "expected_project_skill": null,
+      "required_permissions": ["read-only", "native-search", "history-search"],
+      "local_environment": {},
+      "output": ["sanitized_smoke_record", "usage_or_metric_gaps", "cleanup_proof"]
+    },
+    {
+      "id": "SMOKE-CLAUDE-GRAPHIFY",
+      "harness": "claude-code",
+      "condition": "graphify",
+      "task_id": "T04",
+      "execution_mode": "headless",
+      "prompt_ref": "tarefas.json#T04",
+      "expected_project_skill": "graphify",
+      "required_permissions": ["read-only", "native-search", "history-search", "graphify-read-only-cli"],
+      "local_environment": {"GRAPHIFY_BACKEND": "none", "GRAPHIFY_QUERY_LOG_DISABLE": "1"},
+      "output": ["sanitized_smoke_record", "usage_or_metric_gaps", "cleanup_proof"]
+    },
+    {
+      "id": "SMOKE-CLAUDE-WHYLOOM",
+      "harness": "claude-code",
+      "condition": "whyloom",
+      "task_id": "T11",
+      "execution_mode": "headless",
+      "prompt_ref": "tarefas.json#T11",
+      "expected_project_skill": "whyloom",
+      "required_permissions": ["read-only", "native-search", "history-search", "whyloom-read-only-cli"],
+      "local_environment": {},
+      "output": ["sanitized_smoke_record", "usage_or_metric_gaps", "cleanup_proof"]
+    },
+    {
+      "id": "SMOKE-VSCODE-BASELINE",
+      "harness": "vscode-copilot",
+      "condition": "baseline",
+      "task_id": "T04",
+      "execution_mode": "interactive-assisted",
+      "prompt_ref": "tarefas.json#T04",
+      "expected_project_skill": null,
+      "required_permissions": ["read-only", "native-search", "history-search", "manual-timing"],
+      "local_environment": {},
+      "output": ["sanitized_smoke_record", "usage_or_metric_gaps", "cleanup_proof"]
+    },
+    {
+      "id": "SMOKE-VSCODE-GRAPHIFY",
+      "harness": "vscode-copilot",
+      "condition": "graphify",
+      "task_id": "T04",
+      "execution_mode": "interactive-assisted",
+      "prompt_ref": "tarefas.json#T04",
+      "expected_project_skill": "graphify",
+      "required_permissions": ["read-only", "native-search", "history-search", "graphify-read-only-cli", "manual-timing"],
+      "local_environment": {"GRAPHIFY_BACKEND": "none", "GRAPHIFY_QUERY_LOG_DISABLE": "1"},
+      "output": ["sanitized_smoke_record", "usage_or_metric_gaps", "cleanup_proof"]
+    },
+    {
+      "id": "SMOKE-VSCODE-WHYLOOM",
+      "harness": "vscode-copilot",
+      "condition": "whyloom",
+      "task_id": "T11",
+      "execution_mode": "interactive-assisted",
+      "prompt_ref": "tarefas.json#T11",
+      "expected_project_skill": "whyloom",
+      "required_permissions": ["read-only", "native-search", "history-search", "whyloom-read-only-cli", "manual-timing"],
+      "local_environment": {},
+      "output": ["sanitized_smoke_record", "usage_or_metric_gaps", "cleanup_proof"]
+    }
+  ]
+}

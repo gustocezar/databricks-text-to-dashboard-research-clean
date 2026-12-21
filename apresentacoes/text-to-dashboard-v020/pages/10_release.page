@@ -1,0 +1,71 @@
+pageType: final
+background: {type: solid, color: "$green"}
+notes: Fechamento do pacote no Git e orientação para um teste controlado no trabalho, sem autorização de deploy neste incremento.
+elements:
+  - elementId: eyebrow
+    elementType: text
+    bounds: [52, 35, 500, 17]
+    content: {fontFamily: Arial, fontSize: 10, bold: true, letterSpacing: 1.2, color: "#D9E4DD", wrap: false, text: "08 · PRÓXIMO PASSO"}
+  - elementId: title
+    elementType: text
+    bounds: [52, 75, 810, 84]
+    content:
+      fontFamily: Arial
+      fontSize: 34
+      bold: true
+      lineHeight: 1.15
+      color: "$white"
+      text: |
+        <p>Base publicada no Git.</p><p>Próximo passo: testar com um relatório real.</p>
+  - elementId: release-line
+    elementType: shape
+    bounds: [52, 182, 856, 1]
+    shapeName: rect
+    fill: {type: solid, color: "#87A197"}
+  - elementId: now-label
+    elementType: text
+    bounds: [52, 207, 240, 18]
+    content: {fontFamily: Arial, fontSize: 10, bold: true, letterSpacing: 1, color: "#D9E4DD", wrap: false, text: "NESTE PACOTE"}
+  - elementId: now
+    elementType: text
+    bounds: [52, 238, 390, 120]
+    content:
+      fontFamily: Arial
+      fontSize: 16
+      lineHeight: 1.4
+      color: "$white"
+      text: |
+        <p>✓ v0.2.0 revalidada no Apps</p><p>✓ Power BI local + sete rotas</p><p>✓ 65 testes + aceite visual</p><p>✓ README, spec, playbook e apresentação</p>
+  - elementId: next-label
+    elementType: text
+    bounds: [520, 207, 280, 18]
+    content: {fontFamily: Arial, fontSize: 10, bold: true, letterSpacing: 1, color: "#D9E4DD", wrap: false, text: "TESTE CONTROLADO NO TRABALHO"}
+  - elementId: next
+    elementType: text
+    bounds: [520, 238, 388, 120]
+    content:
+      fontFamily: Arial
+      fontSize: 16
+      lineHeight: 1.4
+      color: "$white"
+      text: |
+        <p>1. Usar PBIT/PBIP sem dados sensíveis</p><p>2. Revisar estrutura e lacunas</p><p>3. Reconciliar medidas e números</p><p>4. Escolher o destino antes do deploy</p>
+  - elementId: decision-rule
+    elementType: shape
+    bounds: [52, 396, 856, 1]
+    shapeName: rect
+    fill: {type: solid, color: "#87A197"}
+  - elementId: decision
+    elementType: text
+    bounds: [52, 420, 856, 49]
+    content:
+      fontFamily: Arial
+      fontSize: 15
+      lineHeight: 1.35
+      color: "#D9E4DD"
+      text: |
+        <p><strong>Não incluído:</strong> deploy do laboratório, OAuth Microsoft, DAX convertido, dados conectados, publicação AI/BI, migração RLS/OLS ou governança multiusuário validada.</p>
+  - elementId: footer
+    elementType: text
+    bounds: [52, 505, 856, 14]
+    content: {fontFamily: Arial, fontSize: 10, color: "#D9E4DD", wrap: false, text: "Referências: docs/POWERBI-PARA-DATABRICKS.md · SPEC · PLAYBOOK · ACEITE seção 11                 10 / 10"}

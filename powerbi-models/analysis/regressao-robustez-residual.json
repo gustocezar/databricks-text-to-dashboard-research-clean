@@ -1,0 +1,150 @@
+{
+  "kind": "ResidualRobustnessRegression",
+  "version": 1,
+  "date": "2026-12-21",
+  "branch": "feat/residual-robustness",
+  "scope": "AF-05 local, limites operacionais, comunicação de truncamento e prevenção de inferência fiscal; sem aquisição online, deploy ou alterações de nuvem.",
+  "syntheticFixturesOnly": true,
+  "realAcquisitionExecuted": false,
+  "realIdentityTestsExecuted": false,
+  "cloudChangesExecuted": false,
+  "deployExecuted": false,
+  "modelCallsExecuted": 0,
+  "results": {
+    "focusedTests": {
+      "command": "node --import tsx --test server/dashboard-recommendation.test.ts server/runtime-limits.test.ts server/genie-limits.test.ts server/genie-presentation.test.ts server/app.test.ts && npx tsc -p tsconfig.server.json",
+      "passed": 23,
+      "failed": 0
+    },
+    "applicationTests": {
+      "command": "npm test",
+      "passed": 160,
+      "failed": 0
+    },
+    "lint": "passed",
+    "build": "passed",
+    "npmAuditVulnerabilities": 0,
+    "historyValidation": {
+      "records": 23,
+      "status": "passed"
+    },
+    "localDesigns": "passed",
+    "maturePackage": {
+      "status": "passed",
+      "jsonDocuments": 20,
+      "businessDecisionsPending": 20,
+      "visualsPending": 460
+    },
+    "g04Readiness": {
+      "readyForExecution": false,
+      "modelCallsExecuted": 0,
+      "smokeRunsExecuted": 0
+    },
+    "gitDiffCheck": "passed"
+  },
+  "recommendation": {
+    "status": "validated-local",
+    "modelIdsPreserved": 6,
+    "optionsReturned": 3,
+    "intentCases": 12,
+    "explicitIntentWeight": 4,
+    "keywordWeight": 1,
+    "fallback": "executivo",
+    "humanChoicePreserved": true,
+    "browserJourney": "Pergunta financeira recomendou Relatório financeiro; a escolha humana gerou Performance comercial.",
+    "localRulesDisclosed": true
+  },
+  "runtimeLimits": {
+    "defaultTimeoutMs": 90000,
+    "maximumTimeoutMs": 180000,
+    "defaultRows": 200,
+    "maximumRows": 1000,
+    "invalidValuesRejected": true,
+    "testedSourceRows": [201, 1001],
+    "truncationFromSourcePreserved": true,
+    "truncatedKpiScopeDisclosed": true,
+    "truncatedChartsAndTablesDoNotRepresentSourceTotal": true
+  },
+  "fiscalCalendar": {
+    "status": "open-pending-domain-owner",
+    "automaticFiscalRulesAdded": false,
+    "sourceLabelsPreserved": true,
+    "testedPeriods": ["janeiro", "novembro", "dezembro"],
+    "inventedYearBoundary": false,
+    "requiredNextEvidence": "Calendário fiscal, limites de ano e semântica validados pelo responsável pelos dados."
+  },
+  "chromeAcceptance": {
+    "variants": {
+      "command": "npm run test:variants:chrome",
+      "status": "passed",
+      "consoleErrors": 0,
+      "httpErrors": 0,
+      "variants": 6,
+      "newGenerationRequestsWhenSwitching": 0,
+      "desktopOverflow": false,
+      "mobileViewport": 375,
+      "mobileOverflow": false,
+      "offlineExternalRequests": 0,
+      "artifacts": "artifacts/variant-validation-Pn4Jgp/"
+    },
+    "presentations": {
+      "command": "npm run test:presentations:chrome",
+      "status": "passed",
+      "consoleErrors": 0,
+      "httpErrors": 0,
+      "modes": 5,
+      "slidesByMode": [5, 7, 6, 5, 5],
+      "newGenerationRequestsWhenSwitching": 0,
+      "desktopOverflow": false,
+      "mobileViewport": 375,
+      "mobileOverflow": false,
+      "offlineExternalRequests": 0,
+      "artifacts": "artifacts/presentation-validation-16bjLa/"
+    },
+    "offlineSynthetic": {
+      "command": "npm run test:offline:chrome",
+      "status": "passed",
+      "canvases": 3,
+      "mobileViewport": 375,
+      "mobileOverflow": false,
+      "externalRequests": 0,
+      "artifacts": "artifacts/dashboard-offline-v020.html"
+    },
+    "offlineExistingSnapshot": {
+      "command": "npm run test:offline:real:chrome",
+      "status": "passed-local",
+      "sourcePreserved": true,
+      "canvases": 1,
+      "incorporatedRows": 6,
+      "mobileViewport": 375,
+      "mobileOverflow": false,
+      "externalRequests": 0,
+      "artifacts": "artifacts/real-v020/dashboard-real-ux001.html",
+      "limitation": "Snapshot existente; não é nova consulta, homologação de valores ou aceite multiusuário."
+    },
+    "screenshotsReviewed": true,
+    "serverLeftRunning": false
+  },
+  "buildMeasurements": {
+    "mainChunkMinifiedKb": 448.68,
+    "mainChunkGzipKb": 141.06,
+    "dashboardChartChunkMinifiedKb": 708.24,
+    "dashboardChartChunkGzipKb": 240.1,
+    "warning": "Chunk DashboardChart acima de 500 kB; medido e preservado sem otimização não avaliada."
+  },
+  "harnessCorrections": [
+    "A asserção de recomendação passou a comparar o nome completo exibido no seletor, sem alterar o produto.",
+    "A captura do estúdio passou a aguardar três canvases e a ausência do fallback chart-loading; a primeira condição consultava o ancestral incorreto.",
+    "Os aceites finais repetidos passaram com zero erros de console e zero respostas HTTP 4xx/5xx nos fluxos de variantes e apresentações."
+  ],
+  "preservedGates": {
+    "AF-06": "open-pending-domain-owner",
+    "PBI-005": "open",
+    "GOV-001": "open",
+    "B1": "blocked-dependency",
+    "B2": "blocked-authorization",
+    "B4": "blocked-dependency",
+    "G04": "blocked-human-decision-and-authorization",
+    "integratedMatureVersion": "open-requires-A6-B4-C6-and-owner-final-acceptance"
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.local/graph-engine-smoke.schema.json",
+  "title": "GraphEngineSmokePlan",
+  "type": "object",
+  "required": ["kind", "version", "plan_id", "mode", "real_execution_implemented", "campaign_results_allowed", "required_gabarito_status", "retry_policy", "global_stop", "gates", "cases"],
+  "properties": {
+    "kind": {"const": "GraphEngineSmokePlan"},
+    "version": {"const": 1},
+    "plan_id": {"type": "string", "minLength": 3},
+    "mode": {"const": "dry-run-only"},
+    "real_execution_implemented": {"const": false},
+    "campaign_results_allowed": {"const": false},
+    "required_gabarito_status": {"const": "approved"},
+    "retry_policy": {
+      "type": "object",
+      "required": ["deterministic", "transient", "quality", "security"],
+      "properties": {
+        "deterministic": {"const": 0},
+        "transient": {"type": "integer", "minimum": 0, "maximum": 1},
+        "quality": {"const": 0},
+        "security": {"const": 0}
+      },
+      "additionalProperties": false
+    },
+    "global_stop": {"type": "array", "minItems": 7, "uniqueItems": true, "items": {"type": "string"}},
+    "gates": {
+      "type": "array", "minItems": 7, "maxItems": 7,
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "authorization", "input", "output", "proof", "attempts", "stop", "dry_run"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^G0[0-6]$"},
+          "name": {"type": "string", "minLength": 3},
+          "authorization": {"enum": ["none", "sandbox-setup", "smoke-model-access", "cleanup"]},
+          "input": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+          "output": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+          "proof": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+          "attempts": {
+            "type": "object",
+            "required": ["deterministic", "transient", "quality"],
+            "properties": {
+              "deterministic": {"const": 0},
+              "transient": {"type": "integer", "minimum": 0, "maximum": 1},
+              "quality": {"const": 0}
+            },
+            "additionalProperties": false
+          },
+          "stop": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+          "dry_run": {"type": "string", "minLength": 10}
+        },
+        "additionalProperties": false
+      }
+    },
+    "cases": {
+      "type": "array", "minItems": 9, "maxItems": 9,
+      "items": {
+        "type": "object",
+        "required": ["id", "harness", "condition", "task_id", "execution_mode", "prompt_ref", "expected_project_skill", "required_permissions", "local_environment", "output"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^SMOKE-[A-Z]+-[A-Z]+$"},
+          "harness": {"enum": ["copilot-cli", "vscode-copilot", "claude-code"]},
+          "condition": {"enum": ["baseline", "graphify", "whyloom"]},
+          "task_id": {"type": "string", "pattern": "^T(0[1-9]|1[0-2])$"},
+          "execution_mode": {"enum": ["headless", "interactive-assisted"]},
+          "prompt_ref": {"type": "string", "pattern": "^tarefas\\.json#T(0[1-9]|1[0-2])$"},
+          "expected_project_skill": {"type": ["string", "null"], "enum": ["graphify", "whyloom", null]},
+          "required_permissions": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string"}},
+          "local_environment": {"type": "object", "maxProperties": 2, "additionalProperties": {"type": "string"}},
+          "output": {"type": "array", "minItems": 3, "items": {"type": "string"}}
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

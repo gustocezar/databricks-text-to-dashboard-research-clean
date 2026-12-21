@@ -1,0 +1,47 @@
+{
+  "kind": "OfflineRealHtmlAcceptance",
+  "version": 1,
+  "scope": "UX-001-local-real-html",
+  "status": "passed-local",
+  "sourcePreserved": true,
+  "sourceSha256": "6e07de1a1c9dcc918fecb339dc04e7444a4608ab8392425200f5aed2a135a3f4",
+  "output": "artifacts/real-v020/dashboard-real-ux001.html",
+  "screenshots": [
+    "artifacts/real-v020/dashboard-real-ux001-desktop.png",
+    "artifacts/real-v020/dashboard-real-ux001-mobile.png"
+  ],
+  "browser": "Google Chrome headless",
+  "automaticRender": true,
+  "canvases": 1,
+  "incorporatedRows": 6,
+  "markdown": {
+    "bold": 6,
+    "italic": 0,
+    "code": 0,
+    "link": 0,
+    "break": 7,
+    "injectedElements": 0,
+    "unsafeLinks": 0,
+    "unsafeTargets": 0
+  },
+  "search": {
+    "exercised": true,
+    "matchingRows": 1
+  },
+  "chartFilter": "applied-and-restored",
+  "desktop": {
+    "viewport": 1440,
+    "pageWidth": 1440
+  },
+  "mobile": {
+    "viewport": 375,
+    "pageWidth": 375
+  },
+  "network": "no-http-https-requests-or-resources",
+  "sensitiveValuesIncluded": false,
+  "deployExecuted": false,
+  "cloudChangesExecuted": false,
+  "limitations": [
+    "Aceite local do artefato; não representa publicação, homologação de valores nem aceite multiusuário."
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "kind": "GraphEngineG03SanitizedSummary",
+  "version": 1,
+  "sourceEvidence": "experimentos/graphify-vs-whyloom/.sandboxes/g03-manifest.json (local, não versionado)",
+  "status": "G03-passed-local-memory-approved",
+  "passed": true,
+  "ready_for_G04": false,
+  "human_memory_approval": "approved",
+  "sandbox_count": 9,
+  "graphify_graphs": 3,
+  "whyloom_indexes": 3,
+  "stable_memory_records": ["PBI-003", "PBI-005", "SETUP-001"],
+  "pilot_check_tests_passed": 68,
+  "smoke_plan_cases": 9,
+  "model_calls_executed": 0,
+  "smoke_runs_executed": 0,
+  "campaign_runs_executed": 0,
+  "limitations": [
+    "Resumo sanitizado para validação documental; não substitui o manifest local nem autoriza G04.",
+    "A cobertura Whyloom contém limitações de gramática JavaScript/TypeScript já registradas.",
+    "Zero chamadas de modelo, smokes e campanha até esta evidência."
+  ]
+}

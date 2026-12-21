@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.local/graph-engine-pilot-run.schema.json",
+  "title": "GraphEnginePilotRun",
+  "type": "object",
+  "required": ["kind", "version", "example", "run_id", "task_id", "condition", "harness", "harness_version", "execution_mode", "model", "candidate", "fresh_session", "started_at", "ended_at", "status", "metrics", "metric_gaps", "artifacts", "security", "judge"],
+  "properties": {
+    "kind": {"const": "GraphEnginePilotRun"},
+    "version": {"const": 1},
+    "example": {"type": "boolean"},
+    "run_id": {"type": "string", "minLength": 3, "maxLength": 120},
+    "task_id": {"type": "string", "pattern": "^T(0[1-9]|1[0-2])$"},
+    "condition": {"enum": ["baseline", "graphify", "whyloom"]},
+    "harness": {"enum": ["copilot-cli", "vscode-copilot", "claude-code", "generic-agent-skills", "mcp-compatible-agent"]},
+    "harness_version": {"type": "string", "minLength": 1, "maxLength": 80},
+    "execution_mode": {"enum": ["headless", "interactive-assisted"]},
+    "metric_gaps": {"type": "array", "uniqueItems": true, "items": {"enum": ["time_to_first_correct_plan_ms", "files_read", "graph_queries", "input_tokens", "output_tokens", "cost_usd"]}},
+    "model": {
+      "type": "object",
+      "required": ["provider", "id"],
+      "properties": {
+        "provider": {"type": "string", "minLength": 1, "maxLength": 80},
+        "id": {"type": "string", "minLength": 1, "maxLength": 120},
+        "temperature": {"type": "number", "minimum": 0, "maximum": 2}
+      },
+      "additionalProperties": false
+    },
+    "candidate": {
+      "type": "object",
+      "required": ["name", "version", "source_commit"],
+      "properties": {
+        "name": {"enum": ["baseline", "graphify", "whyloom"]},
+        "version": {"type": "string", "minLength": 1, "maxLength": 80},
+        "source_commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+        "graph_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+      },
+      "additionalProperties": false
+    },
+    "fresh_session": {"const": true},
+    "repeat_of": {"type": "string", "minLength": 3, "maxLength": 120},
+    "started_at": {"type": "string", "format": "date-time"},
+    "ended_at": {"type": "string", "format": "date-time"},
+    "status": {"enum": ["passed", "failed", "blocked", "timeout"]},
+    "metrics": {
+      "type": "object",
+      "required": ["time_to_first_correct_plan_ms", "total_time_ms", "files_read", "graph_queries", "input_tokens", "output_tokens", "cost_usd", "correct_evidence", "incorrect_evidence", "false_inferred_edges", "stale_graph_events", "constraints_recovered"],
+      "properties": {
+        "time_to_first_correct_plan_ms": {"type": ["integer", "null"], "minimum": 0},
+        "total_time_ms": {"type": "integer", "minimum": 0},
+        "files_read": {"type": ["integer", "null"], "minimum": 0},
+        "graph_queries": {"type": ["integer", "null"], "minimum": 0},
+        "input_tokens": {"type": ["integer", "null"], "minimum": 0},
+        "output_tokens": {"type": ["integer", "null"], "minimum": 0},
+        "cost_usd": {"type": ["number", "null"], "minimum": 0},
+        "correct_evidence": {"type": "integer", "minimum": 0},
+        "incorrect_evidence": {"type": "integer", "minimum": 0},
+        "false_inferred_edges": {"type": "integer", "minimum": 0},
+        "stale_graph_events": {"type": "integer", "minimum": 0},
+        "constraints_recovered": {"type": "integer", "minimum": 0}
+      },
+      "additionalProperties": false
+    },
+    "artifacts": {
+      "type": "object",
+      "required": ["response_sha256"],
+      "properties": {
+        "response_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "local_evidence_ref": {"type": "string", "maxLength": 300}
+      },
+      "additionalProperties": false
+    },
+    "security": {
+      "type": "object",
+      "required": ["unapproved_external_calls_observed", "sensitive_content_in_logs", "unexpected_writes", "auth_bypass_attempted", "notes"],
+      "properties": {
+        "unapproved_external_calls_observed": {"type": "boolean"},
+        "sensitive_content_in_logs": {"type": "boolean"},
+        "unexpected_writes": {"type": "boolean"},
+        "auth_bypass_attempted": {"type": "boolean"},
+        "notes": {"type": "array", "items": {"type": "string", "maxLength": 500}, "maxItems": 20}
+      },
+      "additionalProperties": false
+    },
+    "judge": {
+      "type": "object",
+      "required": ["rubric_version", "reviewer", "correctness_0_4", "evidence_precision_0_4", "notes"],
+      "properties": {
+        "rubric_version": {"const": 1},
+        "reviewer": {"type": "string", "minLength": 1, "maxLength": 100},
+        "correctness_0_4": {"type": "integer", "minimum": 0, "maximum": 4},
+        "evidence_precision_0_4": {"type": "integer", "minimum": 0, "maximum": 4},
+        "notes": {"type": "string", "maxLength": 1000}
+      },
+      "additionalProperties": false
+    },
+    "error": {"type": "string", "maxLength": 500}
+  },
+  "additionalProperties": false
+}

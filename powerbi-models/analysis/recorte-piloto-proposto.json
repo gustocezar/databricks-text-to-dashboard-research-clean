@@ -1,0 +1,75 @@
+{
+  "kind": "PowerBIPilotSliceProposal",
+  "version": 1,
+  "recordStatus": "proposed-not-approved",
+  "analysisMode": "structural-sanitized",
+  "containsData": false,
+  "containsRawExpressions": false,
+  "report": "RELATORIO-A.pbit",
+  "baselineId": "a3fdd0c0353ff3a0",
+  "sourceFingerprint": "a3fdd0c0353ff3a0a6749e6be7b0d7d9e446d290bc6f9a90eeaefd71a9053f08",
+  "selectedOption": "page-ordinal-0",
+  "page": {
+    "ordinal": 0,
+    "name": "Implantação"
+  },
+  "businessApproval": null,
+  "valuesAcquired": false,
+  "structuralInventory": {
+    "visuals": 55,
+    "mapped": {
+      "kpi": 19,
+      "filter": 12,
+      "bar": 3,
+      "line": 1,
+      "table": 1
+    },
+    "unmapped": 19,
+    "unknown": 9,
+    "advancedSlicers": 1,
+    "pageNavigators": 1,
+    "pageFiltersRecovered": 0,
+    "visualFiltersRecovered": 0,
+    "zeroRecoveredFiltersDoesNotProveAbsence": true
+  },
+  "essentialIndicatorCandidates": [
+    "Quantidade de Clientes por Propostas Assinadas",
+    "Quantidade de Clientes por Propostas Em Análise",
+    "Quantidade de Clientes por Propostas Aceitas",
+    "Quantidade de Clientes por Propostas Recusadas",
+    "Quantidade de Clientes por Propostas Pagas",
+    "Conversão de Clientes com Propostas Assinadas em Pagas",
+    "Diferença Entre Clientes com Propostas Assinadas e Pagas",
+    "Data de Atualização Implantação"
+  ],
+  "filterCandidates": [
+    "Data de Assinatura",
+    "Filial",
+    "Ponto de Venda",
+    "Grupo/Negociação",
+    "Empresa",
+    "Parceria",
+    "Corretora",
+    "Ramo",
+    "Plataforma",
+    "Produto",
+    "Periodicidade",
+    "Dados"
+  ],
+  "requiredScopeReview": [
+    "Confirmar indicadores essenciais e regras de negócio com o domínio.",
+    "Fechar fato, dimensões, relacionamentos, medidas e parâmetros da página.",
+    "Inspecionar filtros, navegação, identidades, RLS/OLS e interações não recuperados.",
+    "Definir tratamento dos nove visuais unknown, do slicer avançado e dos cartões Primeiro descricao.",
+    "Obter pares independentes origem/destino no mesmo contexto; ausência permanece null.",
+    "Aprovar explicitamente inclusões e exclusões antes da construção real."
+  ],
+  "notApprovedByThisArtifact": [
+    "migração",
+    "aquisição online",
+    "consolidação semântica",
+    "homologação de valores",
+    "deploy",
+    "exclusão das demais páginas ou relatórios"
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "kind": "LocalGovernanceContractsRegression",
+  "version": 1,
+  "date": "2026-12-20",
+  "branch": "feat/local-governance-contracts",
+  "scope": "Contratos locais de evidências V2 e política fail closed de sessão; sem endpoints online, providers externos ou mudanças de nuvem.",
+  "syntheticFixturesOnly": true,
+  "realAcquisitionExecuted": false,
+  "realIdentityTestsExecuted": false,
+  "externalStoreImplemented": false,
+  "cloudChangesExecuted": false,
+  "results": {
+    "focusedContractTests": {
+      "command": "node --import tsx --test server/powerbi-evidence-v2.test.ts server/session-policy.test.ts && npx tsc -p tsconfig.server.json",
+      "passed": 20,
+      "failed": 0
+    },
+    "applicationTests": {
+      "command": "npm test",
+      "passed": 151,
+      "failed": 0
+    },
+    "lint": "passed",
+    "build": "passed",
+    "npmAuditVulnerabilities": 0,
+    "historyValidation": {
+      "records": 22,
+      "status": "passed"
+    },
+    "localDesigns": {
+      "status": "passed",
+      "acquisitionCapabilities": 18,
+      "multiuserCases": 14,
+      "lineageCandidates": 47,
+      "lineageVerified": 0,
+      "destinationSecurityCases": 6
+    },
+    "maturePackage": {
+      "status": "passed",
+      "businessDecisionsPending": 20,
+      "selectedOptions": 20,
+      "visualsPending": 460,
+      "roadmapCoverageAssertions": 100
+    },
+    "g04Readiness": {
+      "readyForExecution": false,
+      "modelCallsExecuted": 0,
+      "smokeRunsExecuted": 0
+    },
+    "gitDiffCheck": "passed"
+  },
+  "buildMeasurements": {
+    "mainChunkMinifiedKb": 448.57,
+    "mainChunkGzipKb": 141.02,
+    "dashboardChartChunkMinifiedKb": 708.24,
+    "dashboardChartChunkGzipKb": 240.1,
+    "warning": "Chunk DashboardChart acima de 500 kB; medido e preservado sem otimização não avaliada."
+  },
+  "preservedGates": {
+    "PBI-005": "open",
+    "GOV-001": "open",
+    "B1": "blocked-dependency",
+    "B2": "blocked-authorization",
+    "G04": "blocked-human-decision-and-authorization"
+  }
+}

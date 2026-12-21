@@ -1,0 +1,96 @@
+pageType: content
+background: {type: solid, color: "$paper"}
+notes: AF-01 a AF-04 foram observados na rodada anterior e corrigidos na v0.2.0; as quatro perguntas foram repetidas no Apps com uma identidade.
+elements:
+  - elementId: header
+    elementType: text
+    bounds: [52, 28, 500, 16]
+    content: {style: "$small", bold: true, letterSpacing: 1.1, wrap: false, text: "02 · AF-01 A AF-04"}
+  - elementId: title
+    elementType: text
+    bounds: [52, 58, 850, 65]
+    content: {style: "$title", text: "Quatro falhas de apresentação viraram regras determinísticas e testáveis"}
+  - elementId: head-af
+    elementType: text
+    bounds: [52, 142, 70, 20]
+    content: {style: "$small", bold: true, wrap: false, text: "ACHADO"}
+  - elementId: head-before
+    elementType: text
+    bounds: [140, 142, 320, 20]
+    content: {style: "$small", bold: true, wrap: false, text: "ANTES · EVIDÊNCIA REAL DE 16/12"}
+  - elementId: head-after
+    elementType: text
+    bounds: [526, 142, 360, 20]
+    content: {style: "$small", bold: true, wrap: false, text: "DEPOIS · CORREÇÃO VALIDADA NA V0.2.0"}
+  - elementId: r0
+    elementType: shape
+    bounds: [52, 170, 856, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$green"}
+  - elementId: af1
+    elementType: text
+    bounds: [52, 188, 70, 45]
+    content: {fontFamily: Arial, fontSize: 17, bold: true, color: "$orange", text: "AF-01"}
+  - elementId: before1
+    elementType: text
+    bounds: [140, 184, 335, 54]
+    content: {style: "$body", text: "IDs de franquia e cliente entravam no eixo numérico e nos KPIs."}
+  - elementId: after1
+    elementType: text
+    bounds: [526, 184, 382, 54]
+    content: {style: "$body", text: "IDs e rankings ficam fora das medidas; nomes compostos distinguem categorias."}
+  - elementId: r1
+    elementType: shape
+    bounds: [52, 244, 856, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$line"}
+  - elementId: af2
+    elementType: text
+    bounds: [52, 262, 70, 45]
+    content: {fontFamily: Arial, fontSize: 17, bold: true, color: "$orange", text: "AF-02"}
+  - elementId: before2
+    elementType: text
+    bounds: [140, 258, 335, 54]
+    content: {style: "$body", text: "A primeira linha parecia representar o total geral do resultado."}
+  - elementId: after2
+    elementType: text
+    bounds: [526, 258, 382, 54]
+    content: {style: "$body", text: "Medidas aditivas somam o recorte; não aditivas informam “primeira linha”."}
+  - elementId: r2
+    elementType: shape
+    bounds: [52, 318, 856, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$line"}
+  - elementId: af3
+    elementType: text
+    bounds: [52, 336, 70, 45]
+    content: {fontFamily: Arial, fontSize: 17, bold: true, color: "$orange", text: "AF-03"}
+  - elementId: before3
+    elementType: text
+    bounds: [140, 332, 335, 58]
+    content: {style: "$body", text: "Uma linha repetia o ano para seis produtos, sem trimestre nem séries."}
+  - elementId: after3
+    elementType: text
+    bounds: [526, 332, 382, 58]
+    content: {style: "$body", text: "Q2/2024 + seriesField; com um único período, barras por categoria."}
+  - elementId: r3
+    elementType: shape
+    bounds: [52, 396, 856, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$line"}
+  - elementId: af4
+    elementType: text
+    bounds: [52, 414, 70, 45]
+    content: {fontFamily: Arial, fontSize: 17, bold: true, color: "$orange", text: "AF-04"}
+  - elementId: before4
+    elementType: text
+    bounds: [140, 410, 335, 54]
+    content: {style: "$body", text: "CTE ranqueava, mas o SELECT final não garantia a ordem."}
+  - elementId: after4
+    elementType: text
+    bounds: [526, 410, 382, 54]
+    content: {style: "$body", text: "O BFF ordena rankings pela primeira medida válida, sem alterar o SQL."}
+  - elementId: footer
+    elementType: text
+    bounds: [52, 500, 856, 26]
+    content: {style: "$small", text: "Limite: as regras não inferem calendário fiscal nem semântica de negócio. Aprovação em quatro casos reais e uma identidade.               03 / 10"}

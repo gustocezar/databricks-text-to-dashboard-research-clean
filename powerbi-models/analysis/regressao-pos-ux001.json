@@ -1,0 +1,26 @@
+{
+  "kind": "ApplicationRegressionEvidence",
+  "version": 1,
+  "scope": "B3-UX-001-current-state",
+  "status": "passed-local",
+  "workingDirectory": "app",
+  "commands": [
+    {"command": "npm test", "status": "passed", "tests": 111, "passed": 111, "failed": 0, "historyRecords": 18},
+    {"command": "npm run lint", "status": "passed"},
+    {"command": "npm run build", "status": "passed", "typeScriptClientAndServer": "passed", "warning": "Chunk DashboardChart acima de 500 kB; aviso conhecido, não falha."},
+    {"command": "npm audit", "status": "passed", "vulnerabilities": 0},
+    {"command": "npm run test:offline:chrome", "status": "passed", "browser": "Google Chrome headless", "automaticRender": true, "canvases": 3, "search": "1 de 5 linha(s) incorporadas", "chartFilter": "Qualificados aplicado e restaurado", "markdown": "subset and unsafe-input fallback passed", "mobile": {"viewport": 375, "pageWidth": 375}, "network": "nenhuma requisição HTTP/HTTPS da página"},
+    {"command": "npm run test:offline:real:chrome", "status": "passed", "evidence": "powerbi-models/analysis/ux001-html-real.json", "sourcePreserved": true, "desktopViewport": 1440, "mobileViewport": 375, "network": "nenhuma requisição HTTP/HTTPS da página"}
+  ],
+  "failedAttemptsPreservedIn": "melhoria-continua/registros.json#UX-001",
+  "intermittentAttempts": [
+    {"historyId": "SETUP-001", "symptom": "readline was closed no fallback geral durante uma suíte completa", "isolatedRetry": "passed", "fullSuiteRetry": "111/111 passed; lint, build e audit passed", "productCodeChanged": false, "rootCause": "not-confirmed"}
+  ],
+  "limitations": [
+    "Regressão local não é aceite multiusuário, homologação de valores ou deploy.",
+    "O aviso de chunk permanece aberto como dívida não bloqueante desta execução.",
+    "A correção UX-001 está validated-local; o HTML real anterior foi preservado."
+  ],
+  "deployExecuted": false,
+  "cloudChangesExecuted": false
+}

@@ -1,0 +1,67 @@
+name: Validar experimento Graph Engine
+
+on:
+  push:
+    paths:
+      - "experimentos/graphify-vs-whyloom/**"
+      - "melhoria-continua/registros.json"
+      - ".github/workflows/experimentos-graph-engine.yml"
+  pull_request:
+    paths:
+      - "experimentos/graphify-vs-whyloom/**"
+      - "melhoria-continua/registros.json"
+      - ".github/workflows/experimentos-graph-engine.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dry-run-e-contratos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Preparar Node para validar a memória
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Validar memória de melhoria contínua
+        run: npm --prefix app run history:validate
+
+      - name: Validar tarefas, plano e contratos
+        run: python experimentos/graphify-vs-whyloom/scripts/validar.py
+
+      - name: Testar máquina de estados, adaptadores e limites
+        run: python -m unittest discover -s experimentos/graphify-vs-whyloom/scripts -p 'test_*.py' -v
+
+      - name: Executar somente dry-run compacto
+        run: python experimentos/graphify-vs-whyloom/scripts/executar.py --dry-run --compact > "$RUNNER_TEMP/graph-engine-dry-run.json"
+
+      - name: Conferir JSON sanitizado do dry-run
+        run: python -m json.tool "$RUNNER_TEMP/graph-engine-dry-run.json" > /dev/null
+
+      - name: Validar smoke isolado sem executar casos
+        run: |
+          python experimentos/graphify-vs-whyloom/scripts/smoke_dry_run.py --dry-run --compact > "$RUNNER_TEMP/smoke-dry-run.json"
+          python -m json.tool "$RUNNER_TEMP/smoke-dry-run.json" > /dev/null
+
+      - name: Validar bootstrap G01 sem criar sandboxes
+        run: |
+          python experimentos/graphify-vs-whyloom/scripts/bootstrap.py --dry-run > "$RUNNER_TEMP/bootstrap-dry-run.json"
+          python -m json.tool "$RUNNER_TEMP/bootstrap-dry-run.json" > /dev/null
+
+      - name: Validar planos headless sem chamar modelos
+        run: |
+          python experimentos/graphify-vs-whyloom/scripts/harness_dry_run.py --dry-run --harness copilot-cli --condition graphify --task-id T04 --run-id dry-run-copilot-graphify --session-id 123e4567-e89b-42d3-a456-426614174000 --model approved-model-id --prompt-sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa --max-ai-credits 5 > "$RUNNER_TEMP/copilot-adapter-dry-run.json"
+          python experimentos/graphify-vs-whyloom/scripts/harness_dry_run.py --dry-run --harness claude-code --condition whyloom --task-id T11 --run-id dry-run-claude-whyloom --session-id 123e4567-e89b-42d3-a456-426614174001 --model approved-model-id --prompt-sha256 bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb --max-budget-usd 2 > "$RUNNER_TEMP/claude-adapter-dry-run.json"
+          python -m json.tool "$RUNNER_TEMP/copilot-adapter-dry-run.json" > /dev/null
+          python -m json.tool "$RUNNER_TEMP/claude-adapter-dry-run.json" > /dev/null

@@ -1,0 +1,68 @@
+pageType: content
+background: {type: solid, color: "$paper"}
+elements:
+  - elementId: header
+    elementType: text
+    bounds: [52, 28, 500, 16]
+    content: {style: "$small", bold: true, letterSpacing: 1.1, wrap: false, text: "05 · DESTINOS POWER BI"}
+  - elementId: title
+    elementType: text
+    bounds: [52, 58, 850, 65]
+    content: {style: "$title", text: "Sete opções para migrar ou coexistir, com o estado atual explícito"}
+  - elementId: routes
+    elementType: table
+    bounds: [52, 142, 856, 322]
+    columnWidths: [0.31, 0.23, 0.46]
+    rowHeights: [0.09, 0.13, 0.13, 0.13, 0.13, 0.13, 0.13, 0.13]
+    style:
+      cellStyle: {fontFamily: Arial, fontSize: 11, color: "$ink", lineHeight: 1.15, align: [left, middle], border: {style: solid, width: 0.7, color: "$line"}}
+      firstRowStyle: {fill: {type: solid, color: "$green"}, color: "$white", bold: true, fontSize: 10}
+      bodyStyles:
+        - {fill: {type: solid, color: "$white"}}
+        - {fill: {type: solid, color: "$pale"}}
+    rows:
+      - - text: "ROTA"
+        - text: "ESTADO ATUAL"
+        - text: "MELHOR USO"
+      - - text: "Manter Power BI + Databricks SQL"
+          bold: true
+        - text: "Plano de otimização"
+        - text: "Conservar DAX, visuais e interações."
+      - - text: "AI/BI + metric views"
+          bold: true
+        - text: "Plano do caminho nativo"
+        - text: "BI governado; PBIT legível é recomendado."
+      - - text: "AI/BI publicado ou incorporado"
+          bold: true
+        - text: "Plano de integração"
+        - text: "Entregar o nativo por link ou portal."
+      - - text: "React + BFF"
+          bold: true
+          color: "$green"
+        - text: "Prévia gerada"
+          color: "$green"
+          bold: true
+        - text: "Personalizar marca e componentes."
+      - - text: "HTML autocontido"
+          bold: true
+          color: "$green"
+        - text: "Blueprint gerado"
+          color: "$green"
+          bold: true
+        - text: "Revisar a estrutura offline."
+      - - text: "Genie + ontologia Power BI"
+          bold: true
+        - text: "Plano semântico"
+        - text: "Conversar com a terminologia original."
+      - - text: "Transição híbrida"
+          bold: true
+        - text: "Plano por etapas"
+        - text: "Coexistir até o aceite de cada parte."
+  - elementId: callout
+    elementType: text
+    bounds: [52, 478, 856, 30]
+    content: {style: "$small", color: "$red", text: "Somente React estrutural, blueprint HTML e JSON já são gerados. As demais rotas não criam recursos nem executam a migração."}
+  - elementId: footer-page
+    elementType: text
+    bounds: [825, 510, 83, 14]
+    content: {style: "$small", align: [right, top], wrap: false, text: "07 / 10"}

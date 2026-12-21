@@ -1,0 +1,547 @@
+[
+  {
+    "id": "GENIE-001",
+    "title": "IDs, medidas, rankings e períodos apresentados incorretamente",
+    "status": "published",
+    "areas": ["genie", "normalização", "KPI", "gráficos", "react", "html"],
+    "symptoms": ["ID selecionado como medida ou KPI", "ranking fora de ordem", "medida não aditiva somada como total", "eixo temporal com período ambíguo"],
+    "root_cause": "A normalização genérica inferia semântica principalmente por nomes e tipos, sem distinguir identificadores, aditividade, intenção de ranking e composição de períodos.",
+    "double_diamond": {
+      "discover": "Quatro perguntas reais Bakehouse revelaram falhas diferentes de apresentação, agrupadas como AF-01 a AF-04, sem presumir que o SQL estava errado.",
+      "define": "Foram separados quatro mecanismos: seleção de medidas, agregação do recorte, ordenação de ranking e composição do eixo/séries temporais.",
+      "develop": "O BFF passou a excluir IDs das medidas, identificar não aditivas, ordenar rankings pela primeira medida válida e compor dimensões/períodos com seriesField.",
+      "deliver": "As correções foram exercitadas nos quatro casos controlados no Databricks Apps e no HTML real; outros schemas continuam exigindo aceite próprio."
+    },
+    "solution": "Normalização semântica no BFF, apresentação compartilhada entre React e HTML e explicação explícita quando o valor representa somente a primeira linha ou o recorte retornado.",
+    "prevention": ["Não inferir total da fonte a partir do recorte Genie", "Revisar medidas e SQL antes de culpar o gráfico", "Testar novos schemas e calendários antes de generalizar"],
+    "evidence": ["docs/ACEITE-FUNCIONAL-GOVERNANCA.md", "CHANGELOG.md#020"],
+    "regression": ["app/server/genie-presentation.test.ts", "Quatro perguntas reais v0.2.0 no Databricks Apps", "HTML real trimestral no Chrome offline"],
+    "occurrences": 1,
+    "history": [
+      {"date": "2026-12-16", "event": "AF-01 a AF-04 identificados na primeira rodada real."},
+      {"date": "2026-12-17", "event": "Correções publicadas e revalidadas nos quatro casos Bakehouse."},
+      {"date": "2026-12-19", "event": "Aprendizado migrado para a memória operacional."}
+    ]
+  },
+  {
+    "id": "GENIE-002",
+    "title": "Recomendação genérica, limites dispersos e calendário fiscal sem validação",
+    "status": "open",
+    "areas": ["genie", "recomendação", "limites", "truncamento", "calendário fiscal", "react", "html"],
+    "symptoms": ["recomendação não reconhece intenção explícita", "truncamento parece total da fonte", "timeout ou limite inválido vira NaN", "trimestre fiscal com ano inferido"],
+    "root_cause": "A recomendação dependia principalmente de palavras-chave isoladas, os limites operacionais eram interpretados sem uma política única e não existe contrato de calendário fiscal validado pelo responsável pelos dados.",
+    "double_diamond": {
+      "discover": "A revisão AF-05 encontrou intenções executiva, comercial, operacional, analítica, financeira e de governança sem cobertura dedicada. A revisão dos limites identificou necessidade de testar 200/1.000 linhas, preservar truncamento da origem e delimitar KPIs/gráficos ao recorte. AF-06 não possui evidência de domínio para transformar meses ou trimestres em limites de ano fiscal.",
+      "define": "Recomendação visual, limites de execução e semântica fiscal são problemas separados. Regras locais podem ordenar modelos sem escolher pelo usuário; o recorte truncado nunca representa o total da fonte; preservar rótulos é seguro, mas não valida calendário nem time intelligence.",
+      "develop": "Foram adicionadas intenções explícitas com peso maior, normalização de acentos/caixa e fronteiras de frase, mantendo seis IDs, três opções e fallback executivo. Limites passaram a ter padrões/tetos e rejeição de valores inválidos. Testes cobrem 201/1.001 linhas e truncamento da origem; React e offline explicitam o recorte. Nenhuma regra fiscal foi inventada. No harness, uma asserção confundiu nome curto e completo e a espera visual consultou o ancestral errado do fallback; ambas foram corrigidas e repetidas sem alterar o produto para contornar os testes.",
+      "deliver": "AF-05 passou em 12 intenções, API com escolha humana divergente e Chrome com pergunta financeira gerada em Comercial. Os 160 testes, lint, build, audit e aceites Chrome passaram; capturas desktop/mobile foram revisadas. AF-06 permanece open aguardando responsável pelos dados. Não houve deploy, nova consulta real, aquisição online ou aceite multiusuário; GENIE-002 permanece open."
+    },
+    "solution": "Ordenar modelos por intenção e palavras-chave auditáveis sem remover a escolha humana; centralizar limites e comunicar truncamento; somente acrescentar nota de preservação para campos fiscais até obter validação de domínio.",
+    "prevention": ["Não tratar recomendação local como interpretação semântica dos dados", "Não apresentar KPIs ou gráficos truncados como total da fonte", "Não aceitar zero, negativo, fracionário ou NaN como limite operacional", "Não inventar ano, trimestre ou calendário fiscal a partir de nomes de meses", "Aguardar canvases e ausência de chart-loading antes de capturas"],
+    "evidence": ["powerbi-models/analysis/regressao-robustez-residual.json", "app/server/dashboard-recommendation.test.ts", "app/server/runtime-limits.test.ts", "app/server/genie-limits.test.ts", "app/server/genie-presentation.test.ts", "app/scripts/validate-variants-chrome.mjs", "artifacts/variant-validation-Pn4Jgp/", "artifacts/presentation-validation-16bjLa/"],
+    "regression": ["node --import tsx --test server/dashboard-recommendation.test.ts server/runtime-limits.test.ts server/genie-limits.test.ts server/genie-presentation.test.ts server/app.test.ts", "npm test && npm run lint && npm run build && npm audit", "npm run test:offline:chrome && npm run test:offline:real:chrome", "npm run test:variants:chrome e npm run test:presentations:chrome com servidor local temporário", "Aceite fiscal real permanece pendente e não é substituído pelos testes sintéticos"],
+    "occurrences": 1,
+    "history": [
+      {"date": "2026-12-21", "event": "AF-05, limites e comunicação de truncamento validados localmente e no Chrome; AF-06 preservado como pendência de domínio e registro mantido open."}
+    ]
+  },
+  {
+    "id": "PBI-001",
+    "title": "Assessment perdia estado ao alternar abas",
+    "status": "validated-local",
+    "areas": ["powerbi", "react", "assessment", "performance", "homologação"],
+    "symptoms": ["tempos importados desaparecem", "estado da homologação some", "trocar de aba apaga evidências"],
+    "root_cause": "A renderização condicional desmontava o painel do assessment quando outra aba era exibida, descartando o estado mantido somente no componente.",
+    "double_diamond": {
+      "discover": "O aceite alternou Assessment, Modelo e linhagem e observou perda dos tempos importados.",
+      "define": "Não era falha do parser nem da matriz: o ciclo de vida do componente eliminava o estado ao desmontar.",
+      "develop": "O painel passou a permanecer montado quando oculto, evitando persistência fictícia em banco ou alteração dos contratos.",
+      "deliver": "O aceite local repetiu a navegação e conservou evidências e tempos; recarregar a página continua sem persistência."
+    },
+    "solution": "Conservar o assessment montado durante a navegação entre abas e deixar explícito que a persistência vale somente até recarregar a página.",
+    "prevention": ["Testar navegação de ida e volta em formulários com evidências", "Distinguir estado de tela de persistência durável"],
+    "evidence": ["docs/ACEITE-FUNCIONAL-GOVERNANCA.md#14-assessment-v2-recomendações-linhagem-e-performance--validação-local-em-18-de-dezembro-de-2026"],
+    "regression": ["Aceite Assessment → Modelo e linhagem → Assessment", "81 testes da regressão local da seção 14"],
+    "occurrences": 1,
+    "history": [
+      {"date": "2026-12-18", "event": "Perda de estado detectada no aceite e corrigida localmente."},
+      {"date": "2026-12-19", "event": "Código incluído no deploy final; comportamento de alternância não repetido nesse smoke test."}
+    ]
+  },
+  {
+    "id": "PBI-002",
+    "title": "Mensagem de truncamento confundia amostra sintética e limite do BFF",
+    "status": "validated-local",
+    "areas": ["powerbi", "html", "react", "dados sintéticos", "observabilidade"],
+    "symptoms": ["texto genérico de truncamento", "amostra sintética parece limitada pelo BFF", "mensagem não explica origem da limitação"],
+    "root_cause": "O runtime usava uma única mensagem para duas situações diferentes: amostra sintética deliberadamente limitada e resultado real limitado pelo BFF.",
+    "double_diamond": {
+      "discover": "A revisão visual do HTML sintético encontrou texto que atribuía incorretamente a limitação da massa ao backend.",
+      "define": "O problema era de semântica da narrativa, não de volume nem de serialização dos dados.",
+      "develop": "React e runtime passaram a distinguir amostra sintética limitada de resultado real limitado pelo BFF.",
+      "deliver": "O aceite local confirmou a nova mensagem no React e no download offline; não foi declarado ganho de performance."
+    },
+    "solution": "Apresentar mensagens específicas para a origem da limitação, mantendo a etiqueta de dados sintéticos.",
+    "prevention": ["Revisar narrativa além dos números", "Não usar mensagem genérica para origens de dados diferentes"],
+    "evidence": ["docs/ACEITE-FUNCIONAL-GOVERNANCA.md#15-aceite-local--migração-sem-origem-e-gêmeo-sintético"],
+    "regression": ["Aceite visual do HTML sintético offline", "93 testes da regressão local da seção 15"],
+    "occurrences": 1,
+    "history": [
+      {"date": "2026-12-18", "event": "Mensagem corrigida e aceite local repetido."},
+      {"date": "2026-12-19", "event": "Aprendizado adicionado à memória; não houve nova homologação de números."}
+    ]
+  },
+  {
+    "id": "PBI-003",
+    "title": "Nomes truncados e desalinhamento nas prévias Power BI",
+    "status": "published",
+    "areas": ["powerbi", "react", "html", "css", "echarts", "mobile"],
+    "symptoms": ["nomes truncados", "reticências em KPI", "títulos fora de alinhamento", "categorias longas sobrepostas", "layout quebrado no celular"],
+    "root_cause": "Regras de ellipsis e áreas rígidas escondiam texto sem alternativa de acesso ao nome completo; o canvas estrutural também misturava posicionamento e conteúdo longo.",
+    "double_diamond": {
+      "discover": "Um PBIT derivado com 11 visuais e nomes propositalmente longos exercitou React, blueprint e HTML offline.",
+      "define": "Havia duas necessidades: preservar a geometria do canvas e garantir acesso integral ao conteúdo fora dele.",
+      "develop": "Foram adicionados quebra de linha, alturas consistentes, espaço dinâmico para rótulos e inventário completo fora do canvas; não se ampliou arbitrariamente o bloco original.",
+      "deliver": "O commit 6e722f8 foi publicado no Apps e o smoke test confirmou 11 títulos sem ellipsis, inventário presente e ausência de overflow da página em 1440/375 px."
+    },
+    "solution": "CSS responsivo sem reticências, inventário Nomes completos dos visuais e tratamento específico para categorias e barras horizontais.",
+    "prevention": ["Testar nomes longos reais e sintéticos", "Medir overflow da página separadamente da rolagem interna do canvas", "Não sacrificar o nome integral para preservar o layout"],
+    "evidence": ["docs/ACEITE-FUNCIONAL-GOVERNANCA.md#18-aceite-local--integridade-visual-com-nomes-longos", "artifacts/acceptance/layout-long-names/"],
+    "regression": ["app/server/layout-integrity.test.ts", "app/server/powerbi-blueprint.test.ts", "Smoke test publicado em 1440/375 px na implantação 01f1fbe3956d1ebab61295ac3b595cc5"],
+    "occurrences": 1,
+    "history": [
+      {"date": "2026-12-18", "event": "Correções locais validadas com oito capturas e 106 testes."},
+      {"date": "2026-12-19", "event": "Commit 6e722f8 enviado ao GitHub."},
+      {"date": "2026-12-19", "event": "Implantação final verificada no Databricks Apps."}
+    ]
+  },
+  {
+    "id": "PBI-004",
+    "title": "Blueprint chamava catch em função síncrona",
+    "status": "validated-local",
+    "areas": ["powerbi", "blueprint", "javascript", "html"],
+    "symptoms": ["Cannot read properties of undefined reading catch", "blueprint não executa", "erro JavaScript após gerar HTML"],
+    "root_cause": "O blueprint invocava uma função síncrona e encadeava .catch() ao valor undefined retornado, padrão válido somente para Promise.",
+    "double_diamond": {
+      "discover": "O Chrome identificou TypeError durante o aceite do blueprint de nomes longos.",
+      "define": "A falha era de tratamento assíncrono incorreto em código síncrono, independente do navegador ou dos dados.",
+      "develop": "O encadeamento foi substituído por try/catch dentro da função, preservando o fluxo offline.",
+      "deliver": "A regressão local passou e as capturas do blueprint foram revisadas em desktop e celular."
+    },
+    "solution": "Usar try/catch para código síncrono e reservar .catch() para Promises reais.",
+    "prevention": ["Executar o blueprint no Chrome, não apenas verificar sua string HTML", "Adicionar regressão de comportamento quando o gerador produz JavaScript"],
+    "evidence": ["docs/ACEITE-FUNCIONAL-GOVERNANCA.md#18-aceite-local--integridade-visual-com-nomes-longos"],
+    "regression": ["app/server/powerbi-blueprint.test.ts", "Aceite Chrome do blueprint em 1440/375 px"],
+    "occurrences": 1,
+    "history": [
+      {"date": "2026-12-18", "event": "Erro encontrado pelo Chrome e corrigido com try/catch."},
+      {"date": "2026-12-19", "event": "Correção publicada no commit 6e722f8; smoke test final não reabriu o blueprint."}
+    ]
+  },
+  {
+    "id": "PBI-005",
+    "title": "Aquisição autônoma de valores e reconciliação completa ainda ausentes",
+    "status": "open",
+    "areas": ["powerbi", "homologação", "DAX", "Power Query", "VertiPaq", "valores"],
+    "symptoms": ["valores precisam ser transcritos", "matriz aguardando evidências", "não há reconciliação DAX completa", "link Power BI retorna 501"],
+    "root_cause": "A capacidade autônoma ainda não foi implementada; não é um defeito da matriz. Faltam adaptadores de aquisição, OAuth Microsoft, extração ampliada e avaliação DAX/Power Query.",
+    "double_diamond": {
+      "discover": "Os aceites estruturais comprovaram baseline e comparação de evidências, mas não a obtenção dos números originais.",
+      "define": "É necessário separar estrutura legível, dados acessíveis e valores homologados; ausência de valor nunca pode virar zero.",
+      "develop": "O contorno atual usa modelo JSON e importação de evidências. Foi preparado um ADR proposto com adaptadores independentes, envelope de proveniência, matriz de cobertura DAX/Power Query e respostas a falhas. O contrato V2 local passou a validar baseline/fingerprint/recorte, contextos, proveniência, null, cobertura e independência entre adaptadores; o pedido de destino não contém valor ou execução da origem. Rota online, VertiPaq/Desktop e avaliador DAX universal não foram escolhidos nem implementados; as 20 decisões de A1 continuam obrigatórias.",
+      "deliver": "ADR, matriz de suporte e contrato V2 foram validados localmente com fixtures declaradas sintéticas. V1, interface e endpoint 501 permanecem inalterados. Aquisição autônoma, OAuth Microsoft, evidências reais e reconciliação do piloto continuam bloqueados; o estado open é preservado."
+    },
+    "solution": "Contorno atual: evidências manuais com mesma baseline, filtro, período, moeda e identidade. O ADR propõe adaptadores independentes e cobertura explícita, mas não autoriza nem comprova aquisição autônoma ou migração completa.",
+    "prevention": ["Não copiar o valor original para mascarar divergência", "Não transformar null em zero", "Validar a fonte e o contexto de cada evidência", "Não tratar ADR ou matriz de suporte como evidência de aquisição real"],
+    "evidence": ["docs/PLAYBOOK-USUARIO.md", "docs/ESPECIFICACAO-RECONSTRUCAO.md", "app/README.md#limitações-conhecidas", "docs/adr/PBI-005-aquisicao-reconciliacao.md", "app/shared/powerbi-evidence-v2.ts"],
+    "regression": ["app/server/powerbi-validation.test.ts", "app/server/powerbi-evidence-v2.test.ts", "Contrato 501 POWERBI_ONLINE_NOT_CONFIGURED em app/server/app.test.ts", "python powerbi-models/validate-local-designs.py"],
+    "occurrences": 1,
+    "history": [
+      {"date": "2026-12-17", "event": "Matriz estrutural e importação de evidências implementadas."},
+      {"date": "2026-12-19", "event": "Limitação mantida aberta para o piloto com relatório empresarial real."},
+      {"date": "2026-12-20", "event": "ADR e matriz de aquisição preparados localmente; nenhum adaptador online, OAuth ou evidência real executado, item permanece open."},
+      {"date": "2026-12-20", "event": "Contrato V2 e testes sintéticos de escopo, contexto, null, cobertura e independência adicionados; V1 e endpoint 501 preservados, nenhuma aquisição real executada."}
+    ]
+  },
+  {
+    "id": "SETUP-001",
+    "title": "Ausência do Databricks CLI bloqueava a configuração",
+    "status": "validated-local",
+    "areas": ["setup", "CLI", "fallback", "html", "oauth"],
+    "symptoms": ["databricks command not found", "setup não inicia", "empresa não permite instalar CLI", "não foi possível concluir readline was closed"],
+    "root_cause": "A configuração original dependia do executável mesmo para rotas que não precisavam dele. A intermitência de 2026-12-20 estava no harness: spawnSync entregava todas as respostas e fechava stdin antes que cada pergunta do readline estivesse ativa; as regras do assistente passaram nos testes seriais e isolados.",
+    "double_diamond": {
+      "discover": "O requisito empresarial exigia alternativa sem Azure/Databricks CLI e o aceite executou processos com PATH vazio. Em novas repetições paralelas de 2026-12-20, readline was closed apareceu somente nos testes do setup, com 116/118 e 117/118 aprovações; os casos isolados e a suíte serial passaram 118/118.",
+      "define": "HTML e URLs já publicadas não precisam de CLI; provisionamento continua exigindo permissões e ferramentas apropriadas. A reincidência foi delimitada à sincronização da entrada do harness, não às regras do assistente ou às variantes do relatório.",
+      "develop": "Foram criados setup:no-cli e setup:auto, com recomendação publicado → OAuth pronto → HTML, health check e fallback explícito. Na reincidência, os três spawnSync foram substituídos por um helper assíncrono que responde somente após observar cada prompt e fecha stdin após a última resposta. A primeira versão aguardou uma pergunta de inicialização do servidor que não existe na rota HTML; a tentativa foi preservada e corrigida para responder à pergunta real sobre npm ci, sem modificar o produto.",
+      "deliver": "Os três fluxos interativos passaram isoladamente e duas execuções completas consecutivas aprovaram 118/118 testes. Lint, build e audit também passaram; não houve deploy, provisionamento ou validação OAuth adicional."
+    },
+    "solution": "Usar setup:no-cli ou setup:auto; manter HTML como última rota e nunca contornar 401/403. Nos testes interativos, sincronizar respostas com os prompts em vez de entregar e fechar toda a entrada antecipadamente.",
+    "prevention": ["Executar aceite sem executável no PATH", "Não instalar CLI automaticamente", "Reproduzir falhas de readline isoladamente e na suíte serial antes de alterar regras", "Responder cada prompt somente depois de observá-lo e fechar stdin após a última resposta", "Repetir a suíte paralela após alterar o harness"],
+    "evidence": ["docs/ACEITE-FUNCIONAL-GOVERNANCA.md#16-aceite-local--configuração-sem-cli", "docs/ACEITE-FUNCIONAL-GOVERNANCA.md#17-aceite-local--configuração-agêntica-e-automática", "docs/ACEITE-FUNCIONAL-GOVERNANCA.md#22-aceite-local--seis-versões-do-mesmo-relatório"],
+    "regression": ["app/scripts/setup-databricks.test.mjs", "111 testes na regressão final anterior de 2026-12-20", "Caso isolado do fallback geral aprovado antes da repetição completa", "Suíte serial com 118/118 testes", "Três fluxos interativos aprovados isoladamente após a correção", "Duas suítes paralelas consecutivas com 118/118 testes após a correção"],
+    "occurrences": 3,
+    "history": [
+      {"date": "2026-12-18", "event": "Rotas Sem CLI validadas localmente; duas falhas intermitentes não se repetiram nos testes isolado e completo."},
+      {"date": "2026-12-19", "event": "Aprendizado registrado sem classificar a intermitência como defeito confirmado."},
+      {"date": "2026-12-20", "event": "Uma falha readline was closed ocorreu na suíte completa; isolado e repetição completa passaram, sem alteração de código ou causa raiz presumida."},
+      {"date": "2026-12-20", "event": "Duas novas suítes paralelas falharam somente no setup, com 116/118 e 117/118; os casos isolados e a suíte serial passaram 118/118, delimitando a falha ao harness."},
+      {"date": "2026-12-20", "event": "O harness passou a responder após cada prompt e fechar stdin ao final. Uma tentativa com prompt de servidor inexistente foi corrigida para o prompt real de npm ci; três casos isolados e duas suítes completas consecutivas passaram 118/118."}
+    ]
+  },
+  {
+    "id": "DEPLOY-001",
+    "title": "Perfil padrão apontava para outro workspace",
+    "status": "published",
+    "areas": ["deploy", "databricks", "profile", "workspace"],
+    "symptoms": ["app does not exist or is deleted", "workspace diferente do esperado", "usuário autenticado diferente", "apps get não encontra app existente"],
+    "root_cause": "O perfil padrão do CLI era dbx-workshop, enquanto o app pertencia ao perfil dtd-workspace; autenticação válida não significa workspace correto.",
+    "double_diamond": {
+      "discover": "auth describe mostrou host e usuário diferentes do app de teste; apps get não encontrou o nome no workspace padrão.",
+      "define": "Não havia app excluído nem necessidade de criação: o contexto de autenticação estava errado.",
+      "develop": "Os perfis foram listados e dtd-workspace foi validado antes de qualquer deploy.",
+      "deliver": "O app existente foi localizado e atualizado no workspace correto, sem criar recursos no workspace errado."
+    },
+    "solution": "Confirmar auth describe e apps get com --profile dtd-workspace antes de validar ou publicar.",
+    "prevention": ["Nunca usar apenas o perfil default em ambientes com múltiplos workspaces", "Tratar app ausente como sinal para verificar contexto antes de criar outro"],
+    "evidence": ["docs/ACEITE-FUNCIONAL-GOVERNANCA.md#13-verificação-no-databricks-apps", "Saída auth describe e apps get de 2026-12-19"],
+    "regression": ["Checklist manual auth describe → apps get → bundle validate → deploy"],
+    "occurrences": 1,
+    "history": [
+      {"date": "2026-12-19", "event": "Deploy interrompido antes de alterações no workspace errado e retomado com dtd-workspace."}
+    ]
+  },
+  {
+    "id": "DEPLOY-002",
+    "title": "Código enviado sem ativação e deploy direto sem variáveis",
+    "status": "published",
+    "areas": ["deploy", "databricks apps", "variáveis", "starter questions", "bundle"],
+    "symptoms": ["active_deployment antigo", "código enviado mas versão não muda", "perguntas genéricas após deploy", "env_vars null", "configuração perdida"],
+    "root_cause": "bundle deploy enviou arquivos sem criar a ativação necessária; em seguida, apps deploy APP_NAME --source-code-path criou deployment direto sem env_vars, removendo as configurações daquela ativação.",
+    "double_diamond": {
+      "discover": "O smoke test detectou sugestões genéricas e a API confirmou env_vars null na implantação intermediária.",
+      "define": "Havia duas etapas distintas: ativar o código e preservar a configuração. Upload concluído e app RUNNING não comprovam nenhuma delas isoladamente.",
+      "develop": "Foi usado o fluxo aprimorado databricks apps deploy sem APP_NAME, no diretório do bundle e com BUNDLE_VAR, em vez de repetir a ativação direta incompleta.",
+      "deliver": "A implantação 01f1fbe3956d1ebab61295ac3b595cc5 terminou SUCCEEDED, com variáveis, Genie, escopo e quatro perguntas confirmados na interface."
+    },
+    "solution": "No projeto do bundle, executar databricks apps deploy --skip-validation --auto-approve com as variáveis BUNDLE_VAR e verificar deployment_id, env_vars e smoke test.",
+    "prevention": ["Não considerar Files uploaded como deploy ativo", "Não usar ativação direta sem entender o efeito nas env_vars", "Sempre conferir as perguntas iniciais após deploy"],
+    "evidence": ["Saída databricks apps get de 2026-12-19", "Smoke test publicado com quatro perguntas Bakehouse"],
+    "regression": ["Checklist deployment_id novo + env_vars presentes + app RUNNING + homepage com quatro perguntas"],
+    "occurrences": 1,
+    "history": [
+      {"date": "2026-12-19", "event": "Primeira ativação direta perdeu variáveis e foi substituída pela implantação final completa."},
+      {"date": "2026-12-19", "event": "Smoke test final confirmou configuração e código novos."}
+    ]
+  },
+  {
+    "id": "DEPLOY-003",
+    "title": "JSON com vírgulas rejeitado pelo parâmetro var do bundle",
+    "status": "published",
+    "areas": ["deploy", "bundle", "CLI", "JSON", "variáveis"],
+    "symptoms": ["bare quote in non-quoted-field", "invalid argument starter_questions", "parse error no --var", "perguntas JSON não aceitas"],
+    "root_cause": "O parser de --var interpreta vírgulas do JSON como separadores; o conteúdo válido para a aplicação não era válido para essa forma de passagem do CLI.",
+    "double_diamond": {
+      "discover": "O bundle validate rejeitou starter_questions antes de qualquer alteração no app.",
+      "define": "Não era JSON inválido nem problema nas perguntas; era a interface de linha de comando.",
+      "develop": "As variáveis foram passadas por BUNDLE_VAR_app_name, BUNDLE_VAR_genie_space_id, BUNDLE_VAR_starter_questions e BUNDLE_VAR_brand_config.",
+      "deliver": "A validação retornou Validation OK e a mesma forma foi usada no deploy final, preservando as quatro perguntas."
+    },
+    "solution": "Usar variáveis de ambiente BUNDLE_VAR_* para JSON com vírgulas, sem simplificar ou apagar o conteúdo.",
+    "prevention": ["Validar o bundle antes do deploy", "Não remover perguntas ou marca apenas para contornar parsing do CLI"],
+    "evidence": ["Saída Validation OK de 2026-12-19", "Homepage publicada com quatro perguntas Bakehouse"],
+    "regression": ["bundle validate e smoke test da implantação final"],
+    "occurrences": 1,
+    "history": [
+      {"date": "2026-12-19", "event": "Falha de parsing corrigida antes do deploy usando BUNDLE_VAR_*."}
+    ]
+  },
+  {
+    "id": "DEPLOY-004",
+    "title": "Aplicativo publicado parado impedia o login gerenciado",
+    "status": "published",
+    "areas": ["deploy", "databricks apps", "login", "oauth", "compute"],
+    "symptoms": ["botão Entrar com Databricks desabilitado", "não abre autenticação pelo navegador", "app compute STOPPED", "HTTP 503 no app publicado"],
+    "root_cause": "O compute do aplicativo publicado estava STOPPED pela condição de status do workspace ou da conta, e o endereço respondia 503. Em paralelo, a configuração OAuth local estava incompleta; eram ambientes e causas distintos, sem defeito no botão do modo Apps.",
+    "double_diamond": {
+      "discover": "O relato de botão desabilitado levou à conferência da sessão local, dos perfis CLI e do app existente. A configuração local não tinha OAuth completo e o app text-to-dashboard, no workspace dtd-workspace, tinha compute STOPPED e HTTP 503. Uma consulta inicial ao perfil terminou em default: not found; a repetição explícita com -p dtd-workspace confirmou autenticação válida sem expor segredos. Em nova rodada de aceite em 2026-12-20, POST /api/dashboards/generate e GET /api/health voltaram a responder 503; apps get confirmou UNAVAILABLE/STOPPED pela condição do workspace ou da conta.",
+      "define": "No Apps, a plataforma gerencia a autenticação e o botão OAuth local deve permanecer desabilitado. A indisponibilidade operacional do compute, e não a remoção do disabled, era o bloqueio a tratar; provisionar outro OAuth App ou usar PAT não resolveria a causa observada.",
+      "develop": "Foram comparadas as rotas de OAuth local e Apps existente. Após confirmação específica do usuário, executou-se somente databricks apps start text-to-dashboard -p dtd-workspace, sem criar recursos, alterar permissões, modificar variáveis ou fazer deploy.",
+      "deliver": "Nas duas ocorrências, o app existente alcançou app_status RUNNING e compute_status ACTIVE com uma instância após inicialização autorizada. Na reincidência do aceite de variantes, o usuário concluiu o login oficial gerenciado; GET /api/auth/session retornou HTTP 200 com authenticated=true, mode=databricks, appsMode=true e databricksConfigured=true. A nova pergunta Bakehouse concluiu POST /api/dashboards/generate com HTTP 200, origem Genie, cinco linhas e KPI 55.713. O HTML exportado também passou no aceite offline. Deployment, variáveis e permissões foram preservados; nenhum deploy ou alteração de configuração foi realizado."
+    },
+    "solution": "Verificar o perfil e o estado do app existente; com autorização, iniciar somente esse app e validar a sessão gerenciada no navegador. Manter o OAuth local como modalidade separada, não como correção para um Apps parado.",
+    "prevention": ["Conferir app_status RUNNING e compute_status ACTIVE antes de diagnosticar OAuth", "Distinguir botão local desabilitado por configuração ausente do login gerenciado pelo Apps", "Não criar outro app ou OAuth App diante de compute STOPPED", "Usar explicitamente -p dtd-workspace nos comandos do projeto"],
+    "evidence": ["docs/ACEITE-FUNCIONAL-GOVERNANCA.md#20-restabelecimento-do-acesso-no-databricks-apps", "docs/ACEITE-FUNCIONAL-GOVERNANCA.md#23-rodada-de-variantes-com-snapshot-real-e-nova-consulta-conectada", "Saída databricks apps get de 2026-12-20", "Sessão publicada verificada no navegador em 2026-12-20", "artifacts/acceptance/real-variants-2026-12-20/generate-503.html", "artifacts/acceptance/real-variants-2026-12-20/generate-200-dashboard.json", "artifacts/acceptance/real-variants-2026-12-20/published-html/html-validation.json"],
+    "regression": ["Checklist auth describe com perfil → apps get → apps start autorizado → home autenticada → GET /api/auth/session", "POST de geração e GET de health sem disponibilidade → apps get somente de leitura antes de qualquer start", "Sessão 200 → POST de geração 200 → conferência de SQL/números → aceite do HTML exportado", "npm test e validação do histórico após o registro operacional"],
+    "occurrences": 2,
+    "history": [
+      {"date": "2026-12-20", "event": "Bloqueio reproduzido com app STOPPED e HTTP 503; causa separada da configuração OAuth local incompleta."},
+      {"date": "2026-12-20", "event": "Inicialização do app existente autorizada e concluída; sessão gerenciada autenticada e configuração preservada."},
+      {"date": "2026-12-20", "event": "Durante o aceite das variantes, geração e health responderam 503; apps get confirmou UNAVAILABLE/STOPPED. Registro reaberto, sem start ou nova consulta até autorização."},
+      {"date": "2026-12-20", "event": "Com autorização específica, somente o app existente foi iniciado e alcançou RUNNING/ACTIVE, com deployment e variáveis preservados. A consulta aguardou novo login gerenciado no navegador."},
+      {"date": "2026-12-20", "event": "Login gerenciado concluído; sessão respondeu 200 e a nova geração Genie respondeu 200 com cinco linhas e KPI 55.713. Reincidência encerrada sem deploy nem alteração de configuração."}
+    ]
+  },
+  {
+    "id": "GOV-001",
+    "title": "Governança multiusuário e persistência de sessões incompletas",
+    "status": "open",
+    "areas": ["governança", "sessões", "MemoryStore", "segunda identidade", "permissões"],
+    "symptoms": ["segunda identidade não testada", "acesso negado controlado pendente", "sessões somem ao reiniciar", "MemoryStore não escala em réplicas"],
+    "root_cause": "O MVP usa MemoryStore e a cobertura real concentrou-se em um workspace e uma identidade; persistência distribuída e testes negativos ainda não foram implementados/executados.",
+    "double_diamond": {
+      "discover": "Os aceites reais demonstraram funcionamento para uma identidade, sem comprovar isolamento e autorização para outras.",
+      "define": "Funcionalidade, autenticação e governança são gates diferentes; login válido não comprova negação adequada nem escala.",
+      "develop": "O contorno é manter piloto controlado. Foi preparado um ADR proposto para store externo com falha segura, TTL, revogação, réplicas, minimização e auditoria; PostgreSQL gerenciado é referência de desenho, não provedor provisionado. Uma matriz com 14 casos separa contratos locais de evidências reais com três identidades e duas réplicas. A política local passou a bloquear réplicas/store obrigatório sem provider e a exigir aceite explícito para memória volátil em produção de instância única; flag ou URL externa não simula implementação.",
+      "deliver": "ADR, matriz multiusuário e política fail closed foram validados localmente. Nenhum store, recurso externo, réplica ou teste de identidade real foi executado; GOV-001 permanece open até todos os gates reais."
+    },
+    "solution": "Restringir claims ao piloto controlado até implementar store externo e executar a matriz multiusuário. O ADR proposto não comprova governança nem seleciona/provisiona um provedor.",
+    "prevention": ["Não usar PAT ou service principal compartilhado como simplificação", "Não declarar governança multiusuário a partir de testes unitários", "Não persistir token encaminhado pelo Apps nem usar fallback silencioso para MemoryStore"],
+    "evidence": ["README.md", "docs/ESPECIFICACAO-RECONSTRUCAO.md#19-limitações-e-riscos-conhecidos", "docs/adr/GOV-001-sessoes-multiusuario.md", "app/server/session-policy.ts"],
+    "regression": ["app/server/apps-auth.test.ts", "app/server/session-policy.test.ts", "app/server/app.test.ts cobrem contratos, não substituem o aceite real pendente", "python powerbi-models/validate-local-designs.py"],
+    "occurrences": 1,
+    "history": [
+      {"date": "2026-12-17", "event": "Limitação registrada após a validação com uma identidade."},
+      {"date": "2026-12-19", "event": "Mantida aberta após o deploy estrutural mais recente."},
+      {"date": "2026-12-20", "event": "ADR e matriz de 14 casos preparados localmente; nenhum provisionamento ou identidade real executado, item permanece open."},
+      {"date": "2026-12-20", "event": "Política fail closed de sessão e testes locais adicionados; réplicas/store obrigatório bloqueiam sem fallback e provider externo continua não implementado."}
+    ]
+  },
+  {
+    "id": "UX-001",
+    "title": "Narrativa HTML exibe marcadores Markdown",
+    "status": "published",
+    "areas": ["html", "narrativa", "markdown", "genie", "cosmético"],
+    "symptoms": ["asteriscos ** visíveis", "Markdown como texto", "negrito não renderizado no HTML"],
+    "root_cause": "A narrativa real era inserida exclusivamente como texto no runtime offline, sem uma etapa de parsing e renderização segura da marcação Markdown.",
+    "double_diamond": {
+      "discover": "A revisão do HTML real v0.2.0 encontrou marcadores ** sem alteração dos números ou gráficos. O aceite de 2026-12-19 confirmou seis trechos de negrito e sete quebras na massa real, sem expor seus valores no relatório sanitizado.",
+      "define": "A limitação estava na apresentação da narrativa, não na consulta nem nos dados. A correção precisava preservar conteúdo literal e bloquear HTML, esquemas inseguros e credenciais em links, sem innerHTML.",
+      "develop": "Foi escolhido um parser restrito de tokens seguido de criação explícita de nós DOM, em vez de Markdown arbitrário ou innerHTML. Uma tentativa falhou no lint por no-control-regex e foi substituída por iteração de caracteres; o primeiro desenho também acoplou parser e DOM e falhou no TypeScript do servidor, sendo separado em markdown.ts puro e markdown-dom.ts. No aceite real, uma asserção incorreta sobre o aria-label do ECharts e a mudança de viewport sem reload falharam; o harness foi corrigido para verificar estado e rótulo restaurados e recarregar a página móvel, sem alterar o produto.",
+      "deliver": "Testes unitários, lint, build e Chrome sintético/real passaram, preservando o HTML anterior. O deployment 01f1fca3fd961d048448c173fab4636f publicou a correção; o HTML analítico exportado após a consulta das 15:38 passou com cinco elementos strong, nenhum marcador ** visível, cinco linhas, pesquisa, filtro, responsividade, zero rede e zero padrões de credencial. O aceite continua limitado a uma identidade e ao recorte Bakehouse."
+    },
+    "solution": "Analisar somente negrito, itálico, código inline, quebras e links HTTPS sem credenciais; manter entradas inválidas como texto e renderizar tokens com textContent/createTextNode e atributos seguros, sem innerHTML.",
+    "prevention": ["Não usar innerHTML direto na narrativa", "Manter o parser puro separado do adaptador DOM para os dois tsconfigs", "Testar escape, delimitadores incompletos, links e HTML real em desktop e mobile", "Recarregar o Chrome após emular viewport móvel e não presumir o formato do aria-label do ECharts"],
+    "evidence": ["app/src/offline/markdown.ts", "app/src/offline/markdown-dom.ts", "app/server/offline-markdown.test.ts", "app/scripts/validate-offline-chrome.mjs", "app/scripts/validate-real-offline-chrome.mjs", "artifacts/real-v020/dashboard-real-ux001.html", "artifacts/real-v020/dashboard-real-ux001-desktop.png", "artifacts/real-v020/dashboard-real-ux001-mobile.png", "artifacts/acceptance/apps-access-2026-12-20/dashboard-top5-produtos.html", "artifacts/acceptance/apps-access-2026-12-20/html-validation.json", "artifacts/acceptance/deploy-2026-12-20/published-html/html-validation.json", "artifacts/acceptance/deploy-2026-12-20/apps-variant-acceptance.json"],
+    "regression": ["node --import tsx --test server/offline-markdown.test.ts server/offline-html.test.ts", "npm run test:offline:chrome", "npm run test:offline:real:chrome", "npm test && npm run lint && npm run build", "node artifacts/acceptance/apps-access-2026-12-20/validate-html.mjs"],
+    "occurrences": 2,
+    "history": [
+      {"date": "2026-12-17", "event": "Limitação observada no HTML real e registrada como cosmética."},
+      {"date": "2026-12-19", "event": "Item mantido aberto na memória de melhoria contínua."},
+      {"date": "2026-12-19", "event": "Parser restrito e adaptador DOM implementados; tentativas frustradas de lint e acoplamento DOM no build do servidor foram corrigidas e conservadas no duplo diamante."},
+      {"date": "2026-12-19", "event": "Aceite real passou após correção de duas premissas do harness, sem contornar o produto; cópia nova validada localmente e origem preservada."},
+      {"date": "2026-12-20", "event": "A condição de viewport também foi sincronizada no teste sintético; cadeia final aprovou 111 testes, lint, build, audit e Chrome sintético/real."},
+      {"date": "2026-12-20", "event": "O HTML real exportado pelo Apps ainda exibiu marcadores Markdown, confirmando que a correção não estava publicada naquele deployment. Dados, pesquisa, filtro, responsividade e ausência de rede passaram."},
+      {"date": "2026-12-20", "event": "Deployment 01f1fca3fd961d048448c173fab4636f publicado e aceito: HTML analítico sem ** visíveis, com cinco elementos strong, zero rede e dados preservados; status published."}
+    ]
+  },
+  {
+    "id": "HISTORY-001",
+    "title": "Busca do histórico apontava para o diretório errado",
+    "status": "validated-local",
+    "areas": ["melhoria contínua", "node", "path", "histórico"],
+    "symptoms": ["ENOENT registros.json", "app/melhoria-continua não existe", "history:validate falha ao iniciar"],
+    "root_cause": "A URL relativa subia apenas um diretório a partir de app/scripts, resolvendo para app/melhoria-continua em vez da pasta na raiz do repositório.",
+    "double_diamond": {
+      "discover": "A primeira execução real de history:validate encontrou ENOENT antes de validar os registros.",
+      "define": "O erro era exclusivamente a resolução do caminho relativo ao módulo, não o conteúdo JSON nem o diretório de execução npm.",
+      "develop": "A URL foi corrigida de ../melhoria-continua para ../../melhoria-continua, mantendo a resolução baseada em import.meta.url.",
+      "deliver": "A validação e as buscas por sintomas passaram a ser exercitadas na suíte final; o erro ficou registrado como aprendizado da própria memória."
+    },
+    "solution": "Resolver a fonte com new URL('../../melhoria-continua/registros.json', import.meta.url).",
+    "prevention": ["Executar o comando recém-criado antes de documentar seu uso", "Validar caminhos a partir do arquivo do módulo, não presumir o cwd"],
+    "evidence": ["app/scripts/improvement-history.mjs", "Saída ENOENT da primeira validação em 2026-12-19"],
+    "regression": ["npm run history:validate", "npm test e npm run build executam a validação da fonte"],
+    "occurrences": 1,
+    "history": [
+      {"date": "2026-12-19", "event": "Caminho incorreto detectado na primeira execução e corrigido antes da entrega."}
+    ]
+  },
+  {
+    "id": "EXP-001",
+    "title": "Dimensionamento da campanha subestimou a matriz de harnesses",
+    "status": "validated-local",
+    "areas": ["experimentos", "harness", "finops", "ci", "documentação"],
+    "symptoms": ["total 72 no lugar de 144", "36 execuções obrigatórias no lugar de 108", "matriz de campanha subestimada"],
+    "root_cause": "Os totais foram escritos manualmente sem derivação e teste a partir das três dimensões canônicas: tarefas, condições e harnesses.",
+    "double_diamond": {
+      "discover": "A análise de aplicabilidade recalculou a matriz e encontrou subestimativa de obrigatórias, repetições e custo potencial, sem execução real associada.",
+      "define": "O erro estava no dimensionamento documental, não nos gabaritos nem no código do aplicativo; 12 tarefas × 3 condições × 3 harnesses resultam em 108 obrigatórias e 36 repetições.",
+      "develop": "A spec passou a derivar os totais das dimensões canônicas, separar 96 execuções headless e 48 assistidas e rejeitar divergências como o total 72.",
+      "deliver": "A documentação foi corrigida e 17 testes sintéticos passaram localmente; nenhuma rodada do piloto foi executada."
+    },
+    "solution": "Calcular mandatory_runs, stability_runs, total_runs e runs_per_harness em código e manter testes específicos para o total 144 e para divergências.",
+    "prevention": ["Não escrever totais de campanha sem derivá-los das dimensões canônicas", "Testar explicitamente a contagem antes de estimar custo", "Separar execuções headless, assistidas e retries de infraestrutura"],
+    "evidence": ["experimentos/graphify-vs-whyloom/plano-execucao.json", "experimentos/graphify-vs-whyloom/ANALISE-HARNESSES.md", "experimentos/graphify-vs-whyloom/scripts/test_plano.py"],
+    "regression": ["test_valid_plan_and_campaign_size", "test_campaign_size_mismatch_rejected", "python experimentos/graphify-vs-whyloom/scripts/validar.py"],
+    "occurrences": 1,
+    "history": [
+      {"date": "2026-12-19", "event": "Erro de dimensionamento identificado, corrigido e colocado sob regressão antes de qualquer execução do piloto."}
+    ]
+  },
+  {
+    "id": "EXP-002",
+    "title": "Verificação G02 rejeitava links legítimos do cache e do interpretador",
+    "status": "validated-local",
+    "areas": ["experimentos", "sandbox", "uv", "ci"],
+    "symptoms": ["Tipo de arquivo inseguro no cache uv", "Link sai do sandbox para home/venv/bin/python", "verificação G02 interrompida após instalação válida"],
+    "root_cause": "O primeiro hash do verificador tratava todo symlink como fuga de escrita e não distinguia links internos do cache, links do interpretador virtual e links realmente externos.",
+    "double_diamond": {
+      "discover": "A verificação das instalações encontrou symlinks no cache uv e no executável Python do ambiente virtual, embora os pacotes e caches estivessem confinados ao sandbox.",
+      "define": "O defeito estava na política de hash, não na instalação: cache deve permanecer interno; somente o link do interpretador pode apontar para o runtime Python externo autorizado, sem indicar escrita fora do sandbox.",
+      "develop": "O hash passou a registrar o destino dos links, aceitar links internos, fazer exceção nominal apenas para home/venv/bin/python* e rejeitar qualquer outro destino externo.",
+      "deliver": "Quatro regressões cobrem manifest estável, cache interno, fuga externa e interpretador; 54 testes passaram e os seis manifests G02 foram reverificados."
+    },
+    "solution": "Hash de links com política explícita por localização e finalidade, sem seguir links para calcular conteúdo e sem transformar o interpretador virtual em instalação global.",
+    "prevention": ["Testar caches reais com symlinks antes de bloquear instalação", "Limitar exceções externas ao interpretador do venv", "Comparar hashes instalados após cada verificação"],
+    "evidence": ["experimentos/graphify-vs-whyloom/scripts/verify_g02.py", "experimentos/graphify-vs-whyloom/scripts/test_g02.py"],
+    "regression": ["test_internal_cache_symlink_is_hashed", "test_only_venv_python_may_point_to_external_runtime", "python experimentos/graphify-vs-whyloom/scripts/verify_g02.py"],
+    "occurrences": 1,
+    "history": [
+      {"date": "2026-12-19", "event": "Falha da primeira verificação G02 classificada, corrigida e colocada sob regressão; instalação não foi repetida."}
+    ]
+  },
+  {
+    "id": "EXP-003",
+    "title": "Datas YAML sem aspas impediam a validação dos registros Whyloom",
+    "status": "validated-local",
+    "areas": ["experimentos", "whyloom", "yaml", "memória"],
+    "symptoms": ["generated.at convertido para data", "modelo exige string", "whyloom validate rejeita rascunho convertido"],
+    "root_cause": "O parser YAML utilizado pelo Whyloom converteu o valor ISO sem aspas de generated.at para um objeto de data, enquanto o contrato do campo generated.at exige uma string.",
+    "double_diamond": {
+      "discover": "A primeira validação dos nove rascunhos convertidos identificou divergência de tipo no metadado generated.at; os registros ainda estavam em draft e nenhum foi aceito.",
+      "define": "O conteúdo da data estava correto, mas sua representação YAML sem aspas produzia um tipo incompatível com o modelo; o problema estava na serialização, não nas decisões registradas.",
+      "develop": "Foram consideradas trocar o formato da data ou contornar a validação. A opção escolhida foi preservar o valor ISO e escrever at: \"2026-12-19\" nos nove arquivos, sem alterar status, verified ou conteúdo semântico.",
+      "deliver": "Os três comandos whyloom validate passaram, um por ambiente; a verificação agregada G03 confirmou três registros válidos por sandbox e manteve human_memory_approval pendente."
+    },
+    "solution": "Serializar generated.at como string YAML explicitamente delimitada por aspas e validar cada registro com o CLI fixado antes de indexar ou submetê-lo à revisão humana.",
+    "prevention": ["Usar aspas em campos temporais do contrato Whyloom", "Executar whyloom validate depois de qualquer conversão", "Não confundir validação de schema com aprovação humana"],
+    "evidence": ["experimentos/graphify-vs-whyloom/.sandboxes/SMOKE-COPILOT-WHYLOOM/g03-validate.json", "experimentos/graphify-vs-whyloom/.sandboxes/SMOKE-CLAUDE-WHYLOOM/g03-validate.json", "experimentos/graphify-vs-whyloom/.sandboxes/SMOKE-VSCODE-WHYLOOM/g03-validate.json", "experimentos/graphify-vs-whyloom/.sandboxes/g03-manifest.json"],
+    "regression": ["whyloom validate nos três ambientes Whyloom", "python experimentos/graphify-vs-whyloom/scripts/verify_g03.py"],
+    "occurrences": 1,
+    "history": [
+      {"date": "2026-12-19", "event": "Tipo YAML incompatível corrigido nos nove rascunhos; validação real passou sem aceitar memória nem chamar modelos."}
+    ]
+  },
+  {
+    "id": "EXP-004",
+    "title": "Verificação G03 classificava stubs externos como nós semânticos",
+    "status": "validated-local",
+    "areas": ["experimentos", "graphify", "verificação", "ci"],
+    "symptoms": ["ast_nodes_only falso em grafo code-only", "nós externos sem _origin", "verificação G03 rejeita grafo determinístico válido"],
+    "root_cause": "O verificador presumiu que todo nó de um grafo code-only teria _origin ast, mas o Graphify deliberadamente não atribui essa origem aos stubs externos recriados a partir de arestas de importação.",
+    "double_diamond": {
+      "discover": "Os três grafos continham 2.189 nós AST e 33 stubs externos; o código do Graphify confirmou que esses stubs não pertencem à camada AST nem à semântica.",
+      "define": "A hipótese ast para todos era incorreta. Aceitar qualquer nó sem origem enfraqueceria o gate; era necessário distinguir o stub determinístico de um nó semântico ou desconhecido.",
+      "develop": "O gate passou a exigir external verdadeiro, type external, file_type concept, source_file vazio, ausência de _origin e pelo menos uma aresta imports, imports_from ou re_exports apontando para cada stub. Tentativas com origem semântica ou stub não referenciado continuam falhando.",
+      "deliver": "Nove testes G03 passaram, incluindo stub legítimo, origem semântica disfarçada e stub solto; o verificador real aprovou os três grafos sem regenerá-los e manteve G04 bloqueado."
+    },
+    "solution": "Validar explicitamente os nós AST e o formato e a referência de importação dos stubs externos, mantendo code_only obrigatório e rejeitando qualquer outra origem ou forma.",
+    "prevention": ["Ler as regras de proveniência da versão fixada antes de definir invariantes", "Testar exceções legítimas e tentativas de abuso", "Não transformar ausência de _origin em evidência suficiente de determinismo"],
+    "evidence": ["experimentos/graphify-vs-whyloom/scripts/verify_g03.py", "experimentos/graphify-vs-whyloom/scripts/test_g03.py", "experimentos/graphify-vs-whyloom/.sandboxes/g03-manifest.json"],
+    "regression": ["test_referenced_external_import_stub_passes", "test_unreferenced_external_stub_fails", "test_semantic_origin_cannot_disguise_itself_as_external_stub", "python experimentos/graphify-vs-whyloom/scripts/verify_g03.py"],
+    "occurrences": 1,
+    "history": [
+      {"date": "2026-12-19", "event": "Invariante de proveniência corrigida com regressões positivas e negativas; grafos e código-fonte não foram alterados."}
+    ]
+  },
+  {
+    "id": "EXP-005",
+    "title": "Aceite Whyloom produzia YAML inválido ao verificar lista vazia",
+    "status": "validated-local",
+    "areas": ["experimentos", "whyloom", "yaml", "memória"],
+    "symptoms": ["REC001 após whyloom accept", "expected block end após verified vazio", "validated records zero após aprovação humana"],
+    "root_cause": "A função de aceite do Whyloom 0.8.0 preserva verified: [] e insere uma sequência de bloco imediatamente depois; a combinação de flow list vazia com itens indentados produz YAML inválido.",
+    "double_diamond": {
+      "discover": "Após a aprovação humana explícita, o aceite mudou os nove registros para stable e acrescentou human:owner, mas a validação independente falhou nos três ambientes com REC001.",
+      "define": "A decisão de aprovação e o status estavam corretos; somente a serialização do bloco verified era inválida. Repetir accept não corrigiria registros já stable, e alterar a dependência instalada descaracterizaria o ambiente fixado.",
+      "develop": "Foram rejeitadas a repetição do aceite e a modificação do pacote. A correção escolhida substituiu somente verified: [] por verified: antes do item humano, preservando revisor, timestamp, status e todo o conteúdo semântico.",
+      "deliver": "Os três índices foram refeitos; index, validate e doctor passaram nos três ambientes. Quatorze testes G03 passaram, incluindo YAML inválido, verificação humana, verificação por processo e aceite incompleto."
+    },
+    "solution": "Normalizar a lista vazia para uma chave verified sem valor antes do item de verificação, reindexar e executar validação e doctor depois do aceite.",
+    "prevention": ["Executar validate imediatamente após whyloom accept", "Não repetir accept para corrigir serialização em registros stable", "Manter regressão para verified: [] seguido de item humano", "Não alterar o pacote fixado para contornar o formato"],
+    "evidence": ["experimentos/graphify-vs-whyloom/.sandboxes/SMOKE-COPILOT-WHYLOOM/g03-validate-after-accept.json", "experimentos/graphify-vs-whyloom/.sandboxes/SMOKE-COPILOT-WHYLOOM/g03-validate.json", "experimentos/graphify-vs-whyloom/.sandboxes/g03-manifest.json", "experimentos/graphify-vs-whyloom/scripts/test_g03.py"],
+    "regression": ["test_empty_list_with_appended_human_entry_fails", "test_human_verified_stable_record_passes_as_approved", "test_process_verification_does_not_count_as_human", "whyloom validate e whyloom doctor nos três ambientes"],
+    "occurrences": 1,
+    "history": [
+      {"date": "2026-12-19", "event": "Aprovação humana registrada; defeito YAML do aceite identificado, serialização corrigida e índices revalidados sem chamadas de modelo."}
+    ]
+  },
+  {
+    "id": "UX-002",
+    "title": "Resultado ficava limitado ao modelo escolhido antes da consulta",
+    "status": "published",
+    "areas": ["react", "dashboard", "variantes", "echarts", "html offline", "exportação"],
+    "symptoms": ["mesmo relatório com várias versões", "trocar modelo sem nova consulta", "escolher outra apresentação depois de gerar", "HTML sem o modelo no nome"],
+    "root_cause": "O modelo era escolhido somente antes da geração e o resultado retornado possuía uma única apresentação; não existia uma camada pura para derivar outros gráficos do mesmo DashboardSpec.",
+    "double_diamond": {
+      "discover": "O pedido pediu várias versões do mesmo relatório e avaliou bibliotecas e plataformas adicionais. A busca prévia no histórico não encontrou essa capacidade. A análise separou enriquecer apresentações de integrar novas engines ou destinos de BI.",
+      "define": "Dados, KPIs, narrativa, SQL, data e conversa pertencem ao snapshot canônico; somente os gráficos compatíveis deveriam mudar. Repetir Genie para cada modelo aumentaria latência e poderia produzir snapshots diferentes, enquanto gauges/radares baseados apenas na faixa 0–100 criariam significado indevido.",
+      "develop": "Foi escolhida uma transformação pura compartilhada com regras semânticas e fallback, sem novas dependências. D3 ficou para necessidades não atendidas, Netdata/Grafana para monitoramento e demais plataformas como evoluções/destinos separados. A compilação revelou o uso compartilhado de DashboardView pela migração Power BI; o callback foi tornado opcional para não criar controles mortos. No harness, a medição móvel aguardou o ResizeObserver e a formatação 1.280 foi distinguida do valor 1280, sem alterar o produto para contornar o teste.",
+      "deliver": "Os aceites sintético e com snapshots reais preservaram os campos canônicos e não repetiram a geração. Após corrigir DEPLOY-005, a cadeia final registrou 120 testes, lint, build e audit. O deployment 01f1fca3fd961d048448c173fab4636f publicou o incremento: a consulta das 15:38 respondeu 200 com cinco linhas e KPI 55.713; as seis versões preservaram dados, data e conversa e a captura registrou somente um POST de geração. O treemap analítico publicado abriu offline sem rede e o smoke Power BI não apresentou regressão estrutural. Não houve commit ou push."
+    },
+    "solution": "Derivar localmente cada apresentação do DashboardSpec canônico, preservar seus campos e linhas, exigir compatibilidade semântica por gráfico e exportar o modelId escolhido no payload e no nome do arquivo.",
+    "prevention": ["Nunca repetir a consulta ao trocar somente a apresentação", "Não inferir percentual apenas porque valores estão entre 0 e 100", "Preservar boxplot/waterfall e testar fallbacks", "Verificar todos os consumidores de DashboardView", "Aguardar o redimensionamento ECharts antes de medir overflow"],
+    "evidence": ["app/shared/dashboard-variants.ts", "app/server/dashboard-variants.test.ts", "app/scripts/validate-variants-chrome.mjs", "app/scripts/validate-real-variants-chrome.mjs", "docs/ACEITE-FUNCIONAL-GOVERNANCA.md#22-aceite-local--seis-versões-do-mesmo-relatório", "docs/ACEITE-FUNCIONAL-GOVERNANCA.md#23-rodada-de-variantes-com-snapshot-real-e-nova-consulta-conectada", "docs/ACEITE-FUNCIONAL-GOVERNANCA.md#24-publicação-e-aceite-das-variantes-narrativa-e-empacotamento", "artifacts/variant-validation-qXyZ2G/", "artifacts/real-variant-validation-44NySC/", "artifacts/real-variant-validation-1s62X1/", "artifacts/acceptance/real-variants-2026-12-20/generate-200-dashboard.json", "artifacts/acceptance/real-variants-2026-12-20/published-html/html-validation.json", "artifacts/acceptance/deploy-2026-12-20/apps-variant-acceptance.json", "artifacts/acceptance/deploy-2026-12-20/generate-200-dashboard.json", "artifacts/acceptance/deploy-2026-12-20/powerbi-smoke.json"],
+    "regression": ["node --import tsx --test server/dashboard-variants.test.ts server/offline-html.test.ts", "npm run test:variants:chrome com servidor local ativo", "npm run test:variants:real:chrome com snapshot real e servidor local ativo", "npm test && npm run lint && npm run build"],
+    "occurrences": 1,
+    "history": [
+      {"date": "2026-12-20", "event": "Seis apresentações derivadas implementadas sem dependências ou nova consulta; regras semânticas e exportação receberam regressões."},
+      {"date": "2026-12-20", "event": "Aceite Chrome completo, quatro capturas revisadas e documentação das alternativas concluídos; capacidade estava somente local naquela etapa."},
+      {"date": "2026-12-20", "event": "Harness com snapshot real aprovou as seis versões e a exportação analítica offline. A primeira nova consulta ao Apps não ocorreu por resposta 503."},
+      {"date": "2026-12-20", "event": "Após start autorizado e login gerenciado, a consulta real respondeu 200. O harness foi repetido com o HTML das 15:05 e aprovou as seis versões sem novas gerações; a exportação analítica passou offline e quatro capturas foram revisadas."},
+      {"date": "2026-12-20", "event": "Deployment 01f1fca3fd961d048448c173fab4636f publicado após correção de DEPLOY-005. Consulta das 15:38 e seis variantes aprovadas com somente uma geração; HTML analítico e smoke Power BI passaram, status published."}
+    ]
+  },
+  {
+    "id": "DEPLOY-005",
+    "title": "Build do Apps exigia histórico fora do pacote do aplicativo",
+    "status": "published",
+    "areas": ["deploy", "databricks apps", "build", "histórico", "pacote"],
+    "symptoms": ["Error building app", "ENOENT melhoria-continua/registros.json", "prebuild falha somente no Apps", "deployment FAILED"],
+    "root_cause": "Os hooks prebuild e pretest executavam a validação de melhoria-continua/registros.json na raiz do repositório. O bundle publica somente app/, portanto o build remoto não tinha esse arquivo externo, embora o build local passasse.",
+    "double_diamond": {
+      "discover": "O deploy autorizado enviou 21 arquivos, mas o deployment 01f1fca3067917eeb0f5ea3390577667 falhou no npm run build. O deployment anterior permaneceu ativo. O log BUILD em /logz identificou ENOENT para /app/python/melhoria-continua/registros.json durante history:validate.",
+      "define": "A validação do histórico deve continuar obrigatória no repositório completo, mas o pacote autônomo do Apps não pode depender de arquivos fora de app/. Ampliar source_code_path para o repositório inteiro incluiria conteúdo desnecessário e não resolveria o contrato de empacotamento.",
+      "develop": "Foi criado um wrapper de pré-build que verifica a presença do histórico: executa a validação estrita no repositório e informa a ausência esperada somente no pacote autônomo. Dois testes exercitam os dois layouts sem alterar as regras do histórico nem do aplicativo.",
+      "deliver": "Os dois testes do wrapper e a regressão completa de 120 testes, lint, build e audit passaram. A segunda publicação enviou três arquivos e concluiu o deployment 01f1fca3fd961d048448c173fab4636f, RUNNING/ACTIVE/SUCCEEDED, com escopo genie, recurso e cinco variáveis preservados. A consulta das 15:38, as seis variantes, o HTML analítico e o smoke Power BI passaram no ambiente publicado. Não houve commit ou push."
+    },
+    "solution": "Usar scripts/validate-history-if-present.mjs nos hooks prebuild e pretest, mantendo npm run history:validate estrito quando chamado diretamente e validando sempre que melhoria-continua/registros.json estiver presente.",
+    "prevention": ["Testar hooks de build no mesmo recorte de arquivos enviado ao Apps", "Não ampliar o pacote para incluir experimentos ou documentos desnecessários", "Ler o log BUILD em /logz quando apps logs mostrar somente o runtime", "Confirmar que o deployment anterior continua ativo após falha de build"],
+    "evidence": ["app/scripts/validate-history-if-present.mjs", "app/scripts/validate-history-if-present.test.mjs", "app/package.json", "artifacts/acceptance/deploy-2026-12-20/deploy-output.log", "artifacts/acceptance/deploy-2026-12-20/rollback-reference.json", "Log BUILD do deployment 01f1fca3067917eeb0f5ea3390577667 em /logz", "artifacts/acceptance/deploy-2026-12-20/deploy-output-retry.log", "artifacts/acceptance/deploy-2026-12-20/after-apps-get.json", "artifacts/acceptance/deploy-2026-12-20/apps-variant-acceptance.json"],
+    "regression": ["node --test scripts/validate-history-if-present.test.mjs", "npm test && npm run lint && npm run build", "Novo databricks apps deploy com as mesmas variáveis e verificação do deployment ativo"],
+    "occurrences": 1,
+    "history": [
+      {"date": "2026-12-20", "event": "Primeiro deploy das variantes falhou no build remoto por histórico fora do pacote; deployment anterior permaneceu ativo e a causa foi confirmada em /logz."},
+      {"date": "2026-12-20", "event": "Wrapper condicional e duas regressões de layouts de pacote implementados e aprovados localmente, sem remover a validação estrita do repositório."},
+      {"date": "2026-12-20", "event": "Segundo deploy concluído no deployment 01f1fca3fd961d048448c173fab4636f após 120 testes; configuração preservada e aceite conectado aprovado, status published."}
+    ]
+  },
+  {
+    "id": "UX-003",
+    "title": "Resultado não oferecia narrativas para diferentes públicos e decisões",
+    "status": "published",
+    "areas": ["react", "apresentações", "narrativa", "outliers", "indicadores", "html", "exportação"],
+    "symptoms": ["mesmos números para públicos diferentes", "falta storytelling técnico e executivo", "defender avanço ou risco de indicador", "outliers sem exemplo orientador", "apresentação sem nova consulta"],
+    "root_cause": "O resultado canônico oferecia seis modelos visuais, mas não uma camada de composição narrativa orientada por público e decisão. Não existiam regras determinísticas para outliers, defesa de indicador ou exportação de lâminas a partir do DashboardSpec já retornado.",
+    "double_diamond": {
+      "discover": "O pedido pediu apresentações de números e indicadores, storytelling técnico, formato misto, visão para diretoria e defesa de avanço ou risco, com outliers e exemplos. A análise dos repositórios já estudados reutilizou o relatório estruturado do Agent Foundry e as superfícies declarativas do Kasal, sem nova pesquisa ou dependência.",
+      "define": "Narrativa e modelo visual são dimensões separadas. Todas as apresentações devem preservar o mesmo DashboardSpec e não repetir Genie. Outlier não comprova erro, causa ou impacto; realizado acima/abaixo da meta não implica favorabilidade sem semântica; defesa não pode inventar causalidade, meta atingida ou consequência certa.",
+      "develop": "Foi escolhida uma transformação pura compartilhada, com cinco modos, dois tons, até sete lâminas e HTML declarativo autocontido com navegação e impressão. Foram rejeitados PPTX e LLM adicional neste incremento para preservar escopo, reprodutibilidade e ausência de novas dependências. Ajustes TypeScript separaram contratos e tipos de lâmina. O primeiro harness funcional passou, mas as capturas do estúdio ocorreram antes da rolagem suave terminar; o aceite visual foi repetido com scrollIntoView instantâneo e a largura fixa da tabela móvel foi removida.",
+      "deliver": "Onze regressões e o harness Chrome passaram. Os modos geraram 5, 7, 6, 5 e 5 lâminas; não houve nova geração nem chamada ao runtime ao baixar. A regressão local aprovou 131 testes, lint, build e audit. O deployment 01f1fcd050ae1e6ebf4df5a6866fbb33 publicou o incremento com Genie, escopo, variáveis, perguntas e marca preservados. A consulta real das 20:55 respondeu 200 com cinco produtos e KPI 55.713; cinco narrativas e dois tons mantiveram uma geração. Um outlier IQR foi identificado em Golden Gate Ginger e a defesa de risco permaneceu condicional. O HTML executivo real abriu offline com cinco lâminas, zero rede e sem overflow em 1440/375 px; duas capturas foram revisadas. UX-003 está published, com uma identidade e sem reconciliação independente ou PPTX."
+    },
+    "solution": "Derivar apresentações por transformação pura do DashboardSpec, detectar outliers por 1,5 × IQR com mínimo de quatro valores e exclusões semânticas, exigir campos explícitos para meta e gerar HTML navegável/imprimível sem rede ou nova consulta.",
+    "prevention": ["Não repetir Genie ao trocar narrativa, indicador ou tom", "Não transformar outlier em prova de erro, causa ou impacto", "Não inferir favorabilidade de realizado × meta sem semântica", "Não afirmar que um indicador isolado causou meta ou problema", "Aguardar ou eliminar rolagem suave antes de capturas de aceite", "Manter tabelas responsivas sem largura mínima fixa no mobile", "Não declarar PPTX ou publicação sem artefato e aceite correspondentes"],
+    "evidence": ["app/shared/dashboard-presentation.ts", "app/src/lib/presentation-html.ts", "app/src/components/PresentationStudio.tsx", "app/server/dashboard-presentation.test.ts", "app/scripts/validate-presentations-chrome.mjs", "relatorio-dashboards-html-databricks.md", "docs/ACEITE-FUNCIONAL-GOVERNANCA.md#25-aceite-local--apresentações-outliers-e-defesa-de-indicador", "artifacts/presentation-validation-s0Pxoz/evidence.json", "artifacts/presentation-validation-s0Pxoz/apresentacao-studio-desktop.png", "artifacts/presentation-validation-s0Pxoz/apresentacao-studio-mobile-375.png", "artifacts/presentation-validation-s0Pxoz/apresentacao-offline-desktop.png", "artifacts/presentation-validation-s0Pxoz/apresentacao-offline-mobile-375.png", "docs/ACEITE-FUNCIONAL-GOVERNANCA.md#26-publicação-e-aceite-conectado-das-apresentações", "artifacts/acceptance/deploy-presentations-2026-12-20/after-apps-get.json", "artifacts/acceptance/deploy-presentations-2026-12-20/apps-presentation-acceptance.json", "artifacts/acceptance/deploy-presentations-2026-12-20/offline-validation.json", "artifacts/acceptance/deploy-presentations-2026-12-20/apresentacao-publicada-offline-desktop.png", "artifacts/acceptance/deploy-presentations-2026-12-20/apresentacao-publicada-offline-mobile-375.png"],
+    "regression": ["node --import tsx --test server/dashboard-presentation.test.ts", "npm run test:presentations:chrome com servidor local ativo", "npm test && npm run lint && npm run build && npm audit", "Revisar quatro capturas e evidence.json após cada alteração do harness ou do estúdio", "Aceite conectado: sessão 200 → geração real 200 → cinco modos/dois tons com uma geração → download sem runtime → HTML offline sem rede"],
+    "occurrences": 1,
+    "history": [
+      {"date": "2026-12-20", "event": "Cinco narrativas, dois tons de defesa, outliers IQR e download HTML implementados sem nova consulta, dependência ou LLM."},
+      {"date": "2026-12-20", "event": "Onze regressões aprovadas; ajustes de tipos TypeScript resolvidos e build/lint iniciais verificados."},
+      {"date": "2026-12-20", "event": "Primeiro harness passou funcionalmente, mas as capturas do estúdio não mostraram a prévia por rolagem em andamento; aceite visual não foi declarado nessa execução."},
+      {"date": "2026-12-20", "event": "Harness corrigido para rolagem instantânea e tabela tornada responsiva; segunda execução e quatro capturas aprovadas, com zero rede e sem overflow em 375 px."},
+      {"date": "2026-12-20", "event": "Regressão final aprovou 131 testes, lint, build e audit; documentação e limites registrados, sem deploy, commit ou push. Status validated-local."},
+      {"date": "2026-12-20", "event": "Deployment 01f1fcd050ae1e6ebf4df5a6866fbb33 concluído no app existente, com configuração preservada. Consulta real respondeu 200, cinco narrativas/dois tons usaram uma geração, download não chamou runtime e HTML real passou offline; UX-003 published."}
+    ]
+  }
+]

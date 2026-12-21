@@ -1,0 +1,263 @@
+{
+  "kind": "PowerBIA1RecommendedDirections",
+  "version": 1,
+  "recordStatus": "selected-directions-not-final-business-decisions",
+  "containsData": false,
+  "containsRawExpressions": false,
+  "selectionBasis": "owner-requested-recommended-path-2026-12-20",
+  "selectedOptions": 20,
+  "approvedBusinessDecisions": 0,
+  "pendingBusinessDecisions": 20,
+  "pilotProposal": "recorte-piloto-proposto.json",
+  "decisions": [
+    {
+      "id": "MEASURE-018",
+      "object": "Conversão de Valor de Prêmio de Propostas Assinadas em Não Pagas",
+      "selectedOption": "keep-separated-explicit-names",
+      "rationale": "As duas variantes usam dependências e nomenclaturas distintas; separar evita escolher uma regra sem reconciliação no mesmo contexto.",
+      "status": "pending-domain-owner",
+      "decision": null,
+      "evidenceRequired": [
+        "Expressões revisadas no spec local",
+        "Decisão humana registrada",
+        "Pares origem/destino no mesmo contexto"
+      ]
+    },
+    {
+      "id": "MEASURE-019",
+      "object": "Data de Atualização",
+      "selectedOption": "keep-separated-explicit-names",
+      "rationale": "As ocorrências representam datas de contextos diferentes; a atualização da fato de simulações não deve ser confundida com a data de execução da qualidade.",
+      "status": "pending-domain-owner",
+      "decision": null,
+      "evidenceRequired": [
+        "Expressões revisadas no spec local",
+        "Decisão humana registrada",
+        "Pares origem/destino no mesmo contexto"
+      ]
+    },
+    {
+      "id": "TABLE-017",
+      "object": "fato_propostas_vida",
+      "selectedOption": "separate-until-reconciled",
+      "rationale": "A fonte e a estrutura recuperada coincidem, mas granularidade, chaves, cardinalidade, filtros e valores ainda não foram reconciliados.",
+      "status": "pending-domain-owner",
+      "decision": null,
+      "evidenceRequired": [
+        "Decisão humana registrada",
+        "Reconciliação de valores no contexto aplicável"
+      ]
+    },
+    {
+      "id": "TABLE-001",
+      "object": "Calendário",
+      "selectedOption": "separate-models",
+      "rationale": "Nome, fonte ou hash compartilhados não comprovam granularidade, relacionamentos e valores; preservar modelos separados evita reuso semântico indevido.",
+      "status": "pending-domain-owner",
+      "decision": null,
+      "evidenceRequired": [
+        "Decisão humana registrada",
+        "Reconciliação de valores no contexto aplicável"
+      ]
+    },
+    {
+      "id": "TABLE-007",
+      "object": "Indicadores",
+      "selectedOption": "reconcile-measure-by-measure",
+      "rationale": "O contêiner reúne regras diferentes e não é uma dimensão; cada medida precisa de definição, dependências, formato, granularidade e owner.",
+      "status": "pending-domain-owner",
+      "decision": null,
+      "evidenceRequired": [
+        "Decisão humana registrada",
+        "Reconciliação de valores no contexto aplicável"
+      ]
+    },
+    {
+      "id": "PILOT-001",
+      "object": "RELATORIO-A.pbit",
+      "selectedOption": "page-ordinal-0",
+      "rationale": "A página Implantação cobre o funil de propostas e combina KPIs, 12 filtros, navegação, série temporal, ranking, tabela e slicer avançado, sem exigir os acumulados ou o mapa das demais páginas.",
+      "status": "pending-product-and-domain-owner",
+      "decision": null,
+      "evidenceRequired": [
+        "Escopo assinado",
+        "Dependências fechadas",
+        "Critérios de homologação aprovados"
+      ]
+    },
+    {
+      "id": "TABLE-002",
+      "object": "Catálogo",
+      "selectedOption": "separate-models",
+      "rationale": "Nome, fonte ou hash compartilhados não comprovam granularidade, relacionamentos e valores; preservar modelos separados evita reuso semântico indevido.",
+      "status": "pending-domain-owner",
+      "decision": null,
+      "evidenceRequired": [
+        "Decisão humana registrada",
+        "Reconciliação de valores no contexto aplicável"
+      ]
+    },
+    {
+      "id": "TABLE-003",
+      "object": "Corretores",
+      "selectedOption": "separate-models",
+      "rationale": "Nome, fonte ou hash compartilhados não comprovam granularidade, relacionamentos e valores; preservar modelos separados evita reuso semântico indevido.",
+      "status": "pending-domain-owner",
+      "decision": null,
+      "evidenceRequired": [
+        "Decisão humana registrada",
+        "Reconciliação de valores no contexto aplicável"
+      ]
+    },
+    {
+      "id": "TABLE-016",
+      "object": "Produto",
+      "selectedOption": "separate-models",
+      "rationale": "Nome, fonte ou hash compartilhados não comprovam granularidade, relacionamentos e valores; preservar modelos separados evita reuso semântico indevido.",
+      "status": "pending-domain-owner",
+      "decision": null,
+      "evidenceRequired": [
+        "Decisão humana registrada",
+        "Reconciliação de valores no contexto aplicável"
+      ]
+    },
+    {
+      "id": "TABLE-014",
+      "object": "Periodicidade",
+      "selectedOption": "separate-models",
+      "rationale": "Nome, fonte ou hash compartilhados não comprovam granularidade, relacionamentos e valores; preservar modelos separados evita reuso semântico indevido.",
+      "status": "pending-domain-owner",
+      "decision": null,
+      "evidenceRequired": [
+        "Decisão humana registrada",
+        "Reconciliação de valores no contexto aplicável"
+      ]
+    },
+    {
+      "id": "TABLE-006",
+      "object": "Forma de Pagamento",
+      "selectedOption": "separate-models",
+      "rationale": "Nome, fonte ou hash compartilhados não comprovam granularidade, relacionamentos e valores; preservar modelos separados evita reuso semântico indevido.",
+      "status": "pending-domain-owner",
+      "decision": null,
+      "evidenceRequired": [
+        "Decisão humana registrada",
+        "Reconciliação de valores no contexto aplicável"
+      ]
+    },
+    {
+      "id": "TABLE-011",
+      "object": "Parceria",
+      "selectedOption": "separate-models",
+      "rationale": "Nome, fonte ou hash compartilhados não comprovam granularidade, relacionamentos e valores; preservar modelos separados evita reuso semântico indevido.",
+      "status": "pending-domain-owner",
+      "decision": null,
+      "evidenceRequired": [
+        "Decisão humana registrada",
+        "Reconciliação de valores no contexto aplicável"
+      ]
+    },
+    {
+      "id": "TABLE-005",
+      "object": "Filial",
+      "selectedOption": "separate-until-reconciled",
+      "rationale": "Manter separado até reconciliar granularidade, chaves, relacionamentos, filtros e valores no mesmo contexto.",
+      "status": "pending-domain-owner",
+      "decision": null,
+      "evidenceRequired": [
+        "Decisão humana registrada",
+        "Reconciliação de valores no contexto aplicável"
+      ]
+    },
+    {
+      "id": "TABLE-015",
+      "object": "Ponto de Venda",
+      "selectedOption": "separate-until-reconciled",
+      "rationale": "Manter separado até reconciliar granularidade, chaves, relacionamentos, filtros e valores no mesmo contexto.",
+      "status": "pending-domain-owner",
+      "decision": null,
+      "evidenceRequired": [
+        "Decisão humana registrada",
+        "Reconciliação de valores no contexto aplicável"
+      ]
+    },
+    {
+      "id": "TABLE-012",
+      "object": "Parâmetro",
+      "selectedOption": "preserve-per-report",
+      "rationale": "Parâmetros afetam campos e interações locais; preservar por relatório até comprovar equivalência das interações.",
+      "status": "pending-domain-owner",
+      "decision": null,
+      "evidenceRequired": [
+        "Decisão humana registrada",
+        "Reconciliação de valores no contexto aplicável"
+      ]
+    },
+    {
+      "id": "TABLE-013",
+      "object": "Parâmetro Propostas",
+      "selectedOption": "preserve-per-report",
+      "rationale": "Parâmetros afetam campos e interações locais; preservar por relatório até comprovar equivalência das interações.",
+      "status": "pending-domain-owner",
+      "decision": null,
+      "evidenceRequired": [
+        "Decisão humana registrada",
+        "Reconciliação de valores no contexto aplicável"
+      ]
+    },
+    {
+      "id": "TABLE-004",
+      "object": "DateTableTemplate_f40777d5-17e0-44b3-94f9-00448fdd7ee7",
+      "selectedOption": "preserve-technical-per-report",
+      "rationale": "Preservar a dependência técnica oculta por relatório até provar equivalência funcional e de valores; não expor como dimensão de negócio.",
+      "status": "pending-domain-owner",
+      "decision": null,
+      "evidenceRequired": [
+        "Decisão humana registrada",
+        "Reconciliação de valores no contexto aplicável"
+      ]
+    },
+    {
+      "id": "TABLE-008",
+      "object": "LocalDateTable_215dcac6-9301-402f-9f55-378bfb7863f5",
+      "selectedOption": "preserve-technical-per-report",
+      "rationale": "Preservar a dependência técnica oculta por relatório até provar equivalência funcional e de valores; não expor como dimensão de negócio.",
+      "status": "pending-domain-owner",
+      "decision": null,
+      "evidenceRequired": [
+        "Decisão humana registrada",
+        "Reconciliação de valores no contexto aplicável"
+      ]
+    },
+    {
+      "id": "TABLE-009",
+      "object": "LocalDateTable_25ed8b92-24c8-43c1-94ed-197131d0b609",
+      "selectedOption": "preserve-technical-per-report",
+      "rationale": "Preservar a dependência técnica oculta por relatório até provar equivalência funcional e de valores; não expor como dimensão de negócio.",
+      "status": "pending-domain-owner",
+      "decision": null,
+      "evidenceRequired": [
+        "Decisão humana registrada",
+        "Reconciliação de valores no contexto aplicável"
+      ]
+    },
+    {
+      "id": "TABLE-010",
+      "object": "LocalDateTable_72b6b4de-d8ac-4003-a96e-a820603a9ada",
+      "selectedOption": "preserve-technical-per-report",
+      "rationale": "Preservar a dependência técnica oculta por relatório até provar equivalência funcional e de valores; não expor como dimensão de negócio.",
+      "status": "pending-domain-owner",
+      "decision": null,
+      "evidenceRequired": [
+        "Decisão humana registrada",
+        "Reconciliação de valores no contexto aplicável"
+      ]
+    }
+  ],
+  "globalConstraints": [
+    "Não unificar objetos por nome, fonte ou hash.",
+    "Não apagar histórico nem sobrescrever evidência anterior.",
+    "Toda consolidação futura exige granularidade, relacionamentos, valores e aceite.",
+    "As opções não autorizam aquisição online, modelos, nuvem ou deploy."
+  ]
+}

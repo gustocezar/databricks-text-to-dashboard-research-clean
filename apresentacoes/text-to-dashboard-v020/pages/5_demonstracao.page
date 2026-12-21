@@ -1,0 +1,27 @@
+pageType: content
+background: {type: solid, color: "$paper"}
+notes: Captura gerada pelo teste Chrome com dados sintéticos. O HTML abre sem aplicação ou internet e contém os dados exibidos.
+elements:
+  - elementId: header
+    elementType: text
+    bounds: [52, 28, 500, 16]
+    content: {style: "$small", bold: true, letterSpacing: 1.1, wrap: false, text: "04 · DEMONSTRAÇÃO VISUAL"}
+  - elementId: title
+    elementType: text
+    bounds: [52, 58, 850, 65]
+    content: {style: "$title", text: "O mesmo DashboardSpec vira uma experiência offline com gráficos, filtros e pesquisa"}
+  - elementId: screenshot
+    elementType: image
+    bounds: [52, 138, 856, 315]
+    src: media/dashboard-offline-v020.png
+    fit: {mode: cover}
+    crop: {bottom: 0.45}
+    border: {width: 1, color: "$line"}
+  - elementId: caption
+    elementType: text
+    bounds: [52, 464, 650, 35]
+    content: {style: "$small", text: "Captura do HTML sintético v0.2.0 no Google Chrome headless. A imagem é evidência de renderização, não de dados empresariais."}
+  - elementId: caption-page
+    elementType: text
+    bounds: [825, 500, 83, 14]
+    content: {style: "$small", align: [right, top], wrap: false, text: "05 / 10"}

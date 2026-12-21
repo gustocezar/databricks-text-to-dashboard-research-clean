@@ -1,0 +1,44 @@
+{
+  "kind": "MultiuserAcceptanceMatrix",
+  "version": 1,
+  "recordStatus": "proposed-not-executed",
+  "backlogItem": "B2",
+  "historyId": "GOV-001",
+  "adr": "docs/adr/GOV-001-sessoes-multiusuario.md",
+  "environment": {
+    "state": "not-provisioned",
+    "requiredReplicas": 2,
+    "requiredExternalStore": true,
+    "requiredIdentities": [
+      {"alias": "user-1-authorized", "realIdentity": null, "purpose": "fluxo permitido e sessão própria"},
+      {"alias": "user-2-authorized", "realIdentity": null, "purpose": "isolamento e permissões distinguíveis"},
+      {"alias": "identity-3-denied", "realIdentity": null, "purpose": "negação controlada a objeto protegido"}
+    ],
+    "note": "Aliases não são identidades reais; nenhum acesso foi inferido ou criado."
+  },
+  "currentLocalContracts": [
+    {"evidence": "app/server/app.test.ts", "covers": "sessão anônima, duas sessões demo independentes, origem cruzada e conversa de outra sessão", "doesNotProve": "persistência, réplicas ou identidades reais"},
+    {"evidence": "app/server/apps-auth.test.ts", "covers": "headers da plataforma, token somente na requisição e ausência de autenticação sem headers", "doesNotProve": "autorização de objetos ou governança multiusuário real"},
+    {"evidence": "app/server/session-policy.test.ts", "covers": "memória explícita, réplicas, exigência de store, provider externo não implementado e configuração inválida sem fallback", "doesNotProve": "store externo, persistência, réplicas ou identidades reais"}
+  ],
+  "cases": [
+    {"id": "GOV-R01", "category": "authentication", "title": "Usuário 1 acessa fluxo permitido", "actors": ["user-1-authorized"], "expected": "Sessão própria e somente objetos autorizados", "status": "blocked-real-environment", "evidenceRequired": ["resposta autenticada", "identidade efetiva sanitizada", "auditoria sem token"]},
+    {"id": "GOV-R02", "category": "isolation", "title": "Usuário 2 não herda sessão ou conversas do usuário 1", "actors": ["user-1-authorized", "user-2-authorized"], "expected": "IDs, histórico e estado separados; acesso cruzado negado", "status": "blocked-real-environment", "evidenceRequired": ["duas sessões reais", "negação cruzada", "logs redigidos"]},
+    {"id": "GOV-R03", "category": "authorization", "title": "Identidade sem acesso recebe negação controlada", "actors": ["identity-3-denied"], "expected": "403/401 aplicável sem dados ou bypass por identidade privilegiada", "status": "blocked-real-environment", "evidenceRequired": ["objeto controlado", "resposta segura", "ausência de dados"]},
+    {"id": "GOV-R04", "category": "authorization", "title": "Permissões diferentes produzem resultados compatíveis com RLS/OLS", "actors": ["user-1-authorized", "user-2-authorized"], "expected": "Recorte por identidade sem vazamento entre usuários", "status": "blocked-real-environment", "evidenceRequired": ["matriz de permissões", "resultados sanitizados", "contexto equivalente"]},
+    {"id": "GOV-R05", "category": "restart", "title": "Reinício preserva somente estado previsto", "actors": ["user-1-authorized"], "expected": "Sessão válida conforme política; nenhum token Apps persistido", "status": "blocked-external-store", "evidenceRequired": ["antes/depois", "TTL", "inspeção de payload redigido"]},
+    {"id": "GOV-R06", "category": "replicas", "title": "Duas réplicas compartilham sessão sem MemoryStore", "actors": ["user-1-authorized"], "expected": "Requisições alternadas mantêm estado e autorização", "status": "blocked-external-store", "evidenceRequired": ["topology", "duas instâncias", "store externo", "mesma sessão"]},
+    {"id": "GOV-R07", "category": "logout", "title": "Logout e revogação valem entre réplicas", "actors": ["user-1-authorized"], "expected": "Sessão destruída e reutilização negada em qualquer réplica", "status": "blocked-external-store", "evidenceRequired": ["logout", "destroy no store", "401 posterior"]},
+    {"id": "GOV-R08", "category": "identity-change", "title": "Troca de conta não herda estado da conta anterior", "actors": ["user-1-authorized", "user-2-authorized"], "expected": "Regeneração/limpeza e nova autorização sem conversationIds herdados", "status": "blocked-real-environment", "evidenceRequired": ["sequência de login", "isolamento", "auditoria"]},
+    {"id": "GOV-R09", "category": "failure", "title": "Store indisponível falha sem fallback para memória", "actors": ["user-1-authorized"], "expected": "Erro seguro e ausência de autenticação ou perda silenciosa", "status": "blocked-external-store", "evidenceRequired": ["falha controlada", "resposta segura", "configuração sem fallback"]},
+    {"id": "GOV-R10", "category": "http-errors", "title": "401, 403 e 429 reais têm resposta e retry adequados", "actors": ["user-1-authorized", "identity-3-denied"], "expected": "Mensagens seguras, backoff e nenhum contorno", "status": "blocked-real-environment", "evidenceRequired": ["respostas reais", "headers seguros", "retry ledger"]},
+    {"id": "GOV-R11", "category": "resilience", "title": "Timeout e resultado vazio não viram zero ou sucesso", "actors": ["user-1-authorized"], "expected": "Estados distintos, possibilidade de nova tentativa quando couber", "status": "blocked-real-environment", "evidenceRequired": ["timeout controlado", "resultado vazio", "UI e logs seguros"]},
+    {"id": "GOV-R12", "category": "audit", "title": "Auditoria persiste eventos sem segredos ou linhas sensíveis", "actors": ["user-1-authorized", "user-2-authorized", "identity-3-denied"], "expected": "Correlação e retenção aprovadas sem tokens/cookies/dados", "status": "blocked-real-environment", "evidenceRequired": ["eventos persistentes", "consulta de auditoria", "secret scan"]},
+    {"id": "GOV-R13", "category": "apps-token", "title": "Token encaminhado pelo Apps nunca é persistido", "actors": ["user-1-authorized"], "expected": "Token somente na requisição/memória e ausente do store/logs", "status": "blocked-real-environment", "evidenceRequired": ["inspeção redigida do store", "logs", "reinício"]},
+    {"id": "GOV-R14", "category": "operations", "title": "Rotação de segredos e rollback são reproduzíveis", "actors": ["operations"], "expected": "Procedimento controlado, revogação prevista e ausência de perda não autorizada", "status": "blocked-human-decision", "evidenceRequired": ["runbook", "janela aprovada", "resultado e rollback"]}
+  ],
+  "completionRule": "B2 somente pode ser done quando todos os casos aplicáveis tiverem evidência real aprovada, exceções formais e revisão de segurança. Testes locais não satisfazem esse gate.",
+  "authorizationRequired": "explicit-external-store-and-cloud-changes-plus-real-identities",
+  "cloudChangesExecuted": false,
+  "realIdentityTestsExecuted": false
+}

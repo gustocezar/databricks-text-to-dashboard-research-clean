@@ -1,0 +1,22 @@
+{
+  "kind": "ApplicationRegressionEvidence",
+  "version": 1,
+  "scope": "B0-initial-current-state",
+  "status": "passed-local",
+  "workingDirectory": "app",
+  "commands": [
+    {"command": "npm ci", "status": "passed", "packagesAdded": 561, "vulnerabilities": 0},
+    {"command": "npm test", "status": "passed", "tests": 106, "passed": 106, "failed": 0, "historyRecords": 18},
+    {"command": "npm run lint", "status": "passed"},
+    {"command": "npm run build", "status": "passed", "typeScriptClientAndServer": "passed", "warning": "Chunk DashboardChart acima de 500 kB; aviso conhecido, não falha."},
+    {"command": "npm audit", "status": "passed", "vulnerabilities": 0},
+    {"command": "npm run test:offline:chrome", "status": "passed", "browser": "Google Chrome headless", "automaticRender": true, "canvases": 3, "search": "1 de 5 linha(s) incorporadas", "chartFilter": "Qualificados aplicado e restaurado", "network": "DNS externo bloqueado; nenhuma requisição HTTP/HTTPS da página"}
+  ],
+  "limitations": [
+    "Regressão local não é aceite multiusuário, homologação de valores ou deploy.",
+    "O teste Chrome usa massa sintética; HTML real e mobile continuam no gate de UX-001.",
+    "O aviso de chunk permanece aberto como dívida não bloqueante desta execução."
+  ],
+  "deployExecuted": false,
+  "cloudChangesExecuted": false
+}

@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.local/graph-engine-executable-plan.schema.json",
+  "title": "GraphEngineExecutablePlan",
+  "type": "object",
+  "required": ["kind", "version", "plan_id", "mode", "real_execution_implemented", "baseline_commit", "tasks_file", "policy_file", "required_gabarito_status", "campaign", "harnesses", "retry_policy", "global_stop", "phases"],
+  "properties": {
+    "kind": {"const": "GraphEngineExecutablePlan"},
+    "version": {"const": 1},
+    "plan_id": {"type": "string", "minLength": 3, "maxLength": 120},
+    "mode": {"const": "dry-run-only"},
+    "real_execution_implemented": {"const": false},
+    "baseline_commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "tasks_file": {"const": "tarefas.json"},
+    "policy_file": {"const": "criterios-decisao.json"},
+    "required_gabarito_status": {"const": "approved"},
+    "campaign": {
+      "type": "object",
+      "required": ["conditions", "official_harnesses", "mandatory_runs", "stability_runs", "total_runs", "runs_per_harness", "stages"],
+      "properties": {
+        "conditions": {"type": "array", "minItems": 3, "maxItems": 3, "uniqueItems": true, "items": {"enum": ["baseline", "graphify", "whyloom"]}},
+        "official_harnesses": {"type": "array", "minItems": 3, "maxItems": 3, "uniqueItems": true, "items": {"enum": ["copilot-cli", "vscode-copilot", "claude-code"]}},
+        "mandatory_runs": {"type": "integer", "minimum": 1},
+        "stability_runs": {"type": "integer", "minimum": 1},
+        "total_runs": {"type": "integer", "minimum": 2},
+        "runs_per_harness": {"type": "integer", "minimum": 1},
+        "stages": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["id", "harnesses", "execution_mode", "runs"],
+            "properties": {
+              "id": {"type": "string"},
+              "harnesses": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": ["copilot-cli", "vscode-copilot", "claude-code"]}},
+              "execution_mode": {"enum": ["headless", "interactive-assisted"]},
+              "runs": {"type": "integer", "minimum": 1}
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "harnesses": {
+      "type": "array", "minItems": 3, "maxItems": 3,
+      "items": {
+        "type": "object",
+        "required": ["id", "command", "execution_mode", "observed_version", "observed_available", "required_capabilities", "constraints"],
+        "properties": {
+          "id": {"enum": ["copilot-cli", "vscode-copilot", "claude-code"]},
+          "command": {"type": "string", "minLength": 1},
+          "execution_mode": {"enum": ["headless", "interactive-assisted"]},
+          "observed_version": {"type": ["string", "null"]},
+          "observed_available": {"type": "boolean"},
+          "required_capabilities": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+          "constraints": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 10}}
+        },
+        "additionalProperties": false
+      }
+    },
+    "retry_policy": {
+      "type": "object",
+      "required": ["deterministic", "transient", "quality", "security", "rule"],
+      "properties": {
+        "deterministic": {"const": 0},
+        "transient": {"type": "integer", "minimum": 0, "maximum": 1},
+        "quality": {"const": 0},
+        "security": {"const": 0},
+        "rule": {"type": "string", "minLength": 30}
+      },
+      "additionalProperties": false
+    },
+    "global_stop": {"type": "array", "minItems": 6, "uniqueItems": true, "items": {"type": "string", "minLength": 3}},
+    "phases": {
+      "type": "array", "minItems": 10, "maxItems": 10,
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "depends_on", "authorization", "input", "output", "proof", "commands", "attempts", "stop", "ci", "dry_run"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^P0[0-9]$"},
+          "name": {"type": "string", "minLength": 3},
+          "depends_on": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^P0[0-9]$"}},
+          "authorization": {"enum": ["none", "sandbox-setup", "campaign-seal", "pilot-execution", "human-review", "cleanup"]},
+          "input": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+          "output": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+          "proof": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 3}},
+          "commands": {"type": "array", "items": {"type": "string", "minLength": 1}},
+          "attempts": {
+            "type": "object",
+            "required": ["deterministic", "transient", "quality"],
+            "properties": {
+              "deterministic": {"const": 0},
+              "transient": {"type": "integer", "minimum": 0, "maximum": 1},
+              "quality": {"const": 0}
+            },
+            "additionalProperties": false
+          },
+          "stop": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 3}},
+          "ci": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^test_[a-z0-9_]+$"}},
+          "dry_run": {"type": "string", "minLength": 10}
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

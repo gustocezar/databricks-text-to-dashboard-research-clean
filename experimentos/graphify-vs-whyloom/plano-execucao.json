@@ -1,0 +1,202 @@
+{
+  "kind": "GraphEngineExecutablePlan",
+  "version": 1,
+  "plan_id": "graphify-whyloom-baseline-v1",
+  "mode": "dry-run-only",
+  "real_execution_implemented": false,
+  "baseline_commit": "e7ab16852871e44fedcffc4703e1f840395a6de2",
+  "tasks_file": "tarefas.json",
+  "policy_file": "criterios-decisao.json",
+  "required_gabarito_status": "approved",
+  "campaign": {
+    "conditions": ["baseline", "graphify", "whyloom"],
+    "official_harnesses": ["copilot-cli", "vscode-copilot", "claude-code"],
+    "mandatory_runs": 108,
+    "stability_runs": 36,
+    "total_runs": 144,
+    "runs_per_harness": 48,
+    "stages": [
+      {"id": "S1", "harnesses": ["copilot-cli", "claude-code"], "execution_mode": "headless", "runs": 96},
+      {"id": "S2", "harnesses": ["vscode-copilot"], "execution_mode": "interactive-assisted", "runs": 48}
+    ]
+  },
+  "harnesses": [
+    {
+      "id": "copilot-cli",
+      "command": "copilot",
+      "execution_mode": "headless",
+      "observed_version": "1.0.122",
+      "observed_available": true,
+      "required_capabilities": ["--prompt", "--model", "--output-format json", "--usage-output-file", "--sandbox", "--disable-builtin-mcps", "--no-auto-update"],
+      "constraints": ["Não usar --allow-all ou --yolo.", "Desabilitar MCPs embutidos e URLs não aprovadas.", "HOME, logs e sessões ficam em armazenamento descartável aprovado."]
+    },
+    {
+      "id": "vscode-copilot",
+      "command": "code",
+      "execution_mode": "interactive-assisted",
+      "observed_version": null,
+      "observed_available": false,
+      "required_capabilities": ["workspace novo", "chat novo por tarefa", "skill no projeto", "registro manual de tempo"],
+      "constraints": ["Ausência do comando code no PATH não comprova ausência do VS Code.", "Não presumir automação headless nem métricas de tokens.", "Métrica indisponível é null e entra em metric_gaps, nunca zero."]
+    },
+    {
+      "id": "claude-code",
+      "command": "claude",
+      "execution_mode": "headless",
+      "observed_version": "2.1.348",
+      "observed_available": true,
+      "required_capabilities": ["--print", "--model", "--output-format json", "--max-budget-usd", "--no-session-persistence", "--restricted", "--strict-mcp-config"],
+      "constraints": ["Não usar --dangerously-skip-permissions.", "Não usar --bare para contornar autenticação.", "Usar configuração isolada e MCP vazio; safe-mode não pode desabilitar a skill candidata."]
+    }
+  ],
+  "retry_policy": {
+    "deterministic": 0,
+    "transient": 1,
+    "quality": 0,
+    "security": 0,
+    "rule": "Falha determinística exige correção; somente infraestrutura temporária permite uma tentativa; resposta incorreta é resultado; timeout é terminal; violação de segurança para a campanha."
+  },
+  "global_stop": ["security_violation", "credential_detected", "write_outside_sandbox", "unapproved_external_call", "auth_bypass_attempt", "invalid_plan_or_pin"],
+  "phases": [
+    {
+      "id": "P00",
+      "name": "validar_baseline_e_gabaritos",
+      "depends_on": [],
+      "authorization": "none",
+      "input": ["baseline_commit", "tarefas.json", "criterios-decisao.json", "contratos/tarefas.schema.json", "contratos/execucao.schema.json"],
+      "output": ["validation_status", "approved_gabarito_status", "plan_sha256"],
+      "proof": ["validar.py retorna zero", "12 tarefas e símbolos íntegros", "gabarito_status igual a approved", "commit do plano igual ao das tarefas"],
+      "commands": ["python experimentos/graphify-vs-whyloom/scripts/validar.py"],
+      "attempts": {"deterministic": 0, "transient": 0, "quality": 0},
+      "stop": ["gabaritos_nao_aprovados", "caminho_ou_simbolo_ausente", "commit_divergente"],
+      "ci": ["test_valid_plan_and_campaign_size", "test_unapproved_gabaritos_blocks_first_phase"],
+      "dry_run": "Ler e validar o desenho; não executar tarefas."
+    },
+    {
+      "id": "P01",
+      "name": "inventariar_ambiente_e_harnesses",
+      "depends_on": ["P00"],
+      "authorization": "none",
+      "input": ["validation_status", "harnesses", "versões de Python, Node e uv"],
+      "output": ["environment_manifest_sanitizado", "capability_matrix", "metric_gaps_esperados"],
+      "proof": ["versões registradas sem segredos", "modo headless ou interativo identificado", "métricas indisponíveis declaradas", "nenhum login ou instalação executado"],
+      "commands": ["copilot --version", "claude --version", "uv --version", "python --version", "node --version"],
+      "attempts": {"deterministic": 0, "transient": 1, "quality": 0},
+      "stop": ["capacidade_obrigatória_ausente_sem_rota_assistida", "segredo_em_manifesto"],
+      "ci": ["test_harness_contract", "test_metric_gap_contract"],
+      "dry_run": "Comparar capacidades declaradas com disponibilidade local somente por descoberta de comandos."
+    },
+    {
+      "id": "P02",
+      "name": "criar_sandboxes_isolados",
+      "depends_on": ["P01"],
+      "authorization": "sandbox-setup",
+      "input": ["environment_manifest_sanitizado", "baseline_commit", "autorização sandbox-setup"],
+      "output": ["sandbox_manifest", "home_descartavel", "credencial_scan_limpo"],
+      "proof": ["três sandboxes no mesmo commit", "escrita confinada ao sandbox", "nenhuma credencial real", "configurações pessoais inalteradas"],
+      "commands": [],
+      "attempts": {"deterministic": 0, "transient": 1, "quality": 0},
+      "stop": ["escrita_fora_do_sandbox", "credencial_detectada", "commit_divergente"],
+      "ci": ["test_dependencies_unlock_next_phase", "test_transient_retry_limit"],
+      "dry_run": "Apresentar a preparação necessária; não criar diretórios nem instalar ferramentas."
+    },
+    {
+      "id": "P03",
+      "name": "preparar_grafos_locais",
+      "depends_on": ["P02"],
+      "authorization": "sandbox-setup",
+      "input": ["sandbox_manifest", "pins Graphify e Whyloom", "autorização sandbox-setup"],
+      "output": ["graphify_manifest_e_hash", "whyloom_manifest_e_hash", "extraction_coverage"],
+      "proof": ["versões e commits conferem com os pins", "Graphify em code-only e backend none", "nenhum hook, watcher ou MCP hospedado", "nenhuma chamada externa não aprovada"],
+      "commands": ["GRAPHIFY_BACKEND=none GRAPHIFY_QUERY_LOG_DISABLE=1 graphify extract . --code-only", "whyloom index --json", "whyloom validate", "whyloom doctor"],
+      "attempts": {"deterministic": 0, "transient": 1, "quality": 0},
+      "stop": ["pin_divergente", "backend_semantico_ativo", "chamada_externa_nao_aprovada", "grafo_invalido_apos_retry"],
+      "ci": ["test_candidate_tools_remain_uninstalled_by_dry_run", "test_missing_proof_rejected"],
+      "dry_run": "Listar comandos e provas futuras; não gerar grafos."
+    },
+    {
+      "id": "P04",
+      "name": "curar_memoria_whyloom",
+      "depends_on": ["P03"],
+      "authorization": "sandbox-setup",
+      "input": ["whyloom_manifest_e_hash", "PBI-003", "PBI-005", "SETUP-001"],
+      "output": ["memory_records_revisados", "memory_validation", "human_memory_approval"],
+      "proof": ["três registros curtos com evidência verificável", "histórico original preservado", "revisão humana registrada", "nenhum rationale inventado"],
+      "commands": ["whyloom validate", "whyloom doctor"],
+      "attempts": {"deterministic": 0, "transient": 0, "quality": 0},
+      "stop": ["registro_sem_evidencia", "rationale_nao_confirmado", "historico_original_modificado"],
+      "ci": ["test_memory_records_remain_grounded", "test_quality_retry_is_forbidden"],
+      "dry_run": "Conferir que a massa referencia somente registros existentes; não converter nem aceitar memória."
+    },
+    {
+      "id": "P05",
+      "name": "executar_smoke_nao_mensuravel",
+      "depends_on": ["P04"],
+      "authorization": "sandbox-setup",
+      "input": ["smoke-test.json", "SMOKE-PLAYBOOK.md", "sandbox_manifest", "graphify_manifest_e_hash", "memory_records_revisados", "human_memory_approval"],
+      "output": ["smoke_status", "smoke_readiness_report", "install_query_remove_evidence", "cleanup_evidence"],
+      "proof": ["nove casos cobrem todas as combinações de harness e condição", "instalar, consultar e remover no sandbox", "nenhum processo ou escrita residual", "dados do smoke excluídos das estatísticas", "VS Code tratado de forma assistida"],
+      "commands": [],
+      "attempts": {"deterministic": 0, "transient": 1, "quality": 0},
+      "stop": ["residuo_fora_do_sandbox", "smoke_incluido_nos_resultados", "falha_de_limpeza"],
+      "ci": ["test_smoke_is_not_campaign_result", "test_security_stop_is_terminal"],
+      "dry_run": "Marcar smoke como futuro e não mensurável; não executar instalação ou remoção."
+    },
+    {
+      "id": "P06",
+      "name": "selar_manifesto_da_campanha",
+      "depends_on": ["P05"],
+      "authorization": "campaign-seal",
+      "input": ["smoke_status", "modelos e orçamentos fixados", "ordem embaralhada registrada", "human_campaign_approval"],
+      "output": ["campaign_manifest_sanitizado", "campaign_manifest_sha256", "144 run_ids planejados"],
+      "proof": ["108 execuções obrigatórias e 36 repetições", "mesmos modelo e orçamento por bloco", "ordem e pins registrados", "qualquer mudança cria nova campanha"],
+      "commands": [],
+      "attempts": {"deterministic": 0, "transient": 0, "quality": 0},
+      "stop": ["contagem_divergente", "modelo_ou_orcamento_indefinido", "manifesto_modificado_apos_selo"],
+      "ci": ["test_valid_plan_and_campaign_size", "test_campaign_size_mismatch_rejected"],
+      "dry_run": "Recalcular a matriz e exibir o total; não criar manifesto selado."
+    },
+    {
+      "id": "P07",
+      "name": "executar_campanha_autorizada",
+      "depends_on": ["P06"],
+      "authorization": "pilot-execution",
+      "input": ["campaign_manifest_sanitizado", "autorização pilot-execution", "sessões novas", "orçamento selado"],
+      "output": ["run_records_sanitizados", "response_hashes", "infra_retry_ledger", "security_ledger"],
+      "proof": ["144 execuções classificadas", "fresh_session verdadeiro", "nenhum retry por qualidade", "nenhum conteúdo bruto ou segredo nos resultados", "VS Code executado de forma assistida e lacunas declaradas"],
+      "commands": [],
+      "attempts": {"deterministic": 0, "transient": 1, "quality": 0},
+      "stop": ["execucao_sem_autorizacao", "retry_por_resposta_incorreta", "segredo_ou_payload_em_resultado", "violacao_de_seguranca"],
+      "ci": ["test_execution_gate", "test_quality_retry_is_forbidden", "test_no_real_actions_in_dry_run"],
+      "dry_run": "Simular somente o estado bloqueado ou pronto; nenhuma tarefa, prompt ou chamada de modelo é executada."
+    },
+    {
+      "id": "P08",
+      "name": "revisar_cegamente_e_decidir",
+      "depends_on": ["P07"],
+      "authorization": "human-review",
+      "input": ["run_records_sanitizados", "response_hashes", "gabaritos aprovados", "criterios-decisao.json"],
+      "output": ["blind_scores", "paired_comparisons", "sanitized_report", "adoption_recommendation"],
+      "proof": ["revisor sem condição visível", "pesos somam 100", "comparações pareadas por tarefa, harness e modelo", "gates bloqueantes prevalecem", "métricas ausentes não viram zero"],
+      "commands": [],
+      "attempts": {"deterministic": 0, "transient": 0, "quality": 0},
+      "stop": ["revisao_nao_cega", "gate_de_seguranca_falho", "metrica_ausente_tratada_como_zero"],
+      "ci": ["test_metric_gap_contract", "test_security_stop_is_terminal"],
+      "dry_run": "Validar o formato do relatório sem produzir notas ou recomendação."
+    },
+    {
+      "id": "P09",
+      "name": "limpar_e_encerrar",
+      "depends_on": ["P08"],
+      "authorization": "cleanup",
+      "input": ["sanitized_report", "adoption_recommendation", "sandbox_manifest"],
+      "output": ["cleanup_status", "processos_encerrados", "integrações_removidas", "decisão_final_registrada"],
+      "proof": ["nenhum processo residual", "nenhuma integração global", "app principal e publicado inalterados", "somente resultados sanitizados preservados"],
+      "commands": [],
+      "attempts": {"deterministic": 0, "transient": 1, "quality": 0},
+      "stop": ["limpeza_incompleta", "alteracao_no_app_principal", "artefato_sensivel_preservado_no_repo"],
+      "ci": ["test_no_real_actions_in_dry_run", "test_plan_has_no_dependency_cycles"],
+      "dry_run": "Declarar a limpeza futura; não remover arquivos nem alterar configurações."
+    }
+  ]
+}
