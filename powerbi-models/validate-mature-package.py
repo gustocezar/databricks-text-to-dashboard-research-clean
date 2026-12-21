@@ -91,8 +91,13 @@ def main() -> None:
     assert residual_regression["chromeAcceptance"]["serverLeftRunning"] is False
     assert residual_regression["cloudChangesExecuted"] is False
     assert residual_regression["deployExecuted"] is False
-    assert evidence["harnessTestsPassed"] == 100
+    assert evidence["harnessTestsPassed"] == 116
     assert evidence["harnessTestsPassedAtG03Historical"] == 68
+    assert evidence["whyloomAdapterTestsPassed"] == 16
+    assert evidence["whyloomLocalAdapterImplemented"] is True
+    assert evidence["whyloomLocalQueriesExecuted"] == 0
+    assert evidence["whyloomOwnerPreference"] == "preferred-pending-real-validation"
+    assert evidence["realHarnessModelAdaptersImplemented"] is False
     assert evidence["harnessSchemaDocuments"] == 6
     assert evidence["harnessSchemaInstances"] == 150
     assert evidence["syntheticCampaignDescriptors"] == 144
@@ -100,7 +105,7 @@ def main() -> None:
     assert evidence["campaignRunsExecuted"] == 0
     harness_regression = documents["regressao-harness-maduro.json"]
     assert harness_regression["status"] == "passed-local-engineering-only"
-    assert harness_regression["results"]["harnessTests"]["passed"] == 100
+    assert harness_regression["results"]["harnessTests"]["passed"] == 116
     assert harness_regression["results"]["harnessTests"]["failed"] == 0
     assert harness_regression["results"]["jsonSchema"]["schemaDocuments"] == 6
     assert harness_regression["results"]["jsonSchema"]["validatedInstances"] == 150
@@ -112,6 +117,16 @@ def main() -> None:
     assert harness_regression["results"]["historyValidation"]["records"] == 25
     assert harness_regression["results"]["workflowValidation"]["status"] == "passed"
     assert harness_regression["realExecutionReady"] is False
+    assert harness_regression["realHarnessModelAdaptersImplemented"] is False
+    assert harness_regression["whyloomLocalAdapterImplemented"] is True
+    assert harness_regression["whyloomLocalQueriesExecuted"] == 0
+    assert harness_regression["ownerPreference"] == {
+        "candidate": "whyloom",
+        "status": "preferred-pending-real-validation",
+        "adoptionApproved": False,
+    }
+    assert harness_regression["results"]["whyloomLocalAdapter"]["testsPassed"] == 16
+    assert harness_regression["results"]["whyloomLocalAdapter"]["localQueriesExecuted"] == 0
     assert harness_regression["modelCallsExecuted"] == 0
     assert harness_regression["smokeRunsExecuted"] == 0
     assert harness_regression["campaignRunsExecuted"] == 0
@@ -268,7 +283,7 @@ def main() -> None:
     decision_ids = [item["id"] for item in decisions]
     gates = [f"{track}{number}" for track, last in (("A", 6), ("B", 4), ("C", 6)) for number in range(last + 1)]
     coverage = [
-        "F0 concluído", "Pacote A1 com direções selecionadas", "131 testes", "160 testes", "23 registros", "25 registros", "68 testes", "100 testes", "150 instâncias", "seis contratos JSON Schema",
+        "F0 concluído", "Pacote A1 com direções selecionadas", "131 testes", "160 testes", "23 registros", "25 registros", "68 testes", "116 testes", "150 instâncias", "seis contratos JSON Schema",
         "01f1fcd050ae1e6ebf4df5a6866fbb33", "a3fdd0c0353ff3a0", "044b8e7372ba8995",
         "b55d46aa7cee0d7d", "2039607ee829cc4b", "1.085", "254", "460", "248",
         "Números & indicadores", "Storytelling técnico", "Mista", "Diretoria/executiva",

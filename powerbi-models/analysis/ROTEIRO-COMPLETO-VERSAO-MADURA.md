@@ -99,7 +99,8 @@ Por tipo: 248 `unknown`, 134 `shape`, 32 `image`, 18 `pageNavigator`, 16 `bookma
 - G00–G03 concluídos localmente; 12 gabaritos aprovados.
 - Nove sandboxes, três grafos Graphify e três índices Whyloom verificados.
 - Harness isolado publicado na branch `feat/framework-harness` (`3b23c15`), com validação histórica de G03 e **68 testes**.
-- Engenharia local final concluída em 21/12/2026: **100 testes**, seis JSON Schemas e 150 instâncias válidas; simulação determinística de 144 execuções, revisão cega e agregação, sem execução real.
+- Engenharia local atualizada em 21/12/2026: **116 testes**, seis JSON Schemas e 150 instâncias válidas; simulação determinística de 144 execuções, revisão cega e agregação, sem execução real.
+- Whyloom escolhido como candidato preferencial; adaptador local read-only e checklist dos nove smokes preparados. Nenhuma consulta local real, modelo ou smoke foi executado; adoção continua pendente.
 - Registros PBI-003, PBI-005 e SETUP-001 revisados e aprovados nos ambientes Whyloom.
 - Zero chamadas de modelo, zero smokes e zero execuções de campanha.
 - G04–G06 bloqueados; G04 exige `smoke-model-access`.
@@ -434,7 +435,8 @@ Não reabrir por hipótese. Nova falha exige reincidência no mesmo ID com evid�
 - Nove sandboxes e artefatos verificados.
 - Memória Whyloom revisada/aprovada.
 - **Engenharia local madura concluída:** manifesto determinístico com 144 descritores, fixtures sanitizadas, pacote cego com mapa separado, agregação por pares, pesos, cobertura perdida, retries, timeout, gates e limpeza simulada.
-- **Regressão atual:** 100 testes de harness; seis contratos JSON Schema 2020-12 e 150 instâncias válidas; CI sem modelos; histórico com 25 registros, incluindo EXP-006 e EXP-007.
+- **Regressão atual:** 116 testes de harness; seis contratos JSON Schema 2020-12 e 150 instâncias válidas; CI sem modelos; histórico com 25 registros, incluindo EXP-006 e EXP-007.
+- **Direção preferencial:** Whyloom; `whyloom_adapter.py` e `WHYLOOM-SMOKE-CHECKLIST.md` preparados com 16 testes sintéticos, zero consultas locais reais e zero chamadas de modelo.
 - A simulação retorna `engineering_simulation_passed: true`, mas mantém `adoption_decision: pending-human-review-and-real-campaign`; fixtures não entram em estatísticas reais.
 - Nenhum modelo, smoke ou campanha real executado. G04–G06/C6 continuam pendentes.
 
@@ -699,7 +701,7 @@ Se qualquer item for promovido à V1, criar entregáveis, dependências, testes 
 ### Etapa 1 — local, sem rede e sem modelo
 
 1. **F0 concluído:** fonte de verdade sanitizada alinhada ao deployment atual e histórico preservado.
-2. **Engenharia local do harness concluída:** campanha sintética de ponta a ponta, revisão cega, agregação, contratos, 100 testes e CI sem modelo; não confundir com C5/C6 reais.
+2. **Engenharia local do harness concluída:** campanha sintética de ponta a ponta, revisão cega, agregação, contratos, 116 testes e CI sem modelo; adaptador Whyloom local preparado sem consulta real; não confundir com C5/C6 reais.
 3. **Pacote A1 com direções selecionadas:** guia com ordem, opções e evidências para as 20 decisões; o caminho recomendado foi autorizado e as 20 opções estão registradas. A página Implantação é a proposta de piloto pelo funil e pela representatividade estrutural. Produto e domínio ainda precisam reconciliar evidências e aprovar; A1 não está concluído enquanto essas decisões e os demais gates permanecerem abertos.
 4. Selecionar página/indicadores do piloto de RELATORIO-A.
 5. Confirmar quais páginas/visuais terão exclusões formais, se houver.
@@ -755,7 +757,8 @@ Se qualquer item for promovido à V1, criar entregáveis, dependências, testes 
 
 ### Harness
 
-- [x] Engenharia local validada com 100 testes, seis JSON Schemas, 150 instâncias e simulação determinística de 144 execuções, sem modelo ou campanha real.
+- [x] Engenharia local validada com 116 testes, seis JSON Schemas, 150 instâncias e simulação determinística de 144 execuções, sem modelo ou campanha real.
+- [x] Whyloom definido como preferência do proprietário; adaptador local read-only e checklist sanitizado dos nove smokes preparados sem consulta real.
 - [ ] G04 concluído após autorização e preflights aprovados.
 - [ ] Nove smokes G05 com registros e lacunas explícitas.
 - [ ] G06 comprovou limpeza.
