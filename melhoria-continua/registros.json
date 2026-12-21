@@ -468,6 +468,28 @@
     ]
   },
   {
+    "id": "EXP-006",
+    "title": "Validação do manifesto não detectava troca de ordem entre execuções",
+    "status": "validated-local",
+    "areas": ["experimentos", "campanha", "manifesto", "ci"],
+    "symptoms": ["ordem embaralhada alterada sem erro", "dois descritores trocados preservam cobertura por ID", "teste de ordem determinística falha"],
+    "root_cause": "A primeira validação comparava os descritores por run_id em mapas, garantindo conteúdo e cobertura, mas não comparava a sequência da lista com a ordem determinística registrada no manifesto.",
+    "double_diamond": {
+      "discover": "O teste negativo trocou os dois primeiros descritores sem alterar IDs, sessões ou hashes; a validação aceitou incorretamente porque a comparação por mapa eliminava a informação de posição.",
+      "define": "Cobertura e conteúdo estavam corretos, mas a ordem intercalada faz parte do protocolo e precisa ser validada separadamente. Relaxar ou remover o teste esconderia uma divergência mensurável do desenho experimental.",
+      "develop": "Foi mantida a comparação por run_id e acrescentada uma comparação explícita da sequência completa quando não existem duplicidades, ausências ou extras. O teste negativo continua exigindo rejeição da troca de posições.",
+      "deliver": "A regressão específica e os 32 testes da campanha sintética passaram, sem arquivos gerados, prompts ou chamadas de modelo; a suíte agregada permanece no manifesto de regressão da maturidade."
+    },
+    "solution": "Validar separadamente a sequência de run_ids e o conteúdo de cada descritor, preservando a rejeição de duplicidades, ausências e extras.",
+    "prevention": ["Não usar somente mapas para validar protocolos ordenados", "Testar troca de posições além de conteúdo modificado", "Preservar ordem determinística e intercalação como invariantes independentes"],
+    "evidence": ["experimentos/graphify-vs-whyloom/scripts/campanha.py", "experimentos/graphify-vs-whyloom/scripts/test_campanha.py"],
+    "regression": ["test_reordered_or_modified_descriptor_is_rejected", "test_conditions_are_interleaved_and_order_is_deterministic", "python -m unittest discover -s experimentos/graphify-vs-whyloom/scripts -p 'test_campanha.py' -v"],
+    "occurrences": 1,
+    "history": [
+      {"date": "2026-12-21", "event": "Teste negativo revelou validação insuficiente da ordem; comparação sequencial adicionada e regressão aprovada sem execução real."}
+    ]
+  },
+  {
     "id": "UX-002",
     "title": "Resultado ficava limitado ao modelo escolhido antes da consulta",
     "status": "published",

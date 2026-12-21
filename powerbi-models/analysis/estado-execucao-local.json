@@ -43,7 +43,7 @@
     "applicationTestsSource": "feat/residual-robustness",
     "focusedGovernanceContractTestsPassed": 20,
     "focusedResidualRobustnessTestsPassed": 23,
-    "historyRecords": 23,
+    "historyRecords": 24,
     "af05Recommendation": "validated-local-and-chrome-human-choice-preserved",
     "af06FiscalCalendar": "open-pending-domain-owner-no-fiscal-rules-invented",
     "runtimeLimits": "90s-default-180s-cap-200-rows-default-1000-rows-cap-validated-local",
@@ -70,7 +70,14 @@
     "pptxGenerated": false,
     "acquisitionCapabilitiesDesigned": 18,
     "multiuserCasesDesigned": 14,
-    "harnessTestsPassed": 68,
+    "harnessTestsPassed": 100,
+    "harnessTestsPassedAtG03Historical": 68,
+    "harnessEngineering": "done-local-synthetic-only-real-campaign-and-adoption-pending",
+    "harnessSchemaDocuments": 6,
+    "harnessSchemaInstances": 150,
+    "syntheticCampaignDescriptors": 144,
+    "syntheticBlindReviews": 144,
+    "campaignRunsExecuted": 0,
     "g04ReadyForExecution": false,
     "modelCallsExecuted": 0,
     "smokeRunsExecuted": 0,
@@ -149,6 +156,7 @@
     "app/shared/powerbi-evidence-v2.ts",
     "app/server/session-policy.ts",
     "powerbi-models/analysis/regressao-contratos-locais.json",
-    "powerbi-models/analysis/regressao-robustez-residual.json"
+    "powerbi-models/analysis/regressao-robustez-residual.json",
+    "powerbi-models/analysis/regressao-harness-maduro.json"
   ]
 }

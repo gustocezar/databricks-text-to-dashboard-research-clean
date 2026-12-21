@@ -98,7 +98,8 @@ Por tipo: 248 `unknown`, 134 `shape`, 32 `image`, 18 `pageNavigator`, 16 `bookma
 
 - G00–G03 concluídos localmente; 12 gabaritos aprovados.
 - Nove sandboxes, três grafos Graphify e três índices Whyloom verificados.
-- Harness isolado publicado na branch `feat/framework-harness` (`3b23c15`), com validação aprovada e **68 testes**.
+- Harness isolado publicado na branch `feat/framework-harness` (`3b23c15`), com validação histórica de G03 e **68 testes**.
+- Engenharia local final concluída em 21/12/2026: **100 testes**, seis JSON Schemas e 150 instâncias válidas; simulação determinística de 144 execuções, revisão cega e agregação, sem execução real.
 - Registros PBI-003, PBI-005 e SETUP-001 revisados e aprovados nos ambientes Whyloom.
 - Zero chamadas de modelo, zero smokes e zero execuções de campanha.
 - G04–G06 bloqueados; G04 exige `smoke-model-access`.
@@ -211,7 +212,7 @@ A6 + B4 + C6 + aceite final do proprietário
 
 ### A3. Construir uma fatia vertical piloto de Clientes
 
-**Recorte:** uma página prioritária de `[Vida] Clientes`, escolhida em A1.
+**Recorte:** uma página prioritária de `RELATORIO-A`, escolhida em A1.
 
 - [ ] Fechar fato, dimensões, relacionamentos, medidas e dependências da página.
 - [ ] Incluir filtros, navegação e amostra de visuais mapeados/não mapeados.
@@ -432,7 +433,10 @@ Não reabrir por hipótese. Nova falha exige reincidência no mesmo ID com evid�
 - G00–G03 e 12 gabaritos aprovados.
 - Nove sandboxes e artefatos verificados.
 - Memória Whyloom revisada/aprovada.
-- Nenhum modelo, smoke ou campanha executado.
+- **Engenharia local madura concluída:** manifesto determinístico com 144 descritores, fixtures sanitizadas, pacote cego com mapa separado, agregação por pares, pesos, cobertura perdida, retries, timeout, gates e limpeza simulada.
+- **Regressão atual:** 100 testes de harness; seis contratos JSON Schema 2020-12 e 150 instâncias válidas; CI sem modelos; histórico com 24 registros, incluindo EXP-006.
+- A simulação retorna `engineering_simulation_passed: true`, mas mantém `adoption_decision: pending-human-review-and-real-campaign`; fixtures não entram em estatísticas reais.
+- Nenhum modelo, smoke ou campanha real executado. G04–G06/C6 continuam pendentes.
 
 ### C1. Preparar e executar G04 — pré-flight
 
@@ -695,12 +699,13 @@ Se qualquer item for promovido à V1, criar entregáveis, dependências, testes 
 ### Etapa 1 — local, sem rede e sem modelo
 
 1. **F0 concluído:** fonte de verdade sanitizada alinhada ao deployment atual e histórico preservado.
-2. **Pacote A1 com direções selecionadas:** guia com ordem, opções e evidências para as 20 decisões; o caminho recomendado foi autorizado e as 20 opções estão registradas. A página Implantação é a proposta de piloto pelo funil e pela representatividade estrutural. Produto e domínio ainda precisam reconciliar evidências e aprovar; A1 não está concluído enquanto essas decisões e os demais gates permanecerem abertos.
-3. Selecionar página/indicadores do piloto de Clientes.
-4. Confirmar quais páginas/visuais terão exclusões formais, se houver.
-5. Proposta de arquitetura A2 preparada: transição híbrida por recorte, 47 linhagens candidatas com zero verificações, núcleo compartilhado aprovado vazio, desenho RLS/OLS e rollback/coexistência; aceites e validações reais continuam pendentes.
-6. Revisar ADR/matriz de B1 e escolher provedor/ambiente de B2.
-7. Preencher modelos, orçamento, timeout, skills e MCPs do checklist C1.
+2. **Engenharia local do harness concluída:** campanha sintética de ponta a ponta, revisão cega, agregação, contratos, 100 testes e CI sem modelo; não confundir com C5/C6 reais.
+3. **Pacote A1 com direções selecionadas:** guia com ordem, opções e evidências para as 20 decisões; o caminho recomendado foi autorizado e as 20 opções estão registradas. A página Implantação é a proposta de piloto pelo funil e pela representatividade estrutural. Produto e domínio ainda precisam reconciliar evidências e aprovar; A1 não está concluído enquanto essas decisões e os demais gates permanecerem abertos.
+4. Selecionar página/indicadores do piloto de RELATORIO-A.
+5. Confirmar quais páginas/visuais terão exclusões formais, se houver.
+6. Proposta de arquitetura A2 preparada: transição híbrida por recorte, 47 linhagens candidatas com zero verificações, núcleo compartilhado aprovado vazio, desenho RLS/OLS e rollback/coexistência; aceites e validações reais continuam pendentes.
+7. Revisar ADR/matriz de B1 e escolher provedor/ambiente de B2.
+8. Preencher modelos, orçamento, timeout, skills e MCPs do checklist C1.
 
 ### Etapa 2 — depois das aprovações
 
@@ -750,6 +755,7 @@ Se qualquer item for promovido à V1, criar entregáveis, dependências, testes 
 
 ### Harness
 
+- [x] Engenharia local validada com 100 testes, seis JSON Schemas, 150 instâncias e simulação determinística de 144 execuções, sem modelo ou campanha real.
 - [ ] G04 concluído após autorização e preflights aprovados.
 - [ ] Nove smokes G05 com registros e lacunas explícitas.
 - [ ] G06 comprovou limpeza.

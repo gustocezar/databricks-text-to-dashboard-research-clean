@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.local/graph-engine-campaign-simulation.schema.json",
+  "title": "GraphEngineCampaignManifest",
+  "type": "object",
+  "required": ["kind", "version", "campaign_id", "mode", "example", "sealed", "real_execution", "real_execution_ready", "model_calls_executed", "campaign_runs_executed", "baseline_commit", "order_seed_sha256", "local_indexing_without_llm", "totals", "runs", "warning"],
+  "properties": {
+    "kind": {"const": "GraphEngineCampaignManifest"},
+    "version": {"const": 1},
+    "campaign_id": {"type": "string", "pattern": "^[A-Z0-9][A-Z0-9-]{2,79}$"},
+    "mode": {"const": "engineering-simulation"},
+    "example": {"const": true},
+    "sealed": {"const": false},
+    "real_execution": {"const": false},
+    "real_execution_ready": {"const": false},
+    "model_calls_executed": {"const": 0},
+    "campaign_runs_executed": {"const": 0},
+    "baseline_commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "order_seed_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "local_indexing_without_llm": {"const": true},
+    "totals": {
+      "type": "object",
+      "required": ["mandatory_runs", "stability_runs", "total_runs", "runs_per_harness"],
+      "properties": {
+        "mandatory_runs": {"const": 108},
+        "stability_runs": {"const": 36},
+        "total_runs": {"const": 144},
+        "runs_per_harness": {
+          "type": "object",
+          "required": ["copilot-cli", "vscode-copilot", "claude-code"],
+          "properties": {
+            "copilot-cli": {"const": 48},
+            "vscode-copilot": {"const": 48},
+            "claude-code": {"const": 48}
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "runs": {
+      "type": "array",
+      "minItems": 144,
+      "maxItems": 144,
+      "items": {
+        "type": "object",
+        "required": ["run_id", "task_id", "harness", "condition", "execution_mode", "stage", "repetition", "session_id", "sequence", "sequence_in_harness", "prompt_ref", "prompt_sha256", "model", "budget", "candidate", "status"],
+        "properties": {
+          "run_id": {"type": "string", "pattern": "^SIM-T(0[1-9]|1[0-2])-[A-Z-]+-(BASELINE|GRAPHIFY|WHYLOOM)-(M|R1)$"},
+          "task_id": {"type": "string", "pattern": "^T(0[1-9]|1[0-2])$"},
+          "harness": {"enum": ["copilot-cli", "vscode-copilot", "claude-code"]},
+          "condition": {"enum": ["baseline", "graphify", "whyloom"]},
+          "execution_mode": {"enum": ["headless", "interactive-assisted"]},
+          "stage": {"enum": ["S1", "S2"]},
+          "repetition": {"type": "integer", "minimum": 0, "maximum": 1},
+          "session_id": {"type": "string", "format": "uuid"},
+          "sequence": {"type": "integer", "minimum": 1, "maximum": 144},
+          "sequence_in_harness": {"type": "integer", "minimum": 1, "maximum": 48},
+          "prompt_ref": {"type": "string", "pattern": "^tarefas\\.json#T(0[1-9]|1[0-2])$"},
+          "prompt_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "model": {
+            "type": "object",
+            "required": ["provider", "id"],
+            "properties": {
+              "provider": {"const": "not-configured"},
+              "id": {"const": "placeholder-not-executable"}
+            },
+            "additionalProperties": false
+          },
+          "budget": {
+            "type": "object",
+            "required": ["status", "executable"],
+            "properties": {
+              "status": {"const": "not-configured"},
+              "executable": {"const": false}
+            },
+            "additionalProperties": false
+          },
+          "candidate": {
+            "type": "object",
+            "required": ["name", "version", "source_commit"],
+            "properties": {
+              "name": {"enum": ["baseline", "graphify", "whyloom"]},
+              "version": {"type": "string", "minLength": 1},
+              "source_commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+              "graph_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+            },
+            "additionalProperties": false
+          },
+          "status": {"const": "planned-not-executed"},
+          "repeat_of": {"type": "string", "pattern": "^SIM-T(0[1-9]|1[0-2])-[A-Z-]+-(BASELINE|GRAPHIFY|WHYLOOM)-M$"}
+        },
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {"properties": {"repetition": {"const": 1}}},
+            "then": {"required": ["repeat_of"]},
+            "else": {"not": {"required": ["repeat_of"]}}
+          }
+        ]
+      }
+    },
+    "warning": {"type": "string", "minLength": 20}
+  },
+  "additionalProperties": false
+}
