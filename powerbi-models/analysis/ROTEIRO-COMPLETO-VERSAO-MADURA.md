@@ -442,6 +442,9 @@ Não reabrir por hipótese. Nova falha exige reincidência no mesmo ID com evid�
 
 ### C1. Preparar e executar G04 — pré-flight
 
+- [x] Isolar o manifesto oficial do Git público, com nove testes sintéticos e opção `--no-write`; o template continua bloqueado.
+- [ ] Preencher a cópia local somente no ambiente oficial, sem publicar modelos, autorizações ou evidências operacionais.
+
 #### Decisões por harness
 
 Preencher para Copilot CLI, Claude Code e VS Code Copilot:

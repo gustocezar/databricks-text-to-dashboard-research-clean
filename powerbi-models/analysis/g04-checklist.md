@@ -2,7 +2,27 @@
 
 **Estado atual:** bloqueado para decisões humanas e autorização `smoke-model-access`.
 
-Este checklist não executa login, prompts, modelos, smokes, campanha, deploy ou limpeza. O estado sanitizado fica em `g04-readiness.json`; valores `null` significam “não informado”.
+Este checklist não executa login, prompts, modelos, smokes, campanha, deploy ou limpeza. O template sanitizado fica em `g04-readiness.json`; valores `null` significam “não informado”.
+
+## Manifesto oficial fora do Git
+
+Não preencher o template versionado com modelos, autorizações ou controles reais. Criar uma cópia local no sandbox ignorado e preencher somente após as verificações correspondentes:
+
+```bash
+cp powerbi-models/analysis/g04-readiness.json \
+  experimentos/graphify-vs-whyloom/.sandboxes/g04-readiness.local.json
+
+# Somente valida; não altera nenhum arquivo.
+python powerbi-models/validate-g04-readiness.py \
+  --manifest experimentos/graphify-vs-whyloom/.sandboxes/g04-readiness.local.json \
+  --no-write
+
+# Depois do preenchimento local, atualiza somente a cópia ignorada.
+python powerbi-models/validate-g04-readiness.py \
+  --manifest experimentos/graphify-vs-whyloom/.sandboxes/g04-readiness.local.json
+```
+
+O validador recusa valores operacionais no template versionado e exige que qualquer manifesto dentro do repositório esteja ignorado pelo Git. Também é possível usar um arquivo fora do repositório. A saída não imprime o caminho local. `ready_for_execution=true` representa somente preenchimento e revisão declarados no manifesto; não é prova de login, execução ou aprovação automática pelo validador.
 
 ## 1. Escopo e autorização do proprietário
 

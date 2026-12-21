@@ -2,7 +2,7 @@
   "kind": "MatureHarnessEngineeringRegression",
   "version": 1,
   "date": "2026-12-21",
-  "branch": "feat/whyloom-local-adapter",
+  "branch": "feat/g04-local-preflight",
   "publicationStatus": "prepared-for-review",
   "scope": "Engenharia local do harness e do framework: contratos, campanha determinística sintética, revisão cega, agregação, segurança, adaptador Whyloom local read-only, testes, CI e documentação.",
   "ownerPreference": {
@@ -54,6 +54,17 @@
       "modelCallsExecuted": 0,
       "smokeRunsExecuted": 0,
       "checklist": "experimentos/graphify-vs-whyloom/WHYLOOM-SMOKE-CHECKLIST.md"
+    },
+    "g04PreflightIsolation": {
+      "command": "python -m unittest powerbi-models/test_g04_readiness.py -v",
+      "status": "passed-synthetic-only",
+      "testsPassed": 9,
+      "testsFailed": 0,
+      "publicTemplateReadyForExecution": false,
+      "operationalValuesInPublicTemplate": false,
+      "localManifestRequired": true,
+      "modelCallsExecuted": 0,
+      "smokeRunsExecuted": 0
     },
     "campaignSimulation": {
       "command": "python experimentos/graphify-vs-whyloom/scripts/campanha_dry_run.py --dry-run --compact",
@@ -128,6 +139,7 @@
     "Nenhum prompt, modelo, login, smoke real, campanha real ou cleanup real foi executado.",
     "Adaptadores reais de modelo continuam deliberadamente não implementados; o adaptador Whyloom executa somente consultas locais e não foi executado contra o CLI real.",
     "A preferência do proprietário pelo Whyloom não substitui os nove smokes, a campanha, a revisão cega ou o ADR final.",
+    "Nenhum modelo, orçamento, login ou autorização oficial foi preenchido; somente o isolamento do manifesto G04 foi implementado e testado.",
     "A conclusão é exclusivamente de engenharia local; homologação oficial exige ambiente autorizado e evidências reais."
   ]
 }

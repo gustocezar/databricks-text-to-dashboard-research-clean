@@ -446,7 +446,8 @@
         "Orçamento e timeout aprovados",
         "Skills corretas",
         "MCPs não aprovados desabilitados",
-        "Login humano quando necessário"
+        "Login humano quando necessário",
+        "Manifesto oficial somente local/ignorado; template público permanece bloqueado"
       ],
       "evidence": [
         "powerbi-models/analysis/g04-checklist.md",
