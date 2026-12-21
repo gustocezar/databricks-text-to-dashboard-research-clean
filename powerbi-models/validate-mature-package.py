@@ -140,6 +140,11 @@ def main() -> None:
     assert evidence["presentationNarratives"] == 5
     assert evidence["pptxGenerated"] is False
     assert evidence["g04ReadyForExecution"] is False
+    assert evidence["g04PreflightTestsPassed"] == 9
+    assert evidence["g04OperationalManifest"] == "local-ignored-only-versioned-template-remains-blocked"
+    assert harness_regression["results"]["g04PreflightIsolation"]["testsPassed"] == 9
+    assert harness_regression["results"]["g04PreflightIsolation"]["publicTemplateReadyForExecution"] is False
+    assert harness_regression["results"]["g04PreflightIsolation"]["operationalValuesInPublicTemplate"] is False
     assert evidence["modelCallsExecuted"] == 0
     assert evidence["smokeRunsExecuted"] == 0
     assert set(state["notExecuted"]) == {

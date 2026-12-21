@@ -5,11 +5,19 @@ on:
     paths:
       - "experimentos/graphify-vs-whyloom/**"
       - "melhoria-continua/registros.json"
+      - "powerbi-models/validate-g04-readiness.py"
+      - "powerbi-models/test_g04_readiness.py"
+      - "powerbi-models/analysis/g04-readiness.json"
+      - "powerbi-models/analysis/g03-resumo-sanitizado.json"
       - ".github/workflows/experimentos-graph-engine.yml"
   pull_request:
     paths:
       - "experimentos/graphify-vs-whyloom/**"
       - "melhoria-continua/registros.json"
+      - "powerbi-models/validate-g04-readiness.py"
+      - "powerbi-models/test_g04_readiness.py"
+      - "powerbi-models/analysis/g04-readiness.json"
+      - "powerbi-models/analysis/g03-resumo-sanitizado.json"
       - ".github/workflows/experimentos-graph-engine.yml"
   workflow_dispatch:
 
@@ -50,6 +58,11 @@ jobs:
 
       - name: Testar máquina de estados, adaptadores e limites
         run: python -m unittest discover -s experimentos/graphify-vs-whyloom/scripts -p 'test_*.py' -v
+
+      - name: Testar isolamento do preflight G04
+        run: |
+          python -m unittest powerbi-models/test_g04_readiness.py -v
+          python powerbi-models/validate-g04-readiness.py --no-write
 
       - name: Simular campanha completa sem executar prompts
         run: |

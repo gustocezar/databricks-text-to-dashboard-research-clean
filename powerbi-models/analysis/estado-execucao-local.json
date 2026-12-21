@@ -84,6 +84,8 @@
     "syntheticBlindReviews": 144,
     "campaignRunsExecuted": 0,
     "g04ReadyForExecution": false,
+    "g04PreflightTestsPassed": 9,
+    "g04OperationalManifest": "local-ignored-only-versioned-template-remains-blocked",
     "modelCallsExecuted": 0,
     "smokeRunsExecuted": 0,
     "a1DirectionsSelected": 20,
