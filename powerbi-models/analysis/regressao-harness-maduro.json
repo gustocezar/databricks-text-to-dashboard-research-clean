@@ -1,0 +1,110 @@
+{
+  "kind": "MatureHarnessEngineeringRegression",
+  "version": 1,
+  "date": "2026-12-21",
+  "branch": "chore/final-mature-harness",
+  "scope": "Engenharia local final do harness e do framework: contratos, campanha determinística sintética, revisão cega, agregação, segurança, testes, CI e documentação.",
+  "status": "passed-local-engineering-only",
+  "syntheticFixturesOnly": true,
+  "realExecutionReady": false,
+  "realAdaptersImplemented": false,
+  "realExecutionExecuted": false,
+  "modelCallsExecuted": 0,
+  "smokeRunsExecuted": 0,
+  "campaignRunsExecuted": 0,
+  "cloudChangesExecuted": false,
+  "deployExecuted": false,
+  "results": {
+    "invariantValidation": {
+      "command": "python experimentos/graphify-vs-whyloom/scripts/validar.py",
+      "status": "passed"
+    },
+    "jsonSchema": {
+      "command": "python experimentos/graphify-vs-whyloom/scripts/validar_schemas.py",
+      "status": "passed",
+      "dialect": "https://json-schema.org/draft/2020-12/schema",
+      "jsonschemaVersion": "4.26.0",
+      "schemaDocuments": 6,
+      "validatedInstances": 150,
+      "campaignRunRecords": 144,
+      "blindReviews": 144
+    },
+    "harnessTests": {
+      "command": "python -m unittest discover -s experimentos/graphify-vs-whyloom/scripts -p 'test_*.py'",
+      "passed": 100,
+      "failed": 0,
+      "historicalTestsThroughG03": 68,
+      "newCampaignEngineeringTests": 32
+    },
+    "campaignSimulation": {
+      "command": "python experimentos/graphify-vs-whyloom/scripts/campanha_dry_run.py --dry-run --compact",
+      "status": "passed",
+      "jsonParsed": true,
+      "mandatoryDescriptors": 108,
+      "stabilityDescriptors": 36,
+      "totalDescriptors": 144,
+      "runsPerHarness": 48,
+      "uniqueSessions": 144,
+      "blindReviews": 144,
+      "pairedComparisons": 6,
+      "aggregationGroups": 18,
+      "engineeringSimulationPassed": true,
+      "adoptionDecision": "pending-human-review-and-real-campaign",
+      "actionsExecuted": 0
+    },
+    "applicationRegression": {
+      "commands": ["npm ci", "npm test", "npm run lint", "npm run build", "npm audit", "npm run history:validate"],
+      "testsPassed": 160,
+      "testsFailed": 0,
+      "lint": "passed",
+      "typeScriptAndBuild": "passed",
+      "auditVulnerabilities": 0,
+      "mainChunkMinifiedKb": 448.68,
+      "mainChunkGzipKb": 141.06,
+      "dashboardChartChunkMinifiedKb": 708.24,
+      "dashboardChartChunkGzipKb": 240.1,
+      "knownBuildWarning": "Chunk DashboardChart acima de 500 kB; sem alteração de escopo ou otimização não avaliada."
+    },
+    "workflowValidation": {
+      "command": "python experimentos/graphify-vs-whyloom/scripts/validar_schemas.py",
+      "status": "passed",
+      "pyyamlVersion": "6.0.4",
+      "remoteFailureWithoutJobsReproduced": true,
+      "regressionRecord": "EXP-007"
+    },
+    "historyValidation": {
+      "command": "npm --prefix app run history:validate",
+      "status": "passed",
+      "records": 25,
+      "newRecords": ["EXP-006", "EXP-007"]
+    },
+    "gitDiffCheck": "passed"
+  },
+  "negativeCoverage": [
+    "execução ausente, duplicada ou extra",
+    "ordem, sessão, descritor ou hash divergente",
+    "retry de qualidade ou substituição de cobertura",
+    "timeout terminal e resultado fora do manifesto",
+    "métrica nula convertida em zero ou ausente do contrato",
+    "nota fora da escala 0–4",
+    "vazamento de condição, candidato, harness, modelo ou identidade na revisão cega",
+    "violação de segurança ou aresta inferida falsa",
+    "limpeza simulada incompleta",
+    "adoção automática ou custo indisponível tratado como vantagem"
+  ],
+  "preservedGates": {
+    "G00ThroughG03": "passed-local-historical-evidence-preserved",
+    "G04": "pending-preflight-and-smoke-model-access",
+    "G05": "pending-nine-real-smokes",
+    "G06": "pending-authorized-real-cleanup",
+    "C5": "pending-sealed-real-campaign-and-pilot-execution",
+    "C6": "pending-human-blind-review-and-adoption-decision",
+    "integratedMatureVersion": "open-requires-A6-B4-C6-and-owner-final-acceptance"
+  },
+  "limitations": [
+    "Fixtures e notas sintéticas não entram em estatísticas reais nem sustentam adoção.",
+    "Nenhum prompt, modelo, login, smoke real, campanha real ou cleanup real foi executado.",
+    "Adaptadores reais continuam deliberadamente não implementados nesta versão local.",
+    "A conclusão é exclusivamente de engenharia local; homologação oficial exige ambiente autorizado e evidências reais."
+  ]
+}

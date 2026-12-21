@@ -42,6 +42,7 @@ def main() -> None:
         "desenho-seguranca-destino.json",
         "regressao-contratos-locais.json",
         "regressao-robustez-residual.json",
+        "regressao-harness-maduro.json",
     }
     assert required_files <= {path.name for path in ANALYSIS.iterdir() if path.is_file()}
 
@@ -64,7 +65,7 @@ def main() -> None:
     assert evidence["applicationTestsSource"] == "feat/residual-robustness"
     assert evidence["focusedGovernanceContractTestsPassed"] == 20
     assert evidence["focusedResidualRobustnessTestsPassed"] == 23
-    assert evidence["historyRecords"] == 23
+    assert evidence["historyRecords"] == 25
     assert evidence["af05Recommendation"] == "validated-local-and-chrome-human-choice-preserved"
     assert evidence["af06FiscalCalendar"] == "open-pending-domain-owner-no-fiscal-rules-invented"
     assert evidence["evidenceV2Contract"] == "validated-local-synthetic-only"
@@ -90,7 +91,31 @@ def main() -> None:
     assert residual_regression["chromeAcceptance"]["serverLeftRunning"] is False
     assert residual_regression["cloudChangesExecuted"] is False
     assert residual_regression["deployExecuted"] is False
-    assert evidence["harnessTestsPassed"] == 68
+    assert evidence["harnessTestsPassed"] == 100
+    assert evidence["harnessTestsPassedAtG03Historical"] == 68
+    assert evidence["harnessSchemaDocuments"] == 6
+    assert evidence["harnessSchemaInstances"] == 150
+    assert evidence["syntheticCampaignDescriptors"] == 144
+    assert evidence["syntheticBlindReviews"] == 144
+    assert evidence["campaignRunsExecuted"] == 0
+    harness_regression = documents["regressao-harness-maduro.json"]
+    assert harness_regression["status"] == "passed-local-engineering-only"
+    assert harness_regression["results"]["harnessTests"]["passed"] == 100
+    assert harness_regression["results"]["harnessTests"]["failed"] == 0
+    assert harness_regression["results"]["jsonSchema"]["schemaDocuments"] == 6
+    assert harness_regression["results"]["jsonSchema"]["validatedInstances"] == 150
+    assert harness_regression["results"]["campaignSimulation"]["engineeringSimulationPassed"] is True
+    assert harness_regression["results"]["campaignSimulation"]["adoptionDecision"] == "pending-human-review-and-real-campaign"
+    assert harness_regression["results"]["applicationRegression"]["testsPassed"] == 160
+    assert harness_regression["results"]["applicationRegression"]["testsFailed"] == 0
+    assert harness_regression["results"]["applicationRegression"]["auditVulnerabilities"] == 0
+    assert harness_regression["results"]["historyValidation"]["records"] == 25
+    assert harness_regression["results"]["workflowValidation"]["status"] == "passed"
+    assert harness_regression["realExecutionReady"] is False
+    assert harness_regression["modelCallsExecuted"] == 0
+    assert harness_regression["smokeRunsExecuted"] == 0
+    assert harness_regression["campaignRunsExecuted"] == 0
+    assert harness_regression["preservedGates"]["C6"] == "pending-human-blind-review-and-adoption-decision"
     assert evidence["auditVulnerabilities"] == 0
     assert evidence["productDeployment"]["deploymentId"] == "01f1fcd050ae1e6ebf4df5a6866fbb33"
     assert evidence["productDeployment"]["status"] == "published"
@@ -213,6 +238,9 @@ def main() -> None:
     assert "01f1fcd050ae1e6ebf4df5a6866fbb33" in " ".join(items["B3"]["acceptance"])
     assert not any("não publicado" in text for text in items["B3"]["acceptance"])
     assert items["B1"]["status"] != "done" and items["B2"]["status"] != "done"
+    assert items["C0"]["status"] == "done-structural"
+    assert "powerbi-models/analysis/regressao-harness-maduro.json" in items["C0"]["evidence"]
+    assert items["C6"]["status"] == "blocked-dependency"
     assert items["B4"]["status"] == "blocked-dependency"
     assert "powerbi-models/analysis/regressao-robustez-residual.json" in items["B4"]["evidence"]
     assert any("AF-06 aberto" in text for text in items["B4"]["acceptance"])
@@ -240,7 +268,7 @@ def main() -> None:
     decision_ids = [item["id"] for item in decisions]
     gates = [f"{track}{number}" for track, last in (("A", 6), ("B", 4), ("C", 6)) for number in range(last + 1)]
     coverage = [
-        "F0 concluído", "Pacote A1 com direções selecionadas", "131 testes", "160 testes", "23 registros", "68 testes",
+        "F0 concluído", "Pacote A1 com direções selecionadas", "131 testes", "160 testes", "23 registros", "25 registros", "68 testes", "100 testes", "150 instâncias", "seis contratos JSON Schema",
         "01f1fcd050ae1e6ebf4df5a6866fbb33", "a3fdd0c0353ff3a0", "044b8e7372ba8995",
         "b55d46aa7cee0d7d", "2039607ee829cc4b", "1.085", "254", "460", "248",
         "Números & indicadores", "Storytelling técnico", "Mista", "Diretoria/executiva",

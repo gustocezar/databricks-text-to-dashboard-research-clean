@@ -390,7 +390,7 @@
     {
       "id": "C0",
       "track": "harness",
-      "title": "Preservar G00–G03 e memória aprovada",
+      "title": "Preservar G00–G03 e concluir a engenharia local do harness",
       "status": "done-structural",
       "depends_on": [],
       "authorization": "none",
@@ -401,15 +401,21 @@
       "deliverables": [
         "Nove sandboxes",
         "grafos e índices",
-        "nove registros stable"
+        "nove registros stable",
+        "simulação determinística de 144 execuções",
+        "revisão cega e agregação sintéticas",
+        "seis JSON Schemas e CI sem modelos"
       ],
       "acceptance": [
-        "68 testes do pilot-check",
+        "68 testes históricos de G03 preservados",
+        "100 testes atuais do harness e 150 instâncias de schema",
         "human_memory_approval=approved",
-        "Zero chamadas de modelo"
+        "Zero chamadas de modelo",
+        "Adoção e G04–G06/C6 continuam pendentes"
       ],
       "evidence": [
-        "powerbi-models/analysis/g03-resumo-sanitizado.json"
+        "powerbi-models/analysis/g03-resumo-sanitizado.json",
+        "powerbi-models/analysis/regressao-harness-maduro.json"
       ]
     },
     {

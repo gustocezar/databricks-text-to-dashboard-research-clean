@@ -7,7 +7,7 @@
 
 ## 1. Contexto
 
-Os quatro PBITs têm 21 páginas, 1.085 visuais, 254 medidas e `containsData=false`. A extração recuperou 47 fontes Databricks candidatas, mas não verificou existência, owners ou privilégios no Unity Catalog. As 20 direções A1 estão selecionadas, porém nenhuma decisão de negócio foi marcada como aprovada. A página **Implantação** de `[Vida] Clientes` é a proposta de piloto, não um escopo homologado.
+Os quatro PBITs têm 21 páginas, 1.085 visuais, 254 medidas e `containsData=false`. A extração recuperou 47 fontes Databricks candidatas, mas não verificou existência, owners ou privilégios no Unity Catalog. As 20 direções A1 estão selecionadas, porém nenhuma decisão de negócio foi marcada como aprovada. A página **Implantação** de `RELATORIO-A` é a proposta de piloto, não um escopo homologado.
 
 O produto já oferece React + BFF + Genie, HTML offline e uma baseline estrutural Power BI. Isso não comprova paridade visual, valores, interações, RLS/OLS ou desempenho. Não se deve escolher um destino universal nem desligar os relatórios originais antes das evidências.
 
@@ -41,9 +41,9 @@ Nenhuma célula representa medição de desempenho ou custo. Esses valores perma
 
 | Relatório | Direção proposta | Condição para avançar |
 |---|---|---|
-| `[Vida] Clientes` | Power BI como referência; React + BFF para a fatia de texto livre; avaliação nativa somente após A1 | Aprovar página/indicadores, dependências e evidências da baseline `a3fdd0c0353ff3a0` |
-| `[Vida] Implantação` | Manter separado de Clientes até reconciliar fato, medidas e relações | Reusar apenas objetos aprovados; sem herdar o aceite do piloto |
-| `[Vida] Cotação` | Tratar como contexto próprio, com 140 medidas e seis páginas | Resolver calendário, parâmetros, medidas divergentes e 200 visuais não mapeados |
+| `RELATORIO-A` | Power BI como referência; React + BFF para a fatia de texto livre; avaliação nativa somente após A1 | Aprovar página/indicadores, dependências e evidências da baseline `a3fdd0c0353ff3a0` |
+| `RELATORIO-C` | Manter separado de Clientes até reconciliar fato, medidas e relações | Reusar apenas objetos aprovados; sem herdar o aceite do piloto |
+| `RELATORIO-D` | Tratar como contexto próprio, com 140 medidas e seis páginas | Resolver calendário, parâmetros, medidas divergentes e 200 visuais não mapeados |
 | `Relatório D` | Domínio de qualidade separado; não tratá-lo como extensão automática de Vida | Verificar fontes de qualidade, data de execução, 31 relacionamentos e regras próprias |
 
 ## 5. Linhagem e núcleo semântico

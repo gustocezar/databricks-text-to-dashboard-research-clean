@@ -29,6 +29,11 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Preparar validador JSON Schema em ambiente isolado
+        run: |
+          python -m venv "$RUNNER_TEMP/graph-engine-ci"
+          "$RUNNER_TEMP/graph-engine-ci/bin/python" -m pip install --disable-pip-version-check --requirement experimentos/graphify-vs-whyloom/requirements-ci.txt
+
       - name: Preparar Node para validar a memória
         uses: actions/setup-node@v4
         with:
@@ -40,8 +45,16 @@ jobs:
       - name: Validar tarefas, plano e contratos
         run: python experimentos/graphify-vs-whyloom/scripts/validar.py
 
+      - name: Validar JSON Schema 2020-12 completo
+        run: "$RUNNER_TEMP/graph-engine-ci/bin/python experimentos/graphify-vs-whyloom/scripts/validar_schemas.py"
+
       - name: Testar máquina de estados, adaptadores e limites
         run: python -m unittest discover -s experimentos/graphify-vs-whyloom/scripts -p 'test_*.py' -v
+
+      - name: Simular campanha completa sem executar prompts
+        run: |
+          python experimentos/graphify-vs-whyloom/scripts/campanha_dry_run.py --dry-run --compact > "$RUNNER_TEMP/campaign-engineering-simulation.json"
+          python -m json.tool "$RUNNER_TEMP/campaign-engineering-simulation.json" > /dev/null
 
       - name: Executar somente dry-run compacto
         run: python experimentos/graphify-vs-whyloom/scripts/executar.py --dry-run --compact > "$RUNNER_TEMP/graph-engine-dry-run.json"

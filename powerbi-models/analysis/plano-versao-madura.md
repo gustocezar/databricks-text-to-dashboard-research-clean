@@ -144,7 +144,7 @@ O detalhe sanitizado da comparação está em `powerbi-models/analysis/comparaca
 
 ### A3. Construir uma fatia vertical piloto
 
-**Piloto proposto:** uma fatia de `[Vida] Clientes`, e não os quatro relatórios de uma vez. É o candidato inicial por reunir o menor número de páginas, visuais e medidas entre os quatro e compartilhar a fato de propostas com Implantação. A página e os indicadores exatos serão escolhidos com o responsável de domínio depois de A1; essa preferência não dispensa o gate.
+**Piloto proposto:** uma fatia de `RELATORIO-A`, e não os quatro relatórios de uma vez. É o candidato inicial por reunir o menor número de páginas, visuais e medidas entre os quatro e compartilhar a fato de propostas com Implantação. A página e os indicadores exatos serão escolhidos com o responsável de domínio depois de A1; essa preferência não dispensa o gate.
 
 **Recorte mínimo:**
 
