@@ -2,7 +2,7 @@
 
 > **Estado: G00–G03 concluídos localmente, com memória aprovada; gabaritos aprovados.** Os 12 gabaritos foram verificados contra o código e aprovados explicitamente pelo usuário em 19/12/2026. Os nove sandboxes foram criados; Graphify 0.9.131 e Whyloom 0.8.0 no commit fixado foram instalados somente nos seis ambientes candidatos, com três baselines limpos. O G03 produziu três grafos code-only idênticos, três índices Whyloom válidos e três registros de memória por ambiente. O usuário revisou e aprovou explicitamente `PBI-003`, `PBI-005` e `SETUP-001`; os nove arquivos estão `stable` e possuem verificação `human:owner`. As evidências estão em `.sandboxes/g02-manifest.json` e `.sandboxes/g03-manifest.json`. Nenhuma integração de harness, rodada mensurável ou chamada de modelo foi realizada. G04–G06 permanecem bloqueados; G04 ainda exige autorização `smoke-model-access`. Este diretório não faz parte do runtime nem do aplicativo publicado.
 
-> **Engenharia local finalizada em 21/12/2026:** a bancada agora exercita de ponta a ponta, somente com fixtures determinísticas, o manifesto de 144 execuções, registros sanitizados, revisão cega com mapa separado, agregação pareada, pesos, gates e limpeza simulada. São 100 testes de harness e 150 instâncias validadas contra seis JSON Schemas 2020-12. Isso conclui a engenharia local, **não** a campanha empírica: `adoption_decision` permanece `pending-human-review-and-real-campaign`; G04–G06/C6 e os nove smokes reais continuam pendentes.
+> **Engenharia local finalizada em 21/12/2026:** a bancada exercita de ponta a ponta, somente com fixtures determinísticas, o manifesto de 144 execuções, registros sanitizados, revisão cega com mapa separado, agregação pareada, pesos, gates e limpeza simulada. São 116 testes de harness e 150 instâncias validadas contra seis JSON Schemas 2020-12. O proprietário escolheu **Whyloom como candidato preferencial**, sem aprovar adoção; o adaptador local read-only está implementado e testado com subprocessos simulados, mas nenhuma consulta real foi executada. Isso não conclui a campanha empírica: `adoption_decision` permanece `pending-human-review-and-real-campaign`; G04–G06/C6 e os nove smokes reais continuam pendentes.
 
 ## Objetivo
 
@@ -61,6 +61,8 @@ Não existe opção `--execute`. O runner lê somente os arquivos do experimento
 A validação JSON Schema completa usa `jsonschema==4.26.0`, fixado em `requirements-ci.txt`. O CI instala essa dependência somente em um venv descartável; o validador de invariantes e os demais runners continuam usando a biblioteca padrão.
 
 Os construtores `scripts/harnesses.py` e `scripts/harness_dry_run.py` também produzem o pré-flight sanitizado dos adaptadores Copilot CLI e Claude Code: UUID novo, modelo fixo, orçamento específico, hash do prompt, flags de segurança e `metric_gaps`. `real_execution_ready` é sempre falso nesta versão. O plano usa placeholders não executáveis; autenticação, skills, permissões e limpeza reais dependem de smoke autorizado. Exemplos completos estão em `ANALISE-HARNESSES.md`.
+
+`scripts/whyloom_adapter.py` é um adaptador operacional separado, somente para consultas locais Whyloom read-only dentro dos sandboxes G03. Ele não implementa nem chama modelos ou harnesses. O modo real exige `--execute-local --authorize-local-read-only`; o dry-run e os testes não criam artefatos nem chamam subprocessos. O checklist completo está em `WHYLOOM-SMOKE-CHECKLIST.md`.
 
 ### Simulação de engenharia da campanha
 
@@ -324,7 +326,8 @@ A amostra pequena serve para decidir se vale ampliar o experimento, não para pr
 - `scripts/bootstrap.py`: G00/G01, criação idempotente e verificação dos nove sandboxes;
 - `scripts/verify_g02.py`: versões, pins, baselines, extras, integrações, processos e evidência G02;
 - `scripts/verify_g03.py`: código, grafos code-only, stubs de importação, índices, aceite humano, baselines e evidência G03;
-- `scripts/test_plano.py`, `scripts/test_harnesses.py`, `scripts/test_smoke.py`, `scripts/test_bootstrap.py`, `scripts/test_g02.py`, `scripts/test_g03.py` e `scripts/test_campanha.py`: 100 testes sintéticos das transições, adaptadores, smoke, isolamento, campanha e políticas;
+- `scripts/test_plano.py`, `scripts/test_harnesses.py`, `scripts/test_smoke.py`, `scripts/test_bootstrap.py`, `scripts/test_g02.py`, `scripts/test_g03.py`, `scripts/test_campanha.py` e `scripts/test_whyloom_adapter.py`: 116 testes sintéticos das transições, adaptadores, smoke, isolamento, campanha e políticas;
+- `scripts/whyloom_adapter.py` e `WHYLOOM-SMOKE-CHECKLIST.md`: consultas Whyloom locais read-only, dry-run sanitizado e preparação dos nove smokes; nenhuma chamada de modelo;
 - `Makefile`: atalhos opcionais; Python permanece o caminho canônico;
 - `.github/workflows/experimentos-graph-engine.yml`: validação estática no CI;
 - `.sandboxes/`, `resultados/`, `graphify-out/` e `.whyloom/`: saídas locais ignoradas pelo Git.
