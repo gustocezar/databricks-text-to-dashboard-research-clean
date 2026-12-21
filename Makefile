@@ -1,13 +1,17 @@
-.PHONY: pilot-check pilot-dry-run smoke-dry-run smoke-bootstrap-dry-run smoke-g01 smoke-g02-check smoke-g03-check
+.PHONY: pilot-check pilot-dry-run campaign-dry-run smoke-dry-run smoke-bootstrap-dry-run smoke-g01 smoke-g02-check smoke-g03-check
 
 PYTHON ?= python
 
 pilot-check:
 	$(PYTHON) experimentos/graphify-vs-whyloom/scripts/validar.py
+	$(PYTHON) experimentos/graphify-vs-whyloom/scripts/validar_schemas.py
 	$(PYTHON) -m unittest discover -s experimentos/graphify-vs-whyloom/scripts -p 'test_*.py'
 
 pilot-dry-run:
 	$(PYTHON) experimentos/graphify-vs-whyloom/scripts/executar.py --dry-run --compact
+
+campaign-dry-run:
+	$(PYTHON) experimentos/graphify-vs-whyloom/scripts/campanha_dry_run.py --dry-run --compact
 
 smoke-dry-run:
 	$(PYTHON) experimentos/graphify-vs-whyloom/scripts/smoke_dry_run.py --dry-run --compact

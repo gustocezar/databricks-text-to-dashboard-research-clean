@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.local/graph-engine-blind-review-simulation.schema.json",
+  "title": "GraphEngineBlindReviewPackage",
+  "type": "object",
+  "required": ["kind", "version", "example", "rubric_version", "real_review_executed", "model_calls_executed", "reviews", "warning"],
+  "properties": {
+    "kind": {"const": "GraphEngineBlindReviewPackage"},
+    "version": {"const": 1},
+    "example": {"const": true},
+    "rubric_version": {"const": 1},
+    "real_review_executed": {"const": false},
+    "model_calls_executed": {"const": 0},
+    "reviews": {
+      "type": "array",
+      "minItems": 144,
+      "maxItems": 144,
+      "items": {
+        "type": "object",
+        "required": ["blind_id", "task_id", "response_sha256", "correctness_0_4", "evidence_precision_0_4", "dimension_scores_0_4", "reviewer"],
+        "properties": {
+          "blind_id": {"type": "string", "pattern": "^BLIND-[0-9a-f]{24}$"},
+          "task_id": {"type": "string", "pattern": "^T(0[1-9]|1[0-2])$"},
+          "response_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "correctness_0_4": {"type": "integer", "minimum": 0, "maximum": 4},
+          "evidence_precision_0_4": {"type": "integer", "minimum": 0, "maximum": 4},
+          "dimension_scores_0_4": {
+            "type": "object",
+            "required": ["correctness_and_evidence", "investigation_time", "token_and_file_efficiency", "impact_and_traceability", "memory_and_constraint_governance", "security_and_offline_operation"],
+            "properties": {
+              "correctness_and_evidence": {"type": "integer", "minimum": 0, "maximum": 4},
+              "investigation_time": {"type": "integer", "minimum": 0, "maximum": 4},
+              "token_and_file_efficiency": {"type": "integer", "minimum": 0, "maximum": 4},
+              "impact_and_traceability": {"type": "integer", "minimum": 0, "maximum": 4},
+              "memory_and_constraint_governance": {"type": "integer", "minimum": 0, "maximum": 4},
+              "security_and_offline_operation": {"type": "integer", "minimum": 0, "maximum": 4}
+            },
+            "additionalProperties": false
+          },
+          "reviewer": {"const": "simulacao-local-sem-valor-empirico"}
+        },
+        "additionalProperties": false
+      }
+    },
+    "warning": {"type": "string", "minLength": 20}
+  },
+  "additionalProperties": false
+}

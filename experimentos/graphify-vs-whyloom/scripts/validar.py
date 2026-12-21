@@ -3,7 +3,7 @@
 
 Os arquivos JSON Schema são os contratos canônicos. Este script complementa sua
 revisão com checagens locais de integridade, caminhos, símbolos e segurança;
-não substitui um validador JSON Schema completo em CI.
+validar_schemas.py executa a validação JSON Schema 2020-12 completa.
 """
 
 from __future__ import annotations
@@ -14,6 +14,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from campanha import CampaignError, simulate_campaign
 from plano import validate_plan
 from smoke import validate_smoke
 
@@ -131,7 +132,7 @@ def validate_example(run: dict[str, Any], task_ids: set[str]) -> None:
 
 
 def main() -> int:
-    for schema in ["contratos/tarefas.schema.json", "contratos/execucao.schema.json", "contratos/plano-execucao.schema.json", "contratos/smoke.schema.json"]:
+    for schema in ["contratos/tarefas.schema.json", "contratos/execucao.schema.json", "contratos/plano-execucao.schema.json", "contratos/smoke.schema.json", "contratos/campanha.schema.json", "contratos/revisao-cega.schema.json"]:
         schema_data = load(schema)
         require(schema_data.get("type") == "object", f"{schema}: schema inválido")
     task_set = load("tarefas.json")
@@ -146,13 +147,21 @@ def main() -> int:
     validate_example(example, {task.get("id") for task in task_set.get("tasks", [])})
     ERRORS.extend(validate_plan(plan, task_set, policy))
     ERRORS.extend(validate_smoke(smoke, task_set))
+    if not ERRORS:
+        try:
+            simulation = simulate_campaign(task_set, plan, policy)
+            require(simulation["engineering_simulation_passed"] is True, "Simulação de engenharia da campanha falhou")
+            require(simulation["adoption_decision"] == "pending-human-review-and-real-campaign", "Simulação não pode decidir adoção")
+            require(simulation["model_calls_executed"] == 0 and simulation["campaign_runs_executed"] == 0, "Simulação não pode contar execuções reais")
+        except (CampaignError, KeyError, TypeError, ValueError) as exc:
+            ERRORS.append(f"Campanha sintética inválida: {exc}")
     if ERRORS:
         for error in ERRORS:
             print(f"ERRO: {error}", file=sys.stderr)
         print(f"FALHA: {len(ERRORS)} problema(s)", file=sys.stderr)
         return 1
-    print("OK: 12 tarefas, plano executável, smoke, caminhos, símbolos, memória, critérios e exemplo validados")
-    print(f"OK: gabaritos {task_set.get('gabarito_status')}; nenhuma execução real registrada")
+    print("OK: 12 tarefas, plano, smoke, campanha sintética, revisão cega, agregação, caminhos, símbolos e memória validados")
+    print(f"OK: gabaritos {task_set.get('gabarito_status')}; 144 fixtures simuladas; nenhuma execução real registrada")
     return 0
 
 
