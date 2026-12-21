@@ -46,7 +46,7 @@ jobs:
         run: python experimentos/graphify-vs-whyloom/scripts/validar.py
 
       - name: Validar JSON Schema 2020-12 completo
-        run: "$RUNNER_TEMP/graph-engine-ci/bin/python" experimentos/graphify-vs-whyloom/scripts/validar_schemas.py
+        run: "$RUNNER_TEMP/graph-engine-ci/bin/python experimentos/graphify-vs-whyloom/scripts/validar_schemas.py"
 
       - name: Testar máquina de estados, adaptadores e limites
         run: python -m unittest discover -s experimentos/graphify-vs-whyloom/scripts -p 'test_*.py' -v
