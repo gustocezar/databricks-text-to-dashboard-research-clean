@@ -1,4 +1,4 @@
-.PHONY: pilot-check pilot-dry-run campaign-dry-run smoke-dry-run smoke-bootstrap-dry-run smoke-g01 smoke-g02-check smoke-g03-check
+.PHONY: pilot-check pilot-dry-run campaign-dry-run smoke-dry-run smoke-bootstrap-dry-run smoke-g01 smoke-g02-check smoke-g03-check whyloom-adapter-check
 
 PYTHON ?= python
 
@@ -30,3 +30,7 @@ smoke-g02-check:
 # Somente verifica G03; não regenera grafos, não aceita memória e não chama modelos.
 smoke-g03-check:
 	$(PYTHON) experimentos/graphify-vs-whyloom/scripts/verify_g03.py
+
+# Testa somente com runner e sandboxes sintéticos; não executa Whyloom ou modelos.
+whyloom-adapter-check:
+	$(PYTHON) -m unittest discover -s experimentos/graphify-vs-whyloom/scripts -p 'test_whyloom_adapter.py' -v

@@ -122,7 +122,7 @@ Os futuros adaptadores devem implementar o mesmo contrato conceitual:
 | `sanitize` | Métricas, flags e hashes | Prompt/resposta/SQL/dados no resultado |
 | `cleanup` | Encerrar processos e remover integrações | Resíduo fora do sandbox |
 
-Os construtores `harnesses.py` e `harness_dry_run.py` já produzem planos sanitizados para Copilot CLI e Claude Code, com UUID, modelo fixo, orçamento, hash do prompt, flags de segurança e lacunas de métricas. Eles não executam subprocessos. **Nenhum adaptador de execução real está implementado**: autenticação, skills, permissões, rede e limpeza continuam exigindo smoke real autorizado.
+Os construtores `harnesses.py` e `harness_dry_run.py` já produzem planos sanitizados para Copilot CLI e Claude Code, com UUID, modelo fixo, orçamento, hash do prompt, flags de segurança e lacunas de métricas. Eles não executam subprocessos. **Nenhum adaptador de execução real de modelo está implementado**: autenticação, skills, permissões, rede e limpeza continuam exigindo smoke real autorizado. O módulo separado `whyloom_adapter.py` executa somente consultas Whyloom locais read-only mediante autorização específica; não chama harnesses ou modelos e ainda não foi executado contra o CLI real.
 
 ### Dry-run dos construtores headless
 
@@ -179,7 +179,7 @@ O contrato `execucao.schema.json` exige `execution_mode` e `metric_gaps`. Campos
 
 Em 21/12/2026, a bancada passou a exercitar localmente o fluxo completo com fixtures determinísticas: 144 descritores únicos, ordem intercalada, hashes de prompt, sessões únicas, resultados sanitizados, revisão cega sem identidade da condição, mapa separado, medianas pareadas, seis dimensões ponderadas e gates de segurança/limpeza. O VS Code sintético mantém tokens e custo como `null`, e as comparações declaram 12 pares de cobertura perdida para essas métricas.
 
-A suíte contém 100 testes e o validador completo cobre 150 instâncias com seis JSON Schemas 2020-12. A simulação não executa adaptadores reais, não gera arquivos, não chama modelos e não conta smoke/campanha. O resultado permanece `pending-human-review-and-real-campaign`, mesmo com notas sintéticas máximas; C6 não pode ser derivado dessas fixtures.
+A suíte contém 116 testes e o validador completo cobre 150 instâncias com seis JSON Schemas 2020-12. A simulação não executa adaptadores reais, não gera arquivos, não chama modelos e não conta smoke/campanha. Os 16 testes do adaptador Whyloom usam runner e sandboxes sintéticos; nenhuma consulta local real foi executada. O resultado permanece `pending-human-review-and-real-campaign`, mesmo com notas sintéticas máximas; C6 não pode ser derivado dessas fixtures.
 
 ## Decisão de aplicabilidade
 

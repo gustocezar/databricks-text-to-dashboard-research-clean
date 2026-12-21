@@ -101,6 +101,18 @@ def validate_policy(policy: dict[str, Any]) -> None:
     require(len(gates) >= 7 and all(gate.get("blocking") is True for gate in gates), "Gates obrigatórios incompletos")
     require(set(policy.get("approved_conditions", [])) == {"baseline", "graphify", "whyloom"}, "Condições inválidas")
     require(set(policy.get("median_comparison", {}).get("stability_repeat_tasks", [])) == {"T01", "T03", "T07", "T11"}, "Repetições da política divergentes")
+    preference = policy.get("owner_preference", {})
+    require(preference.get("candidate") == "whyloom", "Preferência do proprietário deve preservar Whyloom")
+    require(preference.get("status") == "preferred-pending-real-validation", "Preferência Whyloom não pode ser tratada como validação real")
+    require(preference.get("adoption_approved") is False, "Adoção Whyloom continua pendente de campanha e ADR")
+    checklist = PILOT / "WHYLOOM-SMOKE-CHECKLIST.md"
+    require(checklist.is_file(), "Checklist sanitizado Whyloom ausente")
+    require((PILOT / "scripts/whyloom_adapter.py").is_file(), "Adaptador local Whyloom ausente")
+    if checklist.is_file():
+        text = checklist.read_text(encoding="utf-8")
+        for case_id in ["SMOKE-COPILOT-WHYLOOM", "SMOKE-CLAUDE-WHYLOOM", "SMOKE-VSCODE-WHYLOOM"]:
+            require(case_id in text, f"Checklist Whyloom sem {case_id}")
+        require("campaign_results_allowed=false" in text, "Checklist deve impedir promoção à campanha")
 
 
 def validate_example(run: dict[str, Any], task_ids: set[str]) -> None:

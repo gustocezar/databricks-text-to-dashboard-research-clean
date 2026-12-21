@@ -108,6 +108,10 @@ A evidência está em `.sandboxes/g03-manifest.json` e nos arquivos `g03-index.j
 
 `make smoke-g01` é um atalho opcional para o mesmo bootstrap. Em máquinas sem `make`, use diretamente Python; nenhuma das rotas instala “tudo” automaticamente ou contorna restrições corporativas.
 
+## Adaptador Whyloom e checklist operacional
+
+O proprietário escolheu Whyloom como candidato preferencial, sem dispensa do baseline, Graphify ou revisão cega. `scripts/whyloom_adapter.py` prepara e, somente com autorização local separada, executa consultas read-only no índice do sandbox. Ele não implementa chamadas de modelo e não substitui G04/G05. O passo a passo sanitizado dos três adaptadores e dos nove smokes está em `WHYLOOM-SMOKE-CHECKLIST.md`. Nenhuma consulta local real foi executada nesta atualização.
+
 ## Checklist para uma futura execução autorizada
 
 ### Antes de G01
