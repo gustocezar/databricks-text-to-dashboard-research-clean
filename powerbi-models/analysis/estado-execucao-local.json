@@ -70,8 +70,13 @@
     "pptxGenerated": false,
     "acquisitionCapabilitiesDesigned": 18,
     "multiuserCasesDesigned": 14,
-    "harnessTestsPassed": 100,
+    "harnessTestsPassed": 116,
     "harnessTestsPassedAtG03Historical": 68,
+    "whyloomAdapterTestsPassed": 16,
+    "whyloomLocalAdapterImplemented": true,
+    "whyloomLocalQueriesExecuted": 0,
+    "whyloomOwnerPreference": "preferred-pending-real-validation",
+    "realHarnessModelAdaptersImplemented": false,
     "harnessEngineering": "done-local-synthetic-only-real-campaign-and-adoption-pending",
     "harnessSchemaDocuments": 6,
     "harnessSchemaInstances": 150,
@@ -157,6 +162,8 @@
     "app/server/session-policy.ts",
     "powerbi-models/analysis/regressao-contratos-locais.json",
     "powerbi-models/analysis/regressao-robustez-residual.json",
-    "powerbi-models/analysis/regressao-harness-maduro.json"
+    "powerbi-models/analysis/regressao-harness-maduro.json",
+    "experimentos/graphify-vs-whyloom/WHYLOOM-SMOKE-CHECKLIST.md",
+    "experimentos/graphify-vs-whyloom/scripts/whyloom_adapter.py"
   ]
 }

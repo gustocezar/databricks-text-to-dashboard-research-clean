@@ -408,14 +408,17 @@
       ],
       "acceptance": [
         "68 testes históricos de G03 preservados",
-        "100 testes atuais do harness e 150 instâncias de schema",
+        "116 testes atuais do harness e 150 instâncias de schema",
+        "Whyloom preferencial, com adaptador local read-only e checklist preparados; zero consultas reais",
         "human_memory_approval=approved",
         "Zero chamadas de modelo",
         "Adoção e G04–G06/C6 continuam pendentes"
       ],
       "evidence": [
         "powerbi-models/analysis/g03-resumo-sanitizado.json",
-        "powerbi-models/analysis/regressao-harness-maduro.json"
+        "powerbi-models/analysis/regressao-harness-maduro.json",
+        "experimentos/graphify-vs-whyloom/WHYLOOM-SMOKE-CHECKLIST.md",
+        "experimentos/graphify-vs-whyloom/scripts/whyloom_adapter.py"
       ]
     },
     {
@@ -447,6 +450,7 @@
       ],
       "evidence": [
         "powerbi-models/analysis/g04-checklist.md",
+        "experimentos/graphify-vs-whyloom/WHYLOOM-SMOKE-CHECKLIST.md",
         "powerbi-models/analysis/g04-readiness.json",
         "powerbi-models/validate-g04-readiness.py"
       ]

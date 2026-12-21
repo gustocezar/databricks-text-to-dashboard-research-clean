@@ -14,6 +14,13 @@
   "official_harnesses": ["copilot-cli", "vscode-copilot", "claude-code"],
   "optional_harnesses": ["generic-agent-skills", "mcp-compatible-agent"],
   "approved_conditions": ["baseline", "graphify", "whyloom"],
+  "owner_preference": {
+    "candidate": "whyloom",
+    "status": "preferred-pending-real-validation",
+    "decided_at": "2026-12-21",
+    "adoption_approved": false,
+    "final_decision_requires": ["nine-real-smokes", "real-campaign", "human-blind-review", "adoption-adr"]
+  },
   "candidate_pins": {
     "graphify": {"package": "graphifyy", "version": "0.9.131", "source_commit": "05849b4d4fca94a4cba8b70501346720246106ed"},
     "whyloom": {"package": "whyloom", "source": "gustocezar/whyloom", "source_commit": "7972276dc2fe3f15262548b2909427d75577aa60"}

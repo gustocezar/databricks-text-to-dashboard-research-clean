@@ -2,12 +2,20 @@
   "kind": "MatureHarnessEngineeringRegression",
   "version": 1,
   "date": "2026-12-21",
-  "branch": "chore/final-mature-harness",
-  "scope": "Engenharia local final do harness e do framework: contratos, campanha determinística sintética, revisão cega, agregação, segurança, testes, CI e documentação.",
+  "branch": "feat/whyloom-local-adapter",
+  "publicationStatus": "prepared-for-review",
+  "scope": "Engenharia local do harness e do framework: contratos, campanha determinística sintética, revisão cega, agregação, segurança, adaptador Whyloom local read-only, testes, CI e documentação.",
+  "ownerPreference": {
+    "candidate": "whyloom",
+    "status": "preferred-pending-real-validation",
+    "adoptionApproved": false
+  },
   "status": "passed-local-engineering-only",
   "syntheticFixturesOnly": true,
   "realExecutionReady": false,
-  "realAdaptersImplemented": false,
+  "realHarnessModelAdaptersImplemented": false,
+  "whyloomLocalAdapterImplemented": true,
+  "whyloomLocalQueriesExecuted": 0,
   "realExecutionExecuted": false,
   "modelCallsExecuted": 0,
   "smokeRunsExecuted": 0,
@@ -31,10 +39,21 @@
     },
     "harnessTests": {
       "command": "python -m unittest discover -s experimentos/graphify-vs-whyloom/scripts -p 'test_*.py'",
-      "passed": 100,
+      "passed": 116,
       "failed": 0,
       "historicalTestsThroughG03": 68,
-      "newCampaignEngineeringTests": 32
+      "newCampaignEngineeringTests": 32,
+      "newWhyloomLocalAdapterTests": 16
+    },
+    "whyloomLocalAdapter": {
+      "command": "python -m unittest discover -s experimentos/graphify-vs-whyloom/scripts -p 'test_whyloom_adapter.py' -v",
+      "status": "passed-synthetic-runner-only",
+      "testsPassed": 16,
+      "testsFailed": 0,
+      "localQueriesExecuted": 0,
+      "modelCallsExecuted": 0,
+      "smokeRunsExecuted": 0,
+      "checklist": "experimentos/graphify-vs-whyloom/WHYLOOM-SMOKE-CHECKLIST.md"
     },
     "campaignSimulation": {
       "command": "python experimentos/graphify-vs-whyloom/scripts/campanha_dry_run.py --dry-run --compact",
@@ -90,7 +109,10 @@
     "vazamento de condição, candidato, harness, modelo ou identidade na revisão cega",
     "violação de segurança ou aresta inferida falsa",
     "limpeza simulada incompleta",
-    "adoção automática ou custo indisponível tratado como vantagem"
+    "adoção automática ou custo indisponível tratado como vantagem",
+    "consulta Whyloom sem autorização, operação de escrita ou opção injetada",
+    "credencial herdada, prompt/resposta no resultado ou artefato bruto dentro do repositório",
+    "timeout repetido, JSON inválido aceito ou saída bruta acima do limite"
   ],
   "preservedGates": {
     "G00ThroughG03": "passed-local-historical-evidence-preserved",
@@ -104,7 +126,8 @@
   "limitations": [
     "Fixtures e notas sintéticas não entram em estatísticas reais nem sustentam adoção.",
     "Nenhum prompt, modelo, login, smoke real, campanha real ou cleanup real foi executado.",
-    "Adaptadores reais continuam deliberadamente não implementados nesta versão local.",
+    "Adaptadores reais de modelo continuam deliberadamente não implementados; o adaptador Whyloom executa somente consultas locais e não foi executado contra o CLI real.",
+    "A preferência do proprietário pelo Whyloom não substitui os nove smokes, a campanha, a revisão cega ou o ADR final.",
     "A conclusão é exclusivamente de engenharia local; homologação oficial exige ambiente autorizado e evidências reais."
   ]
 }
