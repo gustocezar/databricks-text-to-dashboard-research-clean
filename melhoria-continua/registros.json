@@ -1,26 +1,27 @@
 [
   {
     "id": "GENIE-001",
-    "title": "IDs, medidas, rankings e períodos apresentados incorretamente",
-    "status": "published",
-    "areas": ["genie", "normalização", "KPI", "gráficos", "react", "html"],
-    "symptoms": ["ID selecionado como medida ou KPI", "ranking fora de ordem", "medida não aditiva somada como total", "eixo temporal com período ambíguo"],
-    "root_cause": "A normalização genérica inferia semântica principalmente por nomes e tipos, sem distinguir identificadores, aditividade, intenção de ranking e composição de períodos.",
+    "title": "IDs, medidas, rankings, categorias e períodos apresentados incorretamente",
+    "status": "validated-local",
+    "areas": ["genie", "normalização", "KPI", "gráficos", "react", "html", "timeout"],
+    "symptoms": ["ID selecionado como medida ou KPI", "ranking fora de ordem", "medida não aditiva somada como total", "eixo temporal com período ambíguo", "categoria composta duplicada", "rosca ignorava a pergunta", "ranking cortado antes da ordenação", "timeout retornado como erro genérico"],
+    "root_cause": "A normalização genérica inferia semântica principalmente por nomes e tipos, sem distinguir identificadores, aditividade, intenção de ranking e composição de períodos. Na reincidência, a categoria composta era recalculada em mais de um ponto, a escolha de rosca ignorava a pergunta e o ranking limitava as linhas antes de ordenar; timeout também não era traduzido no contrato HTTP.",
     "double_diamond": {
-      "discover": "Quatro perguntas reais Bakehouse revelaram falhas diferentes de apresentação, agrupadas como AF-01 a AF-04, sem presumir que o SQL estava errado.",
-      "define": "Foram separados quatro mecanismos: seleção de medidas, agregação do recorte, ordenação de ranking e composição do eixo/séries temporais.",
-      "develop": "O BFF passou a excluir IDs das medidas, identificar não aditivas, ordenar rankings pela primeira medida válida e compor dimensões/períodos com seriesField.",
-      "deliver": "As correções foram exercitadas nos quatro casos controlados no Databricks Apps e no HTML real; outros schemas continuam exigindo aceite próprio."
+      "discover": "Quatro perguntas reais Bakehouse revelaram falhas diferentes de apresentação, agrupadas como AF-01 a AF-04, sem presumir que o SQL estava errado. A auditoria AUD-08 acrescentou casos com duas dimensões, metadados em inglês e pergunta em português, 205 linhas e aborto por tempo limite.",
+      "define": "Foram separados seleção de medidas, agregação do recorte, ordenação de ranking, composição do eixo/séries temporais, memoização da categoria, intenção da pergunta e tradução de timeout. O recorte deve ser ordenado por completo antes de escolher o top N.",
+      "develop": "O BFF passou a excluir IDs das medidas, identificar não aditivas, ordenar rankings pela primeira medida válida e compor dimensões/períodos com seriesField. Na correção AUD-08, categoryField foi memoizado, a pergunta entrou na recomendação de rosca, todas as linhas recebidas passaram a ser ordenadas antes do slice e TimeoutError/AbortError passou a responder 504 GENIE_TIMEOUT.",
+      "deliver": "As primeiras correções foram exercitadas nos quatro casos controlados no Databricks Apps e no HTML real. Os novos casos passaram em 13 testes focados; publicação e aceite conectado desta reincidência continuam pendentes, portanto o estado voltou para validated-local."
     },
-    "solution": "Normalização semântica no BFF, apresentação compartilhada entre React e HTML e explicação explícita quando o valor representa somente a primeira linha ou o recorte retornado.",
-    "prevention": ["Não inferir total da fonte a partir do recorte Genie", "Revisar medidas e SQL antes de culpar o gráfico", "Testar novos schemas e calendários antes de generalizar"],
-    "evidence": ["docs/ACEITE-FUNCIONAL-GOVERNANCA.md", "CHANGELOG.md#020"],
-    "regression": ["app/server/genie-presentation.test.ts", "Quatro perguntas reais v0.2.0 no Databricks Apps", "HTML real trimestral no Chrome offline"],
-    "occurrences": 1,
+    "solution": "Normalização semântica no BFF, apresentação compartilhada entre React e HTML, categoria composta calculada uma única vez, intenção da pergunta na escolha visual, ordenação antes do recorte e contrato explícito de timeout, com explicação quando o valor representa somente o recorte retornado.",
+    "prevention": ["Não inferir total da fonte a partir do recorte Genie", "Revisar medidas e SQL antes de culpar o gráfico", "Testar novos schemas e calendários antes de generalizar", "Não limitar rankings antes de ordenar todas as linhas recebidas", "Cobrir duas dimensões e pergunta em idioma diferente dos metadados", "Traduzir timeout sem transformar falha esperada em erro 500"],
+    "evidence": ["docs/ACEITE-FUNCIONAL-GOVERNANCA.md", "CHANGELOG.md#020", "app/server/genie.ts", "app/server/genie.test.ts", "app/server/genie-presentation.test.ts"],
+    "regression": ["app/server/genie-presentation.test.ts", "Quatro perguntas reais v0.2.0 no Databricks Apps", "HTML real trimestral no Chrome offline", "node --import tsx --test server/genie.test.ts server/genie-presentation.test.ts: 13/13 em 2026-12-21"],
+    "occurrences": 2,
     "history": [
       {"date": "2026-12-16", "event": "AF-01 a AF-04 identificados na primeira rodada real."},
       {"date": "2026-12-17", "event": "Correções publicadas e revalidadas nos quatro casos Bakehouse."},
-      {"date": "2026-12-19", "event": "Aprendizado migrado para a memória operacional."}
+      {"date": "2026-12-19", "event": "Aprendizado migrado para a memória operacional."},
+      {"date": "2026-12-21", "event": "AUD-08 confirmou reincidência em categoria composta, rosca, ranking e timeout; correções e 13 testes focados aprovados localmente, sem publicação."}
     ]
   },
   {
@@ -288,23 +289,24 @@
     "status": "open",
     "areas": ["governança", "sessões", "MemoryStore", "segunda identidade", "permissões"],
     "symptoms": ["segunda identidade não testada", "acesso negado controlado pendente", "sessões somem ao reiniciar", "MemoryStore não escala em réplicas"],
-    "root_cause": "O MVP usa MemoryStore e a cobertura real concentrou-se em um workspace e uma identidade; persistência distribuída e testes negativos ainda não foram implementados/executados.",
+    "root_cause": "O MVP usa MemoryStore e a cobertura real concentrou-se em um workspace e uma identidade; persistência distribuída e testes negativos reais ainda não foram implementados/executados. A auditoria AUD-07 também encontrou persistência de sessão não aguardada antes do redirect, refreshes concorrentes duplicados e vínculo insuficiente entre conversa e identidade.",
     "double_diamond": {
-      "discover": "Os aceites reais demonstraram funcionamento para uma identidade, sem comprovar isolamento e autorização para outras.",
-      "define": "Funcionalidade, autenticação e governança são gates diferentes; login válido não comprova negação adequada nem escala.",
-      "develop": "O contorno é manter piloto controlado. Foi preparado um ADR proposto para store externo com falha segura, TTL, revogação, réplicas, minimização e auditoria; PostgreSQL gerenciado é referência de desenho, não provedor provisionado. Uma matriz com 14 casos separa contratos locais de evidências reais com três identidades e duas réplicas. A política local passou a bloquear réplicas/store obrigatório sem provider e a exigir aceite explícito para memória volátil em produção de instância única; flag ou URL externa não simula implementação.",
-      "deliver": "ADR, matriz multiusuário e política fail closed foram validados localmente. Nenhum store, recurso externo, réplica ou teste de identidade real foi executado; GOV-001 permanece open até todos os gates reais."
+      "discover": "Os aceites reais demonstraram funcionamento para uma identidade, sem comprovar isolamento e autorização para outras. AUD-07 reproduziu por testes o risco de redirect antes de salvar a sessão, duas concessões concorrentes e reutilização de conversa após troca de identidade.",
+      "define": "Funcionalidade, autenticação e governança são gates diferentes; login válido não comprova negação adequada nem escala. Durabilidade da sessão, refresh concorrente, propriedade da conversa, rate limit por identidade e persistência distribuída são controles complementares, não substitutos.",
+      "develop": "O contorno continua sendo manter piloto controlado. Foi preparado um ADR proposto para store externo com falha segura, TTL, revogação, réplicas, minimização e auditoria; PostgreSQL gerenciado é referência de desenho, não provedor provisionado. Uma matriz com 14 casos separa contratos locais de evidências reais com três identidades e duas réplicas. A política local bloqueia réplicas/store obrigatório sem provider e exige aceite explícito para memória volátil. AUD-07 adicionou save antes do redirect, deduplicação do refresh por sessão/usuário, OAuthSessionError, conversationOwnerId com limpeza ao trocar identidade e rate limit por identidade autenticada ou IP seguro.",
+      "deliver": "ADR, matriz multiusuário, política fail closed e os novos contratos OAuth foram validados localmente. Dois refreshes concorrentes produziram uma concessão e atualizaram ambas as cópias; a troca de identidade recebeu 403 CONVERSATION_FORBIDDEN. Nenhum store, recurso externo, réplica, login OAuth real ou teste de segunda identidade real foi executado; GOV-001 permanece open até todos os gates reais."
     },
-    "solution": "Restringir claims ao piloto controlado até implementar store externo e executar a matriz multiusuário. O ADR proposto não comprova governança nem seleciona/provisiona um provedor.",
-    "prevention": ["Não usar PAT ou service principal compartilhado como simplificação", "Não declarar governança multiusuário a partir de testes unitários", "Não persistir token encaminhado pelo Apps nem usar fallback silencioso para MemoryStore"],
-    "evidence": ["README.md", "docs/ESPECIFICACAO-RECONSTRUCAO.md#19-limitações-e-riscos-conhecidos", "docs/adr/GOV-001-sessoes-multiusuario.md", "app/server/session-policy.ts"],
-    "regression": ["app/server/apps-auth.test.ts", "app/server/session-policy.test.ts", "app/server/app.test.ts cobrem contratos, não substituem o aceite real pendente", "python powerbi-models/validate-local-designs.py"],
+    "solution": "Restringir claims ao piloto controlado até implementar store externo e executar a matriz multiusuário. Manter os hardenings de sessão/OAuth e propriedade das conversas como defesa em profundidade, sem tratá-los como persistência ou governança concluída.",
+    "prevention": ["Não usar PAT ou service principal compartilhado como simplificação", "Não declarar governança multiusuário a partir de testes unitários", "Não persistir token encaminhado pelo Apps nem usar fallback silencioso para MemoryStore", "Salvar a sessão antes do redirect OAuth", "Deduplicar refresh concorrente e vincular conversa ao proprietário autenticado", "Não confundir hardening local com store distribuído ou aceite real"],
+    "evidence": ["README.md", "docs/ESPECIFICACAO-RECONSTRUCAO.md#19-limitações-e-riscos-conhecidos", "docs/adr/GOV-001-sessoes-multiusuario.md", "app/server/session-policy.ts", "app/server/oauth.ts", "app/server/oauth.test.ts", "app/server/apps-auth.test.ts"],
+    "regression": ["app/server/apps-auth.test.ts", "app/server/session-policy.test.ts", "app/server/app.test.ts cobrem contratos, não substituem o aceite real pendente", "app/server/oauth.test.ts cobre save, refresh concorrente e falha tipada", "node --import tsx --test server/oauth.test.ts server/apps-auth.test.ts server/app.test.ts: 20/20 em 2026-12-21", "python powerbi-models/validate-local-designs.py"],
     "occurrences": 1,
     "history": [
       {"date": "2026-12-17", "event": "Limitação registrada após a validação com uma identidade."},
       {"date": "2026-12-19", "event": "Mantida aberta após o deploy estrutural mais recente."},
       {"date": "2026-12-20", "event": "ADR e matriz de 14 casos preparados localmente; nenhum provisionamento ou identidade real executado, item permanece open."},
-      {"date": "2026-12-20", "event": "Política fail closed de sessão e testes locais adicionados; réplicas/store obrigatório bloqueiam sem fallback e provider externo continua não implementado."}
+      {"date": "2026-12-20", "event": "Política fail closed de sessão e testes locais adicionados; réplicas/store obrigatório bloqueiam sem fallback e provider externo continua não implementado."},
+      {"date": "2026-12-21", "event": "AUD-07 adicionou hardenings OAuth/sessão e testes de isolamento; 20 testes focados passaram, mas store persistente e aceites reais continuam pendentes e o registro permanece open."}
     ]
   },
   {
@@ -491,24 +493,26 @@
   },
   {
     "id": "EXP-007",
-    "title": "Aspas parciais no comando tornavam o workflow YAML inválido",
-    "status": "validated-local",
-    "areas": ["experimentos", "ci", "github actions", "yaml"],
-    "symptoms": ["workflow concluído com failure sem jobs", "log not found", "expected block end na linha run", "CI local aprovado mas remoto não inicia"],
-    "root_cause": "O comando run abria aspas somente em torno do executável e continuava com argumentos fora delas; essa combinação é inválida em YAML e impediu o GitHub Actions de materializar qualquer job.",
+    "title": "Quoting inválido no workflow impedia a execução correta do Python",
+    "status": "published",
+    "areas": ["experimentos", "ci", "github actions", "yaml", "shell"],
+    "symptoms": ["workflow concluído com failure sem jobs", "log not found", "expected block end na linha run", "CI local aprovado mas remoto não inicia", "YAML válido mas executável e argumento formam um único nome de comando"],
+    "root_cause": "A primeira ocorrência abria aspas somente em torno do executável e continuava com argumentos fora delas, tornando o YAML inválido. Na reincidência, o YAML era válido, mas as aspas delimitavam executável e script como um único argumento para o shell, que procurava um nome de comando inexistente.",
     "double_diamond": {
-      "discover": "O push gerou uma execução remota com failure, lista de jobs vazia e logs indisponíveis. O carregamento local com PyYAML reproduziu o erro de parser na etapa de validação JSON Schema.",
-      "define": "A falha estava na sintaxe do workflow, não nos testes, no jsonschema nem nas credenciais. Repetir o CI sem corrigir o documento não produziria jobs ou evidência útil.",
-      "develop": "As aspas foram ampliadas para delimitar o comando inteiro. O validador de schemas passou a carregar o workflow com PyYAML antes dos demais testes e a exigir um mapeamento de jobs; a dependência foi fixada para uso no venv do CI.",
-      "deliver": "O YAML voltou a ser aceito pelo parser local e a prevenção ficou integrada ao mesmo comando de validação dos contratos. A nova execução remota é verificada na branch do PR antes do encerramento."
+      "discover": "O push gerou uma execução remota com failure, lista de jobs vazia e logs indisponíveis. O carregamento local com PyYAML reproduziu o erro de parser. A auditoria AUD-02 encontrou uma segunda forma de quoting no mesmo workflow: sintaxe aceita pelo YAML, mas invocação incorreta no shell.",
+      "define": "Validade de YAML e tokenização do shell são contratos distintos. A falha não estava nos testes, no jsonschema nem nas credenciais; era necessário preservar o executável e o caminho do script como argumentos separados.",
+      "develop": "A primeira correção delimitou o comando run inteiro e integrou yaml.safe_load ao validador. A correção AUD-02 passou a citar somente o executável Python e manter o script como argumento separado. Um teste lê o workflow e verifica essa tokenização; não se repetiu o padrão que apenas tornava o YAML aceito.",
+      "deliver": "O validador de schemas passou com 150 instâncias e 144 registros de campanha, sem chamadas de modelo. O teste estrutural de workflows passou em 2/2 casos. Após publicação autorizada, o workflow Validar experimento Graph Engine materializou jobs e concluiu com sucesso nos eventos push e pull_request."
     },
-    "solution": "Delimitar o comando run inteiro e validar o workflow com yaml.safe_load e a presença de jobs antes de publicar alterações.",
-    "prevention": ["Executar validar_schemas.py depois de editar workflows", "Não interpretar ausência de jobs como falha de teste", "Validar sintaxe YAML localmente antes do push", "Manter PyYAML e jsonschema fixados no ambiente descartável do CI"],
-    "evidence": [".github/workflows/experimentos-graph-engine.yml", "experimentos/graphify-vs-whyloom/scripts/validar_schemas.py", "experimentos/graphify-vs-whyloom/requirements-ci.txt"],
-    "regression": ["python experimentos/graphify-vs-whyloom/scripts/validar_schemas.py", "Execução remota com jobs criados após a correção do workflow"],
-    "occurrences": 1,
+    "solution": "Validar o YAML e, separadamente, a tokenização shell: executável Python entre aspas e script como argumento independente, com teste estrutural do workflow antes da publicação.",
+    "prevention": ["Executar validar_schemas.py depois de editar workflows", "Não interpretar ausência de jobs como falha de teste", "Validar sintaxe YAML e tokenização shell localmente antes do push", "Manter PyYAML e jsonschema fixados no ambiente descartável do CI", "Não agrupar executável e argumentos dentro das mesmas aspas shell"],
+    "evidence": [".github/workflows/experimentos-graph-engine.yml", "experimentos/graphify-vs-whyloom/scripts/validar_schemas.py", "experimentos/graphify-vs-whyloom/requirements-ci.txt", "app/scripts/ci-workflows.test.mjs"],
+    "regression": ["python experimentos/graphify-vs-whyloom/scripts/validar_schemas.py", "node --test scripts/ci-workflows.test.mjs: 2/2 em 2026-12-21", "Jobs remotos do Graph Engine aprovados nos eventos push e pull_request em 2026-12-22"],
+    "occurrences": 2,
     "history": [
-      {"date": "2026-12-21", "event": "Push inicial falhou antes da criação de jobs por YAML inválido; causa reproduzida localmente, comando corrigido e validação preventiva adicionada."}
+      {"date": "2026-12-21", "event": "Push inicial falhou antes da criação de jobs por YAML inválido; causa reproduzida localmente, comando corrigido e validação preventiva adicionada."},
+      {"date": "2026-12-21", "event": "AUD-02 identificou reincidência com YAML válido e shell incorreto; executável e argumento foram separados e 2 testes estruturais passaram, sem nova execução remota."},
+      {"date": "2026-12-22", "event": "Workflow do Graph Engine publicado na branch do PR e aprovado nos eventos push e pull_request, com jobs materializados; status published."}
     ]
   },
   {
@@ -572,7 +576,7 @@
       "discover": "O pedido pediu apresentações de números e indicadores, storytelling técnico, formato misto, visão para diretoria e defesa de avanço ou risco, com outliers e exemplos. A análise dos repositórios já estudados reutilizou o relatório estruturado do Agent Foundry e as superfícies declarativas do Kasal, sem nova pesquisa ou dependência.",
       "define": "Narrativa e modelo visual são dimensões separadas. Todas as apresentações devem preservar o mesmo DashboardSpec e não repetir Genie. Outlier não comprova erro, causa ou impacto; realizado acima/abaixo da meta não implica favorabilidade sem semântica; defesa não pode inventar causalidade, meta atingida ou consequência certa.",
       "develop": "Foi escolhida uma transformação pura compartilhada, com cinco modos, dois tons, até sete lâminas e HTML declarativo autocontido com navegação e impressão. Foram rejeitados PPTX e LLM adicional neste incremento para preservar escopo, reprodutibilidade e ausência de novas dependências. Ajustes TypeScript separaram contratos e tipos de lâmina. O primeiro harness funcional passou, mas as capturas do estúdio ocorreram antes da rolagem suave terminar; o aceite visual foi repetido com scrollIntoView instantâneo e a largura fixa da tabela móvel foi removida.",
-      "deliver": "Onze regressões e o harness Chrome passaram. Os modos geraram 5, 7, 6, 5 e 5 lâminas; não houve nova geração nem chamada ao runtime ao baixar. A regressão local aprovou 131 testes, lint, build e audit. O deployment 01f1fcd050ae1e6ebf4df5a6866fbb33 publicou o incremento com Genie, escopo, variáveis, perguntas e marca preservados. A consulta real das 20:55 respondeu 200 com cinco produtos e KPI 55.713; cinco narrativas e dois tons mantiveram uma geração. Um outlier IQR foi identificado em Golden Gate Ginger e a defesa de risco permaneceu condicional. O HTML executivo real abriu offline com cinco lâminas, zero rede e sem overflow em 1440/375 px; duas capturas foram revisadas. UX-003 está published, com uma identidade e sem reconciliação independente ou PPTX."
+      "deliver": "Onze regressões e o harness Chrome passaram. Os modos geraram 5, 7, 6, 5 e 5 lâminas; não houve nova geração nem chamada ao runtime ao baixar. A regressão local aprovou 131 testes, lint, build e audit. O deployment anterior publicou o incremento com Genie, escopo, variáveis, perguntas e marca preservados. A consulta real das 20:55 respondeu 200 com cinco produtos e KPI 55.713; cinco narrativas e dois tons mantiveram uma geração. Um outlier IQR foi identificado em Golden Gate Ginger e a defesa de risco permaneceu condicional. O HTML executivo real abriu offline com cinco lâminas, zero rede e sem overflow em 1440/375 px; duas capturas foram revisadas. UX-003 está published, com uma identidade e sem reconciliação independente ou PPTX."
     },
     "solution": "Derivar apresentações por transformação pura do DashboardSpec, detectar outliers por 1,5 × IQR com mínimo de quatro valores e exclusões semânticas, exigir campos explícitos para meta e gerar HTML navegável/imprimível sem rede ou nova consulta.",
     "prevention": ["Não repetir Genie ao trocar narrativa, indicador ou tom", "Não transformar outlier em prova de erro, causa ou impacto", "Não inferir favorabilidade de realizado × meta sem semântica", "Não afirmar que um indicador isolado causou meta ou problema", "Aguardar ou eliminar rolagem suave antes de capturas de aceite", "Manter tabelas responsivas sem largura mínima fixa no mobile", "Não declarar PPTX ou publicação sem artefato e aceite correspondentes"],
@@ -585,7 +589,219 @@
       {"date": "2026-12-20", "event": "Primeiro harness passou funcionalmente, mas as capturas do estúdio não mostraram a prévia por rolagem em andamento; aceite visual não foi declarado nessa execução."},
       {"date": "2026-12-20", "event": "Harness corrigido para rolagem instantânea e tabela tornada responsiva; segunda execução e quatro capturas aprovadas, com zero rede e sem overflow em 375 px."},
       {"date": "2026-12-20", "event": "Regressão final aprovou 131 testes, lint, build e audit; documentação e limites registrados, sem deploy, commit ou push. Status validated-local."},
-      {"date": "2026-12-20", "event": "Deployment 01f1fcd050ae1e6ebf4df5a6866fbb33 concluído no app existente, com configuração preservada. Consulta real respondeu 200, cinco narrativas/dois tons usaram uma geração, download não chamou runtime e HTML real passou offline; UX-003 published."}
+      {"date": "2026-12-20", "event": "Deployment anterior concluído no app existente, com configuração preservada. Consulta real respondeu 200, cinco narrativas/dois tons usaram uma geração, download não chamou runtime e HTML real passou offline; UX-003 published."}
+    ]
+  },
+  {
+    "id": "GENIE-003",
+    "title": "Resposta textual parecia resultado tabular e não havia rastreabilidade/exportação de eval",
+    "status": "published",
+    "areas": ["genie", "react", "rastreabilidade", "sql", "eval", "html offline", "harness"],
+    "symptoms": ["Genie respondeu sem estrutura adequada para gráfico", "esclarecimento tratado como tabela", "consulta com zero linhas anunciada como dados retornados", "fonte da resposta não visível", "SQL oculto sem opção de inspeção", "histórico insuficiente para eval"],
+    "root_cause": "A interface inferia o estado vazio principalmente pela ausência de linhas e consultas, sem classificar explicitamente resposta textual, consulta vazia e resposta com dados. O contrato também não preservava um resumo de rastreabilidade nem referências de FROM/JOIN, e não existia uma exportação de eval separada dos valores do relatório. O texto genérico de resultado não distinguia query com zero linhas de query com dados.",
+    "double_diamond": {
+      "discover": "O relato no deployment anterior descrevia resposta textual apresentada como falta de estrutura para gráfico e dúvida sobre a origem do Genie. A análise do fluxo confirmou que texto de esclarecimento não é evidência de alucinação nem de consulta executada e que a interface não oferecia diagnóstico suficiente. No aceite real, GA-05 retornou zero linhas e a interface ainda anunciava dados retornados, caracterizando reincidência da mesma classificação/UX.",
+      "define": "Era necessário representar query, text-only e empty, distinguir consulta sem linhas de valor zero, tornar IDs, descrições, SQL e referências acessíveis sob demanda e exportar contrato suficiente para avaliação sem copiar linhas ou valores de KPIs. Extração lexical de fontes seria apenas auxiliar, nunca linhagem oficial; aceite simulado não poderia ser apresentado como validação conectada.",
+      "develop": "Foram acrescentados contratos de trace/query, classificadores e extrator determinístico compartilhados, painel recolhido no React/offline e eval JSON sem linhas/KPIs. Foram rejeitados exibir SQL permanentemente, presumir tabela para toda resposta e tratar o extrator como parser completo. O primeiro harness aprovou a função, mas falhou com ENOTEMPTY ao apagar o perfil do Chrome; a limpeza passou a aguardar o processo. Após o aceite real, o harness foi ampliado para três respostas e o estado de query vazia passou a explícito.",
+      "deliver": "O deployment da matriz executou GA-01 a GA-08: sete casos passaram e GA-08 ficou blocked por falta de segunda identidade. GA-02 foi reconciliado independentemente com cinco linhas e soma 55.713; GA-06 preservou a conversa e GA-05 aprovou somente a formulação com zero linhas reais. As correções do estado vazio passaram 17/17 testes focados e o Chrome com três respostas simuladas, quatro capturas revisadas, eval coerente, HTML sem rede e mobile sem overflow. A regressão pré-deploy aprovou 167/167 testes, 29 registros, lint, build e audit. No deployment final, GA-05 com requestId interno registrado localmente confirmou zero linhas/KPIs, mensagem específica, SQL com predicado e eval com emptyState. Uma tentativa anterior sem filtro foi rejeitada e preservada. GENIE-003 está published; GA-08 e qualidade semântica universal continuam fora do aceite."
+    },
+    "solution": "Classificar a resposta Genie no contrato canônico, preservar trace e descrições, extrair referências de FROM/JOIN com limites explícitos, expor tudo em painel recolhido e exportar eval sem linhas/KPIs. Apresentar query com zero linhas como consulta concluída sem linhas, sem KPI e sem equiparar ausência a zero.",
+    "prevention": ["Não classificar esclarecimento como consulta ou alucinação sem evidência", "Distinguir texto, consulta sem linhas, valor zero e resposta vazia", "Não anunciar dados retornados quando rowCount for zero", "Não apresentar extração lexical como linhagem oficial ou parser SQL completo", "Não incluir linhas ou KPIs no eval por padrão", "Revisar narrativa, SQL, objetos e IDs antes de compartilhar o eval", "Aguardar o Chrome encerrar antes de apagar seu perfil temporário", "Exigir aceite conectado e reconciliação independente antes de publicar a correção"],
+    "evidence": ["app/shared/genie-trace.ts", "app/shared/dashboard.ts", "app/server/genie.ts", "app/src/components/DashboardView.tsx", "app/src/offline/runtime.ts", "app/src/lib/offline-html.ts", "app/server/genie-trace.test.ts", "app/scripts/validate-genie-trace-chrome.mjs", "docs/ACEITE-FUNCIONAL-GOVERNANCA.md#27-aceite-local--fallback-genie-fontes-sql-e-evidência-de-eval", "docs/ACEITE-FUNCIONAL-GOVERNANCA.md#28-publicação-aceite-real-ga-01-a-ga-08-e-reconciliação", "artifacts/genie-trace-validation-7766Wd/evidence.json", "artifacts/genie-trace-validation-7766Wd/genie-consulta-zero-linhas.png", "artifacts/acceptance/deploy-genie-trace-2026-12-21/apps-genie-trace-acceptance.json", "artifacts/acceptance/deploy-genie-trace-2026-12-21/ga01-generate.json", "artifacts/acceptance/deploy-genie-trace-2026-12-21/ga02-reconciliation-response.json", "artifacts/acceptance/deploy-genie-trace-2026-12-21/ga05-generate.json", "artifacts/acceptance/deploy-genie-trace-2026-12-21/ga06-generate.json"],
+    "regression": ["node --import tsx --test server/genie.test.ts server/genie-trace.test.ts server/offline-html.test.ts server/dashboard-variants.test.ts", "npm run test:genie-trace:chrome com servidor local ativo", "npm test && npm run lint && npm run build && npm audit", "Aceite real GA-01 a GA-08 e reconciliação independente descritos na seção 28", "Smoke final: GA-02 com rastreabilidade e GA-05 com zero linhas/KPIs e eval coerente"],
+    "occurrences": 2,
+    "history": [
+      {"date": "2026-12-21", "event": "Resposta textual do deployment anterior investigada como defeito de apresentação e diagnóstico, sem presumir alucinação; classificação, trace, fontes e eval projetados com contratos compartilhados."},
+      {"date": "2026-12-21", "event": "Regressões focadas 17/17 e completas 165/165, lint e build aprovados; incremento mantido somente local."},
+      {"date": "2026-12-21", "event": "Primeiro aceite Chrome passou funcionalmente e falhou na limpeza ENOTEMPTY do perfil; finalização corrigida para aguardar o processo."},
+      {"date": "2026-12-21", "event": "Segundo aceite Chrome aprovado com duas respostas simuladas, eval sem valores de linhas/KPIs, offline sem rede, mobile sem overflow e três capturas revisadas."},
+      {"date": "2026-12-21", "event": "Deployment da matriz concluído; sete casos GA passaram, GA-08 ficou blocked e GA-02 foi reconciliado independentemente com soma 55.713."},
+      {"date": "2026-12-21", "event": "GA-05 revelou reincidência de texto genérico com zero linhas; estado específico e regressões React/offline/eval adicionados. Harness com três respostas e quatro capturas aprovado; smoke final pendente."},
+      {"date": "2026-12-21", "event": "Deployment final aprovou GA-05 com zero linhas/KPIs, SQL com predicado e eval coerente. Tentativa sem filtro foi rejeitada e preservada; GENIE-003 published."}
+    ]
+  },
+  {
+    "id": "GENIE-004",
+    "title": "Descrição original do Genie divergia da pergunta, do SQL e dos dados",
+    "status": "published",
+    "areas": ["genie", "react", "rastreabilidade", "metadados", "html offline", "eval"],
+    "symptoms": ["descrição fala de clientes enquanto SQL agrega produtos", "metadado diverge da pergunta", "descrição da consulta não corresponde aos dados", "texto original do Genie sem validação semântica"],
+    "root_cause": "O app preservava e exibia sql.description como se fosse descrição confiável da consulta, sem sinalizar que se trata de metadado original não validado. No caso observado, a descrição divergiu de pergunta, SQL e dados; a causa upstream não foi estabelecida e não pode ser atribuída à interface ou a alucinação sem evidência adicional.",
+    "double_diamond": {
+      "discover": "GA-02, com requestId interno registrado localmente, retornou pergunta, SQL e cinco linhas coerentes sobre produtos, reconciliados independentemente, mas sql.description mencionava clientes acima de $150. A divergência foi isolada no metadado; os números e a origem não foram alterados.",
+      "define": "O app não deve reescrever, ocultar ou validar automaticamente o metadado. Ele deve preservar o valor original para diagnóstico e rotulá-lo claramente como não validado no React e no offline. A correção de apresentação não resolve nem explica a causa upstream.",
+      "develop": "Foram avaliadas as alternativas de omitir a descrição, substituí-la por texto derivado do SQL ou mantê-la sem aviso. Foi escolhida a preservação com rótulo e orientação de diagnóstico, evitando tanto perda de evidência quanto falsa autoridade. Regressões e o harness visual passaram a exigir o aviso nas duas superfícies.",
+      "deliver": "A bateria focada aprovou 17/17 testes. O Chrome final validou o aviso no React e no HTML offline, juntamente com SQL/fontes sob demanda, eval sem linhas e zero rede; quatro capturas foram revisadas. A regressão pré-deploy aprovou 167/167 testes. No deployment final, GA-02 com requestId interno registrado localmente manteve cinco linhas e KPI 55.713, preservou a descrição divergente e exibiu o aviso de metadado não validado. GENIE-004 está published; a causa upstream permanece não estabelecida."
+    },
+    "solution": "Preservar sql.description como evidência bruta e exibi-la como Descrição original do Genie — não validada, com aviso explícito de possível divergência da pergunta, SQL e dados.",
+    "prevention": ["Não apresentar metadado generativo como fato validado", "Não reescrever a descrição original para esconder divergência", "Conferir pergunta, SQL, dados e descrição separadamente", "Não atribuir causa upstream sem evidência", "Manter o mesmo aviso no React e no HTML offline"],
+    "evidence": ["app/src/components/DashboardView.tsx", "app/src/offline/runtime.ts", "app/scripts/validate-genie-trace-chrome.mjs", "artifacts/acceptance/deploy-genie-trace-2026-12-21/ga02-generate.json", "artifacts/acceptance/deploy-genie-trace-2026-12-21/apps-genie-trace-acceptance.json", "artifacts/genie-trace-validation-7766Wd/evidence.json", "artifacts/genie-trace-validation-7766Wd/genie-consulta-fontes-sql.png", "artifacts/genie-trace-validation-7766Wd/genie-consulta-offline-fontes-sql.png", "docs/ACEITE-FUNCIONAL-GOVERNANCA.md#28-publicação-aceite-real-ga-01-a-ga-08-e-reconciliação"],
+    "regression": ["node --import tsx --test server/genie-trace.test.ts server/offline-html.test.ts", "npm run test:genie-trace:chrome com servidor local ativo", "Smoke final no Apps: abrir rastreabilidade de GA-02 e confirmar o aviso de descrição não validada"],
+    "occurrences": 1,
+    "history": [
+      {"date": "2026-12-21", "event": "GA-02 revelou descrição original divergente apesar de pergunta, SQL, dados e reconciliação coerentes; causa upstream não estabelecida."},
+      {"date": "2026-12-21", "event": "Descrição preservada e rotulada como não validada no React/offline; 17/17 testes focados e harness com quatro capturas aprovados, smoke final pendente."},
+      {"date": "2026-12-21", "event": "GA-02 no deployment final preservou a descrição divergente e exibiu o aviso de metadado não validado, com cinco linhas e KPI 55.713; GENIE-004 published sem presumir causa upstream."}
+    ]
+  },
+  {
+    "id": "TEST-001",
+    "title": "Teste real de porta presumia que a porta seguinte estaria sempre livre",
+    "status": "validated-local",
+    "areas": ["testes", "porta", "node", "paralelismo", "harness"],
+    "symptoms": ["expected address.port + 1", "teste de porta falha na suíte paralela", "teste isolado passa", "outra porta livre é selecionada corretamente"],
+    "root_cause": "O teste de integração transformou uma observação circunstancial em invariante: entre a ocupação da porta preferida e as sondagens, outro processo pode ocupar a porta imediatamente seguinte. O seletor corretamente avançou para a próxima livre, mas a asserção exigia exatamente preferredPort + 1.",
+    "double_diamond": {
+      "discover": "A regressão documental final falhou uma vez com actual 55915 e expected 55914, enquanto os demais 164 testes passaram. O arquivo isolado passou em seguida. A implementação sonda até vinte portas e foi projetada para ignorar qualquer porta ocupada, não somente a preferida.",
+      "define": "O defeito estava na asserção do harness, não no fallback de porta. Simplesmente repetir até passar esconderia a condição de corrida; fixar uma porta alta também continuaria sujeito a conflito. O teste real deve verificar o contrato próxima porta livre, enquanto o caso exato +1 precisa de sondagem determinística.",
+      "develop": "O teste com socket real passou a aceitar qualquer porta dentro da faixa de busca, maior que a preferida, e changed verdadeiro. Foi acrescentado um caso com probe injetada que comprova preferredPort + 1 e a sequência de sondagens quando essa porta está livre, sem alterar o código do produto.",
+      "deliver": "Os testes focados de porta e Genie passaram 14/14 após a correção. A regressão final aprovou 166/166 testes, 27 registros de histórico, lint, build e audit com zero vulnerabilidades conhecidas; nenhuma falha foi suprimida nem teste removido."
+    },
+    "solution": "Separar a verificação de integração da próxima porta livre da verificação determinística do caso +1, preservando a faixa máxima e o comportamento real do seletor.",
+    "prevention": ["Não presumir que uma porta adjacente permanecerá livre durante testes paralelos", "Usar probe injetada para sequências exatas", "Manter ao menos um teste com socket real para o conflito da porta preferida", "Não alterar o produto nem repetir cegamente a suíte para contornar asserção intermitente"],
+    "evidence": ["app/server/port.test.ts", "app/server/port.ts", "Falha observada na regressão de 2026-12-21: actual 55915, expected 55914"],
+    "regression": ["node --import tsx --test server/port.test.ts server/genie-trace.test.ts server/genie.test.ts", "npm test && npm run lint && npm run build && npm audit"],
+    "occurrences": 1,
+    "history": [
+      {"date": "2026-12-21", "event": "Suíte completa registrou 164 aprovações e uma falha intermitente de porta; teste isolado passou e a hipótese de defeito no produto foi descartada pela leitura do contrato."},
+      {"date": "2026-12-21", "event": "Asserção real ajustada para próxima porta livre e caso determinístico +1 adicionado; 14/14 testes focados passaram, sem alterar o seletor."},
+      {"date": "2026-12-21", "event": "Regressão final aprovou 166/166 testes, 27 registros de histórico, lint, build e audit com zero vulnerabilidades conhecidas; TEST-001 validated-local."}
+    ]
+  },
+  {
+    "id": "DEPLOY-006",
+    "title": "Bundle do Apps não declarava o aceite obrigatório de sessão volátil",
+    "status": "published",
+    "areas": ["deploy", "databricks apps", "sessão", "memory store", "bundle"],
+    "symptoms": ["App crashed at startup", "SESSION_MEMORY_NOT_ALLOWED_IN_PRODUCTION", "build aprovado e app não inicia", "deployment anterior continua ativo"],
+    "root_cause": "A política fail closed de sessão passou a exigir ALLOW_SINGLE_INSTANCE_MEMORY_SESSION=true em produção, mas o databricks.yml e o caminho assistido de deploy não foram atualizados com esse aceite nem com BFF_REPLICAS=1. O build remoto estava correto; a inicialização recusou a configuração incompleta.",
+    "double_diamond": {
+      "discover": "O deploy controlado enviou 182 arquivos e concluiu o build, mas uma tentativa de deployment falhou ao iniciar. O log APP identificou SESSION_MEMORY_NOT_ALLOWED_IN_PRODUCTION. O deployment anterior permaneceu ativo, com o app RUNNING e as cinco variáveis anteriores.",
+      "define": "A proteção de sessão estava correta e não deveria ser removida. Para o piloto de uma identidade e uma réplica, o aceite explícito de memória volátil precisa fazer parte do bundle; réplicas, persistência e GOV-001 continuam fora do escopo.",
+      "develop": "Foram rejeitados desativar a política, usar identidade compartilhada ou simular store externo. O bundle passou a declarar ALLOW_SINGLE_INSTANCE_MEMORY_SESSION=true e BFF_REPLICAS=1, mantendo as demais variáveis, o Genie e o escopo. Uma regressão lê o databricks.yml usado pelo assistente e exige os dois valores.",
+      "deliver": "Os 19 testes do assistente e os 7 da política de sessão passaram após a correção. O retry comutou o tráfego para o deployment da matriz, RUNNING/ACTIVE/SUCCEEDED, com uma réplica, sete variáveis, recurso Genie e escopo genie preservados. A matriz real teve sete casos aprovados e GA-08 blocked. O deployment final manteve os mesmos estados/configuração e passou os smokes GA-02/GA-05 após 167/167 testes. DEPLOY-006 está published; MemoryStore volátil não é persistência nem governança multiusuário."
+    },
+    "solution": "Declarar no bundle do piloto o aceite explícito de memória volátil e uma única réplica, com teste que impeça regressão do contrato de deploy e sem alterar a política fail closed.",
+    "prevention": ["Atualizar o bundle quando uma política de runtime introduzir configuração obrigatória", "Ler logs APP além do resultado do build", "Confirmar o deployment anterior após falha", "Não interpretar aceite de MemoryStore como persistência ou governança multiusuário", "Preservar variáveis, Genie e escopo ao corrigir o deploy"],
+    "evidence": ["app/databricks.yml", "app/scripts/setup-databricks.test.mjs", "app/server/session-policy.ts", "artifacts/acceptance/deploy-genie-trace-2026-12-21/deploy-output.log", "artifacts/acceptance/deploy-genie-trace-2026-12-21/apps-logs-after-failure.log", "artifacts/acceptance/deploy-genie-trace-2026-12-21/after-failed-deploy-apps-get.json"],
+    "regression": ["node --test scripts/setup-databricks.test.mjs", "node --import tsx --test server/session-policy.test.ts", "npm test && npm run lint && npm run build && npm audit", "Novo deployment RUNNING com sete variáveis e aceite conectado"],
+    "occurrences": 1,
+    "history": [
+      {"date": "2026-12-21", "event": "Primeiro deploy do incremento falhou no startup por aceite de MemoryStore ausente; build passou e deployment anterior permaneceu ativo."},
+      {"date": "2026-12-21", "event": "Bundle do piloto corrigido com memória volátil explícita e uma réplica; 26 testes focados passaram, sem alterar a política de segurança."},
+      {"date": "2026-12-21", "event": "Deployment da matriz concluído com sete variáveis e uma réplica; matriz GA executada e reconciliação aprovada."},
+      {"date": "2026-12-21", "event": "Deployment final concluído após 167/167 testes; smokes GA-02/GA-05 aprovados e configuração preservada. DEPLOY-006 published, GOV-001 permanece aberto."}
+    ]
+  },
+  {
+    "id": "CI-001",
+    "title": "Alterações do aplicativo não acionavam uma cadeia completa de CI",
+    "status": "published",
+    "areas": ["ci", "github actions", "aplicativo", "testes", "segurança"],
+    "symptoms": ["mudança em app sem testes remotos", "lint e build somente locais", "npm audit fora do CI", "workflow de experimentos não cobre o produto"],
+    "root_cause": "Os workflows existentes eram direcionados aos experimentos e não havia gatilho nem job para validar o aplicativo em app/ após mudanças nesse diretório.",
+    "double_diamond": {
+      "discover": "AUD-02 comparou os gatilhos dos workflows com os comandos obrigatórios do projeto e confirmou ausência de cobertura remota para o aplicativo.",
+      "define": "A lacuna era de automação, não evidência de falha funcional. A cadeia remota precisava reproduzir instalação reproduzível, testes, lint, build e auditoria sem criar recursos de nuvem.",
+      "develop": "Foi criado workflow para app/**, histórico e o próprio workflow, usando Node 22, npm ci, npm test, npm run lint, npm run build e npm audit. Um teste estrutural impede remoção silenciosa dos gatilhos e comandos.",
+      "deliver": "Os 2 testes estruturais passaram localmente. Após publicação autorizada, o workflow Validar aplicativo concluiu com sucesso nos eventos push e pull_request, executando a cadeia completa no Node 22 sem criar recursos de nuvem."
+    },
+    "solution": "Executar a cadeia completa do aplicativo em CI para alterações relevantes, mantendo a validação local e o teste estrutural do workflow.",
+    "prevention": ["Verificar paths dos gatilhos ao criar novos módulos", "Manter os cinco comandos obrigatórios no job", "Não confundir teste local do YAML com execução remota"],
+    "evidence": [".github/workflows/app.yml", "app/scripts/ci-workflows.test.mjs"],
+    "regression": ["node --test scripts/ci-workflows.test.mjs: 2/2 em 2026-12-21", "Workflow app.yml aprovado nos eventos push e pull_request em 2026-12-22"],
+    "occurrences": 1,
+    "history": [
+      {"date": "2026-12-21", "event": "AUD-02 confirmou a ausência de CI do aplicativo; workflow e regressão estrutural criados e validados localmente."},
+      {"date": "2026-12-22", "event": "Workflow do aplicativo publicado na branch do PR e aprovado nos eventos push e pull_request; status published."}
+    ]
+  },
+  {
+    "id": "PBI-007",
+    "title": "Gerador dbldatagen produzia SQL e Python inseguros para nomes e valores especiais",
+    "status": "validated-local",
+    "areas": ["powerbi", "dados sintéticos", "dbldatagen", "spark", "delta", "sql"],
+    "symptoms": ["apóstrofo quebra literal SQL", "quebra de linha escapa do comentário Python", "nome Delta inválido", "id sintético vira coluna SQL", "coluna id da origem colide com chave interna"],
+    "root_cause": "O gerador interpolava valores sem escape, preservava nomes arbitrários em identificadores Delta e usava ROWS_PER_TABLE como coluna SQL. A chave interna id também podia colidir com uma coluna já existente na origem.",
+    "double_diamond": {
+      "discover": "AUD-03 exercitou nomes com espaços e caracteres especiais, apóstrofos, quebras de linha e origem já contendo id, revelando falhas antes da execução Spark.",
+      "define": "Literais SQL, comentários Python, identificadores Delta e chaves auxiliares exigem tratamentos diferentes. Interpolação segura do número validado de linhas é distinta de gerar uma expressão SQL como coluna.",
+      "develop": "O número de linhas passou a ser inteiro validado e interpolado; literais receberam escape, comentários foram normalizados, nomes Delta sanitizados e protegidos por backticks. Quando id já existe, a chave auxiliar passa a ser _dtd_source_row_id e é removida após o build. A alternativa de apenas escapar o texto não resolveria a colisão de id.",
+      "deliver": "Os 13 testes de migração passaram localmente, incluindo escrita Delta no script gerado. Nenhum Spark real foi executado; compatibilidade de runtime e aceite no workspace continuam pendentes."
+    },
+    "solution": "Gerar código Spark com literais e comentários sanitizados, identificadores Delta seguros, contagem inteira validada e chave auxiliar sem colisão, removendo-a depois da construção.",
+    "prevention": ["Testar caracteres especiais em todos os valores interpolados", "Separar literais de identificadores SQL", "Detectar colisão de colunas auxiliares", "Não declarar validação Spark a partir de testes de string"],
+    "evidence": ["app/shared/powerbi-synthetic.ts", "app/server/powerbi-migration.test.ts"],
+    "regression": ["node --import tsx --test server/powerbi-migration.test.ts: 13/13 em 2026-12-21", "Execução real do script no Spark/Delta pendente"],
+    "occurrences": 1,
+    "history": [
+      {"date": "2026-12-21", "event": "AUD-03 corrigiu geração SQL/Python e colisão de id; 13 testes focados aprovados, sem execução Spark real."}
+    ]
+  },
+  {
+    "id": "PBI-008",
+    "title": "Blueprint Power BI expunha código do modelo no HTML",
+    "status": "validated-local",
+    "areas": ["powerbi", "blueprint", "html", "confidencialidade", "minimização"],
+    "symptoms": ["Power Query M no HTML", "DAX no blueprint", "RLS exportado", "detalhes internos do modelo desnecessários ao blueprint"],
+    "root_cause": "O HTML serializava o assessment completo, embora a apresentação precisasse apenas de resumo, métricas, páginas, avisos e destinos; isso incluía modelo, M, DAX e RLS sem necessidade funcional.",
+    "double_diamond": {
+      "discover": "AUD-04 inseriu marcadores fictícios em M, DAX, RLS e identificador interno e confirmou que a serialização ampla os transportava para o artefato.",
+      "define": "O problema era excesso de dados no contrato de apresentação, não falha do parser. Minimização na origem é preferível a confiar em ocultação visual ou filtragem posterior.",
+      "develop": "Foi criado payload explícito com title, generatedAt, summary, assessment.metrics, report.pages, warnings e targets. Model, M, DAX e RLS deixaram de ser serializados; a cor primária voltou a ser validada por isHexColor.",
+      "deliver": "Os 3 testes do blueprint passaram e confirmaram ausência dos marcadores confidenciais fictícios no HTML. A validação cobre o contrato atual, não substitui revisão de futuros campos nem aceite com arquivo real controlado."
+    },
+    "solution": "Serializar somente o payload mínimo necessário ao blueprint e revalidar atributos de apresentação antes de gerar o HTML.",
+    "prevention": ["Não serializar assessment completo em artefatos compartilháveis", "Usar marcadores fictícios para provar ausência de M, DAX e RLS", "Revisar o payload sempre que novos campos forem adicionados"],
+    "evidence": ["app/src/lib/powerbi-blueprint.ts", "app/server/powerbi-blueprint.test.ts"],
+    "regression": ["node --import tsx --test server/powerbi-blueprint.test.ts: 3/3 em 2026-12-21"],
+    "occurrences": 1,
+    "history": [
+      {"date": "2026-12-21", "event": "AUD-04 substituiu serialização ampla por payload mínimo; testes confirmaram ausência de M, DAX, RLS e identificador interno fictícios."}
+    ]
+  },
+  {
+    "id": "OPS-001",
+    "title": "Contratos 413 ambíguos e logs 500 podiam expor detalhes internos",
+    "status": "validated-local",
+    "areas": ["observabilidade", "http", "express", "logs", "oauth", "upload"],
+    "symptoms": ["413 genérico para corpo e arquivo Power BI", "upload consumido pelo parser JSON", "erro interno registrado com detalhes", "falha de refresh vira 500"],
+    "root_cause": "O middleware JSON de 16 KB era aplicado antes da rota de upload e o tratamento de erro não distinguia origem do 413. O handler genérico podia registrar mensagem interna e não traduzia falha tipada de OAuth.",
+    "double_diamond": {
+      "discover": "AUD-06 revisou ordem dos middlewares e respostas de erro, adicionando casos para upload, excesso de corpo, erro 500 e expiração de sessão.",
+      "define": "O contrato precisava separar REQUEST_BODY_TOO_LARGE, POWERBI_FILE_TOO_LARGE e SESSION_EXPIRED, enquanto logs operacionais deveriam conter somente método, rota e classe do erro.",
+      "develop": "O parser JSON deixou de ser aplicado a /api/powerbi/import; os dois 413 receberam códigos distintos, apiErrorHandler foi exportado para testes e passou a logar somente metadados mínimos. OAuthSessionError passou a responder 401 SESSION_EXPIRED.",
+      "deliver": "O conjunto OAuth, Apps e aplicativo passou em 20/20 testes. Não houve inspeção de log em ambiente publicado nem nova sessão OAuth real; a evidência atual é local."
+    },
+    "solution": "Excluir upload do parser JSON, diferenciar limites por código estável, traduzir expiração OAuth e reduzir logs 500 a método, rota e nome do erro.",
+    "prevention": ["Testar ordem de middlewares para rotas binárias", "Não registrar corpo, headers, tokens ou mensagem interna em erro 500", "Manter códigos HTTP e de domínio explícitos", "Não expor detalhes internos no contrato de observabilidade"],
+    "evidence": ["app/server/app.ts", "app/server/app.test.ts", "app/server/oauth.test.ts"],
+    "regression": ["node --import tsx --test server/oauth.test.ts server/apps-auth.test.ts server/app.test.ts: 20/20 em 2026-12-21"],
+    "occurrences": 1,
+    "history": [
+      {"date": "2026-12-21", "event": "AUD-06 corrigiu contratos de erro e minimização de logs; regressões locais aprovadas, sem publicação."}
+    ]
+  },
+  {
+    "id": "VIS-001",
+    "title": "Gráficos perdiam valores duplicados e heatmap dependia de posições fixas",
+    "status": "validated-local",
+    "areas": ["visualização", "echarts", "react", "html", "heatmap", "duplicatas"],
+    "symptoms": ["segundo valor da mesma categoria desaparece", "barras horizontais desalinhadas", "heatmap usa dimensão errada", "mudança de campos altera resultado"],
+    "root_cause": "As opções de linhas e barras usavam categorias como chaves únicas, barras horizontais invertiam categorias sem preservar cada linha e o heatmap escolhia campos por índices fixos em vez de xField, yFields e dimensão restante.",
+    "double_diamond": {
+      "discover": "AUD-09 comparou dados com categorias repetidas e campos reordenados no código compartilhado por React e HTML, identificando perda e desalinhamento de pontos.",
+      "define": "Categorias repetidas são observações distintas e não devem ser agregadas ou descartadas implicitamente. O heatmap deve seguir o contrato semântico de campos, não a ordem acidental do array.",
+      "develop": "Linhas e barras passaram a usar pares [categoria, valor] quando há duplicatas, mantendo o comportamento anterior sem repetição. Barras horizontais passaram a preservar categorias por linha e o heatmap passou a usar campos declarados. Não se alterou o DashboardSpec nem se criou agregação fictícia.",
+      "deliver": "O conjunto de opções, apresentação Genie, variantes e HTML offline passou em 22/22 testes. Aceite visual em navegador para todos os formatos continua recomendado antes de publicação."
+    },
+    "solution": "Preservar observações duplicadas com pares categoria-valor e derivar heatmap dos campos semânticos, compartilhando a mesma lógica entre React e HTML.",
+    "prevention": ["Incluir categorias repetidas nos testes visuais", "Não usar índice fixo para selecionar dimensões", "Comparar o comportamento sem duplicatas para evitar regressão", "Validar o runtime compartilhado em React e HTML"],
+    "evidence": ["app/src/charts/options.ts", "app/server/chart-options.test.ts", "app/server/offline-html.test.ts"],
+    "regression": ["node --import tsx --test server/chart-options.test.ts server/genie-presentation.test.ts server/dashboard-variants.test.ts server/offline-html.test.ts: 22/22 em 2026-12-21"],
+    "occurrences": 1,
+    "history": [
+      {"date": "2026-12-21", "event": "AUD-09 corrigiu duplicatas e seleção de dimensões no código compartilhado; 22 testes focados aprovados localmente."}
     ]
   }
 ]

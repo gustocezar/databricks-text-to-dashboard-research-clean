@@ -166,8 +166,36 @@ test('perfil de performance limita amostra local e script conserva volume sem es
   assert.match(script, /ROWS_PER_TABLE = 5000/)
   assert.match(script, /WRITE_TO_UC = False/)
   assert.match(script, /import dbldatagen as dg/)
-  assert.match(script, /Vendas_Regioes|id % ROWS_PER_TABLE/)
+  assert.match(script, /id % 5000/)
+  assert.doesNotMatch(script, /id % ROWS_PER_TABLE/)
   assert.doesNotMatch(script, /host\.internal/)
+})
+
+test('script Spark escapa SQL e comentários, protege id e escreve identificadores Delta seguros', () => {
+  const spec = migrationFixture()
+  const source = spec.model.tables[0]!
+  const target = spec.model.tables[1]!
+  const relationship = spec.model.relationships[0]!
+  source.name = 'Vendas (2025)\nunsafe = True'
+  source.columns[1]!.name = 'id'
+  source.columns[1]!.dataType = 'string'
+  target.columns[0]!.name = "Região'Oeste"
+  target.columns[0]!.dataType = 'string'
+  relationship.fromTable = source.name
+  relationship.fromColumn = 'id'
+  relationship.toColumn = target.columns[0]!.name
+  const plan = buildPowerBIMigrationPlan(spec, {
+    accessMode: 'metadata_only', strategy: 'as_is', delivery: 'react-app', layoutModelId: 'comercial',
+    selection: allPowerBISelection(spec), createdAt: '2026-12-18T12:00:00.000Z',
+  })
+  const script = generatePowerBIDbldatagenScript(spec, plan)
+  assert.match(script, /withColumn\('_dtd_source_row_id', col\('id'\)\)/)
+  assert.match(script, /\.drop\('_dtd_source_row_id'\)/)
+  assert.match(script, /_dtd_source_row_id % 40/)
+  assert.match(script, /concat\(\\'Região\\'\\'Oeste-/)
+  assert.doesNotMatch(script, /\nunsafe = True/)
+  assert.match(script, /re\.sub\(r"\[\^a-z0-9_\]\+"/)
+  assert.match(script, /saveAsTable\(f"`\{CATALOG\}`\.`\{SCHEMA\}`\.`\{safe_name\}`"\)/)
 })
 
 test('filtros do relatório acompanham qualquer seleção com páginas', () => {

@@ -52,6 +52,11 @@ test('nome do download é legível, limitado e sem caracteres de caminho', () =>
 
 test('HTML da variante conserva os dados canônicos e identifica o modelo escolhido', () => {
   const original = createDemoDashboard('Resultado e variação orçamentária', 'financeiro')
+  original.trace = {
+    conversationId: 'conversation-123', messageId: 'message-123', responseKind: 'query',
+    attachmentCount: 1, queryAttachmentCount: 1, processedQueryCount: 1,
+    textAttachmentCount: 0, externalLinksOnly: false,
+  }
   const variant = createDashboardVariant(original, 'comercial')
   const html = generateOfflineHtml(variant, '/* runtime controlado */', 'Apache License 2.0')
   const payload = html.match(/<script id="dashboard-data" type="application\/json">([\s\S]*?)<\/script>/)?.[1]
@@ -64,4 +69,5 @@ test('HTML da variante conserva os dados canônicos e identifica o modelo escolh
   assert.equal(exported.narrative, original.narrative)
   assert.equal(exported.generatedAt, original.generatedAt)
   assert.equal(exported.conversationId, original.conversationId)
+  assert.deepEqual(exported.trace, original.trace)
 })

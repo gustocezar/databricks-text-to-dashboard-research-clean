@@ -62,6 +62,9 @@ export function generateOfflineHtml(dashboard: DashboardSpec, runtime: string, l
     .offline-filter select { width: 100%; padding: 6px 10px; }
     .offline-chart { width: 100%; height: 300px; }
     .offline-empty { margin: 20px 0; color: #64748b; text-align: center; }
+    .offline-empty-state { margin-top: 16px; padding: 28px; border: 1px dashed #d9e2ec; border-radius: 12px; background: #fff; text-align: center; }
+    .offline-empty-state h2 { margin: 0 0 8px; font-size: 17px; }
+    .offline-empty-state p { margin: 0; color: #475569; }
     .offline-narrative, .offline-brand-rules, .offline-table { margin-top: 16px; padding: 22px; border: 1px solid #d9e2ec; border-radius: 12px; background: #fff; }
     .offline-narrative { background: color-mix(in srgb, var(--brand-primary) 7%, white); }
     .offline-brand-rules { border-left: 4px solid var(--brand-primary); }
@@ -83,6 +86,23 @@ export function generateOfflineHtml(dashboard: DashboardSpec, runtime: string, l
     .offline-sql details { margin-bottom: 8px; border: 1px solid #d9e2ec; border-radius: 9px; background: #fff; }
     .offline-sql summary { min-height: 44px; padding: 12px 16px; cursor: pointer; font-size: 13px; font-weight: 700; }
     .offline-sql pre { margin: 0; padding: 18px; overflow: auto; background: var(--brand-text); color: ${contrastingText(safeBrand.colors.text)}; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .offline-traceability { margin-top: 16px; border: 1px solid #d9e2ec; border-radius: 12px; background: #fff; }
+    .offline-traceability > summary { min-height: 58px; padding: 13px 18px; cursor: pointer; }
+    .offline-traceability > summary span { display: inline-grid; gap: 3px; margin-left: 8px; }
+    .offline-traceability > summary strong { font-size: 14px; }
+    .offline-traceability > summary small { color: #64748b; font-size: 11px; }
+    .offline-traceability-body { padding: 16px 18px 18px; border-top: 1px solid #d9e2ec; color: #475569; font-size: 12px; }
+    .offline-traceability-metadata { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 20px; margin: 0 0 16px; padding: 14px; border-radius: 9px; background: #f5f7fa; }
+    .offline-traceability-metadata dt { color: #64748b; font-size: 10px; font-weight: 700; text-transform: uppercase; }
+    .offline-traceability-metadata dd { margin: 3px 0 0; overflow-wrap: anywhere; }
+    .offline-traceability-query { margin-top: 12px; padding: 16px; border: 1px solid #d9e2ec; border-radius: 9px; }
+    .offline-traceability-query h3 { margin: 0 0 7px; color: var(--brand-text); font-size: 14px; }
+    .offline-traceability-query h4 { margin: 14px 0 7px; color: #64748b; font-size: 10px; text-transform: uppercase; }
+    .offline-traceability-sources { display: flex; flex-wrap: wrap; gap: 7px; margin: 0; padding: 0; list-style: none; }
+    .offline-traceability-sources code { display: block; padding: 6px 8px; border-radius: 6px; background: #f5f7fa; overflow-wrap: anywhere; }
+    .offline-traceability-sql { margin-top: 14px; }
+    .offline-traceability-sql summary { min-height: 44px; padding: 10px 0; cursor: pointer; font-weight: 700; }
+    .offline-traceability-sql pre { margin: 0; padding: 18px; overflow: auto; border-radius: 8px; background: var(--brand-text); color: ${contrastingText(safeBrand.colors.text)}; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
     .offline-questions { margin-top: 22px; }
     .offline-questions h2 { font-size: 16px; }
     .offline-questions li { margin: 6px 0; color: #475569; }
@@ -103,6 +123,8 @@ export function generateOfflineHtml(dashboard: DashboardSpec, runtime: string, l
       .offline-kpi { border-right: 0; border-bottom: 1px solid #d9e2ec; }
       .offline-kpi:last-child { border-bottom: 0; }
       .offline-chart-card, .offline-narrative, .offline-brand-rules, .offline-table { padding: 15px; }
+      .offline-traceability-metadata { grid-template-columns: 1fr; }
+      .offline-traceability-body { padding: 14px; }
     }
   </style>
 </head>

@@ -1,6 +1,7 @@
 import { echarts } from '../charts/echarts'
 import { optionFor } from '../charts/options'
 import type { Cell, ChartSpec, DashboardSpec } from '../../shared/dashboard'
+import { emptyStateForDashboard } from '../../shared/genie-trace'
 import { DEFAULT_BRAND, normalizeBrandConfig, type BrandConfig } from '../../shared/branding'
 import { appendRestrictedMarkdown } from './markdown-dom'
 
@@ -106,6 +107,11 @@ export function render(root: HTMLElement, dashboard: DashboardSpec, brand: Brand
       pendingCharts.push({ spec: chart, container, filter, empty })
     })
     shell.append(charts)
+  } else {
+    const emptyState = emptyStateForDashboard(dashboard)
+    const empty = element('section', 'offline-empty-state')
+    empty.append(element('h2', undefined, emptyState.title), element('p', undefined, emptyState.description))
+    shell.append(empty)
   }
 
   const narrative = element('section', 'offline-narrative')
@@ -154,14 +160,62 @@ export function render(root: HTMLElement, dashboard: DashboardSpec, brand: Brand
     shell.append(section)
   }
 
-  if (dashboard.sql.length) {
-    const sql = element('section', 'offline-sql')
+  if (dashboard.source === 'genie') {
+    const traceCard = element('details', 'offline-traceability')
+    const summary = element('summary')
+    const summaryText = element('span')
+    summaryText.append(
+      element('strong', undefined, 'Fontes e rastreabilidade'),
+      element('small', undefined, dashboard.sql.length ? `${dashboard.sql.length} consulta(s) SQL · referências e detalhes técnicos` : 'Nenhuma consulta SQL nesta resposta · ver detalhes'),
+    )
+    summary.append(summaryText)
+    const body = element('div', 'offline-traceability-body')
+    body.append(element('p', undefined, 'Veja o que o Genie retornou e de onde o SQL gerado referencia os dados. As referências são extraídas do SQL e não substituem a linhagem oficial do Unity Catalog.'))
+    if (dashboard.trace) {
+      const metadata = element('dl', 'offline-traceability-metadata')
+      const entries = [
+        ['Tipo de resposta', dashboard.trace.responseKind === 'query' ? 'Consulta de dados' : dashboard.trace.responseKind === 'text-only' ? 'Somente texto' : 'Vazia'],
+        ['Anexos / consultas', `${dashboard.trace.attachmentCount} / ${dashboard.trace.queryAttachmentCount}`],
+        ['Conversa', dashboard.trace.conversationId],
+        ['Mensagem', dashboard.trace.messageId],
+      ]
+      entries.forEach(([label, value]) => {
+        const item = element('div')
+        item.append(element('dt', undefined, label), element('dd', undefined, value))
+        metadata.append(item)
+      })
+      body.append(metadata)
+    }
+    if (!dashboard.sql.length) body.append(element('p', 'offline-traceability-empty', dashboard.trace?.responseKind === 'query' ? 'Houve um anexo de consulta, mas o SQL não foi disponibilizado nesta resposta.' : 'Nenhuma consulta SQL foi retornada. Esta resposta não trouxe dados de tabela ou view; detalhe a pergunta para continuar.'))
     dashboard.sql.forEach((item) => {
-      const details = element('details')
-      details.append(element('summary', undefined, `SQL gerado · ${item.title}`), element('pre', undefined, item.query))
-      sql.append(details)
+      const query = element('section', 'offline-traceability-query')
+      query.append(element('h3', undefined, item.title))
+      if (item.description) {
+        const description = element('div', 'offline-traceability-description')
+        description.append(
+          element('strong', undefined, 'Descrição original do Genie — não validada'),
+          element('p', 'table-note', 'Este metadado pode divergir da pergunta, do SQL e dos dados; use-o somente para diagnóstico.'),
+          element('p', undefined, item.description),
+        )
+        query.append(description)
+      }
+      query.append(element('h4', undefined, 'Referências detectadas no SQL'))
+      if (item.sources?.length) {
+        const sources = element('ul', 'offline-traceability-sources')
+        item.sources.forEach((source) => {
+          const entry = element('li')
+          entry.append(element('code', undefined, source))
+          sources.append(entry)
+        })
+        query.append(sources)
+      } else query.append(element('p', undefined, 'Não foi possível identificar referências automaticamente. Confira o SQL completo.'))
+      const sql = element('details', 'offline-traceability-sql')
+      sql.append(element('summary', undefined, 'Ver SQL gerado'), element('pre', undefined, item.query))
+      query.append(sql)
+      body.append(query)
     })
-    shell.append(sql)
+    traceCard.append(summary, body)
+    shell.append(traceCard)
   }
 
   if (dashboard.suggestedQuestions.length) {

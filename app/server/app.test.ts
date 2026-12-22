@@ -1,13 +1,16 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import request from 'supertest'
+import type { NextFunction, Request, Response } from 'express'
 import { strToU8, zipSync } from 'fflate'
 import { generateOfflineHtml } from '../src/lib/offline-html'
 
 process.env.NODE_ENV = 'test'
 process.env.DEMO_MODE = 'true'
 process.env.SESSION_SECRET = 'test-only-secret-with-more-than-32-characters'
-const { createApp } = await import('./app')
+const { createApp, apiErrorHandler } = await import('./app')
+const { config } = await import('./config')
+const { OAuthSessionError } = await import('./oauth')
 const app = createApp()
 const origin = 'http://localhost:7100'
 
@@ -125,6 +128,53 @@ test('link Power BI valida destino e não finge autenticação Microsoft', async
   assert.match(response.body.error, /OAuth Microsoft/)
 })
 
+
+test('JSON acima de 16 KB não é confundido com arquivo Power BI acima de 100 MB', async () => {
+  const agent = await demoAgent()
+  const response = await agent.post('/api/dashboards/generate').set('Origin', origin)
+    .send({ question: 'a'.repeat(17 * 1024), modelId: 'executivo' }).expect(413)
+  assert.equal(response.body.code, 'REQUEST_BODY_TOO_LARGE')
+  assert.match(response.body.error, /16 KB/)
+})
+
+test('falha tipada de refresh OAuth retorna 401 SESSION_EXPIRED', () => {
+  let status = 0
+  let payload: Record<string, unknown> = {}
+  const req = { method: 'POST', path: '/api/dashboards/generate' } as Request
+  const res = {
+    status(code: number) { status = code; return this },
+    json(body: Record<string, unknown>) { payload = body; return this },
+  } as unknown as Response
+  apiErrorHandler(new OAuthSessionError(), req, res, (() => {}) as NextFunction)
+  assert.equal(status, 401)
+  assert.equal(payload.code, 'SESSION_EXPIRED')
+})
+
+test('erro 500 em produção gera log sanitizado sem mensagem, corpo ou headers', () => {
+  const previousProduction = config.production
+  const previousConsoleError = console.error
+  const logs: string[] = []
+  config.production = true
+  console.error = (...values: unknown[]) => { logs.push(values.join(' ')) }
+  let status = 0
+  let payload: Record<string, unknown> = {}
+  const req = { method: 'POST', path: '/api/exemplo' } as Request
+  const res = {
+    status(code: number) { status = code; return this },
+    json(body: Record<string, unknown>) { payload = body; return this },
+  } as unknown as Response
+  try {
+    apiErrorHandler(new Error('detalhe interno que não deve ir ao log'), req, res, (() => {}) as NextFunction)
+  } finally {
+    config.production = previousProduction
+    console.error = previousConsoleError
+  }
+  assert.equal(status, 500)
+  assert.equal(payload.code, 'INTERNAL_ERROR')
+  assert.equal(logs.length, 1)
+  assert.match(logs[0]!, /POST \/api\/exemplo \| Error/)
+  assert.doesNotMatch(logs[0]!, /detalhe interno|Authorization|question/)
+})
 
 test('AF-05: recomendação não impõe o modelo e a escolha humana é preservada', async () => {
   const agent = await demoAgent()

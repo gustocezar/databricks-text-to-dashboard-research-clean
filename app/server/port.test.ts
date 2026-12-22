@@ -20,7 +20,7 @@ test('valida os limites de portas TCP', () => {
   for (const port of [0, -1, 65_536, 7100.5, Number.NaN]) assert.throws(() => validatePort(port), /Porta inválida/)
 })
 
-test('escolhe a porta seguinte quando a preferida está realmente ocupada', async (t) => {
+test('escolhe a próxima porta livre quando a preferida está realmente ocupada', async (t) => {
   const server = await occupyPort()
   t.after(() => closeServer(server))
   const address = server.address() as net.AddressInfo
@@ -32,8 +32,25 @@ test('escolhe a porta seguinte quando a preferida está realmente ocupada', asyn
     appsMode: false,
     development: false,
   })
-  assert.equal(result.port, address.port + 1)
+  assert.ok(result.port > address.port)
+  assert.ok(result.port <= address.port + 19)
   assert.equal(result.changed, true)
+})
+
+test('escolhe imediatamente a porta seguinte quando ela está livre', async () => {
+  const probed: number[] = []
+  const result = await selectListeningPort({
+    preferredPort: 7400,
+    host: '127.0.0.1',
+    appsMode: false,
+    development: false,
+    probe: async (port) => {
+      probed.push(port)
+      return port !== 7400
+    },
+  })
+  assert.deepEqual(result, { port: 7401, hmrPort: undefined, changed: true })
+  assert.deepEqual(probed, [7400, 7401])
 })
 
 test('também evita conflito com a porta HMR no desenvolvimento', async () => {

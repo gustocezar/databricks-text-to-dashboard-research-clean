@@ -20,6 +20,7 @@
     "test:variants:chrome": "node scripts/validate-variants-chrome.mjs",
     "test:variants:real:chrome": "node --import tsx scripts/validate-real-variants-chrome.mjs",
     "test:presentations:chrome": "node scripts/validate-presentations-chrome.mjs",
+    "test:genie-trace:chrome": "node scripts/validate-genie-trace-chrome.mjs",
     "setup": "node scripts/setup-databricks.mjs",
     "setup:apps": "node scripts/setup-databricks.mjs --apps",
     "setup:local": "node scripts/setup-databricks.mjs --local",
