@@ -79,6 +79,26 @@ export interface KpiSpec {
   delta?: string
 }
 
+export type GenieResponseKind = 'query' | 'text-only' | 'empty'
+
+export interface GenieTrace {
+  conversationId: string
+  messageId: string
+  responseKind: GenieResponseKind
+  attachmentCount: number
+  queryAttachmentCount: number
+  processedQueryCount: number
+  textAttachmentCount: number
+  externalLinksOnly: boolean
+}
+
+export interface DashboardQuerySpec {
+  title: string
+  query: string
+  description?: string
+  sources?: string[]
+}
+
 export interface DashboardSpec {
   kind: 'DashboardSpec'
   version: 1
@@ -91,9 +111,10 @@ export interface DashboardSpec {
   kpis: KpiSpec[]
   charts: ChartSpec[]
   table: { columns: string[]; rows: Cell[][] }
-  sql: { title: string; query: string }[]
+  sql: DashboardQuerySpec[]
   suggestedQuestions: string[]
   conversationId?: string
+  trace?: GenieTrace
   rowCount: number
   truncated: boolean
 }

@@ -2,6 +2,31 @@
 
 Todas as mudanças relevantes deste projeto são registradas aqui. O versionamento reflete o estado do MVP e não representa certificação de produção.
 
+## [Não versionado] — 2026-12-21
+
+### Adicionado
+
+- Classificação das respostas Genie como `query`, `text-only` ou `empty`, com estados vazios específicos e sem tabela fictícia para esclarecimentos.
+- Contrato de rastreabilidade com IDs técnicos, descrições e contagens de anexos/consultas, além de referências determinísticas de `FROM`/`JOIN` no SQL; a extração é auxiliar e não representa linhagem oficial.
+- Painel **Fontes e rastreabilidade**, recolhido por padrão no React e no HTML offline, com IDs, descrições, fontes e SQL sob demanda.
+- Download **eval JSON** com pergunta, narrativa, colunas, contagens, SQL, fontes e IDs, sem linhas nem valores de KPIs; o conteúdo ainda exige revisão antes de compartilhamento.
+- Harness `test:genie-trace:chrome` e bateria sanitizada GA-01 a GA-08 para aceite real, incluindo esclarecimento, consulta simples, outlier, fonte conhecida, vazio, continuação, nova análise e permissão negada, além de reconciliação independente.
+
+### Corrigido
+
+- Esclarecimentos e respostas somente textuais não são mais apresentados como se devessem conter resultado tabular; consulta sem linhas e resposta vazia têm estados distintos.
+- O harness de rastreabilidade aguarda o encerramento do Chrome antes de remover o perfil temporário, eliminando a falha de limpeza `ENOTEMPTY` observada na primeira execução.
+- TEST-001 separa o teste real de “próxima porta livre” do caso determinístico `+1`, eliminando a presunção de que a porta adjacente permaneceria livre durante a suíte paralela; o seletor do produto não foi alterado.
+
+### Validação local, conectada e limites
+
+- Regressão final com **167/167 testes aprovados**, 29 registros de histórico válidos, lint, TypeScript/build e `npm audit` com **0 vulnerabilidades conhecidas**; permanece somente o aviso conhecido de chunk ECharts. Bateria focada com **17/17 testes aprovados**. O aceite Chrome final interceptou três respostas Genie simuladas — texto, consulta vazia e consulta com dados — sem conexão Databricks: estados vazios corretos, descrição original marcada como não validada no React/offline, SQL/fontes sob demanda, valor-armadilha ausente do eval, HTML sem rede e mobile sem overflow. Quatro capturas foram revisadas em `artifacts/genie-trace-validation-7766Wd/`.
+- O deployment `deployment-da-matriz` ficou `RUNNING`/`ACTIVE`/`SUCCEEDED`, com uma réplica, sete variáveis, recurso Genie e escopo `genie` preservados. O aceite real GA-01 a GA-08 aprovou sete casos; GA-08 ficou `blocked` por não haver segunda identidade controlada, sem alteração de permissões ou bypass.
+- GA-02 foi reconciliado por SQL independente no warehouse existente: cinco linhas, mesma ordem/valores e soma **55.713**. GA-05 preservou duas formulações que produziram uma linha com zero e só foi aprovado na consulta que realmente retornou zero linhas. Evidências em `artifacts/acceptance/deploy-genie-trace-2026-12-21/`.
+- O aceite encontrou uma descrição original divergente da pergunta/SQL/dados e uma mensagem genérica para consulta sem linhas. A causa upstream da descrição não foi estabelecida; o app passou a rotulá-la como metadado não validado e a distinguir explicitamente zero linhas de valor zero.
+- O deployment final `deployment-final` ficou `RUNNING`/`ACTIVE`/`SUCCEEDED`. GA-02 confirmou o aviso de descrição não validada; GA-05 confirmou zero linhas/KPIs, SQL com predicado e eval coerente. Uma tentativa intermediária de GA-05 retornou seis linhas porque o Genie omitiu o filtro e foi rejeitada/preservada antes da formulação aprovada. GENIE-003, GENIE-004 e DEPLOY-006 estão `published`.
+- MemoryStore volátil com uma réplica é aceite de piloto, não persistência nem governança multiusuário; GOV-001 permanece aberto. Não houve criação de recursos, alteração de permissões, commit ou push.
+
 ## [Não versionado] — 2026-12-20
 
 ### Adicionado

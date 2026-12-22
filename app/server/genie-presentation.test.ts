@@ -11,14 +11,14 @@ config.genieTimeoutMs = 5_000
 
 interface TestColumn { name: string; type_name?: string; type_text?: string }
 
-async function generate(question: string, modelId: ModelId, columns: TestColumn[], rows: Cell[][]) {
+async function generate(question: string, modelId: ModelId, columns: TestColumn[], rows: Cell[][], queryTitle = question) {
   const originalFetch = globalThis.fetch
   globalThis.fetch = async (input) => {
     const url = String(input)
     if (url.endsWith('/start-conversation')) {
       return new Response(JSON.stringify({
         conversation_id: 'conv-presentation', message_id: 'msg-presentation', status: 'COMPLETED',
-        attachments: [{ attachment_id: 'att-presentation', query: { title: question, query: 'SELECT result FROM genie', description: question } }],
+        attachments: [{ attachment_id: 'att-presentation', query: { title: queryTitle, query: 'SELECT result FROM genie', description: queryTitle } }],
       }), { status: 200 })
     }
     if (url.endsWith('/query-result')) {
@@ -134,6 +134,46 @@ test('AF-01: resultado somente com identificadores não inventa KPI nem gráfico
   assert.equal(dashboard.table.rows.length, 2)
 })
 
+
+test('categoria composta é calculada uma única vez em período único comercial', async () => {
+  const dashboard = await generate('Receita por região e produto', 'comercial', [
+    { name: 'fiscal_year', type_name: 'DATE' },
+    { name: 'region', type_name: 'STRING' },
+    { name: 'product', type_name: 'STRING' },
+    { name: 'revenue', type_name: 'DOUBLE' },
+  ], [
+    ['2024-01-01', 'Sul', 'A', 10],
+    ['2024-01-01', 'Norte', 'B', 20],
+  ])
+  const chart = dashboard.charts[0]
+  assert.equal(chart.xField, 'region · product')
+  assert.equal(chart.columns.filter((column) => column === 'region · product').length, 1)
+  assert.equal(chart.columns.some((column) => column.startsWith('region · product_')), false)
+  assert.ok(chart.rows.every((row) => row.length === chart.columns.length))
+})
+
+test('pergunta em português orienta donut mesmo com metadados da consulta em inglês', async () => {
+  const dashboard = await generate('Mostre a composição da receita por região', 'executivo', [
+    { name: 'region', type_name: 'STRING' }, { name: 'revenue', type_name: 'DOUBLE' },
+  ], [['Sul', 10], ['Norte', 20]], 'Revenue by region')
+  assert.equal(dashboard.charts[0].kind, 'donut')
+})
+
+test('ranking ordena todas as linhas recebidas antes de aplicar o limite de apresentação', async () => {
+  const previousLimit = config.maxResultRows
+  config.maxResultRows = 200
+  const rows: Cell[][] = Array.from({ length: 205 }, (_, index) => [`Cliente ${index}`, index])
+  try {
+    const dashboard = await generate('Quais são os maiores clientes por receita?', 'comercial', [
+      { name: 'customer', type_name: 'STRING' }, { name: 'revenue', type_name: 'DOUBLE' },
+    ], rows)
+    assert.equal(dashboard.table.rows.length, 200)
+    assert.deepEqual(dashboard.table.rows[0], ['Cliente 204', 204])
+    assert.deepEqual(dashboard.table.rows.at(-1), ['Cliente 5', 5])
+  } finally {
+    config.maxResultRows = previousLimit
+  }
+})
 
 test('AF-06: rótulos fiscais são preservados sem inventar virada de ano e ficam pendentes de domínio', async () => {
   const dashboard = await generate('Receita no quarto trimestre fiscal', 'financeiro', [

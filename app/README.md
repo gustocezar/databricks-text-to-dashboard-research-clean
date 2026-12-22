@@ -6,12 +6,21 @@ Aplicativo local que transforma um pedido em texto livre em uma experiência de 
 2. o aplicativo recomenda três modelos de relatório;
 3. o usuário escolhe o formato;
 4. o BFF consulta o Genie com a identidade Databricks do usuário, ou gera dados sintéticos no modo demonstração;
-5. a interface apresenta KPIs, gráficos, leitura do resultado, tabela, SQL e perguntas de continuação;
-6. o usuário pode baixar um HTML autônomo com gráficos, filtros e pesquisa na tabela.
+5. a interface apresenta KPIs, gráficos, leitura do resultado, tabela, perguntas de continuação e um painel recolhível de fontes/rastreabilidade;
+6. o usuário pode baixar um HTML autônomo com gráficos, filtros e pesquisa na tabela;
+7. no fluxo Genie, pode baixar uma evidência JSON de eval sem as linhas da tabela.
 
 Para o passo a passo sem jargões, consulte o [playbook do usuário](../docs/PLAYBOOK-USUARIO.md). Para reconstruir ou revisar a implementação, consulte a [especificação técnica completa](../docs/ESPECIFICACAO-RECONSTRUCAO.md). As modalidades de acesso, o fluxo e a configuração do Microsoft Teams estão em [Entrega e Teams](../docs/ENTREGA-E-TEAMS.md).
 
 > **Estado atual — v0.2.0, MVP controlado:** o build foi publicado no Databricks Apps e as quatro perguntas reais foram repetidas com uma identidade, no Genie Space `Bakehouse Sales Starter Space` e nas tabelas `samples.bakehouse`. AF-01 a AF-04 foram confirmados como corrigidos nesses casos: IDs ficam fora das medidas/KPIs, rankings são ordenados, KPIs aditivos mostram a soma do recorte e o resultado trimestral de período único usa barras por produto. O HTML real baixado abriu automaticamente no Chrome e passou em pesquisa, filtro e verificação de ausência de rede. A aprovação continua limitada a um workspace, uma identidade e quatro perguntas; segunda identidade, permissões diferentes, calendário fiscal e erros reais continuam pendentes antes de uso empresarial amplo. Não trate os dados da demonstração como dados empresariais.
+
+## Fontes, rastreabilidade e eval — validação local e conectada
+
+No resultado Genie, **Fontes e rastreabilidade** fica recolhido por padrão. Ao abrir, apresenta o tipo de resposta, contagem de anexos/consultas, IDs de conversa/mensagem, descrição das consultas, referências extraídas de `FROM`/`JOIN` e o SQL completo sob demanda. A extração é uma ajuda de leitura, não um parser SQL completo nem a linhagem oficial do Unity Catalog; confirme sempre o SQL e os objetos no workspace. A descrição original do Genie é preservada como **metadado não validado**, pois pode divergir da pergunta, do SQL e dos dados.
+
+Respostas concluídas são classificadas como `query`, `text-only` ou `empty`. Um pedido de esclarecimento sem anexo de consulta deixa de ser apresentado como resultado tabular e não promete uma tabela inexistente. Consulta concluída com zero linhas tem estado próprio: ausência de linhas não equivale a valor zero e não gera KPI. O painel informa explicitamente quando não há SQL ou fonte a exibir.
+
+**Baixar eval JSON** cria uma evidência local com pergunta, narrativa, nomes de colunas, contagens, SQL, referências e IDs técnicos, além de campos de avaliação pendentes. O JSON não contém as linhas da tabela nem os valores dos KPIs, mas ainda pode conter informações sensíveis e deve ficar em armazenamento aprovado, fora do Git. Esse download não implementa histórico persistente nem telemetria automática. A classificação, a rastreabilidade e o eval foram exercitados no Apps com GA-01 a GA-08 e reconciliação independente. O deployment `deployment-final` confirmou o aviso de descrição não validada em GA-02 e o estado de zero linhas/KPIs com eval coerente em GA-05. Uma formulação intermediária de GA-05 foi rejeitada porque o Genie omitiu o filtro; isso reforça a necessidade de revisar SQL e dados.
 
 ## Importar Power BI — laboratório publicado no Databricks Apps
 
@@ -342,7 +351,7 @@ Este build contém um servidor de aplicação; não é um site estático e não 
 ## Scripts e verificações
 
 ```bash
-npm test                         # 131 testes + validação da memória de erros
+npm test                         # 167 testes + validação da memória de erros
 npm run lint                     # análise estática
 npm run build                    # TypeScript + bundle de produção + memória de erros
 npm run test:offline:chrome      # HTML sintético: narrativa, gráficos, filtro, pesquisa, mobile e rede
@@ -350,6 +359,7 @@ npm run test:offline:real:chrome # cópia do HTML real v0.2.0: mesmo aceite e or
 npm run test:variants:chrome     # seis versões, rede, download, offline e 1440/375 px
 npm run test:variants:real:chrome # mesmo aceite com snapshot real e servidor local ativo
 npm run test:presentations:chrome # cinco narrativas, outliers, defesa, download e offline
+npm run test:genie-trace:chrome # esclarecimento, fontes, SQL, eval, offline e mobile com Genie mockado
 npm run history:search -- "sintoma ou erro" # consulta aprendizados anteriores
 npm run history:validate    # IDs, estados, duplo diamante e linha do tempo
 npm audit                   # vulnerabilidades conhecidas das dependências
@@ -357,7 +367,7 @@ npm audit                   # vulnerabilidades conhecidas das dependências
 
 Os hooks `prebuild` e `pretest` usam `scripts/validate-history-if-present.mjs`: no repositório completo, a validação do histórico continua obrigatória; no pacote autônomo do Databricks Apps, que contém somente `app/`, a ausência do diretório externo é informada sem interromper o build. O comando `npm run history:validate` continua estrito. Duas regressões cobrem os dois layouts, conforme DEPLOY-005.
 
-Os testes de Chrome requerem o navegador em `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome` ou `CHROME_BIN` com outro executável. O teste padrão usa dados sintéticos e gera `artifacts/dashboard-offline-v020.html` e capturas PNG. O teste real exige o artefato local preexistente `artifacts/real-v020/dashboard-real-v020.html`, preserva essa origem e gera uma cópia `dashboard-real-ux001.html`; não baixa dados nem substitui o aceite conectado. Os testes de variantes e apresentações exigem o servidor de desenvolvimento já ativo em `APP_TEST_URL` ou `http://localhost:7100/`. O sintético de variantes usa somente a demonstração e salva `artifacts/variant-validation-*`; o de snapshot real lê `REAL_SNAPSHOT_HTML` ou o artefato Bakehouse documentado, intercepta somente a geração inicial e salva `artifacts/real-variant-validation-*`, sem estabelecer conexão real. O de apresentações usa a demonstração e salva `artifacts/presentation-validation-*`, incluindo `evidence.json`, HTML baixado e quatro capturas. Os navegadores são encerrados ao terminar e a pasta `artifacts/` fica fora do Git.
+Os testes de Chrome requerem o navegador em `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome` ou `CHROME_BIN` com outro executável. O teste padrão usa dados sintéticos e gera `artifacts/dashboard-offline-v020.html` e capturas PNG. O teste real exige o artefato local preexistente `artifacts/real-v020/dashboard-real-v020.html`, preserva essa origem e gera uma cópia `dashboard-real-ux001.html`; não baixa dados nem substitui o aceite conectado. Os testes de variantes, apresentações e rastreabilidade exigem o servidor de desenvolvimento já ativo em `APP_TEST_URL` ou `http://localhost:7100/`. O sintético de variantes usa somente a demonstração e salva `artifacts/variant-validation-*`; o de snapshot real lê `REAL_SNAPSHOT_HTML` ou o artefato Bakehouse documentado, intercepta somente a geração inicial e salva `artifacts/real-variant-validation-*`, sem estabelecer conexão real. O de apresentações usa a demonstração e salva `artifacts/presentation-validation-*`, incluindo `evidence.json`, HTML baixado e quatro capturas. O de rastreabilidade intercepta somente três gerações com fixtures Genie locais — texto, consulta vazia e consulta com dados —, valida estados vazios, descrição original não validada, fontes/SQL, downloads de eval sem linhas, HTML offline e mobile, e salva `artifacts/genie-trace-validation-*`. Os navegadores são encerrados ao terminar e a pasta `artifacts/` fica fora do Git.
 
 ## Limitações conhecidas
 
@@ -369,6 +379,7 @@ Os testes de Chrome requerem o navegador em `/Applications/Google Chrome.app/Con
 - Resultados disponibilizados pelo Databricks apenas por links externos assinados não são incorporados ao dashboard nesta versão.
 - O tempo máximo de espera do Genie é 90 segundos por padrão, configurável até 180 segundos.
 - Não há exportação direta de PDF ou PPTX, compartilhamento persistente ou histórico em banco. As apresentações são HTML e podem ser impressas/salvas em PDF pelo navegador; foram publicadas e aceitas no Databricks Apps com uma identidade e o recorte Bakehouse. Outros workspaces, identidades e permissões exigem novo aceite controlado.
+- O eval JSON é um download manual e não reabre conversas nem registra telemetria automaticamente. Ele exclui linhas e KPIs, mas preserva texto, schema, SQL e IDs. A matriz real aprovou sete dos oito casos e reconciliou GA-02 independentemente; GA-08 permanece bloqueado por falta de segunda identidade. Descrições originais do Genie são metadados não validados e podem divergir. As correções específicas de descrição e zero linhas foram confirmadas no deployment `deployment-final`; a tentativa GA-05 sem filtro foi rejeitada e preservada.
 - O HTML exportado é um snapshot offline: não atualiza dados, não reautentica o destinatário e não permite revogação após o download. Desde a correção UX-001, a narrativa aceita somente negrito, itálico, código inline, quebras e links HTTPS sem credenciais; HTML bruto e esquemas inseguros permanecem como texto. A correção foi publicada e o HTML analítico real passou em 1440/375 px, sem rede, com cinco negritos e sem marcadores `**` visíveis.
 - O bundle dos gráficos é carregado sob demanda e permanece relativamente grande devido ao ECharts; o build informa um aviso de chunk acima de 500 kB.
 - Recomendações de modelos usam regras locais por intenções e palavras-chave, sempre com escolha humana. A interpretação dos dados e o SQL vêm do Genie somente na conexão real.

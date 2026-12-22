@@ -33,21 +33,28 @@ export function optionFor(chart: ChartSpec, brand: BrandConfig = DEFAULT_BRAND):
     const definitions = seriesNames.length
       ? seriesNames.map((name) => ({ name, field: chart.yFields[0], yIndex: yIndexes[0], seriesName: name }))
       : chart.yFields.map((field, index) => ({ name: field, field, yIndex: yIndexes[index], seriesName: undefined }))
+    const dataFor = (seriesName: string | undefined, yIndex: number) => {
+      const matchingRows = chart.rows.filter((candidate) => seriesName === undefined || String(candidate[index(chart.seriesField!)] ?? '—') === seriesName)
+      const hasDuplicates = categories.some((category) => matchingRows.filter((candidate) => String(candidate[xIndex] ?? '') === category).length > 1)
+      if (hasDuplicates) return matchingRows.map((row) => [String(row[xIndex] ?? ''), dataValue(row[yIndex])])
+      return categories.map((category) => {
+        const row = matchingRows.find((candidate) => String(candidate[xIndex] ?? '') === category)
+        return row ? dataValue(row[yIndex]) : null
+      })
+    }
     return { ...base, tooltip: { ...base.tooltip, trigger: 'axis' }, legend, grid, xAxis: xCategory, yAxis: chart.kind === 'bar-line' ? [yValue, { ...yValue, splitLine: { show: false } }] : yValue,
       series: definitions.map(({ name, yIndex, seriesName }, seriesIndex) => ({
         name, type: chart.kind === 'bar' || (chart.kind === 'bar-line' && seriesIndex === 0) ? 'bar' : 'line',
         yAxisIndex: chart.kind === 'bar-line' ? seriesIndex : 0,
-        data: categories.map((category) => {
-          const row = chart.rows.find((candidate) => String(candidate[xIndex] ?? '') === category && (seriesName === undefined || String(candidate[index(chart.seriesField!)] ?? '—') === seriesName))
-          return row ? dataValue(row[yIndex]) : null
-        }), smooth: true, symbolSize: 7, connectNulls: false,
+        data: dataFor(seriesName, yIndex), smooth: true, symbolSize: 7, connectNulls: false,
         lineStyle: { width: 3 }, areaStyle: chart.kind === 'area' ? { opacity: seriesIndex ? 0.07 : 0.15 } : undefined,
         barWidth: 28, itemStyle: { borderRadius: [5, 5, 0, 0] },
       })) as EChartsOption['series'] }
   }
   if (chart.kind === 'bar-horizontal') {
-    const labelWidth = Math.min(180, Math.max(88, ...categories.map((category) => category.length * 7 + 24)))
-    return { ...base, grid: { ...grid, left: labelWidth }, xAxis: xValue, yAxis: { ...xCategory, inverse: true, axisLabel: { ...xCategory.axisLabel, width: labelWidth - 12, rotate: 0 } },
+    const horizontalCategories = chart.rows.map((row) => String(row[xIndex] ?? ''))
+    const labelWidth = Math.min(180, Math.max(88, ...horizontalCategories.map((category) => category.length * 7 + 24)))
+    return { ...base, grid: { ...grid, left: labelWidth }, xAxis: xValue, yAxis: { ...xCategory, data: horizontalCategories, inverse: true, axisLabel: { ...xCategory.axisLabel, width: labelWidth - 12, rotate: 0 } },
       series: chart.yFields.map((field, seriesIndex) => ({ name: field, type: 'bar', data: chart.rows.map((row) => dataValue(row[yIndexes[seriesIndex]])), barWidth: 20, itemStyle: { borderRadius: [0, 5, 5, 0] } })) as EChartsOption['series'] }
   }
   if (chart.kind === 'donut') {
@@ -64,8 +71,9 @@ export function optionFor(chart: ChartSpec, brand: BrandConfig = DEFAULT_BRAND):
     return { ...base, series: [{ type: 'gauge', min: 0, max: 100, startAngle: 210, endAngle: -30, progress: { show: true, width: 16 }, pointer: { show: false }, axisTick: { show: false }, splitLine: { show: false }, axisLabel: { show: false }, axisLine: { lineStyle: { width: 16, color: [[0.8, negative], [0.95, colors[2]], [1, '#dbe7e5']] } }, detail: { fontSize: 32, fontFamily: font, color: brand.colors.text, formatter: '{value}%' }, data: [{ value: numeric(chart.rows[0]?.[yIndexes[0]]), name: chart.yFields[0] }] }] }
   }
   if (chart.kind === 'heatmap') {
-    const yCategories = [...new Set(chart.rows.map((row) => String(row[1] ?? '')))]
-    const values = chart.rows.map((row) => [categories.indexOf(String(row[0])), yCategories.indexOf(String(row[1])), numeric(row[2])])
+    const categoryYIndex = chart.columns.findIndex((_, columnIndex) => columnIndex !== xIndex && !yIndexes.includes(columnIndex))
+    const yCategories = [...new Set(chart.rows.map((row) => String(row[categoryYIndex] ?? '')))]
+    const values = chart.rows.map((row) => [categories.indexOf(String(row[xIndex])), yCategories.indexOf(String(row[categoryYIndex])), numeric(row[yIndexes[0]])])
     const max = Math.max(...values.map((row) => row[2]), 1)
     return { ...base, grid: { ...grid, left: 72 }, xAxis: xCategory, yAxis: { ...xCategory, data: yCategories }, visualMap: { min: 0, max, calculable: false, orient: 'horizontal', left: 'center', bottom: 0, inRange: { color: [colors[5], secondary, negative] } }, series: [{ type: 'heatmap', data: values, label: { show: true, fontFamily: font }, itemStyle: { borderColor: '#f8fafc', borderWidth: 2 } }] }
   }

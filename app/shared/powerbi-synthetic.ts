@@ -361,6 +361,14 @@ function pythonList(values: string[]) {
   return `[${values.map(pythonString).join(', ')}]`
 }
 
+function sparkSqlString(value: string) {
+  return `'${value.replace(/'/g, "''").replace(/[\r\n\u2028\u2029]/g, ' ')}'`
+}
+
+function pythonComment(value: string) {
+  return value.replace(/[\r\n\u2028\u2029]/g, ' ')
+}
+
 function sparkType(dataType: string) {
   if (isBooleanType(dataType)) return 'BooleanType()'
   if (/timestamp|datetime/i.test(dataType)) return 'TimestampType()'
@@ -382,7 +390,9 @@ export function generatePowerBIDbldatagenScript(spec: PowerBIReportSpec, plan: P
     '# Instalação em notebook Databricks, após revisar a versão: %pip install dbldatagen',
     '# Nenhuma tabela é gravada enquanto WRITE_TO_UC = False.',
     '# A seed é reproduzível dentro deste motor Spark; não promete os mesmos valores da amostra TypeScript.',
+    'import re',
     'import dbldatagen as dg',
+    'from pyspark.sql.functions import col',
     'from pyspark.sql.types import BooleanType, DateType, DoubleType, LongType, StringType, TimestampType',
     '',
     `ROWS_PER_TABLE = ${contract.rowsPerTable}`,
@@ -403,44 +413,49 @@ export function generatePowerBIDbldatagenScript(spec: PowerBIReportSpec, plan: P
     const columns = modelTable.columns.filter((column) => plan.selection.columns.includes(powerBIColumnId(tableName, column.name)))
     const specVar = `spec_${hashString(tableName).toString(16)}`
     const dfVar = variableName(tableName)
-    lines.push(`# Tabela: ${tableName} | ${contract.rowsPerTable} linhas sintéticas`)
+    const hasSourceId = columns.some((column) => column.name.toLocaleLowerCase('pt-BR') === 'id')
+    const sourceRowId = hasSourceId ? '_dtd_source_row_id' : 'id'
+    const selfRowExpression = `(${sourceRowId} + 1) % ${contract.rowsPerTable}`
+    const foreignRowExpression = `${sourceRowId} % ${contract.rowsPerTable}`
+    lines.push(`# Tabela: ${pythonComment(tableName)} | ${contract.rowsPerTable} linhas sintéticas`)
     lines.push(`${specVar} = dg.DataGenerator(spark, name=${pythonString(`pbi_${plan.baselineId}_${tableName}`)}, rows=ROWS_PER_TABLE, partitions=4, seed=SEED).withIdOutput()`)
+    if (hasSourceId) lines.push(`${specVar} = ${specVar}.withColumn('${sourceRowId}', col('id'))`)
     for (const column of columns) {
       const id = powerBIColumnId(tableName, column.name)
       const foreign = foreignKeys.get(id)
       const primary = primaryKeys.has(id)
       const args = [pythonString(column.name), sparkType(column.dataType)]
       if (foreign) {
-        const targetRows = 'ROWS_PER_TABLE'
-        if (isNumericType(column.dataType)) args.push(`expr=${pythonString(foreign.fromTable === foreign.toTable ? `(id + 1) % ${targetRows}` : `id % ${targetRows}`)}`)
-        else args.push(`expr=${pythonString(`concat('${foreign.toColumn}-', lpad(cast(${foreign.fromTable === foreign.toTable ? `(id + 1) % ${targetRows}` : `id % ${targetRows}`} as string), 6, '0'))`)}`)
+        const rowExpression = foreign.fromTable === foreign.toTable ? selfRowExpression : foreignRowExpression
+        if (isNumericType(column.dataType)) args.push(`expr=${pythonString(rowExpression)}`)
+        else args.push(`expr=${pythonString(`concat(${sparkSqlString(`${foreign.toColumn}-`)}, lpad(cast(${rowExpression} as string), 6, '0'))`)}`)
       } else if (primary) {
-        if (isNumericType(column.dataType)) args.push('expr=\'id\'')
-        else args.push(`expr=${pythonString(`concat('${column.name}-', lpad(cast(id as string), 6, '0'))`)}`)
+        if (isNumericType(column.dataType)) args.push(`expr=${pythonString(sourceRowId)}`)
+        else args.push(`expr=${pythonString(`concat(${sparkSqlString(`${column.name}-`)}, lpad(cast(${sourceRowId} as string), 6, '0'))`)}`)
       } else if (isBooleanType(column.dataType)) args.push('values=[True, False]', 'random=True')
-      else if (/timestamp|datetime/i.test(column.dataType)) args.push(`expr=${pythonString(`to_timestamp(date_add(to_date('${contract.dateStart}'), cast(rand() * datediff(to_date('${contract.dateEnd}'), to_date('${contract.dateStart}')) as int)))`)}`)
-      else if (/date/i.test(column.dataType)) args.push(`expr=${pythonString(`date_add(to_date('${contract.dateStart}'), cast(rand() * datediff(to_date('${contract.dateEnd}'), to_date('${contract.dateStart}')) as int))`)}`)
+      else if (/timestamp|datetime/i.test(column.dataType)) args.push(`expr=${pythonString(`to_timestamp(date_add(to_date(${sparkSqlString(contract.dateStart)}), cast(rand() * datediff(to_date(${sparkSqlString(contract.dateEnd)}), to_date(${sparkSqlString(contract.dateStart)})) as int)))`)}`)
+      else if (/date/i.test(column.dataType)) args.push(`expr=${pythonString(`date_add(to_date(${sparkSqlString(contract.dateStart)}), cast(rand() * datediff(to_date(${sparkSqlString(contract.dateEnd)}), to_date(${sparkSqlString(contract.dateStart)})) as int))`)}`)
       else if (isNumericType(column.dataType)) args.push('minValue=0', 'maxValue=10000', 'random=True')
       else args.push(`values=${pythonList(stringValues(column.name))}`, 'random=True')
       if (!primary && !foreign && !isKeyName(column.name) && contract.nullRate > 0) args.push('percentNulls=NULL_RATE')
       lines.push(`${specVar} = ${specVar}.withColumn(${args.join(', ')})`)
     }
     for (const enhancement of plan.enhancements.filter((item) => item.kind === 'calculated-column' && item.table === tableName)) {
-      lines.push(`# Nova coluna ${enhancement.name}: DAX preservado, não executado: ${enhancement.expression.replace(/\r?\n/g, ' ')}`)
+      lines.push(`# Nova coluna ${pythonComment(enhancement.name)}: DAX preservado, não executado: ${pythonComment(enhancement.expression)}`)
       lines.push(`${specVar} = ${specVar}.withColumn(${pythonString(enhancement.name)}, DoubleType(), minValue=0, maxValue=10000, random=True)`)
     }
-    lines.push(`${dfVar} = ${specVar}.build()`)
+    lines.push(`${dfVar} = ${specVar}.build()${hasSourceId ? `.drop('${sourceRowId}')` : ''}`)
     lines.push(`DATAFRAMES[${pythonString(tableName)}] = ${dfVar}`)
     lines.push('')
   }
-  for (const enhancement of plan.enhancements.filter((item) => item.kind === 'measure')) lines.push(`# Nova medida ${enhancement.id}: ${enhancement.expression.replace(/\r?\n/g, ' ')}`)
+  for (const enhancement of plan.enhancements.filter((item) => item.kind === 'measure')) lines.push(`# Nova medida ${pythonComment(enhancement.id)}: ${pythonComment(enhancement.expression)}`)
   lines.push('# Exemplo de inspeção sem gravação: display(DATAFRAMES[<nome_da_tabela>])')
   lines.push('if WRITE_TO_UC:')
   lines.push('    # Ação explícita do operador: revisar isolamento e permissões antes de habilitar.')
-  lines.push('    spark.sql(f"CREATE SCHEMA IF NOT EXISTS {CATALOG}.{SCHEMA}")')
+  lines.push('    spark.sql(f"CREATE SCHEMA IF NOT EXISTS `{CATALOG}`.`{SCHEMA}`")')
   lines.push('    for table_name, dataframe in DATAFRAMES.items():')
-  lines.push('        safe_name = "pbi_synthetic_" + table_name.lower().replace(" ", "_")')
-  lines.push('        dataframe.write.format("delta").mode("overwrite").saveAsTable(f"{CATALOG}.{SCHEMA}.{safe_name}")')
+  lines.push('        safe_name = "pbi_synthetic_" + re.sub(r"[^a-z0-9_]+", "_", table_name.lower()).strip("_")')
+  lines.push('        dataframe.write.format("delta").mode("overwrite").saveAsTable(f"`{CATALOG}`.`{SCHEMA}`.`{safe_name}`")')
   lines.push('')
   return lines.join('\n')
 }

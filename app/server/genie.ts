@@ -1,4 +1,5 @@
-import type { Cell, ChartSpec, DashboardSpec, ModelId } from '../shared/dashboard'
+import type { Cell, ChartSpec, DashboardQuerySpec, DashboardSpec, ModelId } from '../shared/dashboard'
+import { extractSqlSources } from '../shared/genie-trace'
 import { config } from './config'
 
 interface GenieAttachment {
@@ -118,13 +119,21 @@ function chartFromResult(id: string, title: string, queryText: string, modelId: 
   let chartRows = rows.map((row) => [...row])
   let note: string | undefined
 
+  let categoryFieldCache: string | undefined
+  let categoryFieldComputed = false
   const categoryField = () => {
+    if (categoryFieldComputed) return categoryFieldCache
+    categoryFieldComputed = true
     if (!labelDimensions.length) return undefined
-    if (labelDimensions.length === 1) return labelDimensions[0].name
+    if (labelDimensions.length === 1) {
+      categoryFieldCache = labelDimensions[0].name
+      return categoryFieldCache
+    }
     const name = uniqueField(chartColumns, labelDimensions.map((column) => column.name).join(' · '))
     const indexes = labelDimensions.map((column) => columns.indexOf(column))
     chartRows = chartRows.map((row) => [...row, indexes.map((index) => row[index]).filter((value) => value !== null && value !== '').join(' · ') || '—'])
     chartColumns.push({ name, type_name: 'STRING' })
+    categoryFieldCache = name
     return name
   }
 
@@ -182,11 +191,19 @@ function isTemporal(column: ResultColumn) {
 }
 
 async function genieRequest<T>(path: string, token: string, init: RequestInit = {}): Promise<T> {
-  const response = await fetch(`${config.databricksHost}${path}`, {
-    ...init,
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...init.headers },
-    signal: AbortSignal.timeout(20_000),
-  })
+  let response: Response
+  try {
+    response = await fetch(`${config.databricksHost}${path}`, {
+      ...init,
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...init.headers },
+      signal: AbortSignal.timeout(20_000),
+    })
+  } catch (error) {
+    if (error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
+      throw new GenieError('O Databricks excedeu o tempo limite da requisição. Tente novamente.', 504, 'GENIE_TIMEOUT')
+    }
+    throw error
+  }
   const body = await response.json().catch(() => ({})) as { message?: string; error?: string }
   if (!response.ok) {
     const detail = body.message || body.error || `HTTP ${response.status}`
@@ -234,13 +251,18 @@ export async function askGenie(question: string, modelId: ModelId, token: string
   const queryAttachments = attachments.filter((attachment) => attachment.query).slice(0, 3)
   const tableResults: { columns: ResultColumn[]; rows: Cell[][]; truncated: boolean; totalRows: number }[] = []
   const charts: ChartSpec[] = []
-  const sql: { title: string; query: string }[] = []
+  const sql: DashboardQuerySpec[] = []
   let externalLinksOnly = false
 
   for (const [index, attachment] of queryAttachments.entries()) {
     const attachmentId = attachment.attachment_id || attachment.query?.id
     const title = attachment.query?.title || `Consulta ${index + 1}`
-    if (attachment.query?.query) sql.push({ title, query: attachment.query.query })
+    if (attachment.query?.query) sql.push({
+      title,
+      query: attachment.query.query,
+      description: attachment.query.description || undefined,
+      sources: extractSqlSources(attachment.query.query),
+    })
     if (!attachmentId) continue
     const path = `${base}/conversations/${encodeURIComponent(resolvedConversationId)}/messages/${encodeURIComponent(messageId)}/attachments/${encodeURIComponent(attachmentId)}/query-result`
     const result = await genieRequest<QueryResult>(path, token)
@@ -252,10 +274,10 @@ export async function askGenie(question: string, modelId: ModelId, token: string
     const rawRows = statement?.result?.data_array || []
     if (!rawRows.length && statement?.result?.external_links?.length) externalLinksOnly = true
     const truncated = Boolean(statement?.manifest?.truncated) || rawRows.length > config.maxResultRows
-    const normalizedRows = normalizeRows(columns, rawRows.slice(0, config.maxResultRows))
-    const rows = sortRowsForRanking(columns, normalizedRows, `${question} ${title} ${attachment.query?.description || ''}`)
+    const normalizedRows = normalizeRows(columns, rawRows)
+    const rows = sortRowsForRanking(columns, normalizedRows, `${question} ${title} ${attachment.query?.description || ''}`).slice(0, config.maxResultRows)
     tableResults.push({ columns, rows, truncated, totalRows: statement?.manifest?.total_row_count || rawRows.length })
-    const chart = chartFromResult(`query-${index + 1}`, title, `${title} ${attachment.query?.description || ''}`, modelId, columns, rows)
+    const chart = chartFromResult(`query-${index + 1}`, title, `${question} ${title} ${attachment.query?.description || ''}`, modelId, columns, rows)
     if (chart) charts.push(chart)
   }
 
@@ -293,6 +315,16 @@ export async function askGenie(question: string, modelId: ModelId, token: string
     kpis, charts,
     table: { columns: first?.columns.map((column) => column.name) || [], rows: first?.rows || [] },
     sql, suggestedQuestions, conversationId: resolvedConversationId,
+    trace: {
+      conversationId: resolvedConversationId,
+      messageId,
+      responseKind: queryAttachments.length ? 'query' : narrativeParts.length ? 'text-only' : 'empty',
+      attachmentCount: attachments.length,
+      queryAttachmentCount: attachments.filter((attachment) => attachment.query).length,
+      processedQueryCount: queryAttachments.length,
+      textAttachmentCount: narrativeParts.length,
+      externalLinksOnly,
+    },
     rowCount: first?.totalRows || 0,
     truncated: tableResults.some((result) => result.truncated),
   }

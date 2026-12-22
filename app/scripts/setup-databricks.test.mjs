@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { createServer } from 'node:net'
 import { fileURLToPath } from 'node:url'
+import { readFileSync } from 'node:fs'
 import {
   automaticNoCliCandidates,
   buildAgentDefinition,
@@ -44,6 +45,12 @@ test('valida nomes aceitos pelo Databricks Apps', () => {
   assert.throws(() => normalizeAppName('Texto para Dashboard'), /nome de app/)
   assert.throws(() => normalizeAppName('-dashboard'), /nome de app/)
   assert.throws(() => normalizeAppName('a'), /nome de app/)
+})
+
+test('bundle do piloto declara memória volátil e exatamente uma réplica', () => {
+  const bundle = readFileSync(new URL('../databricks.yml', import.meta.url), 'utf8')
+  assert.match(bundle, /- name: ALLOW_SINGLE_INSTANCE_MEMORY_SESSION\s+value: 'true'/)
+  assert.match(bundle, /- name: BFF_REPLICAS\s+value: '1'/)
 })
 
 test('recomenda Apps, React+BFF ou HTML conforme as capacidades confirmadas', () => {

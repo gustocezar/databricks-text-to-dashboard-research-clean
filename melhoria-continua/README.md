@@ -74,12 +74,14 @@ O arquivo `registros.json` é a fonte de verdade legível por pessoas e agentes.
 
 `npm test` e `npm run build` validam automaticamente o esquema, IDs duplicados, estados, fases e histórico. Ao adicionar um registro, execute também uma busca para confirmar que ele pode ser encontrado pelos sintomas prováveis.
 
-## Índice — 25 registros
+## Índice — 34 registros
 
 | ID | Problema | Estado |
 |---|---|---|
-| GENIE-001 | IDs, medidas, rankings e períodos apresentados incorretamente | published |
+| GENIE-001 | IDs, medidas, rankings, categorias e períodos apresentados incorretamente | validated-local |
 | GENIE-002 | Recomendação genérica, limites dispersos e calendário fiscal sem validação | open |
+| GENIE-003 | Resposta textual parecia resultado tabular e não havia rastreabilidade/exportação de eval | published |
+| GENIE-004 | Descrição original do Genie divergia da pergunta, do SQL e dos dados | published |
 | PBI-001 | Assessment perdia estado ao alternar abas | validated-local |
 | PBI-002 | Mensagem de truncamento confundia amostra sintética e limite do BFF | validated-local |
 | PBI-003 | Nomes truncados e desalinhamento nas prévias | published |
@@ -91,15 +93,22 @@ O arquivo `registros.json` é a fonte de verdade legível por pessoas e agentes.
 | DEPLOY-003 | JSON com vírgulas rejeitado por `--var` do bundle | published |
 | DEPLOY-004 | Aplicativo publicado parado impedia o login gerenciado | published |
 | DEPLOY-005 | Build do Apps exigia histórico fora do pacote do aplicativo | published |
+| DEPLOY-006 | Bundle do Apps não declarava o aceite obrigatório de sessão volátil | published |
 | GOV-001 | Governança multiusuário e persistência de sessões incompletas | open |
 | UX-001 | Narrativa HTML exibe marcadores Markdown | published |
 | UX-002 | Resultado ficava limitado ao modelo escolhido antes da consulta | published |
 | UX-003 | Resultado não oferecia narrativas para diferentes públicos e decisões | published |
 | HISTORY-001 | Busca do histórico apontava para o diretório errado | validated-local |
+| TEST-001 | Teste real de porta presumia que a porta seguinte estaria sempre livre | validated-local |
 | EXP-001 | Dimensionamento da campanha subestimou a matriz de harnesses | validated-local |
 | EXP-002 | Verificação G02 rejeitava links legítimos do cache e do interpretador | validated-local |
 | EXP-003 | Datas YAML sem aspas impediam a validação dos registros Whyloom | validated-local |
 | EXP-004 | Verificação G03 classificava stubs externos como nós semânticos | validated-local |
 | EXP-005 | Aceite Whyloom produzia YAML inválido ao verificar lista vazia | validated-local |
 | EXP-006 | Validação do manifesto não detectava troca de ordem entre execuções | validated-local |
-| EXP-007 | Aspas parciais no comando tornavam o workflow YAML inválido | validated-local |
+| EXP-007 | Quoting inválido no workflow impedia a execução correta do Python | validated-local |
+| CI-001 | Alterações do aplicativo não acionavam uma cadeia completa de CI | validated-local |
+| PBI-007 | Gerador dbldatagen produzia SQL e Python inseguros para nomes e valores especiais | validated-local |
+| PBI-008 | Blueprint Power BI expunha código do modelo no HTML | validated-local |
+| OPS-001 | Contratos 413 ambíguos e logs 500 podiam expor detalhes internos | validated-local |
+| VIS-001 | Gráficos perdiam valores duplicados e heatmap dependia de posições fixas | validated-local |
