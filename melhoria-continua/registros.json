@@ -494,7 +494,7 @@
   {
     "id": "EXP-007",
     "title": "Quoting inválido no workflow impedia a execução correta do Python",
-    "status": "validated-local",
+    "status": "published",
     "areas": ["experimentos", "ci", "github actions", "yaml", "shell"],
     "symptoms": ["workflow concluído com failure sem jobs", "log not found", "expected block end na linha run", "CI local aprovado mas remoto não inicia", "YAML válido mas executável e argumento formam um único nome de comando"],
     "root_cause": "A primeira ocorrência abria aspas somente em torno do executável e continuava com argumentos fora delas, tornando o YAML inválido. Na reincidência, o YAML era válido, mas as aspas delimitavam executável e script como um único argumento para o shell, que procurava um nome de comando inexistente.",
@@ -502,16 +502,17 @@
       "discover": "O push gerou uma execução remota com failure, lista de jobs vazia e logs indisponíveis. O carregamento local com PyYAML reproduziu o erro de parser. A auditoria AUD-02 encontrou uma segunda forma de quoting no mesmo workflow: sintaxe aceita pelo YAML, mas invocação incorreta no shell.",
       "define": "Validade de YAML e tokenização do shell são contratos distintos. A falha não estava nos testes, no jsonschema nem nas credenciais; era necessário preservar o executável e o caminho do script como argumentos separados.",
       "develop": "A primeira correção delimitou o comando run inteiro e integrou yaml.safe_load ao validador. A correção AUD-02 passou a citar somente o executável Python e manter o script como argumento separado. Um teste lê o workflow e verifica essa tokenização; não se repetiu o padrão que apenas tornava o YAML aceito.",
-      "deliver": "O validador de schemas passou com 150 instâncias e 144 registros de campanha, sem chamadas de modelo. O teste estrutural de workflows passou em 2/2 casos. Nenhuma nova execução remota foi realizada nesta etapa; o encerramento exige jobs remotos bem-sucedidos."
+      "deliver": "O validador de schemas passou com 150 instâncias e 144 registros de campanha, sem chamadas de modelo. O teste estrutural de workflows passou em 2/2 casos. Após publicação autorizada, o workflow Validar experimento Graph Engine materializou jobs e concluiu com sucesso nos eventos push e pull_request."
     },
     "solution": "Validar o YAML e, separadamente, a tokenização shell: executável Python entre aspas e script como argumento independente, com teste estrutural do workflow antes da publicação.",
     "prevention": ["Executar validar_schemas.py depois de editar workflows", "Não interpretar ausência de jobs como falha de teste", "Validar sintaxe YAML e tokenização shell localmente antes do push", "Manter PyYAML e jsonschema fixados no ambiente descartável do CI", "Não agrupar executável e argumentos dentro das mesmas aspas shell"],
     "evidence": [".github/workflows/experimentos-graph-engine.yml", "experimentos/graphify-vs-whyloom/scripts/validar_schemas.py", "experimentos/graphify-vs-whyloom/requirements-ci.txt", "app/scripts/ci-workflows.test.mjs"],
-    "regression": ["python experimentos/graphify-vs-whyloom/scripts/validar_schemas.py", "node --test scripts/ci-workflows.test.mjs: 2/2 em 2026-12-21", "Execução remota com jobs criados após a correção do workflow continua pendente"],
+    "regression": ["python experimentos/graphify-vs-whyloom/scripts/validar_schemas.py", "node --test scripts/ci-workflows.test.mjs: 2/2 em 2026-12-21", "Jobs remotos do Graph Engine aprovados nos eventos push e pull_request em 2026-12-22"],
     "occurrences": 2,
     "history": [
       {"date": "2026-12-21", "event": "Push inicial falhou antes da criação de jobs por YAML inválido; causa reproduzida localmente, comando corrigido e validação preventiva adicionada."},
-      {"date": "2026-12-21", "event": "AUD-02 identificou reincidência com YAML válido e shell incorreto; executável e argumento foram separados e 2 testes estruturais passaram, sem nova execução remota."}
+      {"date": "2026-12-21", "event": "AUD-02 identificou reincidência com YAML válido e shell incorreto; executável e argumento foram separados e 2 testes estruturais passaram, sem nova execução remota."},
+      {"date": "2026-12-22", "event": "Workflow do Graph Engine publicado na branch do PR e aprovado nos eventos push e pull_request, com jobs materializados; status published."}
     ]
   },
   {
@@ -695,7 +696,7 @@
   {
     "id": "CI-001",
     "title": "Alterações do aplicativo não acionavam uma cadeia completa de CI",
-    "status": "validated-local",
+    "status": "published",
     "areas": ["ci", "github actions", "aplicativo", "testes", "segurança"],
     "symptoms": ["mudança em app sem testes remotos", "lint e build somente locais", "npm audit fora do CI", "workflow de experimentos não cobre o produto"],
     "root_cause": "Os workflows existentes eram direcionados aos experimentos e não havia gatilho nem job para validar o aplicativo em app/ após mudanças nesse diretório.",
@@ -703,15 +704,16 @@
       "discover": "AUD-02 comparou os gatilhos dos workflows com os comandos obrigatórios do projeto e confirmou ausência de cobertura remota para o aplicativo.",
       "define": "A lacuna era de automação, não evidência de falha funcional. A cadeia remota precisava reproduzir instalação reproduzível, testes, lint, build e auditoria sem criar recursos de nuvem.",
       "develop": "Foi criado workflow para app/**, histórico e o próprio workflow, usando Node 22, npm ci, npm test, npm run lint, npm run build e npm audit. Um teste estrutural impede remoção silenciosa dos gatilhos e comandos.",
-      "deliver": "Os 2 testes estruturais passaram localmente. A execução no GitHub Actions depende de publicação autorizada e permanece pendente; não se declara CI remota aprovada."
+      "deliver": "Os 2 testes estruturais passaram localmente. Após publicação autorizada, o workflow Validar aplicativo concluiu com sucesso nos eventos push e pull_request, executando a cadeia completa no Node 22 sem criar recursos de nuvem."
     },
     "solution": "Executar a cadeia completa do aplicativo em CI para alterações relevantes, mantendo a validação local e o teste estrutural do workflow.",
     "prevention": ["Verificar paths dos gatilhos ao criar novos módulos", "Manter os cinco comandos obrigatórios no job", "Não confundir teste local do YAML com execução remota"],
     "evidence": [".github/workflows/app.yml", "app/scripts/ci-workflows.test.mjs"],
-    "regression": ["node --test scripts/ci-workflows.test.mjs: 2/2 em 2026-12-21", "Execução remota do workflow app.yml pendente"],
+    "regression": ["node --test scripts/ci-workflows.test.mjs: 2/2 em 2026-12-21", "Workflow app.yml aprovado nos eventos push e pull_request em 2026-12-22"],
     "occurrences": 1,
     "history": [
-      {"date": "2026-12-21", "event": "AUD-02 confirmou a ausência de CI do aplicativo; workflow e regressão estrutural criados e validados localmente."}
+      {"date": "2026-12-21", "event": "AUD-02 confirmou a ausência de CI do aplicativo; workflow e regressão estrutural criados e validados localmente."},
+      {"date": "2026-12-22", "event": "Workflow do aplicativo publicado na branch do PR e aprovado nos eventos push e pull_request; status published."}
     ]
   },
   {

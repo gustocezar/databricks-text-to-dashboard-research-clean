@@ -106,8 +106,8 @@ O arquivo `registros.json` é a fonte de verdade legível por pessoas e agentes.
 | EXP-004 | Verificação G03 classificava stubs externos como nós semânticos | validated-local |
 | EXP-005 | Aceite Whyloom produzia YAML inválido ao verificar lista vazia | validated-local |
 | EXP-006 | Validação do manifesto não detectava troca de ordem entre execuções | validated-local |
-| EXP-007 | Quoting inválido no workflow impedia a execução correta do Python | validated-local |
-| CI-001 | Alterações do aplicativo não acionavam uma cadeia completa de CI | validated-local |
+| EXP-007 | Quoting inválido no workflow impedia a execução correta do Python | published |
+| CI-001 | Alterações do aplicativo não acionavam uma cadeia completa de CI | published |
 | PBI-007 | Gerador dbldatagen produzia SQL e Python inseguros para nomes e valores especiais | validated-local |
 | PBI-008 | Blueprint Power BI expunha código do modelo no HTML | validated-local |
 | OPS-001 | Contratos 413 ambíguos e logs 500 podiam expor detalhes internos | validated-local |
