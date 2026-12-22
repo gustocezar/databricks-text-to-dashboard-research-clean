@@ -1,0 +1,51 @@
+name: Validar aplicativo
+
+on:
+  push:
+    paths:
+      - "app/**"
+      - "melhoria-continua/registros.json"
+      - ".github/workflows/app.yml"
+  pull_request:
+    paths:
+      - "app/**"
+      - "melhoria-continua/registros.json"
+      - ".github/workflows/app.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: app
+
+jobs:
+  testar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Preparar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Instalar dependências fixadas
+        run: npm ci
+
+      - name: Executar testes
+        run: npm test
+
+      - name: Verificar lint
+        run: npm run lint
+
+      - name: Gerar build
+        run: npm run build
+
+      - name: Auditar dependências
+        run: npm audit

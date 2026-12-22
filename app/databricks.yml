@@ -28,6 +28,10 @@ resources:
             value_from: genie-space
           - name: DEMO_MODE
             value: 'false'
+          - name: ALLOW_SINGLE_INSTANCE_MEMORY_SESSION
+            value: 'true'
+          - name: BFF_REPLICAS
+            value: '1'
           - name: DATABRICKS_STARTER_QUESTIONS
             value: ${var.starter_questions}
           - name: BRAND_CONFIG

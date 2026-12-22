@@ -1,11 +1,11 @@
 import express, { type NextFunction, type Request, type RequestHandler, type Response } from 'express'
 import session from 'express-session'
 import helmet from 'helmet'
-import { rateLimit } from 'express-rate-limit'
+import { ipKeyGenerator, rateLimit } from 'express-rate-limit'
 import { z } from 'zod'
 import { config, databricksConfigured } from './config'
 import { DASHBOARD_MODELS, isModelId, recommendModels, type SessionResponse } from '../shared/dashboard'
-import { completeAuthorization, createAuthorizationRedirect, validAccessToken } from './oauth'
+import { completeAuthorization, createAuthorizationRedirect, OAuthSessionError, validAccessToken } from './oauth'
 import { askGenie, GenieError } from './genie'
 import { loadExportRuntime } from './export-runtime'
 import { createDemoDashboard } from './demo'
@@ -38,6 +38,10 @@ function requireAuth(req: Request, res: Response, next: NextFunction) {
   next()
 }
 
+function rateLimitKey(req: Request) {
+  return requestAuth(req)?.user.id || ipKeyGenerator(req.ip || '0.0.0.0')
+}
+
 function sameOriginGuard(req: Request, res: Response, next: NextFunction) {
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next()
   const expected = new URL(config.appBaseUrl).origin
@@ -46,6 +50,24 @@ function sameOriginGuard(req: Request, res: Response, next: NextFunction) {
     return res.status(403).json({ error: 'Origem da requisição não autorizada.', code: 'ORIGIN_REJECTED' })
   }
   next()
+}
+
+export function apiErrorHandler(error: unknown, req: Request, res: Response, _next: NextFunction) {
+  void _next
+  if (error instanceof GenieError) return res.status(error.status).json({ error: error.message, code: error.code })
+  if (error instanceof OAuthSessionError) return res.status(401).json({ error: error.message, code: 'SESSION_EXPIRED' })
+  if (error instanceof PowerBIImportError) return res.status(error.status).json({ error: error.message, code: error.code })
+  if (error instanceof Error && 'type' in error && error.type === 'entity.too.large') {
+    if (req.path === '/api/powerbi/import') {
+      return res.status(413).json({ error: 'O conteúdo enviado excede o limite de 100 MB.', code: 'POWERBI_FILE_TOO_LARGE' })
+    }
+    return res.status(413).json({ error: 'O conteúdo JSON enviado excede o limite de 16 KB.', code: 'REQUEST_BODY_TOO_LARGE' })
+  }
+  if (error instanceof Error && error.message.includes('expirada')) {
+    return res.status(401).json({ error: error.message, code: 'SESSION_EXPIRED' })
+  }
+  console.error(`API: ${req.method} ${req.path} | ${error instanceof Error ? error.name : 'UnknownError'}`)
+  return res.status(500).json({ error: 'Não foi possível concluir a operação. Tente novamente.', code: 'INTERNAL_ERROR' })
 }
 
 export function createApp(teamsRouter?: RequestHandler) {
@@ -62,20 +84,25 @@ export function createApp(teamsRouter?: RequestHandler) {
       },
     } : false,
   }))
-  app.use(express.json({ limit: '16kb' }))
+  const jsonParser = express.json({ limit: '16kb' })
+  app.use((req, res, next) => req.path === '/api/powerbi/import' ? next() : jsonParser(req, res, next))
   app.use(session({
     name: 'dtd.sid', secret: config.sessionSecret, resave: false, saveUninitialized: false, rolling: true,
     cookie: { httpOnly: true, sameSite: 'lax', secure: config.production, maxAge: 8 * 60 * 60 * 1_000 },
   }))
   app.use('/api', sameOriginGuard)
-  app.use('/api', rateLimit({ windowMs: 5 * 60 * 1_000, limit: 150, standardHeaders: 'draft-8', legacyHeaders: false }))
+  app.use('/api', rateLimit({ windowMs: 5 * 60 * 1_000, limit: 150, standardHeaders: 'draft-8', legacyHeaders: false, keyGenerator: rateLimitKey }))
 
   app.get('/api/health', (_req, res) => res.json({ status: 'ok' }))
   app.get('/api/auth/session', (req, res) => res.json(publicSession(req)))
   app.get('/api/auth/login', async (req, res, next) => {
     if (config.appsMode) return res.status(409).json({ error: 'A autenticação é gerenciada pelo Databricks Apps. Configure o escopo genie na autorização do usuário.', code: 'APPS_MANAGED_AUTH' })
     if (!databricksConfigured) return res.status(503).json({ error: 'Configure o OAuth Databricks no servidor.', code: 'OAUTH_NOT_CONFIGURED' })
-    try { res.redirect((await createAuthorizationRedirect(req)).href) } catch (error) { next(error) }
+    try {
+      const authorizationUrl = await createAuthorizationRedirect(req)
+      await new Promise<void>((resolve, reject) => req.session.save((error) => error ? reject(error) : resolve()))
+      return res.redirect(authorizationUrl.href)
+    } catch (error) { next(error) }
   })
   app.get('/api/auth/callback', async (req, res, next) => {
     try {
@@ -83,6 +110,7 @@ export function createApp(teamsRouter?: RequestHandler) {
       req.session.regenerate((error) => {
         if (error) return next(error)
         req.session.auth = auth
+        req.session.conversationOwnerId = auth.user.id
         req.session.conversationIds = []
         req.session.save((saveError) => saveError ? next(saveError) : res.redirect('/'))
       })
@@ -99,6 +127,7 @@ export function createApp(teamsRouter?: RequestHandler) {
         mode: 'demo', user: { id: 'demo-user', name: 'Usuário demonstração', email: 'demo@local.invalid' },
         accessToken: 'demo-only', expiresAt: Number.MAX_SAFE_INTEGER,
       }
+      req.session.conversationOwnerId = 'demo-user'
       req.session.conversationIds = []
       req.session.save((saveError) => saveError ? next(saveError) : res.json(publicSession(req)))
     })
@@ -127,7 +156,7 @@ export function createApp(teamsRouter?: RequestHandler) {
     res.json({ models: ids.map((id, index) => ({ ...DASHBOARD_MODELS.find((model) => model.id === id)!, recommended: index === 0 })) })
   })
 
-  const generationLimit = rateLimit({ windowMs: 5 * 60 * 1_000, limit: 12, standardHeaders: 'draft-8', legacyHeaders: false })
+  const generationLimit = rateLimit({ windowMs: 5 * 60 * 1_000, limit: 12, standardHeaders: 'draft-8', legacyHeaders: false, keyGenerator: rateLimitKey })
   app.post('/api/dashboards/generate', requireAuth, generationLimit, async (req, res, next) => {
     const parsed = questionSchema.safeParse(req.body)
     if (!parsed.success || !isModelId(parsed.data.modelId)) {
@@ -136,19 +165,23 @@ export function createApp(teamsRouter?: RequestHandler) {
     const auth = requestAuth(req)!
     const { question, modelId, conversationId } = parsed.data
     try {
+      if (req.session.conversationOwnerId !== auth.user.id) {
+        req.session.conversationOwnerId = auth.user.id
+        req.session.conversationIds = []
+      }
       if (conversationId && !(req.session.conversationIds || []).includes(conversationId)) {
         return res.status(403).json({ error: 'A conversa não pertence a esta sessão.', code: 'CONVERSATION_FORBIDDEN' })
       }
       if (auth.mode === 'demo') return res.json(createDemoDashboard(question, modelId))
       if (!databricksConfigured) return res.status(503).json({ error: 'A conexão Databricks não está configurada.', code: 'CONFIGURATION_MISSING' })
-      const token = config.appsMode ? auth.accessToken : await validAccessToken(auth)
+      const token = config.appsMode ? auth.accessToken : await validAccessToken(auth, req.session.id)
       const dashboard = await askGenie(question, modelId, token, conversationId)
       req.session.conversationIds = [...new Set([...(req.session.conversationIds || []), dashboard.conversationId!])].slice(-20)
       res.json(dashboard)
     } catch (error) { next(error) }
   })
 
-  const powerBIImportLimit = rateLimit({ windowMs: 5 * 60 * 1_000, limit: 24, standardHeaders: 'draft-8', legacyHeaders: false })
+  const powerBIImportLimit = rateLimit({ windowMs: 5 * 60 * 1_000, limit: 24, standardHeaders: 'draft-8', legacyHeaders: false, keyGenerator: rateLimitKey })
   app.post('/api/powerbi/import', requireAuth, powerBIImportLimit, express.raw({ type: () => true, limit: '100mb' }), (req, res, next) => {
     try {
       if (!Buffer.isBuffer(req.body)) return res.status(400).json({ error: 'Envie o conteúdo binário do arquivo.', code: 'POWERBI_BODY_INVALID' })
@@ -169,18 +202,6 @@ export function createApp(teamsRouter?: RequestHandler) {
   })
 
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Endpoint não encontrado.' }))
-  app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
-    void _next
-    if (error instanceof GenieError) return res.status(error.status).json({ error: error.message, code: error.code })
-    if (error instanceof PowerBIImportError) return res.status(error.status).json({ error: error.message, code: error.code })
-    if (error instanceof Error && 'type' in error && error.type === 'entity.too.large') {
-      return res.status(413).json({ error: 'O conteúdo enviado excede o limite de 100 MB.', code: 'POWERBI_FILE_TOO_LARGE' })
-    }
-    if (error instanceof Error && error.message.includes('expirada')) {
-      return res.status(401).json({ error: error.message, code: 'SESSION_EXPIRED' })
-    }
-    if (!config.production) console.error(`API: ${error instanceof Error ? error.message : 'erro desconhecido'}`)
-    res.status(500).json({ error: 'Não foi possível concluir a operação. Tente novamente.', code: 'INTERNAL_ERROR' })
-  })
+  app.use(apiErrorHandler)
   return app
 }

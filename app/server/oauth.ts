@@ -61,13 +61,38 @@ export async function completeAuthorization(req: Request): Promise<AuthSession> 
   }
 }
 
-export async function validAccessToken(auth: AuthSession) {
-  if (auth.mode === 'demo' || Date.now() < auth.expiresAt - 60_000) return auth.accessToken
-  if (!auth.refreshToken) throw new Error('Sessão Databricks expirada. Entre novamente.')
+export class OAuthSessionError extends Error {
+  constructor() {
+    super('Sessão Databricks expirada. Entre novamente.')
+    this.name = 'OAuthSessionError'
+  }
+}
+
+type RefreshTokenSet = Awaited<ReturnType<typeof client.refreshTokenGrant>>
+type RefreshGrant = (auth: AuthSession) => Promise<RefreshTokenSet>
+const refreshGrants = new Map<string, Promise<RefreshTokenSet>>()
+
+async function refreshAccessToken(auth: AuthSession) {
   const oauth = await getOAuthConfiguration()
-  const tokens = await client.refreshTokenGrant(oauth, auth.refreshToken)
-  auth.accessToken = tokens.access_token
-  auth.refreshToken = tokens.refresh_token || auth.refreshToken
-  auth.expiresAt = Date.now() + (tokens.expiresIn() ?? 3_600) * 1_000
-  return auth.accessToken
+  return client.refreshTokenGrant(oauth, auth.refreshToken!)
+}
+
+export async function validAccessToken(auth: AuthSession, sessionId = auth.user.id, refreshGrant: RefreshGrant = refreshAccessToken) {
+  if (auth.mode === 'demo' || Date.now() < auth.expiresAt - 60_000) return auth.accessToken
+  if (!auth.refreshToken) throw new OAuthSessionError()
+  const key = `${sessionId}:${auth.user.id}`
+  const existing = refreshGrants.get(key)
+  const grant = existing || refreshGrant(auth)
+  if (!existing) refreshGrants.set(key, grant)
+  try {
+    const tokens = await grant
+    auth.accessToken = tokens.access_token
+    auth.refreshToken = tokens.refresh_token || auth.refreshToken
+    auth.expiresAt = Date.now() + (tokens.expiresIn() ?? 3_600) * 1_000
+    return auth.accessToken
+  } catch {
+    throw new OAuthSessionError()
+  } finally {
+    if (refreshGrants.get(key) === grant) refreshGrants.delete(key)
+  }
 }

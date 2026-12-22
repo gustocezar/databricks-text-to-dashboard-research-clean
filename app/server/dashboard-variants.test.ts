@@ -17,10 +17,18 @@ function dashboardWithChart(chart: ChartSpec, question = chart.title): Dashboard
   }
 }
 
-const canonicalFields = ['kind', 'version', 'title', 'question', 'source', 'generatedAt', 'narrative', 'kpis', 'table', 'sql', 'suggestedQuestions', 'conversationId', 'rowCount', 'truncated'] as const
+const canonicalFields = ['kind', 'version', 'title', 'question', 'source', 'generatedAt', 'narrative', 'kpis', 'table', 'sql', 'suggestedQuestions', 'conversationId', 'trace', 'rowCount', 'truncated'] as const
 
 test('todos os seis modelos preservam o resultado canônico e não mutam a apresentação original', () => {
-  const original = { ...createDemoDashboard('Compare o resultado consolidado', 'executivo'), conversationId: 'conversation-123' }
+  const original = {
+    ...createDemoDashboard('Compare o resultado consolidado', 'executivo'),
+    conversationId: 'conversation-123',
+    trace: {
+      conversationId: 'conversation-123', messageId: 'message-123', responseKind: 'query' as const,
+      attachmentCount: 1, queryAttachmentCount: 1, processedQueryCount: 1,
+      textAttachmentCount: 0, externalLinksOnly: false,
+    },
+  }
   const snapshot = structuredClone(original)
 
   for (const modelId of MODEL_IDS) {

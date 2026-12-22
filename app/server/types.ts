@@ -16,6 +16,7 @@ declare module 'express-session' {
   interface SessionData {
     auth?: AuthSession
     oauth?: { verifier: string; state: string; nonce: string }
+    conversationOwnerId?: string
     conversationIds?: string[]
   }
 }

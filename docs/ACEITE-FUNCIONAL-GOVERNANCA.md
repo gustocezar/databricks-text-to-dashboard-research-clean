@@ -1020,7 +1020,7 @@ A cadeia final aprovou **131/131 testes**, lint, TypeScript/build e `npm audit` 
 
 Antes do deploy, o deployment `01f1fca3fd961d048448c173fab4636f` foi salvo como referência de rollback em `artifacts/acceptance/deploy-presentations-2026-12-20/before-apps-get.json`. O app estava `RUNNING`/`ACTIVE`, com o mesmo Genie Space e escopo `genie`.
 
-O deployment enviou nove arquivos, não removeu arquivos e atualizou somente o app existente. O tráfego foi comutado para **`01f1fcd050ae1e6ebf4df5a6866fbb33`**, em modo `SNAPSHOT`, com `app_status=RUNNING`, `compute_status=ACTIVE` e deployment `SUCCEEDED`. As cinco variáveis, o recurso `genie-space` e o escopo de usuário foram preservados. Evidências: `deploy-output.log` e `after-apps-get.json` no mesmo diretório.
+O deployment enviou nove arquivos, não removeu arquivos e atualizou somente o app existente. O tráfego foi comutado para **`deployment-anterior`**, em modo `SNAPSHOT`, com `app_status=RUNNING`, `compute_status=ACTIVE` e deployment `SUCCEEDED`. As cinco variáveis, o recurso `genie-space` e o escopo de usuário foram preservados. Evidências: `deploy-output.log` e `after-apps-get.json` no mesmo diretório.
 
 A sessão publicada respondeu HTTP 200 autenticada, em modo Databricks/Apps, com as quatro perguntas Bakehouse e a marca pública preservadas.
 
@@ -1052,4 +1052,212 @@ O arquivo foi aberto no Google Chrome headless com HTTP/HTTPS bloqueados. Aprese
 
 **Aprovado e publicado:** cinco narrativas, dois tons, outlier real no recorte, defesa condicional, ausência de nova geração, download sem runtime, HTML real offline e responsividade. UX-003 passa a `published`.
 
-**Limites:** uma identidade e o recorte Bakehouse; não houve segunda identidade, permissões diferentes ou reconciliação independente. A entrega permanece **HTML imprimível em PDF, não PPTX**. O deployment publicado é `01f1fcd050ae1e6ebf4df5a6866fbb33`.
+**Limites:** uma identidade e o recorte Bakehouse; não houve segunda identidade, permissões diferentes ou reconciliação independente. A entrega permanece **HTML imprimível em PDF, não PPTX**. O deployment publicado é `deployment-anterior`.
+
+## 27. Aceite local — fallback Genie, fontes, SQL e evidência de eval
+
+**Data:** 21 de dezembro de 2026
+
+**Escopo:** incremento somente local no fluxo de pergunta em texto, registrado como GENIE-003. Foram corrigidos o tratamento de respostas sem consulta e acrescentados rastreabilidade sob demanda e download de evidência estruturada. Não houve conexão com Databricks, deploy, alteração de recursos/permissões, commit ou push.
+
+### 27.1 Comportamento e contratos
+
+- `genieResponseKind` classifica o resultado como `query`, `text-only` ou `empty`. Esclarecimentos e respostas exclusivamente textuais não exibem mais tabela fictícia nem mensagem que prometa estrutura tabular; consulta sem linhas e resposta vazia têm estados distintos.
+- O `DashboardSpec` pode preservar `trace` com IDs de conversa/mensagem, tipo de resposta, contagens de anexos/consultas e indicação de conteúdo somente com links externos. Cada consulta pode conter descrição, SQL e referências de origem.
+- O painel **Fontes e rastreabilidade** fica recolhido por padrão no React e no HTML offline. IDs, descrições, referências e SQL são exibidos somente sob demanda; o botão **Baixar eval JSON** usa o mesmo snapshot.
+- `extractSqlSources` é um auxiliar determinístico de leitura para referências em `FROM`/`JOIN`: remove comentários e literais, ignora CTEs e funções e não afirma linhagem oficial. SQL dinâmico, sintaxe não coberta e dependências semânticas do Genie Space ainda exigem conferência no ambiente.
+- O eval contém pergunta, narrativa, colunas, contagens de linhas/KPIs, SQL, fontes extraídas e IDs técnicos. **Não contém as linhas nem os valores dos KPIs.** Apesar disso, SQL, nomes de objetos, narrativa e IDs podem ser internos; o arquivo não deve ser publicado sem revisão.
+
+### 27.2 Regressões e aceite Chrome simulado
+
+A bateria focada aprovou **17/17 testes** em Genie, rastreabilidade, HTML offline e variantes. Uma execução intermediária da suíte completa registrou 164 aprovações e uma falha intermitente no teste de porta: outro processo ocupou a porta adjacente e o seletor corretamente avançou, enquanto a asserção exigia exatamente `+1`. TEST-001 corrigiu o harness para separar o contrato real “próxima porta livre” do caso determinístico `+1`, sem alterar o produto.
+
+A regressão final aprovou **166/166 testes**, validação dos 27 registros de histórico, lint, TypeScript/build e `npm audit` com **0 vulnerabilidades conhecidas**. Permaneceu somente o aviso conhecido de chunk ECharts acima de 500 kB.
+
+`npm run test:genie-trace:chrome` usou duas respostas Genie simuladas e interceptou duas gerações, sem conexão real. A primeira execução passou funcionalmente, mas falhou ao remover o perfil temporário do Chrome com `ENOTEMPTY`; a finalização foi corrigida para aguardar o encerramento do processo e a execução foi repetida, sem contornar os critérios funcionais.
+
+A execução final aprovou:
+
+- esclarecimento sem tabela fictícia e painel recolhido inicialmente;
+- fonte `samples.public.sales` e SQL visíveis sob demanda;
+- valor-armadilha `ROW_VALUE_MUST_NOT_EXPORT` presente no relatório e ausente do eval;
+- HTML offline com fontes sob demanda e zero requisições externas;
+- viewport de 375 px sem overflow horizontal e três capturas revisadas;
+- nenhuma exceção registrada.
+
+Evidências: `artifacts/genie-trace-validation-jVSgot/evidence.json`, os dois arquivos `*.eval.json`, o HTML analítico e as três capturas no mesmo diretório. Esses artefatos são locais e não versionados.
+
+### 27.3 Bateria sanitizada para aceite real no Apps
+
+Executar esta matriz somente depois de publicar explicitamente o incremento no ambiente de trabalho. Usar um Genie Space e objetos já autorizados, massa não confidencial ou nomes genéricos nos registros e uma identidade de teste por vez. Não alterar permissões nem criar recursos durante o aceite sem aprovação específica. Guardar evidências reais fora do Git público; no repositório, registrar apenas resultado, data, versão e caminho sanitizado.
+
+| Caso | Procedimento | Critério e evidência mínima |
+|---|---|---|
+| GA-01 · Esclarecimento | Fazer pergunta intencionalmente ambígua que exija detalhamento. | Tipo `text-only`; nenhum SQL/tabela fictícia; narrativa e painel coerentes; eval sem linhas/KPIs inventados. |
+| GA-02 · Consulta simples | Pedir uma agregação conhecida, com período, medida e dimensão explícitos. | Tipo `query`; colunas e contagens coerentes; SQL e origem visíveis; reconciliação independente aprovada. |
+| GA-03 · Outlier controlado | Usar massa com ao menos quatro valores e um extremo previamente conhecido; abrir a apresentação de indicador. | Mesmo outlier calculado independentemente por 1,5 × IQR; nenhum outlier quando houver menos de quatro valores ou IQR zero; nenhuma causalidade automática. |
+| GA-04 · Fonte conhecida | Consultar objeto cuja origem esperada já esteja documentada no Genie Space. | Referências `FROM`/`JOIN` compatíveis com a origem esperada; divergência investigada no espaço semântico, não corrigida apenas na interface. |
+| GA-05 · Resultado vazio | Aplicar filtro válido que comprovadamente não retorna linhas. | Estado vazio explícito; nenhum zero ou KPI fabricado; SQL preservado para diagnóstico; eval registra zero linhas sem inventar dados. |
+| GA-06 · Continuação | Fazer pergunta inicial e refinamento na mesma conversa. | `conversationId` preservado, novo `messageId`, contexto da continuação correto e cada SQL/fonte associado à respectiva resposta. |
+| GA-07 · Nova análise após reabrir | Recarregar o app e iniciar conscientemente uma nova análise. | Nova conversa, sem reutilizar ID indevidamente; erro 403, se ocorrer, classificado separadamente de origem/sessão/permissão, sem bypass. |
+| GA-08 · Permissão negada | Com identidade de teste já autorizada para o app, mas sem acesso ao objeto/Genie Space, repetir GA-02. | Acesso negado explícito e diagnosticável; nenhum dado exibido, troca de identidade ou contorno; evidência sanitizada contém classe do erro, não segredos nem dados. |
+
+Para cada caso, registrar pergunta sanitizada, versão/deployment interno, horário, resultado esperado/obtido, tipo de resposta, IDs técnicos no cofre interno de evidências e conclusão `passed`/`failed`/`blocked`. Falhas reais devem reabrir ou complementar o ID correspondente, sem apagar tentativas anteriores.
+
+### 27.4 Reconciliação independente de SQL e números
+
+Para GA-02 e para uma amostra de GA-06, uma pessoa autorizada deve executar consulta equivalente em editor SQL governado, sem depender do resultado renderizado pelo app. A conferência deve usar os mesmos objetos, filtros, período, granularidade e regra de agregação e comparar colunas, contagem de linhas e valores dos KPIs, com tolerância explícita apenas para arredondamento documentado.
+
+O eval ajuda a transportar contrato e rastreabilidade, mas não comprova correção numérica. Diferenças devem ser classificadas como semântica do Genie Space, SQL, filtro/período, agregação, renderização ou origem; nenhuma divergência deve ser mascarada copiando o valor esperado para o resultado.
+
+### 27.5 Conclusão e fronteira
+
+**Aprovado localmente:** classificação de resposta, estados vazios, rastreabilidade recolhida, SQL/fontes sob demanda, eval sem valores de linhas/KPIs, exportação offline, responsividade e regressões automatizadas.
+
+**Pendente:** toda a bateria GA-01 a GA-08 no deployment que contiver este incremento, reconciliação independente e revisão de segurança das evidências reais. O aceite simulado não comprova comportamento do Genie, permissões, segunda identidade, 403 intermitente ou qualidade semântica dos números. GENIE-003 permanece `validated-local`; não houve deploy, commit ou push.
+
+## 28. Publicação, aceite real GA-01 a GA-08 e reconciliação
+
+**Data:** 21 de dezembro de 2026
+
+**Escopo:** deploy autorizado no app `text-to-dashboard` existente, aceite real com uma identidade e massa pública Bakehouse, reconciliação SQL independente e correção das divergências de apresentação encontradas. Nenhum recurso ou permissão foi criado, alterado ou removido; não houve commit ou push.
+
+### 28.1 Referência de rollback, falha de startup e deployment da matriz
+
+Antes do deploy, o deployment `deployment-anterior` foi preservado como referência de rollback. A primeira tentativa concluiu o build, mas falhou no startup com `SESSION_MEMORY_NOT_ALLOWED_IN_PRODUCTION`; o deployment anterior permaneceu ativo. A política fail closed foi mantida e o bundle do piloto passou a declarar `ALLOW_SINGLE_INSTANCE_MEMORY_SESSION=true` e `BFF_REPLICAS=1`, registrados como DEPLOY-006.
+
+O retry comutou o tráfego para **`deployment-da-matriz`**, em modo `SNAPSHOT`, com `app_status=RUNNING`, `compute_status=ACTIVE` e deployment `SUCCEEDED`. Foi confirmada uma réplica, sete variáveis, o recurso Genie e o escopo de usuário `genie`. Esse aceite de MemoryStore é volátil e restrito ao piloto de uma réplica; não implementa persistência nem governança multiusuário. Evidências: `rollback-reference.json`, `deploy-output.log`, `apps-logs-after-failure.log`, `deploy-output-retry.log` e `after-apps-get.json` em `artifacts/acceptance/deploy-genie-trace-2026-12-21/`.
+
+### 28.2 Resultado da matriz real
+
+| Caso | Resultado | Evidência principal |
+|---|---|---|
+| GA-01 · Esclarecimento | **passed** — `text-only`, zero SQL/linhas/KPIs, sem tabela fictícia; requestId interno preservado no artefato local. | `ga01-generate.json` |
+| GA-02 · Consulta simples | **passed** — cinco produtos, KPI **55.713** e SQL preservado; requestId interno preservado no artefato local. | `ga02-generate.json` e eval baixado |
+| GA-03 · Outlier | **passed** — um outlier por 1,5 × IQR, Golden Gate Ginger 11.595, sem nova geração nem causalidade. | cálculo independente no aceite consolidado |
+| GA-04 · Fonte conhecida | **passed** — `samples.bakehouse.sales_transactions` compatível com a origem esperada. | `ga02-generate.json` |
+| GA-05 · Resultado vazio | **passed** na terceira formulação — zero linhas/KPIs e SQL de filtro exato; requestId interno preservado no artefato local. | `ga05-generate.json` e eval baixado |
+| GA-06 · Continuação | **passed** — requestId interno preservado no artefato local, mesmo `conversationId` de GA-02 e novo `messageId`. | `ga06-generate.json` |
+| GA-07 · Nova análise | **passed** — nova conversa observada, sem reutilizar a anterior. | aceite consolidado |
+| GA-08 · Permissão negada | **blocked** — só havia uma identidade; nenhuma identidade controlada sem permissão foi disponibilizada. | limite registrado, sem teste simulado |
+
+GA-05 não foi aprovado nas duas primeiras formulações: os requestIds internos, preservados nos artefatos locais, retornaram uma linha com zero por construções SQL com `COALESCE`, literal ou `UNION ALL`. Essas respostas foram preservadas e demonstram por que a aprovação exige inspecionar o SQL, não apenas a narrativa. A terceira consulta usou `SELECT DISTINCT product ... WHERE product = 'PRODUTO_INEXISTENTE_GA05'` e retornou efetivamente zero linhas.
+
+Evidência consolidada: `artifacts/acceptance/deploy-genie-trace-2026-12-21/apps-genie-trace-acceptance.json`. Os arquivos reais permanecem locais e fora do Git.
+
+### 28.3 Reconciliação independente de GA-02
+
+O SQL retornado foi executado independentemente no warehouse existente autorizado, sem criar recursos. O statement terminou `SUCCEEDED`, com cinco linhas, mesma ordem e valores do app e soma **55.713**. Os IDs internos de warehouse e statement permanecem somente nos artefatos locais:
+
+| Produto | Receita |
+|---|---:|
+| Golden Gate Ginger | 11.595 |
+| Outback Oatmeal | 11.199 |
+| Austin Almond Biscotti | 11.148 |
+| Tokyo Tidbits | 10.986 |
+| Pearly Pies | 10.785 |
+
+Para GA-03, o cálculo independente obteve Q1 10.986, Q3 11.199, IQR 213 e cercas 10.666,5/11.518,5; somente 11.595 excedeu a cerca superior. Evidências: `ga02-reconciliation-request.json` e `ga02-reconciliation-response.json`.
+
+### 28.4 Divergências encontradas e mitigação local
+
+Em GA-02, `sql[0].description` fala de clientes acima de $150, embora pergunta, SQL e dados tratem dos cinco produtos. A causa upstream não foi estabelecida e não se afirma alucinação. **GENIE-004** preserva o valor bruto, mas o apresenta como **Descrição original do Genie — não validada**, com aviso de que pode divergir e serve somente para diagnóstico. O aviso foi implementado no React e no HTML offline.
+
+GA-05 também revelou que a interface do deployment da matriz exibia “A consulta retornou dados...” mesmo com zero linhas. Como reincidência de classificação/UX de **GENIE-003**, o estado passou a ser **Consulta concluída sem linhas**, explicando que ausência de linhas não equivale a zero e que nenhum KPI foi criado. O eval mantém zero linhas/KPIs e o SQL para diagnóstico.
+
+A bateria focada aprovou **17/17 testes**. O harness Chrome final interceptou três respostas simuladas — texto, consulta vazia e consulta com dados — e aprovou estados vazios, eval, aviso de descrição não validada no React/offline, SQL/fontes sob demanda, zero rede externa, mobile sem overflow e ausência de exceções. Quatro capturas foram revisadas em `artifacts/genie-trace-validation-7766Wd/`.
+
+### 28.5 Fronteira desta etapa
+
+**Aprovado no deployment da matriz:** sete casos funcionais, origem esperada, continuação/nova análise e reconciliação numérica independente de GA-02. **Aprovado localmente:** aviso de descrição não validada e apresentação específica de consulta sem linhas.
+
+A regressão pré-deploy aprovou **167/167 testes**, 29 registros de histórico, lint, TypeScript/build e `npm audit` com **0 vulnerabilidades conhecidas**. Permaneceu somente o aviso conhecido de chunk ECharts acima de 500 kB.
+
+### 28.6 Deployment final e smoke das correções
+
+O deployment `deployment-da-matriz` foi preservado como rollback e seu snapshot foi confirmado antes da publicação. O incremento final comutou o tráfego para **`deployment-final`**, em modo `SNAPSHOT`, `RUNNING`/`ACTIVE`/`SUCCEEDED`, com uma réplica, sete variáveis, recurso Genie e escopo `genie` preservados. As perguntas e a marca pública foram lidas na sessão anterior e reaplicadas sem expor segredos. Evidências: `before-final-apps-get.json`, `final-rollback-source-status.json`, `current-public-config.json`, `deploy-final-output.log` e `after-final-apps-get.json`.
+
+| Smoke | Resultado |
+|---|---|
+| GA-02 · requestId interno no artefato local | **passed** — cinco linhas, KPI **55.713**, painel aberto e descrição original divergente preservada sob o aviso de metadado não validado. |
+| GA-05 · requestId interno no artefato local | **passed** — zero linhas/KPIs, título **Consulta concluída sem linhas**, ausência da mensagem genérica, SQL com `WHERE product = 'PRODUTO_INEXISTENTE_GA05'` e eval com o mesmo `emptyState`. |
+
+Antes do GA-05 aprovado, a tentativa intermediária identificada somente no artefato local retornou seis produtos porque o SQL continha somente `WHERE product IS NOT NULL`; a narrativa também divergiu das linhas. A tentativa foi rejeitada como teste de vazio e preservada em `final-ga05-unfiltered-generate.json`. Somente a formulação com predicado explícito foi aceita. Isso não é contado como aprovação semântica do Genie e reforça a necessidade de revisar SQL, narrativa e dados.
+
+**Conclusão:** GENIE-003, GENIE-004 e DEPLOY-006 passam a `published`. A matriz completa foi executada no deployment anterior e o smoke dirigido das duas mudanças de apresentação no deployment final. GA-08 permanece `blocked`; GOV-001, persistência, múltiplas réplicas, qualidade semântica universal do Genie e produção ampla continuam fora do aceite. Não houve commit ou push.
+
+## 29. Matriz planejada — aceite real das correções P1 da auditoria
+
+**Data do planejamento:** 22 de dezembro de 2026
+
+**Escopo:** roteiro de homologação das correções locais AUD-02, AUD-03, AUD-04, AUD-06, AUD-07, AUD-08 e AUD-09. AUD-01 já havia sido corrigido e aceito no startup; AUD-05 e AUD-10 a AUD-12 não pertencem a esta matriz. **Nenhum caso abaixo foi executado nesta etapa.** Não houve deploy, push, criação/alteração de recursos ou consulta a dados empresariais.
+
+A regressão local de referência aprovou **182/182 testes**, 34 registros de histórico, lint, build e `npm audit` com zero vulnerabilidades conhecidas. Os contratos dos experimentos validaram 150 instâncias e 144 registros de campanha, sem chamadas de modelo. Esses resultados são pré-requisitos locais, não aprovação no Databricks.
+
+### 29.1 Regras e pré-requisitos
+
+1. Publicar somente mediante autorização explícita, preservando uma referência de rollback e confirmando deployment `RUNNING`/`ACTIVE`/`SUCCEEDED` antes dos testes.
+2. Usar workspace, warehouse, Genie Space, catálogo/schema e identidades já autorizados. Criar tabelas, alterar permissões, reiniciar o app ou provisionar store exige autorização específica e separada.
+3. Usar massa pública ou sintética com valores esperados conhecidos. Nomes internos, SQL, IDs, logs, telas e arquivos reais ficam no cofre interno de evidências; no Git entram somente resultados sanitizados.
+4. Executar primeiro os casos sem escrita. O caso Spark com Delta permanece `blocked` até existir destino descartável autorizado; não usar tabelas de produção.
+5. Para cada execução, registrar versão/commit candidato, deployment, data/hora, identidade pseudonimizada, ambiente, procedimento, resultado `passed`/`failed`/`blocked`, evidência sanitizada e responsável pelo aceite.
+6. Um teste unitário ou simulado não pode transformar um caso real em `passed`. Se a condição necessária não puder ser produzida com segurança, registrar `blocked` e a limitação.
+7. Falhas devem reabrir ou complementar o ID correspondente em `melhoria-continua/registros.json`, preservando tentativas anteriores e sem incluir segredos ou dados empresariais.
+
+**Artefatos sugeridos:** `artifacts/acceptance/p1-auditoria-AAAA-MM-DD/`, mantidos localmente e fora do Git público. Guardar `summary.json`, respostas sanitizadas, HTML gerado, script Spark, logs mínimos, capturas e reconciliações. Antes de arquivar, remover cookies, tokens, headers, endpoints internos e valores não autorizados.
+
+### 29.2 Porta de entrada e CI
+
+| Caso | Cobertura | Procedimento | Critério de aprovação | Estado inicial |
+|---|---|---|---|---|
+| P1-REL-01 | AUD-01 / release | Confirmar o candidato e executar smoke de abertura, sessão e health autenticado no deployment autorizado. | Startup sem `SESSION_MEMORY_NOT_ALLOWED_IN_PRODUCTION`; uma réplica e configuração preservadas; nenhum segredo na resposta; rollback identificado. | pending |
+| P1-CI-02 | AUD-02 / experimentos | Após push autorizado, abrir a execução de `experimentos-graph-engine.yml` e inspecionar o comando Python e os jobs. | Job materializado; executável e script separados; validação concluída sem `No such file or directory`; nenhuma chamada de modelo inesperada. | pending |
+| P1-CI-03 | AUD-02 / aplicativo | Após push autorizado de mudança em `app/**`, abrir a execução de `app.yml`. | `npm ci`, testes, lint, build e audit executados e aprovados no Node 22; histórico validado; nenhum recurso de nuvem criado. | pending |
+
+### 29.3 Power BI: Spark e minimização do blueprint
+
+| Caso | Cobertura | Procedimento | Critério de aprovação | Estado inicial |
+|---|---|---|---|---|
+| P1-PBI-04 | AUD-03 / geração | Importar PBIP/PBIT sintético contendo tabela com espaços, acento, parênteses e apóstrofo; coluna `id` preexistente; comentário com quebra de linha controlada. Baixar o script sem executá-lo. | Script Python compila; contagem de linhas é inteiro; não há `ROWS_PER_TABLE` como coluna SQL; comentários permanecem em uma linha; identificadores Delta sanitizados/backticks; auxiliar não colide com `id`. | pending |
+| P1-PBI-05 | AUD-03 / Spark | Em warehouse e destino descartável previamente autorizados, executar o script de P1-PBI-04 com escrita Delta explícita. | Execução termina sem `UNRESOLVED_COLUMN`/`ParseException`; linhas e integridade referencial conferem com a massa; tabela esperada é escrita; `_dtd_source_row_id` não permanece no resultado; nenhum objeto fora do destino autorizado é alterado. | blocked até autorização de escrita |
+| P1-PBI-06 | AUD-03 / independência | Reconciliar contagem, chaves, amostra de valores e relacionamentos do Delta com a especificação sintética, sem copiar o resultado do aplicativo como esperado. | Diferenças iguais a zero ou explicadas por regra previamente documentada; nenhum valor inventado; evidência contém apenas massa sintética. | blocked até P1-PBI-05 |
+| P1-PBI-07 | AUD-04 / blueprint | Gerar blueprint do arquivo sintético com marcadores fictícios em Power Query M, DAX, RLS e identificador interno. Inspecionar o HTML e o payload `powerbi-spec`. | Nenhum marcador, expressão M/DAX/RLS ou `model` aparece no HTML; páginas, métricas, avisos e destinos continuam navegáveis; cor primária inválida não entra no CSS; zero requisições externas. | pending |
+
+**Fronteira:** P1-PBI-05 não autoriza migração de modelo empresarial nem valida DAX completo. O limite atual de upload continua sendo 100 MB; um arquivo de 400 MB deve ser rejeitado de forma explícita ou processado somente após uma mudança separada de arquitetura/limites, sem contornar o BFF.
+
+### 29.4 API, observabilidade e OAuth
+
+| Caso | Cobertura | Procedimento | Critério de aprovação | Estado inicial |
+|---|---|---|---|---|
+| P1-OPS-08 | AUD-06 / limites | Em homologação, enviar JSON autenticado acima de 16 KB a uma rota JSON e arquivo Power BI acima de 100 MB à importação, com massa não confidencial. | JSON retorna 413 `REQUEST_BODY_TOO_LARGE`; Power BI retorna 413 `POWERBI_FILE_TOO_LARGE`; nenhum upload parcial é processado; demais rotas continuam responsivas. | pending |
+| P1-OPS-09 | AUD-06 / log sanitizado | Somente em ambiente de homologação, induzir uma exceção controlada por fixture/endpoint de teste, sem inserir segredos reais. Consultar o log operacional autorizado. | Resposta externa não contém stack nem detalhe interno; log 500 contém somente método, rota e nome do erro; não contém corpo, headers, cookies, query sensível ou marcador secreto fictício. | pending |
+| P1-AUTH-10 | AUD-07 / login | Executar login OAuth real e callback, depois uma pergunta simples e uma continuação. | Redirect e callback concluídos; estado/sessão preservados; pergunta e follow-up pertencem à mesma identidade/conversa; tokens nunca aparecem na sessão pública, HTML ou logs. | pending |
+| P1-AUTH-11 | AUD-07 / refresh concorrente | Em janela natural de expiração ou IdP de teste controlado, disparar requisições paralelas da mesma sessão e observar telemetria sanitizada do provedor/BFF. | Uma única concessão de refresh por sessão/usuário; todas as requisições usam o novo estado; nenhuma rotação duplicada ou resposta 500; se a concorrência não puder ser comprovada, marcar `blocked`. | pending |
+| P1-AUTH-12 | AUD-07 / expiração | Com sessão real expirada e refresh inválido em ambiente controlado, repetir uma geração. | HTTP 401 `SESSION_EXPIRED`; interface oferece novo login; nenhum 500 genérico, loop de redirect ou reutilização de token antigo. | pending |
+| P1-AUTH-13 | AUD-07 / segunda identidade | Criar conversa com identidade A; autenticar identidade B autorizada no mesmo navegador/sessão e tentar reutilizar o `conversationId` de A. | HTTP 403 `CONVERSATION_FORBIDDEN`; IDs anteriores são limpos; nenhum dado, SQL ou narrativa de A é exibido para B; B consegue iniciar conversa própria. | blocked até segunda identidade |
+| P1-AUTH-14 | AUD-07 / negação upstream | Com identidade de teste autorizada no app, mas sem acesso ao Genie Space/objeto, repetir uma consulta simples. | Negação explícita e diagnosticável; nenhum dado retornado; nenhum fallback para outra identidade, PAT ou service principal; evidência sanitizada. | blocked até identidade sem permissão |
+
+**GOV-001 permanece aberto:** estes casos não implementam store persistente/distribuído nem validam réplicas. Reinício do app, invalidação de cookies por segredo efêmero, revogação, TTL e duas réplicas pertencem à matriz GOV-001 e exigem desenho/configuração próprios. Não reiniciar o serviço apenas para este aceite sem autorização específica.
+
+### 29.5 Genie e integridade visual
+
+| Caso | Cobertura | Procedimento | Critério de aprovação | Estado inicial |
+|---|---|---|---|---|
+| P1-GEN-15 | AUD-08 / categoria composta | Consultar massa com duas dimensões e um único período no modelo Comercial; inspecionar tabela, gráfico e eval. | Cada categoria composta aparece uma única vez por linha; colunas não duplicam; KPIs e valores reconciliam com SQL independente; nenhuma nova consulta ao trocar apenas a apresentação. | pending |
+| P1-GEN-16 | AUD-08 / intenção de rosca | Pedir em português “composição”, “participação” ou “mix” sobre consulta cuja descrição retornada esteja em inglês, quando essa condição ocorrer naturalmente. | Recomendação considera a pergunta e admite rosca compatível; campos, linhas e KPIs permanecem inalterados; se metadados em inglês não ocorrerem, manter a parte real `blocked` e conservar o teste unitário como evidência separada. | pending |
+| P1-GEN-17 | AUD-08 / ranking | Consultar ranking com mais de 200 linhas desordenadas na origem controlada e limite configurado suficiente; comparar com SQL independente ordenado. | Todos os registros recebidos são ordenados antes do top N; o maior valor não é cortado; truncamento e recorte continuam explícitos; ordem e valores conferem com a reconciliação. | pending |
+| P1-GEN-18 | AUD-08 / timeout | Em cold start ou atraso controlado do warehouse/Genie, observar uma requisição que exceda o timeout configurado, sem alterar limites para forçar aprovação. | HTTP 504 `GENIE_TIMEOUT`, mensagem recuperável e ausência de 500 genérico; nenhum dashboard parcial apresentado como válido; se o atraso não puder ser produzido com segurança, `blocked`. | pending |
+| P1-VIS-19 | AUD-09 / duplicatas | Renderizar linha, barra e barra horizontal com categorias repetidas e valores distintos previamente conhecidos; comparar React e HTML offline. | Nenhum ponto é descartado; rótulos e valores permanecem alinhados; comportamento sem duplicatas não muda; tabela e reconciliação independente conferem. | pending |
+| P1-VIS-20 | AUD-09 / heatmap | Usar duas dimensões e uma medida, alterar a ordem das colunas/campos e comparar o heatmap no React e no HTML. | Eixos seguem `xField`, `yFields` e dimensão restante; células não mudam por reordenação posicional; valores correspondem à tabela; ausência de overflow em desktop/mobile. | pending |
+
+### 29.6 Registro de execução e decisão
+
+Usar uma linha por tentativa, inclusive falhas e bloqueios:
+
+| Caso | Candidato/deployment | Identidade fictícia | Data/hora | Resultado | Evidência sanitizada | Observação/desvio |
+|---|---|---|---|---|---|---|
+| P1-REL-01 … P1-VIS-20 | preencher | preencher | preencher | pending | preencher | Não executado |
+
+**Critério para concluir esta onda:** P1-REL-01, P1-CI-02/03, P1-PBI-04/07, P1-OPS-08/09, P1-AUTH-10/12/13/14, P1-GEN-15/17 e P1-VIS-19/20 aprovados no ambiente aplicável; P1-PBI-05/06 aprovados antes de afirmar compatibilidade Spark/Delta; P1-AUTH-11, P1-GEN-16/18 aprovados ou mantidos explicitamente `blocked`, sem alegação de cobertura. Toda divergência numérica ou exposição de dado/segredo é bloqueante.
+
+**Critério que esta onda não altera:** GOV-001, persistência de sessões, múltiplas réplicas, aquisição/reconciliação Power BI completa e AUD-05/AUD-10/AUD-11/AUD-12 continuam pendentes. A aprovação desta matriz permitirá marcar como `published` somente os IDs efetivamente publicados e verificados; não declarará maturidade empresarial ampla.

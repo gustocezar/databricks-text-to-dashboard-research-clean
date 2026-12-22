@@ -90,4 +90,13 @@ test('Genie recebe o token por requisição e a sessão não o persiste', async 
   const withoutHeaders = await agent.get('/api/auth/session').expect(200)
   assert.equal(withoutHeaders.body.authenticated, false)
   assert.equal(JSON.stringify(withoutHeaders.body).includes('apps-user-token'), false)
+
+  const previousUrl = requestedUrl
+  const switchedIdentity = await agent.post('/api/dashboards/generate')
+    .set('Origin', origin)
+    .set({ ...forwardedIdentity, 'x-forwarded-user': 'user-456' })
+    .send({ question: 'Continue a análise', modelId: 'executivo', conversationId: 'conversation-1' })
+    .expect(403)
+  assert.equal(switchedIdentity.body.code, 'CONVERSATION_FORBIDDEN')
+  assert.equal(requestedUrl, previousUrl)
 })

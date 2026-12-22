@@ -185,7 +185,8 @@ Antes de usar os números em uma decisão, confira:
 6. **Períodos e categorias:** ano e trimestre devem aparecer juntos, como `Q2/2024`. Vários períodos podem ter uma série por produto ou região; quando houver apenas um período, o sistema usa barras por categoria em vez de uma linha sem evolução.
 7. **Tabela:** os valores conferem com os gráficos?
 8. **Leitura do resultado:** a explicação é coerente com os números?
-9. **SQL gerado:** se você tiver apoio técnico, revise a consulta usada.
+9. **Fontes e rastreabilidade:** abra esse painel para ver a descrição da consulta, as tabelas/views referenciadas no SQL, o SQL completo e os IDs técnicos. As referências são detectadas no texto do SQL; confirme a linhagem oficial no Unity Catalog quando necessário.
+10. **Resposta sem consulta:** se o Genie pedir mais contexto, a tela informará que não houve SQL, tabela ou gráfico. Detalhe domínio, métrica, período e regra desejada; isso não deve ser tratado como uma tabela vazia.
 
 Para decisões críticas, valide os resultados com o responsável pelos dados. Uma resposta automática pode estar incompleta ou usar uma interpretação diferente da esperada.
 

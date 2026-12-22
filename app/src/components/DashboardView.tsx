@@ -3,6 +3,7 @@ import { Check, Database, Download, FlaskConical, LayoutTemplate, LoaderCircle, 
 import { api } from '../lib/api'
 import { dashboardFileName, generateOfflineHtml } from '../lib/offline-html'
 import { DASHBOARD_MODELS, type DashboardSpec, type ModelId } from '../../shared/dashboard'
+import { createDashboardEvalEvidence, dashboardEvalFileName, emptyStateForDashboard } from '../../shared/genie-trace'
 import { DEFAULT_BRAND, type BrandConfig } from '../../shared/branding'
 import { PresentationStudio } from './PresentationStudio'
 
@@ -20,6 +21,7 @@ export function DashboardView({ dashboard, brand = DEFAULT_BRAND, onSuggestion, 
   const [exporting, setExporting] = useState(false)
   const [exportError, setExportError] = useState('')
   const activeModel = DASHBOARD_MODELS.find((model) => model.id === dashboard.modelId) || DASHBOARD_MODELS[0]
+  const emptyState = emptyStateForDashboard(dashboard)
 
   const exportOffline = async () => {
     setExporting(true)
@@ -40,6 +42,18 @@ export function DashboardView({ dashboard, brand = DEFAULT_BRAND, onSuggestion, 
     } finally {
       setExporting(false)
     }
+  }
+
+  const exportEval = () => {
+    const evidence = createDashboardEvalEvidence(dashboard)
+    const url = URL.createObjectURL(new Blob([JSON.stringify(evidence, null, 2)], { type: 'application/json;charset=utf-8' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = dashboardEvalFileName(dashboard.title)
+    document.body.append(link)
+    link.click()
+    link.remove()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1_000)
   }
 
   return (
@@ -98,7 +112,7 @@ export function DashboardView({ dashboard, brand = DEFAULT_BRAND, onSuggestion, 
           {chart.note && <p className="table-note">{chart.note}</p>}
           <Suspense fallback={<div className="chart-loading" role="status">Carregando visualização…</div>}><DashboardChart chart={chart} brand={brand} /></Suspense>
         </article>)}
-      </div> : <div className="empty-chart"><TableProperties size={24} /><h3>Resultado tabular</h3><p>{dashboard.source === 'synthetic' ? 'A amostra não possui campos suficientes para um gráfico avaliado. Revise as dependências e consulte a tabela ou as medidas preservadas.' : 'O Genie respondeu sem uma estrutura adequada para gráfico. Consulte a tabela abaixo.'}</p></div>}
+      </div> : <div className="empty-chart"><TableProperties size={24} /><h3>{emptyState.title}</h3><p>{emptyState.description}</p></div>}
 
       <article className="narrative-card">
         <div className="narrative-icon"><ShieldCheck size={20} /></div>
@@ -113,12 +127,34 @@ export function DashboardView({ dashboard, brand = DEFAULT_BRAND, onSuggestion, 
         {dashboard.table.rows.length > visibleRows.length && <p className="table-note">Exibindo as primeiras {visibleRows.length} linhas recebidas.</p>}
       </article>}
 
-      {dashboard.sql.length > 0 && <div className="sql-list">
-        {dashboard.sql.map((item, index) => <details key={`${item.title}-${index}`}>
-          <summary>SQL gerado · {item.title}</summary>
-          <pre><code>{item.query}</code></pre>
-        </details>)}
-      </div>}
+      {dashboard.source === 'genie' && <details className="traceability-card">
+        <summary><Database size={18} /><span><strong>Fontes e rastreabilidade</strong><small>{dashboard.sql.length ? `${dashboard.sql.length} consulta(s) SQL · referências e detalhes técnicos` : 'Nenhuma consulta SQL nesta resposta · ver detalhes'}</small></span></summary>
+        <div className="traceability-body">
+          <p className="traceability-intro">Veja o que o Genie retornou e de onde o SQL gerado referencia os dados. As referências são extraídas do SQL e não substituem a linhagem oficial do Unity Catalog.</p>
+          {dashboard.trace && <dl className="traceability-metadata">
+            <div><dt>Tipo de resposta</dt><dd>{dashboard.trace.responseKind === 'query' ? 'Consulta de dados' : dashboard.trace.responseKind === 'text-only' ? 'Somente texto' : 'Vazia'}</dd></div>
+            <div><dt>Anexos / consultas</dt><dd>{dashboard.trace.attachmentCount} / {dashboard.trace.queryAttachmentCount}</dd></div>
+            <div><dt>Conversa</dt><dd>{dashboard.trace.conversationId}</dd></div>
+            <div><dt>Mensagem</dt><dd>{dashboard.trace.messageId}</dd></div>
+          </dl>}
+          {!dashboard.sql.length && <p className="traceability-empty">{dashboard.trace?.responseKind === 'query' ? 'Houve um anexo de consulta, mas o SQL não foi disponibilizado nesta resposta.' : 'Nenhuma consulta SQL foi retornada. Esta resposta não trouxe dados de tabela ou view; detalhe a pergunta para continuar.'}</p>}
+          {dashboard.sql.map((item, index) => <section className="traceability-query" key={`${item.title}-${index}`}>
+            <h4>{item.title}</h4>
+            {item.description && <div className="traceability-description">
+              <strong>Descrição original do Genie — não validada</strong>
+              <p className="table-note">Este metadado pode divergir da pergunta, do SQL e dos dados; use-o somente para diagnóstico.</p>
+              <p>{item.description}</p>
+            </div>}
+            <h5>Referências detectadas no SQL</h5>
+            {item.sources?.length ? <ul className="traceability-sources">{item.sources.map((source) => <li key={source}><code>{source}</code></li>)}</ul> : <p>Não foi possível identificar referências automaticamente. Confira o SQL completo.</p>}
+            <details className="traceability-sql"><summary>Ver SQL gerado</summary><pre><code>{item.query}</code></pre></details>
+          </section>)}
+          <div className="eval-export">
+            <div><strong>Evidência local para avaliação</strong><p>O JSON inclui pergunta, narrativa, nomes de colunas, SQL e IDs técnicos, mas não copia as linhas da tabela. Guarde somente em local aprovado.</p></div>
+            <button className="button secondary" type="button" onClick={exportEval}><Download size={16} />Baixar eval JSON</button>
+          </div>
+        </div>
+      </details>}
 
       {dashboard.suggestedQuestions.length > 0 && <div className="followup-section">
         <h3>Continue a análise</h3>
