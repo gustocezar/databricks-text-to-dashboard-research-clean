@@ -1,0 +1,81 @@
+name: Validar Power BI as Code no Windows
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/powerbi-windows.yml"
+      - "app/package.json"
+      - "app/package-lock.json"
+      - "app/scripts/ci-workflows.test.mjs"
+      - "app/scripts/powerbi-as-code*"
+      - "app/scripts/validate-powerbi-as-code.mjs"
+      - "app/server/powerbi*"
+      - "app/shared/powerbi*"
+      - "app/fixtures/powerbi-as-code/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: app
+    shell: pwsh
+
+jobs:
+  env01-sem-mcp:
+    name: ENV-01 · Windows sem MCP ou Desktop
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Preparar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Registrar ambiente
+        run: |
+          node --version
+          npm --version
+          Write-Output "PowerShell: $($PSVersionTable.PSVersion)"
+          Write-Output "Sistema operacional: $([System.Environment]::OSVersion.VersionString)"
+          Write-Output "Runner: $($env:RUNNER_OS) / $($env:RUNNER_ARCH)"
+          Write-Output "Imagem: $($env:ImageOS) / $($env:ImageVersion)"
+
+      - name: Instalar dependências fixadas
+        run: npm ci
+
+      - name: Executar testes
+        run: npm test
+
+      - name: Verificar lint
+        run: npm run lint
+
+      - name: Gerar build
+        run: npm run build
+
+      - name: Auditar dependências
+        run: npm audit
+
+      - name: Executar P0 sintético ENV-01
+        env:
+          POWERBI_AS_CODE_SCENARIO: ENV-01
+        run: npm run test:powerbi:as-code
+
+      - name: Conferir identidade e resultado da evidência
+        run: |
+          node --input-type=module -e "import { readFileSync } from 'node:fs'; const evidence = JSON.parse(readFileSync('../artifacts/powerbi-as-code/latest.json', 'utf8')); if (evidence.scenarioId !== 'ENV-01' || evidence.platform !== 'win32' || evidence.status !== 'passed') throw new Error('Evidência ENV-01/win32 ausente ou reprovada.'); console.log(JSON.stringify({ scenarioId: evidence.scenarioId, platform: evidence.platform, status: evidence.status, runtime: evidence.runtime }))"
+
+      - name: Preservar evidências sintéticas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: powerbi-env01-windows-evidence
+          path: artifacts/powerbi-as-code/
+          if-no-files-found: warn
+          retention-days: 14

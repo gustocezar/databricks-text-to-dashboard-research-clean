@@ -24,6 +24,8 @@ Em 23/12/2026, o PR **#8** integrou o Power BI as Code P0 e o escopo obrigatóri
 
 O PR **#9** integrou o fluxo guiado Power BI no merge `651a06b`, com 212 testes, lint, build, auditoria e aceite Chrome local aprovados. A frente seguinte acrescentou ENV-09/Docker Linux/arm64 e três testes de identificação de cenário, totalizando 215 testes no macOS e no container. Os workflows `Validar aplicativo` e `Validar experimento Graph Engine` passaram na `main` nos runs `51407570089` e `51407570038`. O teste de usabilidade com pessoas continua `not-run`; o roteiro Windows/Desktop e o protocolo de observação estão em `docs/ROTEIRO-VALIDACAO-EXTERNA.md`.
 
+O PR **#10** integrou os gates de ambiente no merge `06dc7e2`. O PR **#11** acrescentou o workflow Windows e aprovou ENV-01 no run `51461070692`, com 216 testes, lint, build, auditoria e P0 sintético, sem MCP ou Desktop.
+
 ## 2. O que já está pronto e não deve ser refeito
 
 - Fluxo texto livre → Genie/OBO → `DashboardSpec` → React/HTML, com variantes e apresentações derivadas sem repetir consulta.
@@ -194,11 +196,11 @@ Depois da consolidação Git, o próximo pacote sem novos recursos externos é:
 
 1. preservar o PR #8/`7603d67` e o CI verde como baseline integrada, sem reescrever o P0;
 2. preparar a matriz P1 com candidato/commit e responsáveis, sem marcar casos reais como aprovados;
-3. executar ENV-01 Windows sem MCP e ENV-06 Desktop/DAX/visual conforme `docs/ROTEIRO-VALIDACAO-EXTERNA.md`, sem relatórios reais;
+3. preservar ENV-01 como `passed` estrutural e executar ENV-06 Desktop/DAX/visual conforme `docs/ROTEIRO-VALIDACAO-EXTERNA.md`, sem relatórios reais;
 4. conduzir o teste formativo de usabilidade com pessoas não técnicas, registrar achados e repetir os bloqueios após correção;
 5. ampliar P2 por modelo, dados e tipo visual somente após os gates P0 e preparar a revisão operacional de GOV-001 e o preflight G04 como pacotes separados de autorização.
 
-O P0 PBIP as Code já passou em ENV-03/macOS e ENV-09/Docker Linux/arm64, com 215/215 testes, preflight dos ponteiros PBIP/PBIR/PBISM, lint, build e auditoria aprovados; os resultados e limites estão em `docs/POWERBI-AS-CODE-EVIDENCIAS.md`. Docker é evidência complementar de portabilidade e não substitui ENV-01/Windows ou ENV-06/Desktop. A prioridade seguinte é a validação Windows/Desktop, mantendo o trabalho local, isolado, reversível e sem credenciais, deploy ou dados empresariais.
+O P0 PBIP as Code já passou em ENV-03/macOS e ENV-09/Docker Linux/arm64, com 215/215 testes, e em ENV-01/runner Windows, com 216/216, preflight dos ponteiros PBIP/PBIR/PBISM, lint, build e auditoria aprovados; os resultados e limites estão em `docs/POWERBI-AS-CODE-EVIDENCIAS.md`. Docker é evidência complementar de portabilidade e, como o runner Windows, não substitui ENV-06/Desktop. A prioridade seguinte é a validação ENV-06 com Desktop, mantendo o trabalho local, isolado, reversível e sem credenciais, deploy ou dados empresariais.
 
 ## 8. Fontes de verdade relacionadas
 

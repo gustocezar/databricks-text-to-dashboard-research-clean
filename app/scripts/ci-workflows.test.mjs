@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
-const workflow = (name) => readFileSync(new URL(`../../.github/workflows/${name}`, import.meta.url), 'utf8')
+const workflow = (name) => readFileSync(new URL(`../../.github/workflows/${name}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n')
 
 test('workflow do Graph Engine separa executável e argumento do validador JSON Schema', () => {
   const source = workflow('experimentos-graph-engine.yml')
@@ -18,4 +18,23 @@ test('aplicativo tem CI própria com instalação reproduzível e todos os gates
   for (const command of ['npm ci', 'npm test', 'npm run lint', 'npm run build', 'npm audit']) {
     assert.match(source, new RegExp(`run: ${command.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:\\n|$)`))
   }
+})
+
+test('ENV-01 exige runner Windows real e preserva evidência da fixture sintética', () => {
+  const source = workflow('powerbi-windows.yml')
+  assert.match(source, /runs-on: windows-latest/)
+  assert.match(source, /working-directory: app/)
+  assert.match(source, /shell: pwsh/)
+  assert.match(source, /permissions:\s*\n\s*contents: read/)
+  assert.match(source, /POWERBI_AS_CODE_SCENARIO: ENV-01/)
+  for (const command of ['npm ci', 'npm test', 'npm run lint', 'npm run build', 'npm audit', 'npm run test:powerbi:as-code']) {
+    assert.match(source, new RegExp(`run: ${command.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:\\n|$)`))
+  }
+  assert.match(source, /evidence\.scenarioId !== 'ENV-01'/)
+  assert.match(source, /evidence\.platform !== 'win32'/)
+  assert.match(source, /evidence\.status !== 'passed'/)
+  assert.match(source, /if: always\(\)/)
+  assert.match(source, /uses: actions\/upload-artifact@v4/)
+  assert.match(source, /path: artifacts\/powerbi-as-code\//)
+  assert.doesNotMatch(source, /PowerBI_Desktop|powerbi-modeling-mcp|pbix-mcp/i)
 })
