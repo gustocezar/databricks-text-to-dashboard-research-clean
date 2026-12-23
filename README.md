@@ -127,6 +127,8 @@ A fábrica aceita PBIX, PBIT e PBIP compactado para recuperar a estrutura dispon
 
 O download JSON preserva a especificação para outra LLM ou desenvolvedor. As opções de plano não criam recursos nem alteram workspaces. Detalhes, projetos reutilizáveis e limites estão em [Power BI → Databricks](docs/POWERBI-PARA-DATABRICKS.md).
 
+**Escopo obrigatório do piloto:** analisar o original, recriar/atualizar outro Power BI em cópia PBIP com dados, indicadores e gráficos adicionais aprovados, e reconstruir os mesmos escopos suportados em React/HTML com dados governados da origem. O aceite exige reconciliação independente **original × novo Power BI × React/HTML**, no mesmo contexto, além de visuais, interações, refresh, RLS/OLS, desempenho, rastreabilidade e rollback. O P0 e os dados sintéticos atuais não fecham esse piloto.
+
 ### Power BI as Code — P0 local
 
 A biblioteca local `PowerBIChangeSet` manipula uma **cópia PBIP**, sem endpoint público e sem alterar PBIX/PBIT ou relatórios reais. A fixture sintética comprova preflight dos ponteiros PBIP/PBIR/PBISM, adição de medida, atualização de expressão DAX em linha única e criação de cartão com referência semântica, com diff restrito, leitura de retorno, idempotência e rollback. Isso é edição estrutural controlada, não recriação completa de dashboard.
