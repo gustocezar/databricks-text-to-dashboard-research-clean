@@ -2,7 +2,7 @@
 
 **Atualizado em:** 23 de dezembro de 2026
 
-**Base de referência:** `main` em `8e22a97` (`docs: modernizar fluxograma do projeto`), mais o P0 Power BI as Code local em integração via PR
+**Base de referência:** `main` em `7603d67` (merge do PR **#8** — Power BI as Code P0)
 
 ## 1. Leitura obrigatória, nesta ordem
 
@@ -17,14 +17,14 @@ O código é a fonte definitiva. Documentos antigos preservam histórico; não r
 
 ## 2. Baseline confirmada
 
-- PRs #1 a #6 mesclados; branches de trabalho anteriores encerradas.
+- PRs #1 a #8 mesclados; branches de trabalho integradas encerradas.
 - Regressão local após o P0 Power BI as Code: **206/206 testes**, 34 registros válidos, lint e build aprovados, `npm audit` com zero vulnerabilidades conhecidas.
-- Checks do PR #5 e workflows de app/experimentos na `main` aprovados; o P0 está no PR **#8** (`feat/powerbi-as-code-p0`, commit `fc3c90f`) e seu CI precisa ser confirmado antes do merge.
+- PR **#8** mesclado em `7603d67`; check `testar` aprovado no PR e workflow `Validar aplicativo` aprovado na `main` no run `51402110608`.
 - Não há deploy, provisionamento, MCP, campanha ou aceite multiusuário real associado a esta baseline. A escrita Power BI ocorreu somente em cópias da fixture sintética local, sem Desktop, execução DAX ou relatórios reais.
 
-## 3. NEXT-01 — P0 PBIP as Code sintético
+## 3. P0 PBIP as Code sintético — integrado
 
-**Estado:** `validated-local` em ENV-03/macOS, sem MCP/Desktop; em integração via PR
+**Estado:** `merged` no PR #8 / `7603d67`; `validated-local` em ENV-03/macOS, sem MCP/Desktop
 
 **Objetivo concluído nesta fatia:** adicionar uma medida e um cartão em uma cópia de fixture PBIP, sem MCP, sem Desktop e sem relatórios reais. Também foi coberta atualização de expressão de medida original em linha única.
 
@@ -95,4 +95,4 @@ Power BI original + fontes governadas
 
 ## 7. Prompt curto para a próxima LLM
 
-> Leia `AGENTS.md`, `TODO.md` e `docs/POWERBI-AS-CODE-EVIDENCIAS.md`. O P0 ENV-03 já está implementado e testado localmente, mas em integração via PR. Primeiro revise o diff e repita `cd app && npm run test:powerbi:as-code` e a regressão. Não reescreva o P0. Os próximos gates são ENV-01 Windows sem MCP e ENV-06 Windows + Desktop; só depois amplie modelo/dados/visuais. O piloto final exige novo Power BI + React/HTML reconciliados com a origem conforme a seção 4. Não use relatórios reais, MCP, nuvem ou deploy sem autorização específica.
+> Leia `AGENTS.md`, `TODO.md` e `docs/POWERBI-AS-CODE-EVIDENCIAS.md`. O P0 ENV-03 está integrado na `main` pelo PR #8, com CI verde; não o reescreva. Os próximos gates são ENV-01 Windows sem MCP e ENV-06 Windows + Desktop; só depois amplie modelo/dados/visuais. O piloto final exige novo Power BI + React/HTML reconciliados com a origem conforme a seção 4. Não use relatórios reais, MCP, nuvem ou deploy sem autorização específica.
