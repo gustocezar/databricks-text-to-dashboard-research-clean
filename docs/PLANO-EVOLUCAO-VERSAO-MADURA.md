@@ -20,6 +20,8 @@ A regressão registrada para `80654e4` aprovou **197/197 testes**, 34 registros 
 
 Os PRs #1 a #4 já foram mesclados. O PR #5 integrou este trabalho à `main` no merge commit `275f0a4a59c0bbe0616d51f0acbefd62eefdf8f6`, após os checks `testar` e `dry-run-e-contratos` passarem. Os workflows `Validar aplicativo` e `Validar experimento Graph Engine` também passaram no push da `main`. As cinco branches integradas foram removidas localmente e no remoto; restou somente `main`, sincronizada com `origin/main`. Este fechamento cobre Git e CI, não os aceites reais pendentes.
 
+Em 23/12/2026, o PR **#8** integrou o Power BI as Code P0 e o escopo obrigatório do piloto no merge `7603d67`. O check `testar` passou no PR e o workflow `Validar aplicativo` passou na `main` no run `51402110608`; a branch integrada foi removida. O run apresentou somente o aviso de depreciação do Node.js 20 nas actions, sem falha. Isso não altera os estados `not-run` de Windows, Desktop, DAX, números reais e RLS/OLS.
+
 ## 2. O que já está pronto e não deve ser refeito
 
 - Fluxo texto livre → Genie/OBO → `DashboardSpec` → React/HTML, com variantes e apresentações derivadas sem repetir consulta.
@@ -42,7 +44,7 @@ Nenhum desses itens deve ser apresentado como cobertura universal de Genie, DAX,
 | P0 | CI da release | Confirmar workflows de app e experimentos no commit integrado | `passed` no merge `275f0a4` | Jobs concluídos com comandos corretos, sem falhas ocultas ou recursos criados |
 | P0 | GOV-001 | Store real, duas réplicas, reinício, revogação, três identidades e auditoria | `validated-local` com simulação | Provedor/topologia aprovados e matriz real completa, sem fallback inseguro |
 | P0 | PBI-005 | Adaptadores governados de origem/destino e reconciliação real no recorte | `validated-local` somente comparador | Aquisição independente, mesma baseline/contexto e números reconciliados sem cópia |
-| P1 | Power BI as Code | Implementar escritor cirúrgico TMDL/PBIR em cópia PBIP | `validated-local` P0/ENV-03 macOS, em integração via PR | Windows sem MCP, Desktop/DAX/visual, demais gates do handoff e P2 por visual |
+| P1 | Power BI as Code | Implementar escritor cirúrgico TMDL/PBIR em cópia PBIP | `merged` P0 no PR #8 / `7603d67`; `validated-local` ENV-03 macOS | Windows sem MCP, Desktop/DAX/visual, demais gates do handoff e P2 por visual |
 | P1 | Migração Power BI | Decisões semânticas, arquitetura, piloto e homologação PBI-A/B/C/D | `pending` | Escopos homologados ou exclusões formais; originais preservados |
 | P1 | Harness Whyloom | G04–G06 reais, revisão e campanha autorizada | `blocked`/`not-run` | Nove smokes, limpeza, readiness, campanha e decisão C6 registrada |
 | P1 | Qualidade Genie | Ampliar eval semântico, segunda identidade, negação upstream e calendário fiscal | `partial`/`blocked` | Casos reais aplicáveis, reconciliação independente e responsável de dados |
@@ -188,10 +190,10 @@ O harness pode avançar em paralelo ao produto, mas não deve se tornar dependê
 
 Depois da consolidação Git, o próximo pacote sem novos recursos externos é:
 
-1. abrir a execução dos checks do PR e registrar seus resultados;
+1. preservar o PR #8/`7603d67` e o CI verde como baseline integrada, sem reescrever o P0;
 2. preparar a matriz P1 com candidato/commit e responsáveis, sem marcar casos reais como aprovados;
-3. revisar e integrar o P0 PBIP as Code já validado localmente, depois executar ENV-01 Windows sem MCP e ENV-06 Desktop/DAX/visual, sem relatórios reais;
-4. ampliar P2 por tipo visual somente após os gates P0 e preparar a revisão operacional de GOV-001 e o preflight G04 como pacotes separados de autorização.
+3. executar ENV-01 Windows sem MCP e ENV-06 Desktop/DAX/visual, sem relatórios reais;
+4. ampliar P2 por modelo, dados e tipo visual somente após os gates P0 e preparar a revisão operacional de GOV-001 e o preflight G04 como pacotes separados de autorização.
 
 O P0 PBIP as Code já passou em ENV-03/macOS, com 206/206 testes, preflight dos ponteiros PBIP/PBIR/PBISM, lint, build e auditoria aprovados; os resultados e limites estão em `docs/POWERBI-AS-CODE-EVIDENCIAS.md`. A prioridade seguinte é a validação Windows/Desktop, mantendo o trabalho local, isolado, reversível e sem credenciais, deploy ou dados empresariais.
 
