@@ -15,12 +15,14 @@ Todas as mudanças relevantes deste projeto são registradas aqui. O versionamen
 - Assistente Power BI em etapas com progresso, navegação por etapas visitadas, resumo de dependências e revisão obrigatória antes da geração; qualquer mudança invalida a confirmação.
 - Rascunho guiado JSON para download e retomada explícitos, com validação de baseline/fingerprint, seleção, etapas e aprimoramentos. Contém escolhas e DAX, sem relatório ou dados de origem, e não é persistido ou enviado automaticamente.
 - Harness `test:powerbi:guided:chrome` com PBIT sintético para navegação, gates, rascunho, geração, console/HTTP e responsividade em 1440/375 px.
+- Seleção explícita e validada de `POWERBI_AS_CODE_SCENARIO` para ENV-01/Windows, ENV-03/macOS e ENV-09/Docker Linux, evitando que a evidência Windows seja rotulada como macOS.
+- Roteiro externo com comandos PowerShell para ENV-01, procedimento ENV-06/Desktop e protocolo formativo de usabilidade com tarefas, registro anônimo e critérios de correção/reteste; as execuções externas continuam `not-run`.
 
 ### Corrigido e limites
 
 - `GENIE_REQUEST_TIMEOUT_MS` separa o timeout por chamada HTTP do timeout total do Genie.
 - Nova recorrência do 503 foi diagnosticada somente por leitura: deployment íntegro e compute parado pela condição do workspace/conta. Nenhum restart foi executado sem autorização.
-- Regressão com **212/212 testes**, 34 registros de histórico, lint, build e `npm audit` com **0 vulnerabilidades conhecidas**. O aceite Chrome do assistente passou em 1440/375 px, com navegação, gates, retomada, geração sintética e alvos mínimos de 44 px; o overflow móvel encontrado durante o harness foi corrigido e registrado em PBI-003. O P0/ENV-03 em macOS passou estruturalmente; teste de usabilidade com pessoas, Windows/Desktop, execução DAX, números, RLS, demais visuais e relatórios reais permanecem `not-run`. GOV-001, PBI-005 e os aceites reais P1 bloqueados permanecem abertos.
+- Regressão com **215/215 testes**, 34 registros de histórico, lint, build e `npm audit` com **0 vulnerabilidades conhecidas**. O aceite Chrome do assistente passou em 1440/375 px, com navegação, gates, retomada, geração sintética e alvos mínimos de 44 px; o overflow móvel encontrado durante o harness foi corrigido e registrado em PBI-003. O P0 passou estruturalmente em ENV-03/macOS e ENV-09/Docker Linux/arm64; teste de usabilidade com pessoas, Windows/Desktop, execução DAX, números, RLS, demais visuais e relatórios reais permanecem `not-run`. GOV-001, PBI-005 e os aceites reais P1 bloqueados permanecem abertos.
 
 ## [Não versionado] — 2026-12-21
 

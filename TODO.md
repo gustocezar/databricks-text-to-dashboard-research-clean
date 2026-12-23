@@ -2,14 +2,14 @@
 
 **Atualizado em:** 23 de dezembro de 2026
 
-**Base de referência:** `main` em `1c8fe83`; incremento guiado no PR **#9**, branch `feat/guided-powerbi-flow`, commit `fb45ffa`
+**Base de referência:** `main` em `651a06b`, com o fluxo guiado integrado pelo PR **#9**; nova frente na branch `chore/powerbi-environment-gates`
 
 ## 1. Leitura obrigatória, nesta ordem
 
 1. `AGENTS.md` — segurança, Git e regras do projeto.
 2. Este TODO — próximo incremento e limites.
 3. `docs/PLANO-EVOLUCAO-VERSAO-MADURA.md` — prioridades e gates atuais.
-4. Para Power BI as Code: `docs/PLANO-POWERBI-AS-CODE-HANDOFF.md`.
+4. Para Power BI as Code: `docs/PLANO-POWERBI-AS-CODE-HANDOFF.md` e `docs/ROTEIRO-VALIDACAO-EXTERNA.md`.
 5. Para aceites: `docs/ACEITE-FUNCIONAL-GOVERNANCA.md` e ADRs relacionados.
 6. `docs/ESPECIFICACAO-RECONSTRUCAO.md` — arquitetura e histórico técnico.
 
@@ -19,7 +19,8 @@ O código é a fonte definitiva. Documentos antigos preservam histórico; não r
 
 - PRs #1 a #8 mesclados; branches de trabalho integradas encerradas.
 - Regressão da `main` após o P0 Power BI as Code: **206/206 testes**, 34 registros válidos, lint e build aprovados, `npm audit` com zero vulnerabilidades conhecidas.
-- Branch `feat/guided-powerbi-flow`: **212/212 testes**, lint, build e auditoria aprovados; aceite Chrome do fluxo guiado em 1440/375 px sem overflow ou erros de console/HTTP. Não houve deploy nem teste de usabilidade com pessoas.
+- Branch `chore/powerbi-environment-gates`: **215/215 testes**, 34 registros válidos, lint, build e auditoria com zero vulnerabilidades conhecidas no macOS e no Docker Linux/arm64; seleção de cenário validada e P0 aprovado em ENV-03 e ENV-09.
+- PR **#9** mesclado em `651a06b`: **212/212 testes**, lint, build e auditoria aprovados; aceite Chrome do fluxo guiado em 1440/375 px sem overflow ou erros de console/HTTP. Os workflows `Validar aplicativo` e `Validar experimento Graph Engine` passaram na `main` nos runs `51407570089` e `51407570038`. Não houve deploy nem teste de usabilidade com pessoas.
 - PR **#8** mesclado em `7603d67`; check `testar` aprovado no PR e workflow `Validar aplicativo` aprovado na `main` no run `51402110608`.
 - Não há deploy, provisionamento, MCP, campanha ou aceite multiusuário real associado a esta baseline. A escrita Power BI ocorreu somente em cópias da fixture sintética local, sem Desktop, execução DAX ou relatórios reais.
 
@@ -47,7 +48,7 @@ O código é a fonte definitiva. Documentos antigos preservam histórico; não r
 
 ## 3.1 Fluxo guiado Power BI — validado localmente
 
-**Estado:** `validated-local`; PR **#9** aberto, sem merge ou deploy
+**Estado:** `merged` no PR **#9** / `651a06b`; `validated-local`, sem deploy
 
 - [x] Dividir acesso, estratégia, escopo, aprimoramentos condicionais, layout, simulação e revisão.
 - [x] Bloquear etapas futuras, permitir retorno e exigir confirmação antes de gerar.
@@ -56,7 +57,7 @@ O código é a fonte definitiva. Documentos antigos preservam histórico; não r
 - [x] Validar geração sintética, navegação, responsividade e console/rede no Chrome com fixture local.
 - [ ] Executar teste de usabilidade com pessoas não técnicas e registrar achados; não presumir esse aceite pelo teste automatizado.
 
-Comando com servidor local ativo: `cd app && npm run test:powerbi:guided:chrome`. Evidência local: `artifacts/guided-powerbi-validation-eWKPPb/evidence.json`. O aceite não altera o status `planned-not-written` da interface nem executa Desktop, DAX real ou RLS.
+Comando com servidor local ativo: `cd app && npm run test:powerbi:guided:chrome`. Evidência local: `artifacts/guided-powerbi-validation-eWKPPb/evidence.json`. O aceite não altera o status `planned-not-written` da interface nem executa Desktop, DAX real ou RLS. O roteiro do aceite humano está em `docs/ROTEIRO-VALIDACAO-EXTERNA.md`.
 
 ## 4. Escopo obrigatório do piloto ponta a ponta
 
@@ -86,7 +87,8 @@ Power BI original + fontes governadas
 
 | Item | Estado | Condição |
 |---|---|---|
-| Windows sem MCP | `not-run` | Repetir ENV-01 com a mesma fixture; ENV-03/macOS já `passed` |
+| Windows sem MCP | `not-run` | Repetir ENV-01 com a mesma fixture; ENV-03/macOS e ENV-09/Docker já `passed` |
+| Docker Linux/arm64 | `passed` estrutural | ENV-09: 215/215 testes, lint, build, auditoria e P0 aprovados; não substitui Windows/Desktop |
 | Windows + Desktop | `not-run` | ENV-06: abrir cópia, DAX, screenshots e refresh sintético |
 | Expansão de modelo/dados/visuais e recriação | `not-run` | P1/P2 incrementais após gates P0; cartão atual não é conversor completo |
 | Fluxo guiado e retomada por JSON | `validated-local` | Gates, rascunho e responsividade aprovados; teste com pessoas não técnicas e persistência governada continuam `not-run` |
@@ -109,4 +111,4 @@ Power BI original + fontes governadas
 
 ## 7. Prompt curto para a próxima LLM
 
-> Leia `AGENTS.md`, `TODO.md` e `docs/POWERBI-AS-CODE-EVIDENCIAS.md`. O P0 ENV-03 está integrado na `main` pelo PR #8; não o reescreva. O fluxo guiado está no PR #9 (`fb45ffa`), com 212 testes e aceite Chrome local; confira a CI e obtenha revisão/autorização antes de merge. Teste de usabilidade com pessoas continua pendente. Os próximos gates técnicos são ENV-01 Windows sem MCP e ENV-06 Windows + Desktop; o Docker Linux/arm64 não substitui esses hosts. O piloto final exige novo Power BI + React/HTML reconciliados com a origem conforme a seção 4. Não use relatórios reais, MCP, nuvem ou deploy sem autorização específica.
+> Leia `AGENTS.md`, `TODO.md`, `docs/POWERBI-AS-CODE-EVIDENCIAS.md` e `docs/ROTEIRO-VALIDACAO-EXTERNA.md`. O P0 ENV-03 está integrado na `main` pelo PR #8 e o fluxo guiado pelo PR #9/`651a06b`, com CI verde; não os reescreva. A branch `chore/powerbi-environment-gates` acrescenta seleção de cenário, roteiros externos e ENV-09/Docker Linux/arm64, com 215 testes e todos os gates locais verdes. Teste de usabilidade com pessoas continua pendente. Os próximos gates técnicos são ENV-01 Windows sem MCP e ENV-06 Windows + Desktop; Docker não substitui esses hosts. O piloto final exige novo Power BI + React/HTML reconciliados com a origem conforme a seção 4. Não use relatórios reais, MCP, nuvem ou deploy sem autorização específica.

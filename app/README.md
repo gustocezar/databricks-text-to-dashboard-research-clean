@@ -362,7 +362,7 @@ Este build contém um servidor de aplicação; não é um site estático e não 
 ## Scripts e verificações
 
 ```bash
-npm test                         # 212 testes + validação da memória de erros
+npm test                         # 215 testes + validação da memória de erros
 npm run lint                     # análise estática
 npm run build                    # TypeScript + bundle de produção + memória de erros
 npm run test:offline:chrome      # HTML sintético: narrativa, gráficos, filtro, pesquisa, mobile e rede
@@ -372,6 +372,7 @@ npm run test:variants:real:chrome # mesmo aceite com snapshot real e servidor lo
 npm run test:presentations:chrome # cinco narrativas, outliers, defesa, download e offline
 npm run test:genie-trace:chrome # esclarecimento, fontes, SQL, eval, offline e mobile com Genie mockado
 npm run test:powerbi:guided:chrome # fluxo Power BI guiado, rascunho, gates e 1440/375 px
+npm run test:powerbi:as-code   # P0 PBIP sintético; ENV-03 por padrão, ENV-01/ENV-09 por variável explícita
 npm run reconcile:table -- --evidence <entrada.json> --output <resultado.json> # reconcilia exports independentes
 npm run history:search -- "sintoma ou erro" # consulta aprendizados anteriores
 npm run history:validate    # IDs, estados, duplo diamante e linha do tempo
@@ -381,6 +382,8 @@ npm audit                   # vulnerabilidades conhecidas das dependências
 A reconciliação tabular recebe um envelope `IndependentTableEvidence` com exports de origem e destino obtidos separadamente. Ela exige adaptadores e execuções diferentes, mesmo hash de contexto, schema compatível e opcionalmente chaves únicas, ordem e tolerâncias numéricas. O relatório contém posições e diferenças, sem copiar valores das linhas. Use `scripts/fixtures/independent-table.example.json` como modelo sintético. O comando não executa SQL, não adquire dados e não transforma P1-GEN-15/17 ou P1-PBI-05/06 em aprovados sem as execuções reais autorizadas.
 
 Os hooks `prebuild` e `pretest` usam `scripts/validate-history-if-present.mjs`: no repositório completo, a validação do histórico continua obrigatória; no pacote autônomo do Databricks Apps, que contém somente `app/`, a ausência do diretório externo é informada sem interromper o build. O comando `npm run history:validate` continua estrito. Duas regressões cobrem os dois layouts, conforme DEPLOY-005.
+
+O harness Power BI as Code usa somente a fixture sintética e grava o cenário em `evidence.json`. O padrão é ENV-03/macOS; em Windows, siga `../docs/ROTEIRO-VALIDACAO-EXTERNA.md` e defina `POWERBI_AS_CODE_SCENARIO=ENV-01`. Para a validação complementar em container Linux, use `ENV-09`. O rótulo identifica a execução, mas não comprova sozinho o sistema operacional nem Desktop, DAX, números ou RLS.
 
 Os testes de Chrome requerem o navegador em `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome` ou `CHROME_BIN` com outro executável. O teste padrão usa dados sintéticos e gera `artifacts/dashboard-offline-v020.html` e capturas PNG. O teste real exige o artefato local preexistente `artifacts/real-v020/dashboard-real-v020.html`, preserva essa origem e gera uma cópia `dashboard-real-ux001.html`; não baixa dados nem substitui o aceite conectado. Os testes de variantes, apresentações e rastreabilidade exigem o servidor de desenvolvimento já ativo em `APP_TEST_URL` ou `http://localhost:7100/`. O sintético de variantes usa somente a demonstração e salva `artifacts/variant-validation-*`; o de snapshot real lê `REAL_SNAPSHOT_HTML` ou o artefato Bakehouse documentado, intercepta somente a geração inicial e salva `artifacts/real-variant-validation-*`, sem estabelecer conexão real. O de apresentações usa a demonstração e salva `artifacts/presentation-validation-*`, incluindo `evidence.json`, HTML baixado e quatro capturas. O de rastreabilidade intercepta somente três gerações com fixtures Genie locais — texto, consulta vazia e consulta com dados —, valida estados vazios, descrição original não validada, fontes/SQL, downloads de eval sem linhas, HTML offline e mobile, e salva `artifacts/genie-trace-validation-*`. O teste do fluxo guiado Power BI cria um PBIT sintético, exige o mesmo servidor ativo e salva `artifacts/guided-powerbi-validation-*`, com evidência JSON e capturas de revisão; não lê relatórios reais nem executa escrita PBIP/Desktop. Os navegadores são encerrados ao terminar e a pasta `artifacts/` fica fora do Git.
 
