@@ -809,5 +809,28 @@
     "history": [
       {"date": "2026-12-21", "event": "AUD-09 corrigiu duplicatas e seleção de dimensões no código compartilhado; 22 testes focados aprovados localmente."}
     ]
+  },
+  {
+    "id": "CI-002",
+    "title": "Harness Windows falhava por CRLF e encerramento de processo específico do SO",
+    "status": "validated-local",
+    "areas": ["ci", "windows", "testes", "crlf", "processos", "setup"],
+    "symptoms": ["run npm ci não corresponde à regex somente no Windows", "workflow YAML com CRLF", "setup:auto fecha com código null no Windows", "213 de 216 testes aprovados no runner Windows"],
+    "root_cause": "O checkout no runner Windows apresentou os YAMLs com CRLF, enquanto as asserções estruturais exigiam LF. Além disso, o teste do assistente presumiu que SIGTERM teria o mesmo ciclo de encerramento observado em POSIX; no Windows, o mecanismo e o código de saída são diferentes e o harness não encerrava explicitamente a árvore de processos.",
+    "double_diamond": {
+      "discover": "O run Windows 51435811161 executou a suíte real e registrou 213 aprovações e três falhas. Duas falhas mostraram o mesmo comando YAML seguido de CRLF; a terceira ocorreu depois do health check e das demais asserções do setup:auto, ao exigir código zero após SIGTERM.",
+      "define": "Não houve evidência de regressão funcional nos comandos dos workflows nem no health check. Os defeitos confirmados estavam nas premissas do harness sobre quebras de linha e sinais. Ignorar o setup:auto ou aceitar qualquer código null esconderia cobertura e poderia deixar um servidor filho ativo.",
+      "develop": "A leitura dos workflows passou a normalizar somente CRLF para LF antes das asserções. No Windows, o teste passou a usar taskkill /T /F para encerrar assistente e servidor; em POSIX manteve SIGTERM. O teste passou a exigir o resultado específico da rota e a falhar se a porta ainda responder após o encerramento. Nenhum código do produto foi alterado e nenhum teste foi removido ou pulado.",
+      "deliver": "Os 22 testes focados de workflows e assistente passaram no macOS, incluindo a sondagem de porta após o encerramento. A correção da rota Windows permanece sujeita à nova execução do runner; ENV-01 e o P0 continuam não aprovados até essa evidência."
+    },
+    "solution": "Normalizar quebras de linha no harness documental e usar encerramento explícito da árvore de processos no Windows, com asserção de porta fechada e sem suprimir testes.",
+    "prevention": ["Não presumir LF após checkout em runners Windows", "Não projetar semântica POSIX de sinais no Windows", "Verificar processos filhos e portas após testes de encerramento", "Não transformar diferença de plataforma em skip ou aceitação genérica de código null"],
+    "evidence": ["app/scripts/ci-workflows.test.mjs", "app/scripts/setup-databricks.test.mjs", "artifacts/ci-windows/run-51435811161-failed.log", "Run 51435811161: 213/216 testes no Windows, antes da correção"],
+    "regression": ["node --import tsx --test scripts/ci-workflows.test.mjs scripts/setup-databricks.test.mjs: 22/22 no macOS em 2026-12-23", "Nova execução de .github/workflows/powerbi-windows.yml pendente"],
+    "occurrences": 1,
+    "history": [
+      {"date": "2026-12-23", "event": "Primeiro runner Windows do PR #11 revelou duas asserções CRLF e uma premissa POSIX no encerramento do setup:auto; P0 não executou porque a suíte falhou antes."},
+      {"date": "2026-12-23", "event": "Harness corrigido sem alterar o produto; 22/22 testes focados no macOS e nova verificação de porta fechada. Validação Windows da correção ainda pendente."}
+    ]
   }
 ]
