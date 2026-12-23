@@ -10,12 +10,14 @@ Todas as mudanças relevantes deste projeto são registradas aqui. O versionamen
 - Testes de duas instâncias compartilhando sessão, recriação do BFF, expiração e logout distribuído, além de falha de conexão sem credenciais em erro/log.
 - Fixtures de aceite isoladas fora de produção para 500 sanitizado e timeout HTTP real do `fetch`, sem dashboard parcial.
 - Comparador `IndependentTableEvidence` e comando `reconcile:table` para exports independentes, com contexto, schema, multiplicidade, chaves opcionais e tolerâncias; não executa SQL nem adquire dados.
+- Power BI as Code P0 com contrato `PowerBIChangeSet`, fixture PBIP sintética e escritor local em cópia para adicionar/atualizar medidas TMDL e criar cartão PBIR, sem MCP, Desktop ou endpoint público.
+- Harness `test:powerbi:as-code` com preflight dos ponteiros PBIP/PBIR/PBISM, baseline/fingerprint, manifesto e hashes, escrita atômica, leitura de retorno TMDL/PBIR, diff restrito, idempotência e rollback; o cartão inclui referência `field.Measure` e a atualização de indicador original em linha única preserva propriedades não relacionadas.
 
 ### Corrigido e limites
 
 - `GENIE_REQUEST_TIMEOUT_MS` separa o timeout por chamada HTTP do timeout total do Genie.
 - Nova recorrência do 503 foi diagnosticada somente por leitura: deployment íntegro e compute parado pela condição do workspace/conta. Nenhum restart foi executado sem autorização.
-- Regressão com **197/197 testes**, 34 registros de histórico, lint, build e `npm audit` com **0 vulnerabilidades conhecidas**. GOV-001, PBI-005 e os aceites reais P1 bloqueados permanecem abertos.
+- Regressão com **206/206 testes**, 34 registros de histórico, lint, build e `npm audit` com **0 vulnerabilidades conhecidas**. O P0/ENV-03 em macOS passou estruturalmente; Windows/Desktop, execução DAX, números, RLS, demais visuais e relatórios reais permanecem `not-run`. GOV-001, PBI-005 e os aceites reais P1 bloqueados permanecem abertos.
 
 ## [Não versionado] — 2026-12-21
 

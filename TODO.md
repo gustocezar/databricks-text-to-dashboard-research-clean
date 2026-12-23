@@ -2,7 +2,7 @@
 
 **Atualizado em:** 23 de dezembro de 2026
 
-**Base de referência:** `main` em `5217282ac4d656c0f0d33eff0db4e722bf33819e`
+**Base de referência:** `main` em `8e22a97` (`docs: modernizar fluxograma do projeto`), mais o P0 Power BI as Code local em integração via PR
 
 ## 1. Leitura obrigatória, nesta ordem
 
@@ -18,35 +18,65 @@ O código é a fonte definitiva. Documentos antigos preservam histórico; não r
 ## 2. Baseline confirmada
 
 - PRs #1 a #6 mesclados; branches de trabalho anteriores encerradas.
-- Regressão local do hardening: **197/197 testes**, 34 registros válidos, lint e build aprovados, `npm audit` com zero vulnerabilidades conhecidas.
-- Checks do PR #5 e workflows de app/experimentos na `main` aprovados.
-- Não há deploy, provisionamento, MCP, campanha, escrita Power BI ou aceite multiusuário real associado a esta baseline.
+- Regressão local após o P0 Power BI as Code: **206/206 testes**, 34 registros válidos, lint e build aprovados, `npm audit` com zero vulnerabilidades conhecidas.
+- Checks do PR #5 e workflows de app/experimentos na `main` aprovados; a branch `feat/powerbi-as-code-p0` aguarda PR e CI próprio.
+- Não há deploy, provisionamento, MCP, campanha ou aceite multiusuário real associado a esta baseline. A escrita Power BI ocorreu somente em cópias da fixture sintética local, sem Desktop, execução DAX ou relatórios reais.
 
 ## 3. NEXT-01 — P0 PBIP as Code sintético
 
-**Estado:** `not-run`
+**Estado:** `validated-local` em ENV-03/macOS, sem MCP/Desktop; em integração via PR
 
-**Branch sugerida:** `feat/powerbi-as-code-p0`
+**Objetivo concluído nesta fatia:** adicionar uma medida e um cartão em uma cópia de fixture PBIP, sem MCP, sem Desktop e sem relatórios reais. Também foi coberta atualização de expressão de medida original em linha única.
 
-**Objetivo:** adicionar uma medida e um cartão em uma cópia de fixture PBIP, sem MCP, sem Desktop e sem relatórios reais.
+- [x] Revisar o handoff Power BI e confirmar working tree limpo antes da alteração.
+- [x] Criar fixture PBIP mínima, integralmente sintética e revisada para Git.
+- [x] Validar ponteiros PBIP/PBIR/PBISM, `version.json` e referência semântica do cartão no preflight.
+- [x] Criar contrato `PowerBIChangeSet` com baseline/fingerprint e validação.
+- [x] Implementar escrita cirúrgica TMDL/PBIR somente em cópia local.
+- [x] Cobrir leitura de retorno, diff, hashes, idempotência e rollback.
+- [x] Cobrir fingerprint incorreto, duplicação, página ausente e path traversal sem escrita.
+- [x] Rodar testes focados; depois `npm test`, `npm run lint`, `npm run build` e `npm audit` em `app/`.
+- [x] Publicar evidência sintética em `docs/POWERBI-AS-CODE-EVIDENCIAS.md`, sem fingir execução DAX.
+- [x] Atualizar este TODO e os planos antes do PR.
+- [x] Revisar diff/credenciais e obter autorização explícita para commit/push e PR.
 
-- [ ] Revisar o handoff Power BI e confirmar working tree limpo.
-- [ ] Criar fixture PBIP mínima, integralmente sintética e revisada para Git.
-- [ ] Criar contrato `PowerBIChangeSet` com baseline/fingerprint e validação.
-- [ ] Implementar escrita cirúrgica TMDL/PBIR somente em cópia local.
-- [ ] Cobrir leitura de retorno, diff, hashes, idempotência e rollback.
-- [ ] Cobrir fingerprint incorreto, duplicação, página ausente e path traversal sem escrita.
-- [ ] Rodar testes focados; depois `npm test`, `npm run lint`, `npm run build` e `npm audit` em `app/`.
-- [ ] Publicar evidência sintética com `passed`, `failed`, `blocked` ou `not-run`, sem fingir execução DAX.
-- [ ] Atualizar este TODO e os planos antes do PR.
+**Aceite local alcançado:** uma medida e um cartão adicionados, origem inalterada, nenhum arquivo fora do escopo modificado e regressões verdes. O comando é `cd app && npm run test:powerbi:as-code`; as evidências locais ficam em `artifacts/powerbi-as-code/`.
 
-**Aceite:** uma medida e um cartão adicionados, origem inalterada, nenhum arquivo fora do escopo modificado e regressões verdes.
+**Ainda não faz parte do aceite:** abertura no Desktop, execução DAX, números, aparência, RLS, Windows, MCP, PBI-A/B/C/D e recriação completa de dashboards. A atualização de TMDL original multilinha permanece bloqueada.
 
-## 4. Fila posterior — não começar junto com NEXT-01
+## 4. Escopo obrigatório do piloto ponta a ponta
+
+O piloto não será considerado concluído como assessment, plano ou simulação. O escopo aprovado precisa executar e evidenciar este ciclo:
+
+```text
+Power BI original + fontes governadas
+→ análise e baseline
+→ recriação/atualização em uma nova cópia PBIP/Power BI
+→ acréscimo de dados, indicadores e gráficos aprovados
+→ reconstrução dos visuais suportados em React e HTML
+→ reconciliação independente origem × Power BI × React/HTML
+→ aceite humano, rastreabilidade e rollback
+```
+
+- [ ] Preservar o original e gerar **outro relatório Power BI**, nunca uma regravação binária do PBIX/PBIT original.
+- [ ] Recriar o escopo suportado e acrescentar fontes/tabelas/colunas/medidas e visuais aprovados, com diff e análise de impacto.
+- [ ] Gerar React e HTML dos mesmos indicadores/páginas suportados, usando dados governados da origem; números sintéticos não contam para este aceite.
+- [ ] Comparar indicadores preservados entre original, novo Power BI e React/HTML no mesmo filtro, período, moeda, granularidade e identidade.
+- [ ] Validar indicadores e dados novos contra consultas/evidências independentes da fonte, sem copiar o resultado produzido pelo próprio destino.
+- [ ] Homologar estrutura, valores, visuais, interações, refresh, RLS/OLS e desempenho no escopo escolhido; ausências ficam `pending`/`blocked`.
+- [ ] Registrar baseline, changeset, hashes, lineage, screenshots locais sanitizadas, aprovação e rollback sem publicar dados empresariais.
+
+**Gate único de conclusão:** `approved-scope` somente quando as três representações aplicáveis estiverem reconciliadas e todas as divergências tiverem sido corrigidas ou formalmente excluídas do escopo. O cartão P0 atual, o gêmeo sintético e a reconciliação por JSON manual não fecham este piloto.
+
+## 5. Fila posterior — não começar junto com NEXT-01
 
 | Item | Estado | Condição |
 |---|---|---|
-| Windows/macOS sem MCP | `not-run` | Depois do P0 local |
+| Windows sem MCP | `not-run` | Repetir ENV-01 com a mesma fixture; ENV-03/macOS já `passed` |
+| Windows + Desktop | `not-run` | ENV-06: abrir cópia, DAX, screenshots e refresh sintético |
+| Expansão de modelo/dados/visuais e recriação | `not-run` | P1/P2 incrementais após gates P0; cartão atual não é conversor completo |
+| Fluxo guiado, persistência e usabilidade | `pending` | Assistente com gates, salvar/retomar, acessibilidade e teste com não técnicos |
+| Piloto origem × Power BI × React/HTML | `not-run` | Escopo da seção 4 com dados reais governados e reconciliação independente |
 | MCP local/hospedado e MCP bloqueado | `not-run` | Cenário isolado, versão/EULA revisadas |
 | Matriz real P1 | `not-run`/`blocked` por caso | Candidato e ambiente autorizados |
 | GOV-001 real | `validated-local` apenas com simulação | Provedor, duas réplicas e três identidades autorizados |
@@ -55,7 +85,7 @@ O código é a fonte definitiva. Documentos antigos preservam histórico; não r
 | Whyloom G04–C6 | `blocked`/`not-run` | Autorizações de smoke, cleanup e campanha |
 | Arquivos acima de 100 MB | `not-run` | Spike separado de arquitetura local/streaming |
 
-## 5. Regras de parada e handoff
+## 6. Regras de parada e handoff
 
 - Não abrir segunda frente antes de deixar a atual compilando, testada e commitada ou explicitamente bloqueada.
 - Não tocar em PBIX/PBIT/PBIP reais, dados empresariais, MCP, nuvem, permissões ou deploy sem autorização específica.
@@ -63,6 +93,6 @@ O código é a fonte definitiva. Documentos antigos preservam histórico; não r
 - Se faltar contexto/tokens: salvar um diff pequeno e coerente, atualizar este TODO com o último commit e o próximo comando, e parar.
 - Commit/push somente quando solicitado; PR para `main`, sem merge automático fora da autorização do proprietário.
 
-## 6. Prompt curto para a próxima LLM
+## 7. Prompt curto para a próxima LLM
 
-> Leia `AGENTS.md` e `TODO.md`. Execute somente NEXT-01 do handoff Power BI as Code, na branch sugerida, usando fixture sintética e sem MCP/Desktop/relatórios reais. Faça checkpoints pequenos, atualize o TODO e pare antes de qualquer ação externa.
+> Leia `AGENTS.md`, `TODO.md` e `docs/POWERBI-AS-CODE-EVIDENCIAS.md`. O P0 ENV-03 já está implementado e testado localmente, mas em integração via PR. Primeiro revise o diff e repita `cd app && npm run test:powerbi:as-code` e a regressão. Não reescreva o P0. Os próximos gates são ENV-01 Windows sem MCP e ENV-06 Windows + Desktop; só depois amplie modelo/dados/visuais. O piloto final exige novo Power BI + React/HTML reconciliados com a origem conforme a seção 4. Não use relatórios reais, MCP, nuvem ou deploy sem autorização específica.

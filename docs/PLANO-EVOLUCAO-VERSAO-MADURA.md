@@ -42,7 +42,7 @@ Nenhum desses itens deve ser apresentado como cobertura universal de Genie, DAX,
 | P0 | CI da release | Confirmar workflows de app e experimentos no commit integrado | `passed` no merge `275f0a4` | Jobs concluídos com comandos corretos, sem falhas ocultas ou recursos criados |
 | P0 | GOV-001 | Store real, duas réplicas, reinício, revogação, três identidades e auditoria | `validated-local` com simulação | Provedor/topologia aprovados e matriz real completa, sem fallback inseguro |
 | P0 | PBI-005 | Adaptadores governados de origem/destino e reconciliação real no recorte | `validated-local` somente comparador | Aquisição independente, mesma baseline/contexto e números reconciliados sem cópia |
-| P1 | Power BI as Code | Implementar escritor cirúrgico TMDL/PBIR em cópia PBIP | `planned-not-written` | P0 sintético aprovado sem MCP em Windows/macOS; demais gates do handoff |
+| P1 | Power BI as Code | Implementar escritor cirúrgico TMDL/PBIR em cópia PBIP | `validated-local` P0/ENV-03 macOS, em integração via PR | Windows sem MCP, Desktop/DAX/visual, demais gates do handoff e P2 por visual |
 | P1 | Migração Power BI | Decisões semânticas, arquitetura, piloto e homologação PBI-A/B/C/D | `pending` | Escopos homologados ou exclusões formais; originais preservados |
 | P1 | Harness Whyloom | G04–G06 reais, revisão e campanha autorizada | `blocked`/`not-run` | Nove smokes, limpeza, readiness, campanha e decisão C6 registrada |
 | P1 | Qualidade Genie | Ampliar eval semântico, segunda identidade, negação upstream e calendário fiscal | `partial`/`blocked` | Casos reais aplicáveis, reconciliação independente e responsável de dados |
@@ -108,7 +108,7 @@ Executar duas trilhas locais independentes antes de uni-las ao piloto:
 - executar a matriz Windows/macOS, com MCP e sem MCP, sem contornar bloqueios;
 - testar PBI-A/B/C/D somente em cópias PBIP e após o gate sintético.
 
-**Piloto:** somente após decisões semânticas e arquitetura do recorte, homologar uma página com dados governados, visuais, interações, RLS, desempenho e operação. Expandir para os demais relatórios somente após `approved-scope`.
+**Piloto obrigatório ponta a ponta:** somente após decisões semânticas e arquitetura do recorte, executar **análise → recriação/atualização → aprimoramento → reconciliação** em uma nova cópia PBIP/Power BI. O piloto deve acrescentar dados, indicadores e gráficos aprovados e gerar React/HTML dos mesmos escopos suportados com dados governados da origem. A homologação compara **original × novo Power BI × React/HTML** no mesmo filtro, período, moeda, granularidade e identidade. Indicadores novos exigem evidência independente da fonte; não podem ser validados copiando o resultado do próprio destino. Estrutura, números, visuais, interações, refresh, RLS/OLS, desempenho, rastreabilidade e rollback precisam de evidência ou exclusão formal. Expandir para os demais relatórios somente após `approved-scope`; simulação sintética não fecha este gate.
 
 ### Onda 4 — harness e framework reais
 
@@ -170,7 +170,10 @@ O harness pode avançar em paralelo ao produto, mas não deve se tornar dependê
 
 - [ ] Decisões semânticas e escopo do piloto registrados.
 - [ ] Escrita PBIP cirúrgica aprovada nas fixtures e ambientes obrigatórios.
-- [ ] Piloto homologado em estrutura, números, visuais, interações, RLS, desempenho e operação.
+- [ ] Novo Power BI recriado/atualizado em cópia, com dados, indicadores e gráficos adicionais aprovados e original preservado.
+- [ ] React/HTML gerados para os mesmos escopos suportados com dados governados da origem, sem evidência sintética no aceite real.
+- [ ] Original × novo Power BI × React/HTML reconciliados no mesmo contexto; novos indicadores validados contra a fonte independente.
+- [ ] Piloto homologado em estrutura, números, visuais, interações, refresh, RLS/OLS, desempenho, rastreabilidade, rollback e operação.
 - [ ] PBI-A/B/C/D homologados no escopo aprovado ou com exclusões formais.
 - [ ] Nenhum original modificado e nenhum identificador/dado real publicado.
 
@@ -187,14 +190,15 @@ Depois da consolidação Git, o próximo pacote sem novos recursos externos é:
 
 1. abrir a execução dos checks do PR e registrar seus resultados;
 2. preparar a matriz P1 com candidato/commit e responsáveis, sem marcar casos reais como aprovados;
-3. implementar o P0 PBIP as Code em uma nova branch sintética, sem MCP e sem relatórios reais;
-4. preparar a revisão operacional de GOV-001 e o preflight G04 como pacotes separados de autorização.
+3. revisar e integrar o P0 PBIP as Code já validado localmente, depois executar ENV-01 Windows sem MCP e ENV-06 Desktop/DAX/visual, sem relatórios reais;
+4. ampliar P2 por tipo visual somente após os gates P0 e preparar a revisão operacional de GOV-001 e o preflight G04 como pacotes separados de autorização.
 
-O primeiro item de implementação recomendado é o **P0 PBIP as Code**, por ser local, isolado, reversível e não depender de credenciais, deploy ou dados empresariais.
+O P0 PBIP as Code já passou em ENV-03/macOS, com 206/206 testes, preflight dos ponteiros PBIP/PBIR/PBISM, lint, build e auditoria aprovados; os resultados e limites estão em `docs/POWERBI-AS-CODE-EVIDENCIAS.md`. A prioridade seguinte é a validação Windows/Desktop, mantendo o trabalho local, isolado, reversível e sem credenciais, deploy ou dados empresariais.
 
 ## 8. Fontes de verdade relacionadas
 
 - `docs/ACEITE-FUNCIONAL-GOVERNANCA.md` — evidências históricas e matriz real P1, seção 29.
+- `docs/POWERBI-AS-CODE-EVIDENCIAS.md` — resultado P0/ENV-03, capacidades, limites e próximos gates.
 - `docs/PLANO-POWERBI-AS-CODE-HANDOFF.md` — arquitetura PBIP/TMDL/PBIR, ferramentas e matriz de SO/MCP.
 - `docs/adr/GOV-001-sessoes-multiusuario.md` — requisitos e gates de store, réplicas e identidades.
 - `docs/adr/PBI-005-aquisicao-reconciliacao.md` — aquisição e reconciliação independente.
