@@ -19,7 +19,7 @@ O código é a fonte definitiva. Documentos antigos preservam histórico; não r
 
 - PRs #1 a #6 mesclados; branches de trabalho anteriores encerradas.
 - Regressão local após o P0 Power BI as Code: **206/206 testes**, 34 registros válidos, lint e build aprovados, `npm audit` com zero vulnerabilidades conhecidas.
-- Checks do PR #5 e workflows de app/experimentos na `main` aprovados; a branch `feat/powerbi-as-code-p0` aguarda PR e CI próprio.
+- Checks do PR #5 e workflows de app/experimentos na `main` aprovados; o P0 está no PR **#8** (`feat/powerbi-as-code-p0`, commit `fc3c90f`) e seu CI precisa ser confirmado antes do merge.
 - Não há deploy, provisionamento, MCP, campanha ou aceite multiusuário real associado a esta baseline. A escrita Power BI ocorreu somente em cópias da fixture sintética local, sem Desktop, execução DAX ou relatórios reais.
 
 ## 3. NEXT-01 — P0 PBIP as Code sintético
