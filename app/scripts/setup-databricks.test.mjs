@@ -199,18 +199,48 @@ async function runSetupWithAnswers(t, args, answers) {
 const chooseHtml = { prompt: 'Escolha 1, 2 ou 3 [', input: '3\n' }
 const skipDependencies = { prompt: 'Instalar/validar dependências com npm ci agora? [S/n]:', input: 'n\n' }
 
-async function terminateSetupTree(child, signal = 'SIGTERM') {
-  if (process.platform !== 'win32') {
-    child.kill(signal)
-    return
-  }
-  if (!child.pid) throw new Error('PID do assistente indisponível para encerramento no Windows.')
-  const killer = spawn('taskkill', ['/pid', String(child.pid), '/t', '/f'], { stdio: 'ignore' })
-  await new Promise((resolve, reject) => {
+function runTaskkill(pid) {
+  return new Promise((resolve, reject) => {
+    const killer = spawn('taskkill', ['/pid', String(pid), '/t', '/f'], { stdio: ['ignore', 'ignore', 'pipe'] })
+    let stderr = ''
+    killer.stderr.on('data', (chunk) => { stderr += chunk })
     killer.once('error', reject)
-    killer.once('close', (code) => code === 0 ? resolve() : reject(new Error(`taskkill terminou com código ${code}.`)))
+    killer.once('close', (code) => resolve({ code, stderr }))
   })
 }
+
+async function waitForExit(child, timeoutMs) {
+  const exited = () => child.exitCode !== null || child.signalCode !== null
+  const deadline = Date.now() + timeoutMs
+  while (!exited() && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 25))
+  return exited()
+}
+
+// Retorna os códigos de saída aceitáveis do assistente para a rota usada.
+async function terminateSetupTree(child, signal = 'SIGTERM', { platform = process.platform, taskkill = runTaskkill, exitTimeoutMs = 10_000 } = {}) {
+  if (platform !== 'win32') {
+    child.kill(signal)
+    return [0]
+  }
+  if (!child.pid) throw new Error('PID do assistente indisponível para encerramento no Windows.')
+  const { code, stderr } = await taskkill(child.pid)
+  if (code === 0) return [1]
+  // 128: um processo da árvore já tinha saído. O assistente termina sozinho, com código 0,
+  // quando o servidor filho é encerrado antes dele; só aceitamos se ele de fato saiu.
+  if (code === 128 && await waitForExit(child, exitTimeoutMs)) return [0, 1]
+  throw new Error(`taskkill terminou com código ${code}: ${stderr.trim()}`)
+}
+
+test('encerramento no Windows aceita taskkill 128 somente quando o assistente já saiu', async () => {
+  const taskkill = (code) => async () => ({ code, stderr: 'processo não encontrado' })
+  const options = (code) => ({ platform: 'win32', taskkill: taskkill(code), exitTimeoutMs: 50 })
+  const running = { pid: 1, exitCode: null, signalCode: null }
+  const finished = { pid: 1, exitCode: 0, signalCode: null }
+  assert.deepEqual(await terminateSetupTree(running, 'SIGTERM', options(0)), [1])
+  assert.deepEqual(await terminateSetupTree(finished, 'SIGTERM', options(128)), [0, 1])
+  await assert.rejects(terminateSetupTree(running, 'SIGTERM', options(128)), /código 128: processo não encontrado/)
+  await assert.rejects(terminateSetupTree(finished, 'SIGTERM', options(1)), /código 1:/)
+})
 
 test('setup:html executa sem Databricks CLI e sem instalar dependências automaticamente', async (t) => {
   const result = await runSetupWithAnswers(t, ['--html'], [skipDependencies])
@@ -265,10 +295,9 @@ test('setup:auto inicia demonstração, verifica saúde e encerra sem deixar ser
     assert.deepEqual(await response.json(), { status: 'ok' })
     assert.match(stdout, /Health check aprovado/)
     assert.match(stdout, /Todos os números são sintéticos/)
-    await terminateSetupTree(child)
+    const acceptedCodes = await terminateSetupTree(child)
     const outcome = await closed
-    if (process.platform === 'win32') assert.equal(outcome.code, 1, stderr)
-    else assert.equal(outcome.code, 0, stderr)
+    assert.ok(acceptedCodes.includes(outcome.code), `Código ${outcome.code} inesperado; aceitos: ${acceptedCodes}. ${stderr}`)
     await assert.rejects(async () => {
       const response = await fetch(`http://localhost:${port}/api/health`, { signal: AbortSignal.timeout(2_000) })
       await response.body?.cancel()

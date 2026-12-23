@@ -22,7 +22,7 @@ Todas as mudanças relevantes deste projeto são registradas aqui. O versionamen
 
 ### Corrigido e limites
 
-- CI-002: o harness deixou de presumir LF e sinais POSIX no Windows; nenhum código do produto foi alterado e nenhum teste foi pulado.
+- CI-002: o harness deixou de presumir LF e sinais POSIX no Windows e trata a corrida do `taskkill` (código 128) verificando se o assistente saiu e se a porta fechou; nenhum código do produto foi alterado e nenhum teste foi pulado.
 - `GENIE_REQUEST_TIMEOUT_MS` separa o timeout por chamada HTTP do timeout total do Genie.
 - Nova recorrência do 503 foi diagnosticada somente por leitura: deployment íntegro e compute parado pela condição do workspace/conta. Nenhum restart foi executado sem autorização.
 - Regressão com **215/215 testes**, 34 registros de histórico, lint, build e `npm audit` com **0 vulnerabilidades conhecidas**. O aceite Chrome do assistente passou em 1440/375 px, com navegação, gates, retomada, geração sintética e alvos mínimos de 44 px; o overflow móvel encontrado durante o harness foi corrigido e registrado em PBI-003. O P0 passou estruturalmente em ENV-01/runner Windows, ENV-03/macOS e ENV-09/Docker Linux/arm64; teste de usabilidade com pessoas, Desktop, execução DAX, números, RLS, demais visuais e relatórios reais permanecem `not-run`. GOV-001, PBI-005 e os aceites reais P1 bloqueados permanecem abertos.

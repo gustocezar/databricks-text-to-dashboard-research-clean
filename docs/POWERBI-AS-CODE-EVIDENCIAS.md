@@ -75,7 +75,9 @@ Em 23 de dezembro de 2026, o workflow `.github/workflows/powerbi-windows.yml` ex
 | Auditoria | `npm audit` com zero vulnerabilidades conhecidas |
 | P0 sintético | `scenarioId=ENV-01`, `platform=win32`, `status=passed`; estrutura, diff cirúrgico, leitura de retorno, idempotência, rollback e origem preservada |
 
-A primeira execução, no run `51435811161`, terminou com 213/216 testes e não chegou ao P0. As três falhas vinham de premissas do harness sobre quebras de linha CRLF e encerramento de processos; a correção não alterou o produto nem pulou testes e está registrada em CI-002. O artefato `powerbi-env01-windows-evidence` fica no run por 14 dias.
+A primeira execução, no run `51435811161`, terminou com 213/216 testes e não chegou ao P0. As três falhas vinham de premissas do harness sobre quebras de linha CRLF e encerramento de processos; a correção não alterou o produto nem pulou testes e está registrada em CI-002.
+
+Uma execução posterior, no run `51464067062`, teve 215/216 testes: o encerramento do assistente no Windows falhou de forma intermitente e o P0 não rodou. O harness foi corrigido e ganhou um teste próprio, sem alterar o produto; o resultado mais recente é o do check ENV-01 no PR #11. O artefato `powerbi-env01-windows-evidence` fica no run por 14 dias.
 
 O runner é uma máquina Windows limpa e temporária. Ele não tem Power BI Desktop nesta validação e **não comprova ENV-06, DAX, números, aparência, RLS nem uma máquina corporativa**.
 
