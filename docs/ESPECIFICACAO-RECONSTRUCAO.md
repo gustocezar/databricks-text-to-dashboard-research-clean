@@ -144,7 +144,7 @@ A cobertura real continua limitada a um workspace e uma identidade: quatro pergu
 - Execução de SQL arbitrário digitado pelo usuário.
 - PDF, histórico persistente, compartilhamento com permissões e agendamento.
 - Operação distribuída em múltiplas réplicas do Databricks Apps com sessão compartilhada.
-- Armazenamento distribuído de sessões.
+- Provisionamento e aceite real de armazenamento distribuído de sessões; um candidato Redis local existe, sem provedor ou réplicas reais validados.
 - Atualização de dados dentro do HTML exportado.
 - Geração direta de dados reais pelo bot do Teams, vínculo Teams↔Databricks e anexo HTML pelo bot.
 - Teams Tab/dialog React e distribuição com políticas reais de privacidade/termos.
@@ -327,7 +327,7 @@ Uma sugestão de follow-up preenche uma nova pergunta e reutiliza `conversationI
 - Express 5 e `tsx`.
 - Apache ECharts 6 e `echarts-for-react`.
 - `openid-client` para OAuth/OIDC.
-- `express-session`, Helmet, `express-rate-limit` e Zod.
+- `express-session`, Helmet, `express-rate-limit` e Zod; `connect-redis` 11 + `redis` 6 para o candidato local de sessões compartilhadas, sem provisionamento real.
 - `@microsoft/teams.apps` 2.3 e `@microsoft/teams.cards` 2.3 para o bot/cartão; `fflate` para o ZIP do manifesto e leitura seletiva dos pacotes Power BI.
 - `@pbip-tools/tmdl-parser` 0.2.1 (MIT), somente `parseTmdl`/`detectFileType`; serializers proibidos neste projeto pelo aviso de possível perda de conteúdo da versão.
 - Testes nativos do Node.js com Supertest.

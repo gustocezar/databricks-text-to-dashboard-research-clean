@@ -1,0 +1,35 @@
+{
+  "kind": "IndependentTableEvidence",
+  "version": 1,
+  "caseId": "P1-GEN-15-SINTETICO",
+  "generatedAt": "2026-12-22T00:00:00Z",
+  "orderRequired": true,
+  "keyFields": [],
+  "numericColumns": ["revenue"],
+  "absoluteTolerance": 0.01,
+  "relativeTolerance": 0.0001,
+  "source": {
+    "adapterId": "independent-sql-export",
+    "executionId": "synthetic-source-execution",
+    "queryHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "contextHash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "columns": ["region", "product", "revenue"],
+    "rows": [
+      ["Sul", "A", "10"],
+      ["Sul", "A", "20"],
+      ["Norte", "B", 5]
+    ]
+  },
+  "target": {
+    "adapterId": "dashboard-export",
+    "executionId": "synthetic-target-execution",
+    "queryHash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "contextHash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "columns": ["region", "product", "revenue"],
+    "rows": [
+      ["Sul", "A", 10],
+      ["Sul", "A", 20],
+      ["Norte", "B", 5]
+    ]
+  }
+}

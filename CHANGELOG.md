@@ -2,6 +2,21 @@
 
 Todas as mudanças relevantes deste projeto são registradas aqui. O versionamento reflete o estado do MVP e não representa certificação de produção.
 
+## [Não versionado] — 2026-12-23
+
+### Adicionado
+
+- Candidato local de sessões Redis com TTL de oito horas, TLS fora de loopback, conexão antes do listen, health degradado e nenhum fallback para memória; nenhum provedor ou recurso foi provisionado.
+- Testes de duas instâncias compartilhando sessão, recriação do BFF, expiração e logout distribuído, além de falha de conexão sem credenciais em erro/log.
+- Fixtures de aceite isoladas fora de produção para 500 sanitizado e timeout HTTP real do `fetch`, sem dashboard parcial.
+- Comparador `IndependentTableEvidence` e comando `reconcile:table` para exports independentes, com contexto, schema, multiplicidade, chaves opcionais e tolerâncias; não executa SQL nem adquire dados.
+
+### Corrigido e limites
+
+- `GENIE_REQUEST_TIMEOUT_MS` separa o timeout por chamada HTTP do timeout total do Genie.
+- Nova recorrência do 503 foi diagnosticada somente por leitura: deployment íntegro e compute parado pela condição do workspace/conta. Nenhum restart foi executado sem autorização.
+- Regressão com **197/197 testes**, 34 registros de histórico, lint, build e `npm audit` com **0 vulnerabilidades conhecidas**. GOV-001, PBI-005 e os aceites reais P1 bloqueados permanecem abertos.
+
 ## [Não versionado] — 2026-12-21
 
 ### Adicionado
