@@ -2,6 +2,7 @@ import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { applyPowerBIChangeSet, readPowerBIProject, rollbackPowerBIWorkingCopy } from '../server/powerbi-as-code.ts'
+import { resolvePowerBIAsCodeScenario } from './powerbi-as-code-scenario.mjs'
 
 const appRoot = fileURLToPath(new URL('../', import.meta.url))
 const repositoryRoot = fileURLToPath(new URL('../../', import.meta.url))
@@ -31,7 +32,7 @@ const rollbackEvidence = await applyPowerBIChangeSet({ sourceRoot: fixture, dest
 const rollback = await rollbackPowerBIWorkingCopy(rollbackEvidence)
 const result = {
   runId: `P0-${new Date().toISOString()}`,
-  scenarioId: 'ENV-03',
+  scenarioId: resolvePowerBIAsCodeScenario(),
   tool: 'local PowerBIChangeSet writer',
   runtime: process.version,
   platform: process.platform,
