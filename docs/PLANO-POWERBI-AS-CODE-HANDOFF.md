@@ -4,11 +4,11 @@
 
 **Destinatário:** próxima LLM ou desenvolvedor que continuará este repositório
 
-**Estado do plano:** aprovado como rota de trabalho; implementação e matriz de testes ainda não executadas
+**Estado do plano:** P0 implementado e `validated-local` em macOS; demais fases e ambientes continuam pendentes
 
-**Estado da matriz em 23/12/2026:** todos os cenários estão `not-run`
+**Estado da matriz em 23/12/2026:** ENV-03 está `passed` para validação estrutural local; os demais cenários estão `not-run`
 
-> Este documento é um plano, não evidência de funcionamento. Nenhum escritor TMDL/PBIR, integração MCP ou conversor completo Power BI → React/HTML foi implementado por esta alteração documental.
+> O P0 agora possui escritor TMDL/PBIR local, contrato `PowerBIChangeSet`, fixture e evidências em `docs/POWERBI-AS-CODE-EVIDENCIAS.md`. Isso não é integração MCP, conversor completo Power BI → React/HTML, recriação completa de dashboard nem homologação Desktop/DAX/números/RLS.
 
 ## 1. Missão
 
@@ -33,7 +33,7 @@ O projeto já possui:
 - reconciliação de evidências estruturais, numéricas e de desempenho;
 - plano para alterações em uma cópia PBIP/TMDL.
 
-A lacuna central está em `app/shared/powerbi-migration.ts`: `workingCopy.status` permanece `planned-not-written`. O pacote `@pbip-tools/tmdl-parser` é usado para leitura; seus serializers não são usados. Não há escritor PBIR/TMDL, regravação binária governada de PBIX/PBIT nem reconstrução React/HTML completa com dados reais.
+A interface de planejamento em `app/shared/powerbi-migration.ts` mantém `workingCopy.status = planned-not-written`, pois não executa a biblioteca local nem deve afirmar escrita ao gerar um plano. O P0 separado em `app/server/powerbi-as-code.ts` já escreve PBIR/TMDL em cópia sintética; o pacote `@pbip-tools/tmdl-parser` continua usado para leitura, sem seus serializers. Ainda não há regravação binária governada de PBIX/PBIT, endpoint público de escrita nem reconstrução React/HTML completa com dados reais.
 
 ### Decisões arquiteturais
 
@@ -76,7 +76,7 @@ Estas regras prevalecem sobre qualquer atalho proposto por uma ferramenta:
 
 ### 5.1 Contrato `PowerBIChangeSet`
 
-Criar um contrato versionado e validado, separado do plano de migração. Forma inicial sugerida, a refinar antes de codificar:
+Contrato versionado implementado em `app/shared/powerbi-changeset.ts`, separado do plano de migração. Além das duas operações iniciais, a fatia local inclui `update-measure` com `expectedExpression`. Forma inicial do planejamento:
 
 ```ts
 interface PowerBIChangeSet {
@@ -102,7 +102,7 @@ Requisitos:
 
 ### 5.2 Pipeline obrigatório
 
-1. Resolver a raiz PBIP e os projetos `.Report` e `.SemanticModel`.
+1. Resolver a raiz PBIP e os projetos `.Report` e `.SemanticModel`; validar os ponteiros PBIP quando presentes, `definition.pbir`, `definition.pbism`, `definition/version.json` e o vínculo relativo relatório → modelo.
 2. Calcular manifesto e hashes da origem sintética; validar o changeset.
 3. Criar cópia de trabalho e preservar a origem.
 4. Revalidar fingerprint na cópia imediatamente antes da escrita.
@@ -182,22 +182,26 @@ Adicionar incrementalmente, cada um com fixture e teste próprios:
 
 Separar três entregas que não devem ser confundidas:
 
-1. **Aprimorar PBIP:** manter Power BI, alterar TMDL/PBIR e homologar números, DAX, RLS/OLS, refresh e desempenho.
-2. **React com Power BI Embedded:** avaliar `powerbi-client-react`, autenticação, permissões e ciclo de vida do relatório incorporado. Não é HTML offline nem conversão de código.
-3. **Reconstrução React/HTML:** mapear visuais suportados para componentes próprios e adaptadores governados de dados. Cada página/medida exige reconciliação; visuais customizados e interações sem equivalente permanecem explícitos.
+1. **Recriar e aprimorar o Power BI:** gerar outro relatório a partir de uma cópia PBIP, preservando o escopo suportado e acrescentando fontes/tabelas/colunas/medidas e visuais aprovados. Alterar TMDL/PBIR com impacto e diff; homologar números, DAX, RLS/OLS, refresh e desempenho.
+2. **React com Power BI Embedded:** avaliar `powerbi-client-react`, autenticação, permissões e ciclo de vida do relatório incorporado. Não é HTML offline nem conversão de código e não substitui a reconstrução nativa exigida pelo piloto.
+3. **Reconstrução React/HTML:** mapear os mesmos visuais suportados para componentes próprios e adaptadores governados de dados. Cada página/medida exige reconciliação; visuais customizados e interações sem equivalente permanecem explícitos.
 
-**Aceite P3:** números no mesmo filtro/período/moeda/identidade, RLS com identidades autorizadas e acesso negado, refresh e performance com contexto equivalente. O HTML continua um snapshot offline sem reautenticação e não pode ser revogado após o download; sua distribuição exige controle próprio.
+**Aceite P3 obrigatório:** comparar **original × novo Power BI × React/HTML** no mesmo filtro, período, moeda, granularidade e identidade. Indicadores preservados devem reconciliar entre as três representações; dados e indicadores novos exigem consultas/evidências independentes da fonte, nunca cópia do resultado do destino. Homologar também estrutura, visuais, interações, refresh, RLS/OLS e desempenho no escopo escolhido. O HTML continua um snapshot offline sem reautenticação e não pode ser revogado após o download; sua distribuição exige controle próprio. Dados sintéticos, aprovação estrutural e evidência JSON preenchida manualmente não fecham este aceite.
 
-### P4 — comparação controlada com os arquivos do usuário
+### P4 — piloto controlado com os arquivos do usuário
 
 Somente depois de P0 e dos cenários sem MCP obrigatórios:
 
 1. Manter os originais PBI-A/B/C/D fora do Git e calcular baseline local.
 2. Exportar cópias PBIP pelo processo autorizado; não regravar PBIX/PBIT.
-3. Aplicar o mesmo changeset sanitizado e compatível em cada cópia.
-4. Comparar escrita, diff, validação, abertura, números, RLS e limitações por relatório.
-5. Repetir nas ferramentas/cenários aplicáveis, sem escolher vencedor antes dos resultados.
-6. Publicar apenas tabela agregada por alias e capacidade. Não publicar expressões, fingerprints, screenshots, paths ou dados dos arquivos reais.
+3. Analisar e recriar/atualizar cada cópia como **outro Power BI**, com os dados, indicadores e gráficos adicionais aprovados e com changeset sanitizado e compatível.
+4. Gerar React/HTML dos mesmos escopos suportados usando dados governados da origem, sem substituir evidência real por gêmeo sintético.
+5. Comparar escrita, diff, validação, abertura, números, visuais, interações, refresh, RLS/OLS, desempenho e limitações entre original, novo Power BI e React/HTML.
+6. Validar dados/indicadores novos por consulta ou evidência independente da fonte e registrar impacto, lineage, aprovação e rollback.
+7. Repetir nas ferramentas/cenários aplicáveis, sem escolher vencedor antes dos resultados.
+8. Publicar apenas tabela agregada por alias e capacidade. Não publicar expressões, fingerprints, screenshots, paths ou dados dos arquivos reais.
+
+**Gate P4:** `approved-scope` somente quando as três representações aplicáveis reconciliarem no escopo escolhido e as divergências forem corrigidas ou formalmente excluídas. Um dos quatro relatórios `not-run` impede declarar a comparação completa concluída, mas não impede um piloto formalmente limitado a um relatório aprovado.
 
 ## 7. Matriz obrigatória de ambientes
 
@@ -207,7 +211,7 @@ Todos começam `not-run`. A mesma fixture e o mesmo changeset devem ser usados n
 |---|---|---|---|---|
 | ENV-01 | Windows, sem MCP | PBIP + TMDL/PBIR + CLI de relatório | Provar o caminho principal e comparar com macOS | `not-run` |
 | ENV-02 | Windows, MCP local oficial | Modelo semântico em modo controlado | Medir ganho/limite do MCP; não exigir para PBIR | `not-run` |
-| ENV-03 | macOS, sem MCP | PBIP + TMDL/PBIR + CLI de relatório | Executar P0 sem Desktop e sem servidor MCP local | `not-run` |
+| ENV-03 | macOS, sem MCP | Escritor local PBIP + TMDL/PBIR | P0 estrutural executado sem Desktop/MCP; CLI oficial ainda não avaliada | `passed` somente fixture/estrutura |
 | ENV-04 | macOS, MCP hospedado | Somente modelo remoto autorizado | Testar opção remota separada; não acessar PBIP local por esse caminho | `not-run` |
 | ENV-05 | Corporativo, MCP bloqueado | Apenas arquivos/CLI aprovados | Provar degradação controlada, sem contorno de política | `not-run` |
 | ENV-06 | Windows + Desktop | Abertura, DAX, screenshots e refresh sintético | Validar o que validadores estáticos não comprovam | `not-run` |
@@ -304,11 +308,14 @@ Mínimo obrigatório:
 - [ ] Matriz de ferramentas preenchida com evidências e escopo comparável.
 - [ ] Números e RLS não declarados a partir de validação estática.
 - [ ] Relatórios reais testados somente em cópias e após gate sintético.
+- [ ] Novo Power BI recriado/atualizado com dados, indicadores e gráficos adicionais aprovados no escopo do piloto.
+- [ ] React/HTML dos mesmos escopos suportados alimentados por dados governados da origem.
+- [ ] Original × novo Power BI × React/HTML reconciliados; indicadores novos validados por evidência independente da fonte.
 - [ ] Nenhum identificador/dado real no Git; revisão de artefatos e histórico concluída.
 - [ ] README e documentação atualizados com o que passou, falhou, foi bloqueado e não executado.
 - [ ] Regressões existentes, lint, build e auditoria de dependências aprovados após a implementação.
 
-Os cenários MCP podem permanecer opcionais/bloqueados sem impedir o caminho sem MCP, mas sua indisponibilidade e a falta de cobertura devem aparecer no relatório. A comparação com PBI-A/B/C/D não pode ser chamada de concluída enquanto qualquer um dos quatro estiver `not-run`.
+Os cenários MCP podem permanecer opcionais/bloqueados sem impedir o caminho sem MCP, mas sua indisponibilidade e a falta de cobertura devem aparecer no relatório. A comparação completa com PBI-A/B/C/D não pode ser chamada de concluída enquanto qualquer um dos quatro estiver `not-run`; um piloto restrito pode ser aprovado somente com escopo e exclusões formais, incluindo a reconciliação origem × novo Power BI × React/HTML.
 
 ## 12. Formato obrigatório das evidências
 
@@ -340,33 +347,24 @@ Para publicação, remover caminhos, hashes e detalhes de relatórios reais. O d
 
 ## 13. Ordem de execução para a próxima LLM
 
-1. Ler `AGENTS.md`, este plano, `docs/POWERBI-PARA-DATABRICKS.md`, `app/shared/powerbi-migration.ts`, `app/server/powerbi-migration.test.ts` e `app/package.json`.
-2. Confirmar branch, working tree e ausência de artefatos sensíveis:
+1. Ler `AGENTS.md`, `TODO.md`, `docs/POWERBI-AS-CODE-EVIDENCIAS.md`, este plano e os arquivos do P0 já implementados.
+2. Confirmar branch, working tree e ausência de artefatos sensíveis; o P0 desta branch deve ser revisado, não recriado:
 
    ```bash
    git status --short --branch
    git status --short --ignored
    git log -5 --oneline
+   cd app && npm run test:powerbi:as-code
    ```
 
-3. Criar branch específica a partir da branch que contém este plano, sem merge na `main`:
-
-   ```bash
-   git switch -c feat/powerbi-as-code-p0
-   cd app
-   npm ci
-   npm test
-   npm run lint
-   npm run build
-   ```
-
-4. Registrar a baseline de testes sem reescrever resultados anteriores. Se já houver falha, separar falha preexistente de regressão.
-5. Revisar as versões candidatas por metadados e documentação oficial; não executar pacote desconhecido. Fixar somente o necessário para P0 e revisar licença/EULA/permissões antes da instalação.
-6. Implementar fixture, `PowerBIChangeSet`, validação e escritor local cirúrgico. Não criar endpoint público nem integração de nuvem.
-7. Executar P0 primeiro sem MCP. Só depois executar ENV-01/03/05 e as demais linhas aplicáveis.
-8. Isolar cada spike de ferramenta e preencher o protocolo da seção 8. Não escolher ferramenta por popularidade ou README.
-9. Somente após o gate sintético, preparar P4 com cópias reais e aliases. Não trazer arquivos reais para este repositório.
-10. Atualizar documentação com evidências reais. Não alterar `planned-not-written` apenas porque um comando de scaffold funcionou.
+3. Repetir a regressão antes de novas alterações: `npm test`, `npm run lint`, `npm run build` e `npm audit`.
+4. Separar falha preexistente de regressão e preservar os estados `not-run` de Desktop, DAX, números e RLS.
+5. Executar ENV-01 em Windows sem MCP com a mesma fixture e o mesmo changeset; depois ENV-06 com Desktop autorizado para abertura, DAX e screenshots.
+6. Revisar ferramentas candidatas somente em spikes isolados, com versão, licença/EULA e permissões confirmadas. Não executar pacote desconhecido nem instalar MCP para o caminho principal.
+7. Ampliar P2 por tipo visual/interação, com fixture e regressões próprios; não transformar `add-card` em promessa de recriação completa.
+8. Executar ENV-05 e demais linhas aplicáveis sem contornar bloqueios.
+9. Somente após os gates sintéticos, preparar P4 com cópias reais e aliases. Não trazer arquivos reais para este repositório.
+10. Atualizar documentação com evidências reais. O plano da interface permanece `planned-not-written` até uma integração explícita; isso não apaga a evidência da biblioteca local P0.
 11. Antes de publicar código/documentação:
 
     ```bash
@@ -393,4 +391,4 @@ As capacidades e comandos devem ser reconfirmados na versão efetivamente fixada
 
 ## 15. Resultado deste handoff
 
-Neste commit foram alterados somente este plano e sua referência no README. Não houve instalação de novas ferramentas, escrita em Power BI, deploy, uso de MCP, teste Windows/macOS da matriz ou comparação com PBI-A/B/C/D. O próximo passo executável é **P0 em fixture sintética, sem MCP e sem tocar nos relatórios reais**.
+O P0 local foi implementado sem novas dependências e executado em macOS com a fixture sintética: preflight dos ponteiros PBIP/PBIR/PBISM, adição/atualização de medida, novo cartão com referência `field.Measure`, diff, hashes, leitura de retorno, idempotência e rollback passaram; a regressão alcançou 206/206 testes, com lint, build e auditoria aprovados. Não houve deploy, MCP, Power BI Desktop, execução DAX, escrita em PBIX/PBIT ou acesso a PBI-A/B/C/D. O próximo gate é **repetir ENV-01 em Windows sem MCP e ENV-06 com Desktop autorizado**, seguido da expansão P2 por tipo visual.
