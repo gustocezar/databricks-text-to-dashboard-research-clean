@@ -2,7 +2,7 @@
 
 **Atualizado em:** 23 de dezembro de 2026
 
-**Base de referência:** `main` em `1c8fe83`; incremento guiado na branch `feat/guided-powerbi-flow`
+**Base de referência:** `main` em `1c8fe83`; incremento guiado no PR **#9**, branch `feat/guided-powerbi-flow`, commit `fb45ffa`
 
 ## 1. Leitura obrigatória, nesta ordem
 
@@ -47,7 +47,7 @@ O código é a fonte definitiva. Documentos antigos preservam histórico; não r
 
 ## 3.1 Fluxo guiado Power BI — validado localmente
 
-**Estado:** `validated-local` na branch `feat/guided-powerbi-flow`, sem deploy
+**Estado:** `validated-local`; PR **#9** aberto, sem merge ou deploy
 
 - [x] Dividir acesso, estratégia, escopo, aprimoramentos condicionais, layout, simulação e revisão.
 - [x] Bloquear etapas futuras, permitir retorno e exigir confirmação antes de gerar.
@@ -109,4 +109,4 @@ Power BI original + fontes governadas
 
 ## 7. Prompt curto para a próxima LLM
 
-> Leia `AGENTS.md`, `TODO.md` e `docs/POWERBI-AS-CODE-EVIDENCIAS.md`. O P0 ENV-03 está integrado na `main` pelo PR #8, com CI verde; não o reescreva. Os próximos gates são ENV-01 Windows sem MCP e ENV-06 Windows + Desktop; só depois amplie modelo/dados/visuais. O piloto final exige novo Power BI + React/HTML reconciliados com a origem conforme a seção 4. Não use relatórios reais, MCP, nuvem ou deploy sem autorização específica.
+> Leia `AGENTS.md`, `TODO.md` e `docs/POWERBI-AS-CODE-EVIDENCIAS.md`. O P0 ENV-03 está integrado na `main` pelo PR #8; não o reescreva. O fluxo guiado está no PR #9 (`fb45ffa`), com 212 testes e aceite Chrome local; confira a CI e obtenha revisão/autorização antes de merge. Teste de usabilidade com pessoas continua pendente. Os próximos gates técnicos são ENV-01 Windows sem MCP e ENV-06 Windows + Desktop; o Docker Linux/arm64 não substitui esses hosts. O piloto final exige novo Power BI + React/HTML reconciliados com a origem conforme a seção 4. Não use relatórios reais, MCP, nuvem ou deploy sem autorização específica.
