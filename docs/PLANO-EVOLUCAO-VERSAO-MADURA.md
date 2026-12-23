@@ -18,7 +18,7 @@ A branch `feat/p1-session-resilience-harness` contém o trabalho local que ainda
 
 A regressão registrada para `80654e4` aprovou **197/197 testes**, 34 registros de histórico, lint, build e `npm audit` sem vulnerabilidades conhecidas. A validação foi repetida neste ciclo sobre o mesmo código, com o mesmo resultado: **197/197 testes**, 34 registros válidos, lint e build aprovados e zero vulnerabilidades conhecidas; permanece apenas o aviso de chunk acima de 500 kB. Esse resultado é local e não representa deploy, aceite multiusuário ou aprovação dos casos reais P1. O CI do commit do PR continua obrigatório antes do merge.
 
-Os PRs #1 a #4 já foram mesclados. Suas branches não precisam de nova integração e podem ser encerradas após confirmar que seus commits pertencem à `main`. A branch atual deve seguir o fluxo: revalidação → push → PR → checks → merge → atualização local → exclusão somente das branches mescladas.
+Os PRs #1 a #4 já foram mesclados. O PR #5 integrou este trabalho à `main` no merge commit `275f0a4a59c0bbe0616d51f0acbefd62eefdf8f6`, após os checks `testar` e `dry-run-e-contratos` passarem. Os workflows `Validar aplicativo` e `Validar experimento Graph Engine` também passaram no push da `main`. As cinco branches integradas foram removidas localmente e no remoto; restou somente `main`, sincronizada com `origin/main`. Este fechamento cobre Git e CI, não os aceites reais pendentes.
 
 ## 2. O que já está pronto e não deve ser refeito
 
@@ -37,9 +37,9 @@ Nenhum desses itens deve ser apresentado como cobertura universal de Genie, DAX,
 
 | Prioridade | Frente | Pendência restante | Estado atual | Gate para concluir |
 |---|---|---|---|---|
-| P0 | Consolidação da release | Integrar o hardening e os planos à `main`, com CI e higiene de branches | `in-progress` | PR mesclado, checks verdes, `main` local/remota sincronizada e branches mescladas removidas |
+| P0 | Consolidação da release | Integrar o hardening e os planos à `main`, com CI e higiene de branches | `done` — PR #5 / `275f0a4` | PR mesclado, checks verdes, `main` local/remota sincronizada e branches mescladas removidas |
 | P0 | Aceite P1 real | Executar a matriz P1-REL-01 a P1-VIS-20 no ambiente aplicável | `not-run`/`blocked` por caso | Casos obrigatórios aprovados; bloqueios explícitos; nenhum teste simulado promovido a real |
-| P0 | CI da release | Confirmar workflows de app e experimentos no commit integrado | `not-run` neste candidato | Jobs concluídos com comandos corretos, sem falhas ocultas ou recursos criados |
+| P0 | CI da release | Confirmar workflows de app e experimentos no commit integrado | `passed` no merge `275f0a4` | Jobs concluídos com comandos corretos, sem falhas ocultas ou recursos criados |
 | P0 | GOV-001 | Store real, duas réplicas, reinício, revogação, três identidades e auditoria | `validated-local` com simulação | Provedor/topologia aprovados e matriz real completa, sem fallback inseguro |
 | P0 | PBI-005 | Adaptadores governados de origem/destino e reconciliação real no recorte | `validated-local` somente comparador | Aquisição independente, mesma baseline/contexto e números reconciliados sem cópia |
 | P1 | Power BI as Code | Implementar escritor cirúrgico TMDL/PBIR em cópia PBIP | `planned-not-written` | P0 sintético aprovado sem MCP em Windows/macOS; demais gates do handoff |
