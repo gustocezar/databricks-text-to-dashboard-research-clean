@@ -4,6 +4,8 @@
 
 Manter e executar o fluxo texto livre → escolha de layout → Databricks Genie → React interativo → HTML interativo, com OAuth/OBO e segredos somente no BFF.
 
+Para continuar um trabalho existente, comece por `TODO.md` e `docs/PLANO-EVOLUCAO-VERSAO-MADURA.md`. Para Power BI as Code, leia também `docs/PLANO-POWERBI-AS-CODE-HANDOFF.md`; não use documentos históricos como estado do commit atual.
+
 Antes de alterar arquitetura, leia:
 
 - `docs/ESPECIFICACAO-RECONSTRUCAO.md`

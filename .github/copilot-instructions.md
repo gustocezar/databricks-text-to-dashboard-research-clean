@@ -1,6 +1,6 @@
 # Instruções do projeto para GitHub Copilot
 
-Leia também `AGENTS.md` e `docs/ESPECIFICACAO-RECONSTRUCAO.md`.
+Leia primeiro `AGENTS.md` e `TODO.md`. Consulte `docs/PLANO-EVOLUCAO-VERSAO-MADURA.md` para o estado atual e, para Power BI as Code, `docs/PLANO-POWERBI-AS-CODE-HANDOFF.md`. A arquitetura e o histórico técnico estão em `docs/ESPECIFICACAO-RECONSTRUCAO.md`; não trate registros históricos como evidência do commit atual.
 
 - Para comparar modalidades, execute `cd app && npm run setup`: consulte Apps, Genie e warehouses por leitura e recomende, mas deixe todas as opções selecionáveis. Listar não comprova permissão de criação; falha significa “não confirmado”. Use `setup:apps`, `setup:local`, `setup:html` ou `setup:no-cli` para ir direto ao modo escolhido. Sem Databricks CLI, ofereça automaticamente Apps/BFF publicado, OAuth local pronto ou HTML, sem criar recursos nem pedir segredos. Para orquestrar health check, fallback e abertura do navegador, use `setup:auto` e encerre o servidor temporário após o aceite. Siga `docs/CONFIGURACAO-ASSISTIDA.md` e `docs/SIMULACAO-FREE-EDITION.md`.
 - No Free Edition, não tente account console, APIs de conta nem criação de OAuth App personalizado; use a autorização de usuário do Databricks Apps com escopo `genie`.
