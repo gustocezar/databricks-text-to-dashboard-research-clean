@@ -2,13 +2,15 @@
 
 **Atualizado em:** 23 de dezembro de 2026
 
-**Estado:** procedimentos preparados; execuções `not-run`
+**Estado:** ENV-01 `passed` em runner Windows do GitHub Actions (run `51461070692`); ENV-06 e usabilidade `not-run`
 
 **Escopo:** somente a fixture PBIP sintética do repositório. Não usar relatórios empresariais, MCP, deploy ou dados reais neste pacote.
 
 Este roteiro complementa `docs/PLANO-POWERBI-AS-CODE-HANDOFF.md`. Ele não transforma Docker, testes estruturais ou uma demonstração em aceite Windows, Desktop ou humano.
 
 ## 1. ENV-01 — Windows sem MCP
+
+Já executado pelo workflow `.github/workflows/powerbi-windows.yml`; o resultado está em `docs/POWERBI-AS-CODE-EVIDENCIAS.md`. Os passos abaixo servem para repetir o gate em uma máquina Windows própria ou corporativa.
 
 ### Pré-requisitos
 

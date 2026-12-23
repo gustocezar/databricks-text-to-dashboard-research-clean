@@ -1,11 +1,11 @@
 # Evidências — Power BI as Code
 
 **Atualizado em:** 23 de dezembro de 2026
-**Escopo:** somente fixture PBIP integralmente sintética, em macOS e Docker Linux/arm64, sem MCP e sem Power BI Desktop.
+**Escopo:** somente fixture PBIP integralmente sintética, em macOS, Docker Linux/arm64 e runner Windows, sem MCP e sem Power BI Desktop.
 
 ## Resultado atual
 
-Os cenários locais **P0 / ENV-03** (macOS) e **P0 / ENV-09** (Docker Linux/arm64) estão `passed` para validação estrutural. O comando reproduzível do cenário macOS é:
+Os cenários **P0 / ENV-03** (macOS), **P0 / ENV-09** (Docker Linux/arm64) e **P0 / ENV-01** (runner Windows) estão `passed` para validação estrutural. O comando reproduzível do cenário macOS é:
 
 ```bash
 cd app
@@ -26,7 +26,7 @@ A execução usa `app/fixtures/powerbi-as-code/`, cria cópias e evidências sob
 | Idempotência | `passed` | Segunda execução retorna `alreadyApplied=true`, sem duplicar artefatos ou alterar o hash |
 | Rollback | `passed` | Cópia removida somente com hash igual à evidência; origem preservada |
 | Conflito e path traversal | `passed` | Alteração fora do escopo e segmentos como `../` são rejeitados sem escrita |
-| Regressão do aplicativo | `passed` | 215/215 testes, lint e build aprovados |
+| Regressão do aplicativo | `passed` | 215/215 testes em ENV-03/ENV-09 e 216/216 em ENV-01; lint e build aprovados |
 | Auditoria de dependências | `passed` | `npm audit`: zero vulnerabilidades conhecidas |
 
 A suíte adicionou nove testes em `app/server/powerbi-as-code.test.ts`, cobrindo sucesso, alteração de indicador, falhas de baseline, duplicação, página ausente, limites do cartão, conflito de arquivo ou de conteúdo autorizado, rollback e preflight de projeto incompleto.
@@ -63,6 +63,24 @@ Essas tentativas de preparação não são regressões do aplicativo. O log fina
 
 O harness aceita `POWERBI_AS_CODE_SCENARIO=ENV-01`, `ENV-03` ou `ENV-09`; o padrão continua ENV-03. A variável identifica o cenário pretendido e precisa ser acompanhada das versões/plataforma observadas, não sendo prova independente do ambiente.
 
+## Validação ENV-01 — Windows sem MCP
+
+Em 23 de dezembro de 2026, o workflow `.github/workflows/powerbi-windows.yml` executou o PR #11, commit `4a5216e`, em runner Windows real do GitHub Actions, no [run 51461070692](https://github.com/gustocezar/databricks-text-to-dashboard-research-clean/actions/runs/51461070692).
+
+| Item | Observado |
+|---|---|
+| Sistema | Windows NT 10.0.26100.0, x64, imagem `win25-vs2026` / `20261213.340.1` |
+| Ferramentas | Node.js 22.24.0 e PowerShell 7.6.11 |
+| Regressão | **216/216 testes**, nenhum pulado; lint e build aprovados |
+| Auditoria | `npm audit` com zero vulnerabilidades conhecidas |
+| P0 sintético | `scenarioId=ENV-01`, `platform=win32`, `status=passed`; estrutura, diff cirúrgico, leitura de retorno, idempotência, rollback e origem preservada |
+
+A primeira execução, no run `51435811161`, terminou com 213/216 testes e não chegou ao P0. As três falhas vinham de premissas do harness sobre quebras de linha CRLF e encerramento de processos; a correção não alterou o produto nem pulou testes e está registrada em CI-002.
+
+Uma execução posterior, no run `51464067062`, teve 215/216 testes: o encerramento do assistente no Windows falhou de forma intermitente e o P0 não rodou. O harness foi corrigido e ganhou um teste próprio, sem alterar o produto; o resultado mais recente é o do check ENV-01 no PR #11. O artefato `powerbi-env01-windows-evidence` fica no run por 14 dias.
+
+O runner é uma máquina Windows limpa e temporária. Ele não tem Power BI Desktop nesta validação e **não comprova ENV-06, DAX, números, aparência, RLS nem uma máquina corporativa**.
+
 ## O que esta evidência não comprova
 
 | Verificação | Estado |
@@ -72,7 +90,7 @@ O harness aceita `POWERBI_AS_CODE_SCENARIO=ENV-01`, `ENV-03` ou `ENV-09`; o padr
 | Reconciliação de números | `not-run` |
 | Conferência visual/screenshots no Desktop | `not-run` |
 | RLS/OLS, refresh e desempenho | `not-run` |
-| Windows, MCP e ambiente corporativo | `not-run` |
+| MCP e ambiente corporativo | `not-run` |
 | Relatórios reais PBI-A/B/C/D | `not-run` |
 
 TMDL/PBIR legível pelo parser não garante abertura no Desktop nem equivalência visual ou numérica. A fixture contém dados fictícios mínimos, mas nenhum valor é usado para declarar homologação DAX.
@@ -95,10 +113,9 @@ A recriação controlada exige incrementos posteriores para barras, linhas, tabe
 
 ## Próximos gates obrigatórios
 
-1. **ENV-01 — Windows sem MCP:** repetir a mesma fixture e o mesmo changeset.
-2. **ENV-06 — Windows + Desktop:** abrir a cópia, executar consultas DAX controladas, conferir o cartão e capturar screenshots antes/depois.
-3. **ENV-05 — MCP bloqueado:** confirmar que o caminho por arquivos continua funcional sem contornar política.
-4. **P2 — camada de relatório:** ampliar visuais e interações com casos independentes; não tratar o cartão como conversor completo.
-5. **P4 — arquivos do usuário:** somente depois dos gates sintéticos, usar cópias PBIP exportadas e aliases PBI-A/B/C/D. PBIX/PBIT originais continuam somente leitura.
+1. **ENV-06 — Windows + Desktop:** abrir a cópia, executar consultas DAX controladas, conferir o cartão e capturar screenshots antes/depois.
+2. **ENV-05 — MCP bloqueado:** confirmar que o caminho por arquivos continua funcional sem contornar política.
+3. **P2 — camada de relatório:** ampliar visuais e interações com casos independentes; não tratar o cartão como conversor completo.
+4. **P4 — arquivos do usuário:** somente depois dos gates sintéticos, usar cópias PBIP exportadas e aliases PBI-A/B/C/D. PBIX/PBIT originais continuam somente leitura.
 
 O estado completo dos demais ambientes permanece em `docs/PLANO-POWERBI-AS-CODE-HANDOFF.md`.
