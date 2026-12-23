@@ -14,4 +14,5 @@ __pycache__/
 *.pbit
 *.pbix
 *.pbip
+!app/fixtures/powerbi-as-code/*.pbip
 *.zip
