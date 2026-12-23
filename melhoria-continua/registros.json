@@ -96,25 +96,26 @@
   {
     "id": "PBI-003",
     "title": "Nomes truncados e desalinhamento nas prévias Power BI",
-    "status": "published",
+    "status": "validated-local",
     "areas": ["powerbi", "react", "html", "css", "echarts", "mobile"],
-    "symptoms": ["nomes truncados", "reticências em KPI", "títulos fora de alinhamento", "categorias longas sobrepostas", "layout quebrado no celular"],
-    "root_cause": "Regras de ellipsis e áreas rígidas escondiam texto sem alternativa de acesso ao nome completo; o canvas estrutural também misturava posicionamento e conteúdo longo.",
+    "symptoms": ["nomes truncados", "reticências em KPI", "títulos fora de alinhamento", "categorias longas sobrepostas", "layout quebrado no celular", "fluxo guiado com overflow horizontal em 375 px"],
+    "root_cause": "Regras de ellipsis e áreas rígidas escondiam texto sem alternativa de acesso ao nome completo; o canvas estrutural também misturava posicionamento e conteúdo longo. Na recorrência do fluxo guiado, a faixa de sete etapas determinava o tamanho mínimo do grid e impedia o encolhimento do estúdio em 375 px.",
     "double_diamond": {
-      "discover": "Um PBIT derivado com 11 visuais e nomes propositalmente longos exercitou React, blueprint e HTML offline.",
-      "define": "Havia duas necessidades: preservar a geometria do canvas e garantir acesso integral ao conteúdo fora dele.",
-      "develop": "Foram adicionados quebra de linha, alturas consistentes, espaço dinâmico para rótulos e inventário completo fora do canvas; não se ampliou arbitrariamente o bloco original.",
-      "deliver": "O commit 6e722f8 foi publicado no Apps e o smoke test confirmou 11 títulos sem ellipsis, inventário presente e ausência de overflow da página em 1440/375 px."
+      "discover": "Um PBIT derivado com 11 visuais e nomes propositalmente longos exercitou React, blueprint e HTML offline. Em 23/12/2026, o novo aceite Chrome do fluxo guiado detectou overflow após a geração da prévia em 375 px e identificou a faixa de etapas como origem da largura mínima.",
+      "define": "Era necessário preservar a geometria do canvas, garantir acesso integral ao conteúdo e separar rolagem interna da navegação de etapas da largura total da página.",
+      "develop": "Foram adicionados quebra de linha, alturas consistentes, espaço dinâmico para rótulos e inventário completo fora do canvas. A recorrência foi corrigida com track grid minmax(0, 1fr), min-width: 0 e rolagem contida na faixa de etapas.",
+      "deliver": "O commit 6e722f8 foi publicado no Apps em 2026-12-19. A nova correção está somente validada localmente: o harness guiado passou em 1440/375 px, sem overflow, com alvos mínimos de 44 px e capturas revisadas; não houve deploy nem teste com relatórios reais."
     },
-    "solution": "CSS responsivo sem reticências, inventário Nomes completos dos visuais e tratamento específico para categorias e barras horizontais.",
-    "prevention": ["Testar nomes longos reais e sintéticos", "Medir overflow da página separadamente da rolagem interna do canvas", "Não sacrificar o nome integral para preservar o layout"],
-    "evidence": ["docs/ACEITE-FUNCIONAL-GOVERNANCA.md#18-aceite-local--integridade-visual-com-nomes-longos", "artifacts/acceptance/layout-long-names/"],
-    "regression": ["app/server/layout-integrity.test.ts", "app/server/powerbi-blueprint.test.ts", "Smoke test publicado em 1440/375 px na implantação 01f1fbe3956d1ebab61295ac3b595cc5"],
-    "occurrences": 1,
+    "solution": "CSS responsivo sem reticências, inventário Nomes completos dos visuais e tratamento específico para categorias e barras horizontais. No assistente, limitar o grid e permitir rolagem somente na faixa de etapas.",
+    "prevention": ["Testar nomes longos reais e sintéticos", "Medir overflow da página separadamente da rolagem interna do canvas e da navegação", "Usar minmax(0, 1fr) e min-width: 0 em grids com conteúdo rolável", "Não sacrificar o nome integral para preservar o layout"],
+    "evidence": ["docs/ACEITE-FUNCIONAL-GOVERNANCA.md#18-aceite-local--integridade-visual-com-nomes-longos", "artifacts/acceptance/layout-long-names/", "artifacts/guided-powerbi-validation-eWKPPb/evidence.json"],
+    "regression": ["app/server/layout-integrity.test.ts", "app/server/powerbi-blueprint.test.ts", "Smoke test publicado em 1440/375 px na implantação 01f1fbe3956d1ebab61295ac3b595cc5", "app/scripts/validate-guided-powerbi-chrome.mjs: passed em 2026-12-23"],
+    "occurrences": 2,
     "history": [
       {"date": "2026-12-18", "event": "Correções locais validadas com oito capturas e 106 testes."},
       {"date": "2026-12-19", "event": "Commit 6e722f8 enviado ao GitHub."},
-      {"date": "2026-12-19", "event": "Implantação final verificada no Databricks Apps."}
+      {"date": "2026-12-19", "event": "Implantação final verificada no Databricks Apps."},
+      {"date": "2026-12-23", "event": "Recorrência de overflow no novo fluxo guiado corrigida e validada localmente em 1440/375 px; sem deploy."}
     ]
   },
   {

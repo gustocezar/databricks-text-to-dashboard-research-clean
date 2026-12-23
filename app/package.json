@@ -21,6 +21,7 @@
     "test:variants:real:chrome": "node --import tsx scripts/validate-real-variants-chrome.mjs",
     "test:presentations:chrome": "node scripts/validate-presentations-chrome.mjs",
     "test:genie-trace:chrome": "node scripts/validate-genie-trace-chrome.mjs",
+    "test:powerbi:guided:chrome": "node scripts/validate-guided-powerbi-chrome.mjs",
     "test:powerbi:as-code": "node --import tsx scripts/validate-powerbi-as-code.mjs",
     "reconcile:table": "node --import tsx scripts/reconcile-independent-table.mjs",
     "setup": "node scripts/setup-databricks.mjs",

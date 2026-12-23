@@ -47,14 +47,18 @@ Na parte superior da tela, escolha **Importar Power BI** em vez de **Pergunta em
 
 #### Como planejar e simular sem acesso às fontes
 
-1. Abra **Planejar e simular** e escolha o acesso disponível. **Somente arquivos e metadados** não consulta nenhuma origem. **Tentar dados Import embutidos** apenas registra o candidato: a extração ainda não está implementada. As opções online registram uma necessidade futura e não fazem login automaticamente.
-2. Escolha **Migrar como está**, **Migração seletiva**, **Migrar e aprimorar** ou **Redesenhar com modelos**. Na migração seletiva/redesenho, marque páginas, visuais ou medidas. A ferramenta acrescenta dependências necessárias e mostra referências que precisam de revisão.
-3. Escolha o destino: React no Apps, React+BFF, HTML, AI/BI ou cópia PBIP/TMDL. Nesta versão, a prévia React e o HTML sintético são gerados; AI/BI e a cópia Power BI continuam como plano. O arquivo original nunca é regravado.
-4. Em **Migrar e aprimorar**, você pode declarar uma medida ou coluna nova, por exemplo `SUM(Vendas[Valor])`. A alteração vale para a cópia/destino planejado; não muda seu PBIX.
-5. Compare os seis modelos visuais. Isso muda a apresentação da simulação, não a baseline original.
-6. Deixe **Gerar gêmeo sintético** ligado para criar dados fictícios. Use uma seed para repetir a amostra, revise o período e escolha o perfil funcional ou de carga. O navegador mostra no máximo 200 linhas por tabela; o plano Spark conserva separadamente o volume solicitado.
-7. Selecione **Gerar plano e prévia sintética**. Confira tabelas, linhas, medidas avaliadas/não avaliadas e joins íntegros. DAX complexo fica sem valor em vez de receber um número inventado.
-8. Baixe o **Plano JSON**, a **Amostra sintética**, o **Script dbldatagen** ou o **HTML interativo**. O script não grava nada enquanto `WRITE_TO_UC = False`; peça revisão técnica antes de executá-lo ou alterá-lo.
+1. Abra **Planejar e simular**. O assistente apresenta uma etapa por vez e permite voltar às etapas já visitadas; etapas futuras ficam bloqueadas até a revisão do caminho anterior. Use **Baixar rascunho** para guardar suas escolhas e **Retomar rascunho** para importá-las depois. O JSON é vinculado à baseline e à impressão digital do relatório: um rascunho de outra versão é rejeitado.
+2. Em **Acesso**, escolha o modo disponível. **Somente arquivos e metadados** não consulta nenhuma origem. **Tentar dados Import embutidos** apenas registra o candidato: a extração ainda não está implementada. As opções online registram uma necessidade futura e não fazem login automaticamente.
+3. Em **Estratégia**, escolha **Migrar como está**, **Migração seletiva**, **Migrar e aprimorar** ou **Redesenhar com modelos** e o destino: React no Apps, React+BFF, HTML, AI/BI ou cópia PBIP/TMDL. Nesta versão, a prévia React e o HTML sintético são gerados; AI/BI e a cópia Power BI continuam como plano. O arquivo original nunca é regravado.
+4. Em **Escopo**, na migração seletiva/redesenho, marque páginas, visuais ou medidas. A ferramenta acrescenta dependências necessárias e mostra referências que precisam de revisão.
+5. Em **Migrar e aprimorar**, a etapa **Aprimorar** permite declarar uma medida ou coluna nova, por exemplo `SUM(Vendas[Valor])`. A alteração vale para a cópia/destino planejado; não muda seu PBIX.
+6. Compare os seis modelos em **Layout**. Isso muda a apresentação da simulação, não a baseline original.
+7. Em **Simulação**, deixe **Gerar gêmeo sintético** ligado para criar dados fictícios. Use uma seed para repetir a amostra, revise o período e escolha o perfil funcional ou de carga. O navegador mostra no máximo 200 linhas por tabela; o plano Spark conserva separadamente o volume solicitado.
+8. Em **Revisão**, confira destino, quantidades, dependências, aprimoramentos e limites. Marque **Revisei o escopo, os avisos e o uso de dados sintéticos** para liberar a geração. Qualquer alteração posterior exige nova confirmação.
+9. Selecione **Gerar plano e prévia sintética**. Confira tabelas, linhas, medidas avaliadas/não avaliadas e joins íntegros. DAX complexo fica sem valor em vez de receber um número inventado.
+10. Baixe o **Plano JSON**, a **Amostra sintética**, o **Script dbldatagen** ou o **HTML interativo**. O script não grava nada enquanto `WRITE_TO_UC = False`; peça revisão técnica antes de executá-lo ou alterá-lo.
+
+**Privacidade do rascunho:** o download não é enviado nem salvo automaticamente pelo aplicativo. Ele contém suas escolhas, nomes de artefatos e expressões DAX, embora não contenha o relatório ou os dados de origem. Guarde e compartilhe esse JSON somente em local autorizado. Não há histórico multiusuário ou persistência do relatório no navegador.
 
 **A prévia é para testar layout, navegação, integridade e carga fictícia.** Ela não comprova os números reais, as permissões nem a velocidade do relatório de produção. A seed é repetível dentro de cada motor, mas a amostra TypeScript e o Spark podem gerar valores diferentes. Para homologar, você ainda precisará das evidências reais descritas acima.
 

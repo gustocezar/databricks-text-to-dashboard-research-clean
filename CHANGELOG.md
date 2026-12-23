@@ -12,12 +12,15 @@ Todas as mudanças relevantes deste projeto são registradas aqui. O versionamen
 - Comparador `IndependentTableEvidence` e comando `reconcile:table` para exports independentes, com contexto, schema, multiplicidade, chaves opcionais e tolerâncias; não executa SQL nem adquire dados.
 - Power BI as Code P0 com contrato `PowerBIChangeSet`, fixture PBIP sintética e escritor local em cópia para adicionar/atualizar medidas TMDL e criar cartão PBIR, sem MCP, Desktop ou endpoint público.
 - Harness `test:powerbi:as-code` com preflight dos ponteiros PBIP/PBIR/PBISM, baseline/fingerprint, manifesto e hashes, escrita atômica, leitura de retorno TMDL/PBIR, diff restrito, idempotência e rollback; o cartão inclui referência `field.Measure` e a atualização de indicador original em linha única preserva propriedades não relacionadas.
+- Assistente Power BI em etapas com progresso, navegação por etapas visitadas, resumo de dependências e revisão obrigatória antes da geração; qualquer mudança invalida a confirmação.
+- Rascunho guiado JSON para download e retomada explícitos, com validação de baseline/fingerprint, seleção, etapas e aprimoramentos. Contém escolhas e DAX, sem relatório ou dados de origem, e não é persistido ou enviado automaticamente.
+- Harness `test:powerbi:guided:chrome` com PBIT sintético para navegação, gates, rascunho, geração, console/HTTP e responsividade em 1440/375 px.
 
 ### Corrigido e limites
 
 - `GENIE_REQUEST_TIMEOUT_MS` separa o timeout por chamada HTTP do timeout total do Genie.
 - Nova recorrência do 503 foi diagnosticada somente por leitura: deployment íntegro e compute parado pela condição do workspace/conta. Nenhum restart foi executado sem autorização.
-- Regressão com **206/206 testes**, 34 registros de histórico, lint, build e `npm audit` com **0 vulnerabilidades conhecidas**. O P0/ENV-03 em macOS passou estruturalmente; Windows/Desktop, execução DAX, números, RLS, demais visuais e relatórios reais permanecem `not-run`. GOV-001, PBI-005 e os aceites reais P1 bloqueados permanecem abertos.
+- Regressão com **212/212 testes**, 34 registros de histórico, lint, build e `npm audit` com **0 vulnerabilidades conhecidas**. O aceite Chrome do assistente passou em 1440/375 px, com navegação, gates, retomada, geração sintética e alvos mínimos de 44 px; o overflow móvel encontrado durante o harness foi corrigido e registrado em PBI-003. O P0/ENV-03 em macOS passou estruturalmente; teste de usabilidade com pessoas, Windows/Desktop, execução DAX, números, RLS, demais visuais e relatórios reais permanecem `not-run`. GOV-001, PBI-005 e os aceites reais P1 bloqueados permanecem abertos.
 
 ## [Não versionado] — 2026-12-21
 
