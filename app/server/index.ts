@@ -6,6 +6,7 @@ import { createApp } from './app'
 import { config } from './config'
 import { localBaseUrlForPort, selectListeningPort, validatePort } from './port'
 import { createTeamsRouter } from './teams'
+import { createConfiguredSessionStore } from './session-store'
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const args = process.argv.slice(2)
@@ -31,7 +32,11 @@ if (selection.changed) {
   if (config.databricksClientId) console.log(`Atenção: para login OAuth, cadastre também ${config.appBaseUrl}/api/auth/callback no OAuth App.`)
 }
 const teamsRouter = config.teamsEnabled ? await createTeamsRouter() : undefined
-const app = createApp(teamsRouter)
+const sessionStore = await createConfiguredSessionStore(config.sessionPolicy, process.env)
+const app = createApp(teamsRouter, {
+  sessionStore: sessionStore?.store,
+  sessionStoreReady: sessionStore?.isReady,
+})
 let vite: Awaited<ReturnType<typeof createViteServer>> | undefined
 
 if (config.production) {
@@ -60,6 +65,7 @@ server.once('error', (error: NodeJS.ErrnoException) => {
 async function shutdown() {
   server.close(async () => {
     await vite?.close()
+    await sessionStore?.close().catch(() => console.error('Session store: falha ao encerrar a conexão sem expor detalhes.'))
     process.exit(0)
   })
 }

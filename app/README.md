@@ -339,9 +339,10 @@ npm start
 Em produção:
 
 - a demonstração é desativada automaticamente;
-- `SESSION_SECRET` é obrigatório fora do Databricks Apps; no Apps, um segredo aleatório é gerado se a variável não existir;
-- memória em produção exige `ALLOW_SINGLE_INSTANCE_MEMORY_SESSION=true` e `BFF_REPLICAS=1`, com aceite explícito da perda ao reiniciar; `REQUIRE_SHARED_SESSION_STORE=true` ou mais réplicas bloqueiam a inicialização enquanto não houver store compartilhado implementado;
-- `SESSION_STORE_EXTERNAL_ENABLED=true` ou `SESSION_STORE_URL` não ativa um provider fictício: a inicialização falha com `SESSION_STORE_PROVIDER_NOT_IMPLEMENTED` e sem fallback para memória;
+- `SESSION_SECRET` fixo é obrigatório fora do Databricks Apps e também no Apps com Redis; somente o piloto Apps de memória e instância única pode usar o segredo efêmero;
+- memória em produção exige `ALLOW_SINGLE_INSTANCE_MEMORY_SESSION=true` e `BFF_REPLICAS=1`, com aceite explícito da perda ao reiniciar; `REQUIRE_SHARED_SESSION_STORE=true` ou mais réplicas bloqueiam a inicialização sem store compartilhado;
+- o candidato Redis é ativado por `SESSION_STORE_PROVIDER=redis` e `SESSION_STORE_URL`, ou pela presença da URL. Fora de loopback, somente `rediss://` com TLS é aceito. `SESSION_STORE_PREFIX` tem padrão `dtd:sess:` e o TTL acompanha o cookie de oito horas;
+- o BFF conecta ao Redis antes de escutar, recusa indisponibilidade sem fallback para memória e responde health 503 `SESSION_STORE_UNAVAILABLE` se o store deixar de estar pronto. A URL e suas credenciais não entram em logs;
 - o cookie de sessão usa `Secure`, portanto a aplicação deve ser servida por HTTPS;
 - configure `TRUST_PROXY=true` somente atrás de um proxy confiável;
 - o Express serve o conteúdo de `dist/` e as rotas da API no mesmo processo.
@@ -351,7 +352,7 @@ Este build contém um servidor de aplicação; não é um site estático e não 
 ## Scripts e verificações
 
 ```bash
-npm test                         # 167 testes + validação da memória de erros
+npm test                         # 197 testes + validação da memória de erros
 npm run lint                     # análise estática
 npm run build                    # TypeScript + bundle de produção + memória de erros
 npm run test:offline:chrome      # HTML sintético: narrativa, gráficos, filtro, pesquisa, mobile e rede
@@ -360,10 +361,13 @@ npm run test:variants:chrome     # seis versões, rede, download, offline e 1440
 npm run test:variants:real:chrome # mesmo aceite com snapshot real e servidor local ativo
 npm run test:presentations:chrome # cinco narrativas, outliers, defesa, download e offline
 npm run test:genie-trace:chrome # esclarecimento, fontes, SQL, eval, offline e mobile com Genie mockado
+npm run reconcile:table -- --evidence <entrada.json> --output <resultado.json> # reconcilia exports independentes
 npm run history:search -- "sintoma ou erro" # consulta aprendizados anteriores
 npm run history:validate    # IDs, estados, duplo diamante e linha do tempo
 npm audit                   # vulnerabilidades conhecidas das dependências
 ```
+
+A reconciliação tabular recebe um envelope `IndependentTableEvidence` com exports de origem e destino obtidos separadamente. Ela exige adaptadores e execuções diferentes, mesmo hash de contexto, schema compatível e opcionalmente chaves únicas, ordem e tolerâncias numéricas. O relatório contém posições e diferenças, sem copiar valores das linhas. Use `scripts/fixtures/independent-table.example.json` como modelo sintético. O comando não executa SQL, não adquire dados e não transforma P1-GEN-15/17 ou P1-PBI-05/06 em aprovados sem as execuções reais autorizadas.
 
 Os hooks `prebuild` e `pretest` usam `scripts/validate-history-if-present.mjs`: no repositório completo, a validação do histórico continua obrigatória; no pacote autônomo do Databricks Apps, que contém somente `app/`, a ausência do diretório externo é informada sem interromper o build. O comando `npm run history:validate` continua estrito. Duas regressões cobrem os dois layouts, conforme DEPLOY-005.
 
@@ -374,10 +378,10 @@ Os testes de Chrome requerem o navegador em `/Applications/Google Chrome.app/Con
 - O laboratório Power BI foi publicado e verificado no Apps com uma identidade e fixtures públicos, mas continua sem dados reais conectados: não houve PBIX real do usuário, OAuth Microsoft, aquisição autônoma de valores, tradução DAX completa, publicação AI/BI ou escrita PBIP/TMDL. O estúdio local gera simulações sintéticas explícitas, não homologação de produção; PBIX binário, RLS/OLS e interações avançadas exigem adaptadores/aceite próprios.
 - A integração OAuth/Genie e a autorização por usuário no Databricks Apps foram exercitadas em um deploy com quatro perguntas reais e uma identidade, mas a cobertura não inclui segunda identidade, permissões negadas ou todos os formatos/erros do workspace.
 - A v0.2.0 foi publicada no Databricks Apps e revalidada com as quatro perguntas reais e uma identidade; outras identidades, permissões e formatos/erros permanecem fora dessa cobertura.
-- As sessões usam o `MemoryStore` do Express. Desenvolvimento/teste e produção explicitamente de instância única são permitidos; réplicas ou exigência de store compartilhado bloqueiam a inicialização. Persistência distribuída e o aceite com três identidades/duas réplicas continuam não implementados.
+- O `MemoryStore` continua restrito a desenvolvimento/teste e ao piloto explícito de instância única. Há um candidato Redis com TTL, TLS fora de loopback, inicialização fail closed e testes locais de duas instâncias/revogação; nenhum Redis foi provisionado e nenhuma réplica real ou aceite com três identidades foi executado. GOV-001 permanece aberto.
 - Resultados inline são limitados a 200 linhas por padrão, com teto de 1.000. O frontend mostra no máximo 12 linhas na tabela, embora os gráficos usem o conjunto normalizado recebido. Testes com 201/1.001 linhas e truncamento informado pela origem confirmam o recorte; quando há truncamento, React e HTML avisam que KPIs e gráficos não representam o total da fonte.
 - Resultados disponibilizados pelo Databricks apenas por links externos assinados não são incorporados ao dashboard nesta versão.
-- O tempo máximo de espera do Genie é 90 segundos por padrão, configurável até 180 segundos.
+- O tempo máximo de espera do Genie é 90 segundos por padrão, configurável até 180 segundos. Cada chamada HTTP tem timeout próprio de 20 segundos por padrão, configurável até 60 segundos por `GENIE_REQUEST_TIMEOUT_MS`; o fixture local comprova o 504, mas o atraso real controlado continua pendente.
 - Não há exportação direta de PDF ou PPTX, compartilhamento persistente ou histórico em banco. As apresentações são HTML e podem ser impressas/salvas em PDF pelo navegador; foram publicadas e aceitas no Databricks Apps com uma identidade e o recorte Bakehouse. Outros workspaces, identidades e permissões exigem novo aceite controlado.
 - O eval JSON é um download manual e não reabre conversas nem registra telemetria automaticamente. Ele exclui linhas e KPIs, mas preserva texto, schema, SQL e IDs. A matriz real aprovou sete dos oito casos e reconciliou GA-02 independentemente; GA-08 permanece bloqueado por falta de segunda identidade. Descrições originais do Genie são metadados não validados e podem divergir. As correções específicas de descrição e zero linhas foram confirmadas no deployment `deployment-final`; a tentativa GA-05 sem filtro foi rejeitada e preservada.
 - O HTML exportado é um snapshot offline: não atualiza dados, não reautentica o destinatário e não permite revogação após o download. Desde a correção UX-001, a narrativa aceita somente negrito, itálico, código inline, quebras e links HTTPS sem credenciais; HTML bruto e esquemas inseguros permanecem como texto. A correção foi publicada e o HTML analítico real passou em 1440/375 px, sem rede, com cinco negritos e sem marcadores `**` visíveis.
