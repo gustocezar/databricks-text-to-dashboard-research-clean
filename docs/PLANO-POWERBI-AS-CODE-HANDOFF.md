@@ -4,9 +4,9 @@
 
 **Destinatário:** próxima LLM ou desenvolvedor que continuará este repositório
 
-**Estado do plano:** P0 implementado e `validated-local` em macOS e Docker Linux/arm64; demais fases e ambientes continuam pendentes
+**Estado do plano:** P0 implementado e `validated-local` em macOS e Docker Linux/arm64 e aprovado em runner Windows; demais fases e ambientes continuam pendentes
 
-**Estado da matriz em 23/12/2026:** ENV-03/macOS e ENV-09/Docker Linux/arm64 estão `passed` para validação estrutural local; os demais cenários estão `not-run`
+**Estado da matriz em 23/12/2026:** ENV-01/runner Windows, ENV-03/macOS e ENV-09/Docker Linux/arm64 estão `passed` para validação estrutural; os demais cenários estão `not-run`
 
 > O P0 agora possui escritor TMDL/PBIR local, contrato `PowerBIChangeSet`, fixture e evidências em `docs/POWERBI-AS-CODE-EVIDENCIAS.md`. Isso não é integração MCP, conversor completo Power BI → React/HTML, recriação completa de dashboard nem homologação Desktop/DAX/números/RLS.
 
@@ -209,7 +209,7 @@ Todos começam `not-run`. A mesma fixture e o mesmo changeset devem ser usados n
 
 | ID | Ambiente | Rota | Objetivo | Estado |
 |---|---|---|---|---|
-| ENV-01 | Windows, sem MCP | PBIP + TMDL/PBIR + CLI de relatório | Provar o caminho principal e comparar com macOS | `not-run` |
+| ENV-01 | Windows, sem MCP | PBIP + TMDL/PBIR + CLI de relatório | P0 estrutural executado em runner GitHub Actions, comparável ao macOS; CLI oficial de relatório ainda não avaliada | `passed` somente fixture/estrutura e regressão |
 | ENV-02 | Windows, MCP local oficial | Modelo semântico em modo controlado | Medir ganho/limite do MCP; não exigir para PBIR | `not-run` |
 | ENV-03 | macOS, sem MCP | Escritor local PBIP + TMDL/PBIR | P0 estrutural executado sem Desktop/MCP; CLI oficial ainda não avaliada | `passed` somente fixture/estrutura |
 | ENV-04 | macOS, MCP hospedado | Somente modelo remoto autorizado | Testar opção remota separada; não acessar PBIP local por esse caminho | `not-run` |
@@ -360,7 +360,7 @@ Para publicação, remover caminhos, hashes e detalhes de relatórios reais. O d
 
 3. Repetir a regressão antes de novas alterações: `npm test`, `npm run lint`, `npm run build` e `npm audit`.
 4. Separar falha preexistente de regressão e preservar os estados `not-run` de Desktop, DAX, números e RLS.
-5. Executar ENV-01 em Windows sem MCP com a mesma fixture e o mesmo changeset; depois ENV-06 com Desktop autorizado para abertura, DAX e screenshots. Usar os comandos PowerShell e o registro obrigatório de `docs/ROTEIRO-VALIDACAO-EXTERNA.md`; definir `POWERBI_AS_CODE_SCENARIO=ENV-01` para não rotular a evidência como macOS.
+5. ENV-01 já passou em runner Windows sem MCP (run `51461070692`); executar ENV-06 com Desktop autorizado para abertura, DAX e screenshots. Usar os comandos PowerShell e o registro obrigatório de `docs/ROTEIRO-VALIDACAO-EXTERNA.md`; definir `POWERBI_AS_CODE_SCENARIO=ENV-01` para não rotular a evidência como macOS.
 6. Revisar ferramentas candidatas somente em spikes isolados, com versão, licença/EULA e permissões confirmadas. Não executar pacote desconhecido nem instalar MCP para o caminho principal.
 7. Ampliar P2 por tipo visual/interação, com fixture e regressões próprios; não transformar `add-card` em promessa de recriação completa.
 8. Executar ENV-05 e demais linhas aplicáveis sem contornar bloqueios.
@@ -392,4 +392,4 @@ As capacidades e comandos devem ser reconfirmados na versão efetivamente fixada
 
 ## 15. Resultado deste handoff
 
-O P0 local foi implementado sem novas dependências e executado em macOS e Docker Linux/arm64 com a fixture sintética: preflight dos ponteiros PBIP/PBIR/PBISM, adição/atualização de medida, novo cartão com referência `field.Measure`, diff, hashes, leitura de retorno, idempotência e rollback passaram; a regressão alcançou **215/215 testes nos dois ambientes**, com lint, build e auditoria aprovados. ENV-09 usou Node.js 22.24.0 e Docker 29.6.2, sem alterar a configuração global do Docker. Não houve deploy, MCP, Power BI Desktop, execução DAX, escrita em PBIX/PBIT ou acesso a PBI-A/B/C/D. O próximo gate é **repetir ENV-01 em Windows sem MCP e ENV-06 com Desktop autorizado**, seguido da expansão P2 por tipo visual.
+O P0 local foi implementado sem novas dependências e executado em macOS e Docker Linux/arm64 com a fixture sintética: preflight dos ponteiros PBIP/PBIR/PBISM, adição/atualização de medida, novo cartão com referência `field.Measure`, diff, hashes, leitura de retorno, idempotência e rollback passaram; a regressão alcançou **215/215 testes nos dois ambientes**, com lint, build e auditoria aprovados. ENV-09 usou Node.js 22.24.0 e Docker 29.6.2, sem alterar a configuração global do Docker. Não houve deploy, MCP, Power BI Desktop, execução DAX, escrita em PBIX/PBIT ou acesso a PBI-A/B/C/D. Depois, ENV-01 passou em runner Windows sem MCP, com **216/216 testes** e o mesmo P0 (run `51461070692`). O próximo gate é **ENV-06 com Desktop autorizado**, seguido da expansão P2 por tipo visual.
