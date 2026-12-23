@@ -2,7 +2,7 @@
 
 **Atualizado em:** 23 de dezembro de 2026
 
-**Base de referência:** `main` em `651a06b`, com o fluxo guiado integrado pelo PR **#9**; nova frente na branch `chore/powerbi-environment-gates`
+**Base de referência:** `main` em `651a06b`, com o fluxo guiado integrado pelo PR **#9**; nova frente no PR **#10**, branch `chore/powerbi-environment-gates`, commit `f32182d`
 
 ## 1. Leitura obrigatória, nesta ordem
 
@@ -111,4 +111,4 @@ Power BI original + fontes governadas
 
 ## 7. Prompt curto para a próxima LLM
 
-> Leia `AGENTS.md`, `TODO.md`, `docs/POWERBI-AS-CODE-EVIDENCIAS.md` e `docs/ROTEIRO-VALIDACAO-EXTERNA.md`. O P0 ENV-03 está integrado na `main` pelo PR #8 e o fluxo guiado pelo PR #9/`651a06b`, com CI verde; não os reescreva. A branch `chore/powerbi-environment-gates` acrescenta seleção de cenário, roteiros externos e ENV-09/Docker Linux/arm64, com 215 testes e todos os gates locais verdes. Teste de usabilidade com pessoas continua pendente. Os próximos gates técnicos são ENV-01 Windows sem MCP e ENV-06 Windows + Desktop; Docker não substitui esses hosts. O piloto final exige novo Power BI + React/HTML reconciliados com a origem conforme a seção 4. Não use relatórios reais, MCP, nuvem ou deploy sem autorização específica.
+> Leia `AGENTS.md`, `TODO.md`, `docs/POWERBI-AS-CODE-EVIDENCIAS.md` e `docs/ROTEIRO-VALIDACAO-EXTERNA.md`. O P0 ENV-03 está integrado na `main` pelo PR #8 e o fluxo guiado pelo PR #9/`651a06b`, com CI verde; não os reescreva. O PR #10, branch `chore/powerbi-environment-gates`, acrescenta seleção de cenário, roteiros externos e ENV-09/Docker Linux/arm64, com 215 testes e todos os gates locais verdes; confira a CI e obtenha revisão/autorização antes de merge. Teste de usabilidade com pessoas continua pendente. Os próximos gates técnicos são ENV-01 Windows sem MCP e ENV-06 Windows + Desktop; Docker não substitui esses hosts. O piloto final exige novo Power BI + React/HTML reconciliados com a origem conforme a seção 4. Não use relatórios reais, MCP, nuvem ou deploy sem autorização específica.
