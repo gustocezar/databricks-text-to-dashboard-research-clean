@@ -1,11 +1,11 @@
 # Evidências — Power BI as Code
 
 **Atualizado em:** 23 de dezembro de 2026
-**Escopo:** somente fixture PBIP integralmente sintética, em macOS, sem MCP e sem Power BI Desktop.
+**Escopo:** somente fixture PBIP integralmente sintética, em macOS e Docker Linux/arm64, sem MCP e sem Power BI Desktop.
 
 ## Resultado atual
 
-O cenário local **P0 / ENV-03** está `passed` para validação estrutural. O comando reproduzível é:
+Os cenários locais **P0 / ENV-03** (macOS) e **P0 / ENV-09** (Docker Linux/arm64) estão `passed` para validação estrutural. O comando reproduzível do cenário macOS é:
 
 ```bash
 cd app
@@ -26,7 +26,7 @@ A execução usa `app/fixtures/powerbi-as-code/`, cria cópias e evidências sob
 | Idempotência | `passed` | Segunda execução retorna `alreadyApplied=true`, sem duplicar artefatos ou alterar o hash |
 | Rollback | `passed` | Cópia removida somente com hash igual à evidência; origem preservada |
 | Conflito e path traversal | `passed` | Alteração fora do escopo e segmentos como `../` são rejeitados sem escrita |
-| Regressão do aplicativo | `passed` | 206/206 testes, lint e build aprovados |
+| Regressão do aplicativo | `passed` | 215/215 testes, lint e build aprovados |
 | Auditoria de dependências | `passed` | `npm audit`: zero vulnerabilidades conhecidas |
 
 A suíte adicionou nove testes em `app/server/powerbi-as-code.test.ts`, cobrindo sucesso, alteração de indicador, falhas de baseline, duplicação, página ausente, limites do cartão, conflito de arquivo ou de conteúdo autorizado, rollback e preflight de projeto incompleto.
@@ -43,6 +43,25 @@ Esses arquivos foram alinhados às propriedades obrigatórias publicadas pela Mi
 - [Schemas JSON oficiais da Microsoft](https://github.com/microsoft/json-schemas)
 
 O modelo mantém uma única tabela sem `ref table`: a documentação TMDL informa que itens não referenciados são acrescentados à coleção e que coleções com um único item não emitem `ref` na serialização.
+
+## Validação complementar ENV-09 — Docker Linux/arm64
+
+Em 23 de dezembro de 2026, uma cópia limpa de `app/`, `melhoria-continua/` e `.github/` foi validada em container **Linux/arm64**, sem MCP/Desktop, com Docker **29.6.2**, Node.js **22.24.0** e a imagem `node:22-bookworm-slim` resolvida para `sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e`.
+
+```bash
+docker run --rm --platform linux/arm64 -v "$PWD:/src:ro" -w /work node:22-bookworm-slim bash -lc 'cp -a /src/app /src/melhoria-continua /src/.github /work/ && cd /work/app && node --version && npm ci && npm test && npm run lint && npm run build && npm audit && POWERBI_AS_CODE_SCENARIO=ENV-09 npm run test:powerbi:as-code'
+```
+
+Nesta máquina foi necessário acrescentar `--config "$PWD/artifacts/docker-public-config"` ao comando Docker, apontando para uma configuração temporária `{"auths":{}}`, porque o auxiliar `docker-credential-desktop` não estava disponível. A configuração global do Docker não foi alterada. A primeira tentativa parou antes de baixar a imagem; a segunda alcançou 210/212 testes porque o pacote temporário omitia `.github/`. A execução final, com o pacote corrigido, concluiu:
+
+- **215/215 testes**, lint e build aprovados;
+- `npm audit` com zero vulnerabilidades conhecidas;
+- ENV-09 com estrutura, diff, idempotência e rollback `passed`;
+- evidência local completa em `artifacts/docker-env09-validation.log`.
+
+Essas tentativas de preparação não são regressões do aplicativo. O log final tem código de saída zero. Docker Linux/arm64 complementa a portabilidade, mas **não é ENV-01/Windows, ENV-06/Desktop nem ambiente corporativo**.
+
+O harness aceita `POWERBI_AS_CODE_SCENARIO=ENV-01`, `ENV-03` ou `ENV-09`; o padrão continua ENV-03. A variável identifica o cenário pretendido e precisa ser acompanhada das versões/plataforma observadas, não sendo prova independente do ambiente.
 
 ## O que esta evidência não comprova
 
@@ -62,7 +81,8 @@ TMDL/PBIR legível pelo parser não garante abertura no Desktop nem equivalênci
 
 - `app/shared/powerbi-changeset.ts`: contrato `PowerBIChangeSet` v1, validado e com operações `add-measure`, `update-measure` e `add-card`.
 - `app/server/powerbi-as-code.ts`: biblioteca local explícita, sem endpoint público, para preflight dos ponteiros, manifesto, hashes, cópia, escrita atômica, leitura de retorno, diff, idempotência e rollback.
-- `app/scripts/validate-powerbi-as-code.mjs`: cenário P0 reproduzível e evidência local.
+- `app/scripts/validate-powerbi-as-code.mjs`: cenário P0 reproduzível e evidência local, com identificação explícita de ENV-01/ENV-03/ENV-09.
+- `app/scripts/powerbi-as-code-scenario.mjs`: validação do rótulo de ambiente e três regressões para padrão, cenários aceitos e valores inválidos.
 - `app/fixtures/powerbi-as-code/`: fixture sintética mínima, sem credenciais ou dados empresariais.
 
 O escritor não usa os serializers do pacote TMDL que estava com aviso de possível perda de conteúdo. Ele altera somente o trecho da medida ou cria o visual autorizado e rejeita diff fora do escopo. A atualização de uma expressão TMDL multilinha existente permanece bloqueada; o caso suportado nesta fatia é expressão original de linha única.

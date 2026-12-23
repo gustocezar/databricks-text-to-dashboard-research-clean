@@ -60,6 +60,8 @@ Na parte superior da tela, escolha **Importar Power BI** em vez de **Pergunta em
 
 **Privacidade do rascunho:** o download não é enviado nem salvo automaticamente pelo aplicativo. Ele contém suas escolhas, nomes de artefatos e expressões DAX, embora não contenha o relatório ou os dados de origem. Guarde e compartilhe esse JSON somente em local autorizado. Não há histórico multiusuário ou persistência do relatório no navegador.
 
+O teste de usabilidade com pessoas não técnicas continua pendente. O roteiro de sessões e os procedimentos Windows/Desktop estão em `docs/ROTEIRO-VALIDACAO-EXTERNA.md`; o aceite Chrome automatizado não substitui essa observação humana.
+
 **A prévia é para testar layout, navegação, integridade e carga fictícia.** Ela não comprova os números reais, as permissões nem a velocidade do relatório de produção. A seed é repetível dentro de cada motor, mas a amostra TypeScript e o Spark podem gerar valores diferentes. Para homologar, você ainda precisará das evidências reais descritas acima.
 
 #### Como interpretar as recomendações
