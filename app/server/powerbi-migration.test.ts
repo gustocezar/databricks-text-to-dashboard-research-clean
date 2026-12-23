@@ -4,6 +4,8 @@ import { strToU8, zipSync } from 'fflate'
 import { analyzePowerBIArchive } from './powerbi'
 import { allPowerBISelection, buildPowerBIMigrationPlan, defaultPowerBISyntheticContract, resolvePowerBISelection, type PowerBIEnhancement } from '../shared/powerbi-migration'
 import { buildPowerBISyntheticDashboard, generatePowerBIDbldatagenScript, generatePowerBISyntheticDataset, parseSupportedPowerBIMeasure } from '../shared/powerbi-synthetic'
+import type { PowerBIReportSpec } from '../shared/powerbi'
+import { createPowerBIGuidedDraft, parsePowerBIGuidedDraft, powerBIGuidedSteps, type PowerBIGuidedDraftInput } from '../shared/powerbi-guided-draft'
 
 const json = (value: unknown) => strToU8(JSON.stringify(value))
 
@@ -220,4 +222,57 @@ test('configuração sintética inválida e escopo vazio são bloqueados', () =>
   const synthetic = { ...defaultPowerBISyntheticContract(spec), destination: { catalog: 'main;drop', schema: 'safe', writeToUnityCatalog: false as const } }
   assert.throws(() => buildPowerBIMigrationPlan(spec, { accessMode: 'metadata_only', strategy: 'as_is', delivery: 'html', layoutModelId: 'executivo', selection: allPowerBISelection(spec), synthetic }), /Catálogo e schema/)
   assert.throws(() => buildPowerBIMigrationPlan(spec, { accessMode: 'metadata_only', strategy: 'selective', delivery: 'html', layoutModelId: 'executivo', selection: { pages: [], visuals: [], measures: [] } }), /Selecione ao menos/)
+})
+
+function guidedInputFor(spec: PowerBIReportSpec, strategy: 'as_is' | 'selective' | 'enhancement' | 'redesign' = 'as_is'): PowerBIGuidedDraftInput {
+  return {
+    currentStep: 'review', accessMode: 'metadata_only', strategy, delivery: 'react-app', layoutModelId: 'comercial',
+    selection: allPowerBISelection(spec), enhancements: [], synthetic: defaultPowerBISyntheticContract(spec),
+  }
+}
+
+test('fluxo guiado inclui aprimoramentos somente na estratégia correspondente', () => {
+  assert.deepEqual(powerBIGuidedSteps('as_is'), ['access', 'strategy', 'scope', 'layout', 'synthetic', 'review'])
+  assert.deepEqual(powerBIGuidedSteps('enhancement'), ['access', 'strategy', 'scope', 'enhancements', 'layout', 'synthetic', 'review'])
+})
+
+test('rascunho guiado preserva escolhas no round-trip sem incluir relatório ou dados', () => {
+  const spec = migrationFixture()
+  const draft = createPowerBIGuidedDraft(spec, guidedInputFor(spec), '2026-12-23T12:00:00.000Z')
+  const restored = parsePowerBIGuidedDraft(spec, structuredClone(draft))
+  assert.deepEqual(restored, draft)
+  assert.equal(restored.baselineId, spec.assessment.baselineId)
+  assert.equal(restored.sourceFingerprint, spec.assessment.sourceFingerprint)
+  assert.equal('report' in restored, false)
+  assert.equal('dataset' in restored, false)
+})
+
+test('rascunho guiado rejeita baseline e fingerprint diferentes', () => {
+  const spec = migrationFixture()
+  const draft = createPowerBIGuidedDraft(spec, guidedInputFor(spec), '2026-12-23T12:00:00.000Z')
+  assert.throws(() => parsePowerBIGuidedDraft(spec, { ...draft, baselineId: 'outra-baseline' }), /outra baseline ou versão/)
+  assert.throws(() => parsePowerBIGuidedDraft(spec, { ...draft, sourceFingerprint: 'outro-fingerprint' }), /outra baseline ou versão/)
+})
+
+test('rascunho guiado rejeita seleção desconhecida', () => {
+  const spec = migrationFixture()
+  const draft = createPowerBIGuidedDraft(spec, guidedInputFor(spec), '2026-12-23T12:00:00.000Z')
+  assert.throws(() => parsePowerBIGuidedDraft(spec, { ...draft, selection: { ...draft.selection, visuals: ['pagina/visual-inexistente'] } }), /referência desconhecida em visuals/)
+})
+
+test('rascunho guiado rejeita aprimoramento com ID inconsistente', () => {
+  const spec = migrationFixture()
+  const input = guidedInputFor(spec, 'enhancement')
+  input.enhancements = [{ id: 'Vendas[Receita nova]', kind: 'measure', table: 'Vendas', name: 'Receita nova', expression: 'SUM(Vendas[Valor])', rationale: 'Testar rascunho' }]
+  const draft = createPowerBIGuidedDraft(spec, input, '2026-12-23T12:00:00.000Z')
+  draft.enhancements[0]!.id = 'Vendas[Outro nome]'
+  assert.throws(() => parsePowerBIGuidedDraft(spec, draft), /identificador do aprimoramento/)
+})
+
+test('rascunho guiado rejeita etapa incompatível e aprimoramento malformado', () => {
+  const spec = migrationFixture()
+  const draft = createPowerBIGuidedDraft(spec, guidedInputFor(spec), '2026-12-23T12:00:00.000Z')
+  assert.throws(() => parsePowerBIGuidedDraft(spec, { ...draft, currentStep: 'enhancements' }), /não pertence à estratégia/)
+  assert.throws(() => parsePowerBIGuidedDraft(spec, { ...draft, enhancements: [null] }), /não é um objeto válido/)
+  assert.throws(() => parsePowerBIGuidedDraft(spec, { ...draft, enhancements: [{ kind: 'measure', expression: 42 }] }), /deve ser um texto/)
 })

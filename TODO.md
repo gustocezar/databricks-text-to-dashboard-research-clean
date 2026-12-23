@@ -2,7 +2,7 @@
 
 **Atualizado em:** 23 de dezembro de 2026
 
-**Base de referência:** `main` em `7603d67` (merge do PR **#8** — Power BI as Code P0)
+**Base de referência:** `main` em `1c8fe83`; incremento guiado na branch `feat/guided-powerbi-flow`
 
 ## 1. Leitura obrigatória, nesta ordem
 
@@ -18,7 +18,8 @@ O código é a fonte definitiva. Documentos antigos preservam histórico; não r
 ## 2. Baseline confirmada
 
 - PRs #1 a #8 mesclados; branches de trabalho integradas encerradas.
-- Regressão local após o P0 Power BI as Code: **206/206 testes**, 34 registros válidos, lint e build aprovados, `npm audit` com zero vulnerabilidades conhecidas.
+- Regressão da `main` após o P0 Power BI as Code: **206/206 testes**, 34 registros válidos, lint e build aprovados, `npm audit` com zero vulnerabilidades conhecidas.
+- Branch `feat/guided-powerbi-flow`: **212/212 testes**, lint, build e auditoria aprovados; aceite Chrome do fluxo guiado em 1440/375 px sem overflow ou erros de console/HTTP. Não houve deploy nem teste de usabilidade com pessoas.
 - PR **#8** mesclado em `7603d67`; check `testar` aprovado no PR e workflow `Validar aplicativo` aprovado na `main` no run `51402110608`.
 - Não há deploy, provisionamento, MCP, campanha ou aceite multiusuário real associado a esta baseline. A escrita Power BI ocorreu somente em cópias da fixture sintética local, sem Desktop, execução DAX ou relatórios reais.
 
@@ -43,6 +44,19 @@ O código é a fonte definitiva. Documentos antigos preservam histórico; não r
 **Aceite local alcançado:** uma medida e um cartão adicionados, origem inalterada, nenhum arquivo fora do escopo modificado e regressões verdes. O comando é `cd app && npm run test:powerbi:as-code`; as evidências locais ficam em `artifacts/powerbi-as-code/`.
 
 **Ainda não faz parte do aceite:** abertura no Desktop, execução DAX, números, aparência, RLS, Windows, MCP, PBI-A/B/C/D e recriação completa de dashboards. A atualização de TMDL original multilinha permanece bloqueada.
+
+## 3.1 Fluxo guiado Power BI — validado localmente
+
+**Estado:** `validated-local` na branch `feat/guided-powerbi-flow`, sem deploy
+
+- [x] Dividir acesso, estratégia, escopo, aprimoramentos condicionais, layout, simulação e revisão.
+- [x] Bloquear etapas futuras, permitir retorno e exigir confirmação antes de gerar.
+- [x] Baixar/retomar rascunho JSON com validação de baseline/fingerprint, referências e aprimoramentos.
+- [x] Registrar que o rascunho contém escolhas e DAX, não relatório ou dados, e exige local autorizado.
+- [x] Validar geração sintética, navegação, responsividade e console/rede no Chrome com fixture local.
+- [ ] Executar teste de usabilidade com pessoas não técnicas e registrar achados; não presumir esse aceite pelo teste automatizado.
+
+Comando com servidor local ativo: `cd app && npm run test:powerbi:guided:chrome`. Evidência local: `artifacts/guided-powerbi-validation-eWKPPb/evidence.json`. O aceite não altera o status `planned-not-written` da interface nem executa Desktop, DAX real ou RLS.
 
 ## 4. Escopo obrigatório do piloto ponta a ponta
 
@@ -75,7 +89,7 @@ Power BI original + fontes governadas
 | Windows sem MCP | `not-run` | Repetir ENV-01 com a mesma fixture; ENV-03/macOS já `passed` |
 | Windows + Desktop | `not-run` | ENV-06: abrir cópia, DAX, screenshots e refresh sintético |
 | Expansão de modelo/dados/visuais e recriação | `not-run` | P1/P2 incrementais após gates P0; cartão atual não é conversor completo |
-| Fluxo guiado, persistência e usabilidade | `pending` | Assistente com gates, salvar/retomar, acessibilidade e teste com não técnicos |
+| Fluxo guiado e retomada por JSON | `validated-local` | Gates, rascunho e responsividade aprovados; teste com pessoas não técnicas e persistência governada continuam `not-run` |
 | Piloto origem × Power BI × React/HTML | `not-run` | Escopo da seção 4 com dados reais governados e reconciliação independente |
 | MCP local/hospedado e MCP bloqueado | `not-run` | Cenário isolado, versão/EULA revisadas |
 | Matriz real P1 | `not-run`/`blocked` por caso | Candidato e ambiente autorizados |
