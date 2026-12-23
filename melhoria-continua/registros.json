@@ -34,7 +34,7 @@
     "double_diamond": {
       "discover": "A revisão AF-05 encontrou intenções executiva, comercial, operacional, analítica, financeira e de governança sem cobertura dedicada. A revisão dos limites identificou necessidade de testar 200/1.000 linhas, preservar truncamento da origem e delimitar KPIs/gráficos ao recorte. AF-06 não possui evidência de domínio para transformar meses ou trimestres em limites de ano fiscal.",
       "define": "Recomendação visual, limites de execução e semântica fiscal são problemas separados. Regras locais podem ordenar modelos sem escolher pelo usuário; o recorte truncado nunca representa o total da fonte; preservar rótulos é seguro, mas não valida calendário nem time intelligence.",
-      "develop": "Foram adicionadas intenções explícitas com peso maior, normalização de acentos/caixa e fronteiras de frase, mantendo seis IDs, três opções e fallback executivo. Limites passaram a ter padrões/tetos e rejeição de valores inválidos. Testes cobrem 201/1.001 linhas e truncamento da origem; React e offline explicitam o recorte. Nenhuma regra fiscal foi inventada. No harness, uma asserção confundiu nome curto e completo e a espera visual consultou o ancestral errado do fallback; ambas foram corrigidas e repetidas sem alterar o produto para contornar os testes.",
+      "develop": "Foram adicionadas intenções explícitas com peso maior, normalização de acentos/caixa e fronteiras de frase, mantendo seis IDs, três opções e fallback executivo. Limites passaram a ter padrões/tetos e rejeição de valores inválidos, incluindo timeout HTTP configurável por GENIE_REQUEST_TIMEOUT_MS. Testes cobrem 201/1.001 linhas e truncamento da origem; React e offline explicitam o recorte. Nenhuma regra fiscal foi inventada. No harness, uma asserção confundiu nome curto e completo e a espera visual consultou o ancestral errado do fallback; ambas foram corrigidas e repetidas sem alterar o produto para contornar os testes.",
       "deliver": "AF-05 passou em 12 intenções, API com escolha humana divergente e Chrome com pergunta financeira gerada em Comercial. Os 160 testes, lint, build, audit e aceites Chrome passaram; capturas desktop/mobile foram revisadas. AF-06 permanece open aguardando responsável pelos dados. Não houve deploy, nova consulta real, aquisição online ou aceite multiusuário; GENIE-002 permanece open."
     },
     "solution": "Ordenar modelos por intenção e palavras-chave auditáveis sem remover a escolha humana; centralizar limites e comunicar truncamento; somente acrescentar nota de preservação para campos fiscais até obter validação de domínio.",
@@ -43,7 +43,8 @@
     "regression": ["node --import tsx --test server/dashboard-recommendation.test.ts server/runtime-limits.test.ts server/genie-limits.test.ts server/genie-presentation.test.ts server/app.test.ts", "npm test && npm run lint && npm run build && npm audit", "npm run test:offline:chrome && npm run test:offline:real:chrome", "npm run test:variants:chrome e npm run test:presentations:chrome com servidor local temporário", "Aceite fiscal real permanece pendente e não é substituído pelos testes sintéticos"],
     "occurrences": 1,
     "history": [
-      {"date": "2026-12-21", "event": "AF-05, limites e comunicação de truncamento validados localmente e no Chrome; AF-06 preservado como pendência de domínio e registro mantido open."}
+      {"date": "2026-12-21", "event": "AF-05, limites e comunicação de truncamento validados localmente e no Chrome; AF-06 preservado como pendência de domínio e registro mantido open."},
+      {"date": "2026-12-22", "event": "Timeout HTTP ficou configurável e o fixture P1-GEN-18 abortou uma chamada controlada, retornando 504 sem dashboard parcial. Condição real de atraso e AF-06 continuam pendentes."}
     ]
   },
   {
@@ -154,14 +155,15 @@
     },
     "solution": "Contorno atual: evidências manuais com mesma baseline, filtro, período, moeda e identidade. O ADR propõe adaptadores independentes e cobertura explícita, mas não autoriza nem comprova aquisição autônoma ou migração completa.",
     "prevention": ["Não copiar o valor original para mascarar divergência", "Não transformar null em zero", "Validar a fonte e o contexto de cada evidência", "Não tratar ADR ou matriz de suporte como evidência de aquisição real"],
-    "evidence": ["docs/PLAYBOOK-USUARIO.md", "docs/ESPECIFICACAO-RECONSTRUCAO.md", "app/README.md#limitações-conhecidas", "docs/adr/PBI-005-aquisicao-reconciliacao.md", "app/shared/powerbi-evidence-v2.ts"],
-    "regression": ["app/server/powerbi-validation.test.ts", "app/server/powerbi-evidence-v2.test.ts", "Contrato 501 POWERBI_ONLINE_NOT_CONFIGURED em app/server/app.test.ts", "python powerbi-models/validate-local-designs.py"],
+    "evidence": ["docs/PLAYBOOK-USUARIO.md", "docs/ESPECIFICACAO-RECONSTRUCAO.md", "app/README.md#limitações-conhecidas", "docs/adr/PBI-005-aquisicao-reconciliacao.md", "app/shared/powerbi-evidence-v2.ts", "app/shared/independent-reconciliation.ts", "app/scripts/reconcile-independent-table.mjs"],
+    "regression": ["app/server/powerbi-validation.test.ts", "app/server/powerbi-evidence-v2.test.ts", "app/server/independent-reconciliation.test.ts: 8/8 em 2026-12-22", "npm run reconcile:table com fixture sintética: passed em 2026-12-22", "Contrato 501 POWERBI_ONLINE_NOT_CONFIGURED em app/server/app.test.ts", "python powerbi-models/validate-local-designs.py"],
     "occurrences": 1,
     "history": [
       {"date": "2026-12-17", "event": "Matriz estrutural e importação de evidências implementadas."},
       {"date": "2026-12-19", "event": "Limitação mantida aberta para o piloto com relatório empresarial real."},
       {"date": "2026-12-20", "event": "ADR e matriz de aquisição preparados localmente; nenhum adaptador online, OAuth ou evidência real executado, item permanece open."},
-      {"date": "2026-12-20", "event": "Contrato V2 e testes sintéticos de escopo, contexto, null, cobertura e independência adicionados; V1 e endpoint 501 preservados, nenhuma aquisição real executada."}
+      {"date": "2026-12-20", "event": "Contrato V2 e testes sintéticos de escopo, contexto, null, cobertura e independência adicionados; V1 e endpoint 501 preservados, nenhuma aquisição real executada."},
+      {"date": "2026-12-22", "event": "Comparador tabular independente e CLI validados com oito testes e fixture sintética. Nenhum SQL ou dado real foi adquirido; PBI-005 permanece open."}
     ]
   },
   {
@@ -260,7 +262,7 @@
   {
     "id": "DEPLOY-004",
     "title": "Aplicativo publicado parado impedia o login gerenciado",
-    "status": "published",
+    "status": "reopened",
     "areas": ["deploy", "databricks apps", "login", "oauth", "compute"],
     "symptoms": ["botão Entrar com Databricks desabilitado", "não abre autenticação pelo navegador", "app compute STOPPED", "HTTP 503 no app publicado"],
     "root_cause": "O compute do aplicativo publicado estava STOPPED pela condição de status do workspace ou da conta, e o endereço respondia 503. Em paralelo, a configuração OAuth local estava incompleta; eram ambientes e causas distintos, sem defeito no botão do modo Apps.",
@@ -274,13 +276,14 @@
     "prevention": ["Conferir app_status RUNNING e compute_status ACTIVE antes de diagnosticar OAuth", "Distinguir botão local desabilitado por configuração ausente do login gerenciado pelo Apps", "Não criar outro app ou OAuth App diante de compute STOPPED", "Usar explicitamente -p dtd-workspace nos comandos do projeto"],
     "evidence": ["docs/ACEITE-FUNCIONAL-GOVERNANCA.md#20-restabelecimento-do-acesso-no-databricks-apps", "docs/ACEITE-FUNCIONAL-GOVERNANCA.md#23-rodada-de-variantes-com-snapshot-real-e-nova-consulta-conectada", "Saída databricks apps get de 2026-12-20", "Sessão publicada verificada no navegador em 2026-12-20", "artifacts/acceptance/real-variants-2026-12-20/generate-503.html", "artifacts/acceptance/real-variants-2026-12-20/generate-200-dashboard.json", "artifacts/acceptance/real-variants-2026-12-20/published-html/html-validation.json"],
     "regression": ["Checklist auth describe com perfil → apps get → apps start autorizado → home autenticada → GET /api/auth/session", "POST de geração e GET de health sem disponibilidade → apps get somente de leitura antes de qualquer start", "Sessão 200 → POST de geração 200 → conferência de SQL/números → aceite do HTML exportado", "npm test e validação do histórico após o registro operacional"],
-    "occurrences": 2,
+    "occurrences": 3,
     "history": [
       {"date": "2026-12-20", "event": "Bloqueio reproduzido com app STOPPED e HTTP 503; causa separada da configuração OAuth local incompleta."},
       {"date": "2026-12-20", "event": "Inicialização do app existente autorizada e concluída; sessão gerenciada autenticada e configuração preservada."},
       {"date": "2026-12-20", "event": "Durante o aceite das variantes, geração e health responderam 503; apps get confirmou UNAVAILABLE/STOPPED. Registro reaberto, sem start ou nova consulta até autorização."},
       {"date": "2026-12-20", "event": "Com autorização específica, somente o app existente foi iniciado e alcançou RUNNING/ACTIVE, com deployment e variáveis preservados. A consulta aguardou novo login gerenciado no navegador."},
-      {"date": "2026-12-20", "event": "Login gerenciado concluído; sessão respondeu 200 e a nova geração Genie respondeu 200 com cinco linhas e KPI 55.713. Reincidência encerrada sem deploy nem alteração de configuração."}
+      {"date": "2026-12-20", "event": "Login gerenciado concluído; sessão respondeu 200 e a nova geração Genie respondeu 200 com cinco linhas e KPI 55.713. Reincidência encerrada sem deploy nem alteração de configuração."},
+      {"date": "2026-12-22", "event": "Nova recorrência após o aceite P1: apps get somente leitura confirmou deployment SUCCEEDED, app UNAVAILABLE e compute STOPPED pela condição do workspace ou da conta. Nenhum restart ou alteração foi executado sem autorização; registro reaberto."}
     ]
   },
   {
@@ -293,20 +296,21 @@
     "double_diamond": {
       "discover": "Os aceites reais demonstraram funcionamento para uma identidade, sem comprovar isolamento e autorização para outras. AUD-07 reproduziu por testes o risco de redirect antes de salvar a sessão, duas concessões concorrentes e reutilização de conversa após troca de identidade.",
       "define": "Funcionalidade, autenticação e governança são gates diferentes; login válido não comprova negação adequada nem escala. Durabilidade da sessão, refresh concorrente, propriedade da conversa, rate limit por identidade e persistência distribuída são controles complementares, não substitutos.",
-      "develop": "O contorno continua sendo manter piloto controlado. Foi preparado um ADR proposto para store externo com falha segura, TTL, revogação, réplicas, minimização e auditoria; PostgreSQL gerenciado é referência de desenho, não provedor provisionado. Uma matriz com 14 casos separa contratos locais de evidências reais com três identidades e duas réplicas. A política local bloqueia réplicas/store obrigatório sem provider e exige aceite explícito para memória volátil. AUD-07 adicionou save antes do redirect, deduplicação do refresh por sessão/usuário, OAuthSessionError, conversationOwnerId com limpeza ao trocar identidade e rate limit por identidade autenticada ou IP seguro.",
-      "deliver": "ADR, matriz multiusuário, política fail closed e os novos contratos OAuth foram validados localmente. Dois refreshes concorrentes produziram uma concessão e atualizaram ambas as cópias; a troca de identidade recebeu 403 CONVERSATION_FORBIDDEN. Nenhum store, recurso externo, réplica, login OAuth real ou teste de segunda identidade real foi executado; GOV-001 permanece open até todos os gates reais."
+      "develop": "O contorno continua sendo manter piloto controlado. Foi preparado um ADR proposto para store externo com falha segura, TTL, revogação, réplicas, minimização e auditoria; PostgreSQL gerenciado é referência de desenho, não provedor provisionado. Uma matriz com 14 casos separa contratos locais de evidências reais com três identidades e duas réplicas. A política local bloqueia réplicas/store obrigatório sem provider e exige aceite explícito para memória volátil. AUD-07 adicionou save antes do redirect, deduplicação do refresh por sessão/usuário, OAuthSessionError, conversationOwnerId com limpeza ao trocar identidade e rate limit por identidade autenticada ou IP seguro. Em 2026-12-22, um candidato Redis local acrescentou TTL, TLS fora de loopback, health degradado e conexão obrigatória antes do listen, sem provisionamento.",
+      "deliver": "ADR, matriz multiusuário, política fail closed e os novos contratos OAuth foram validados localmente. Dois refreshes concorrentes produziram uma concessão e atualizaram ambas as cópias; a troca de identidade recebeu 403 CONVERSATION_FORBIDDEN. Testes com backend Redis simulado aprovaram duas instâncias, recriação, TTL e logout compartilhado. Nenhum store ou recurso externo foi provisionado, nenhuma réplica ou segunda identidade real foi executada; GOV-001 permanece open até todos os gates reais."
     },
     "solution": "Restringir claims ao piloto controlado até implementar store externo e executar a matriz multiusuário. Manter os hardenings de sessão/OAuth e propriedade das conversas como defesa em profundidade, sem tratá-los como persistência ou governança concluída.",
     "prevention": ["Não usar PAT ou service principal compartilhado como simplificação", "Não declarar governança multiusuário a partir de testes unitários", "Não persistir token encaminhado pelo Apps nem usar fallback silencioso para MemoryStore", "Salvar a sessão antes do redirect OAuth", "Deduplicar refresh concorrente e vincular conversa ao proprietário autenticado", "Não confundir hardening local com store distribuído ou aceite real"],
-    "evidence": ["README.md", "docs/ESPECIFICACAO-RECONSTRUCAO.md#19-limitações-e-riscos-conhecidos", "docs/adr/GOV-001-sessoes-multiusuario.md", "app/server/session-policy.ts", "app/server/oauth.ts", "app/server/oauth.test.ts", "app/server/apps-auth.test.ts"],
-    "regression": ["app/server/apps-auth.test.ts", "app/server/session-policy.test.ts", "app/server/app.test.ts cobrem contratos, não substituem o aceite real pendente", "app/server/oauth.test.ts cobre save, refresh concorrente e falha tipada", "node --import tsx --test server/oauth.test.ts server/apps-auth.test.ts server/app.test.ts: 20/20 em 2026-12-21", "python powerbi-models/validate-local-designs.py"],
+    "evidence": ["README.md", "docs/ESPECIFICACAO-RECONSTRUCAO.md#19-limitações-e-riscos-conhecidos", "docs/adr/GOV-001-sessoes-multiusuario.md", "app/server/session-policy.ts", "app/server/session-store.ts", "app/server/session-store.test.ts", "app/server/oauth.ts", "app/server/oauth.test.ts", "app/server/apps-auth.test.ts"],
+    "regression": ["app/server/apps-auth.test.ts", "app/server/session-policy.test.ts", "app/server/session-store.test.ts", "app/server/app.test.ts cobrem contratos, não substituem o aceite real pendente", "app/server/oauth.test.ts cobre save, refresh concorrente e falha tipada", "node --import tsx --test server/session-policy.test.ts server/session-store.test.ts server/runtime-limits.test.ts: 14/14 em 2026-12-22", "node --import tsx --test server/oauth.test.ts server/apps-auth.test.ts server/app.test.ts: 20/20 em 2026-12-21", "python powerbi-models/validate-local-designs.py"],
     "occurrences": 1,
     "history": [
       {"date": "2026-12-17", "event": "Limitação registrada após a validação com uma identidade."},
       {"date": "2026-12-19", "event": "Mantida aberta após o deploy estrutural mais recente."},
       {"date": "2026-12-20", "event": "ADR e matriz de 14 casos preparados localmente; nenhum provisionamento ou identidade real executado, item permanece open."},
       {"date": "2026-12-20", "event": "Política fail closed de sessão e testes locais adicionados; réplicas/store obrigatório bloqueiam sem fallback e provider externo continua não implementado."},
-      {"date": "2026-12-21", "event": "AUD-07 adicionou hardenings OAuth/sessão e testes de isolamento; 20 testes focados passaram, mas store persistente e aceites reais continuam pendentes e o registro permanece open."}
+      {"date": "2026-12-21", "event": "AUD-07 adicionou hardenings OAuth/sessão e testes de isolamento; 20 testes focados passaram, mas store persistente e aceites reais continuam pendentes e o registro permanece open."},
+      {"date": "2026-12-22", "event": "Candidato Redis local e 14 testes focados adicionados; duas instâncias, reinício simulado, TTL e logout passaram. Nenhum provedor ou réplica real foi executado e GOV-001 permanece open."}
     ]
   },
   {
@@ -775,11 +779,12 @@
     },
     "solution": "Excluir upload do parser JSON, diferenciar limites por código estável, traduzir expiração OAuth e reduzir logs 500 a método, rota e nome do erro.",
     "prevention": ["Testar ordem de middlewares para rotas binárias", "Não registrar corpo, headers, tokens ou mensagem interna em erro 500", "Manter códigos HTTP e de domínio explícitos", "Não expor detalhes internos no contrato de observabilidade"],
-    "evidence": ["app/server/app.ts", "app/server/app.test.ts", "app/server/oauth.test.ts"],
-    "regression": ["node --import tsx --test server/oauth.test.ts server/apps-auth.test.ts server/app.test.ts: 20/20 em 2026-12-21"],
+    "evidence": ["app/server/app.ts", "app/server/app.test.ts", "app/server/acceptance-faults.test.ts", "app/server/oauth.test.ts"],
+    "regression": ["node --import tsx --test server/acceptance-faults.test.ts server/genie.test.ts server/app.test.ts: 20/20 em 2026-12-22", "node --import tsx --test server/oauth.test.ts server/apps-auth.test.ts server/app.test.ts: 20/20 em 2026-12-21"],
     "occurrences": 1,
     "history": [
-      {"date": "2026-12-21", "event": "AUD-06 corrigiu contratos de erro e minimização de logs; regressões locais aprovadas, sem publicação."}
+      {"date": "2026-12-21", "event": "AUD-06 corrigiu contratos de erro e minimização de logs; regressões locais aprovadas, sem publicação."},
+      {"date": "2026-12-22", "event": "Fixture P1-OPS-09 isolada fora de produção validou HTTP 500 e log somente com método, rota e classe do erro; ausência do fixture em produção também passou. Aceite em log publicado continua pendente."}
     ]
   },
   {

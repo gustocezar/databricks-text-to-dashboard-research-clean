@@ -21,6 +21,8 @@ O `MemoryStore` permanece apenas para desenvolvimento/teste explícito. Produç�
 
 **Incremento local em 20/12/2026:** `app/server/session-policy.ts` aplica fail closed na inicialização. Memória em produção exige `ALLOW_SINGLE_INSTANCE_MEMORY_SESSION=true` e uma réplica; `REQUIRE_SHARED_SESSION_STORE=true` ou `BFF_REPLICAS>1` bloqueia a inicialização. Flag/URL de store externo retorna `SESSION_STORE_PROVIDER_NOT_IMPLEMENTED`, sem fallback e sem fingir provider. Isso não implementa persistência, réplicas ou aceite multiusuário.
 
+**Incremento local em 22/12/2026:** um candidato Redis foi implementado em `app/server/session-store.ts`, sem provisionamento. O adaptador conecta antes do listen, aplica TTL de oito horas, exige `rediss://` fora de loopback, recusa indisponibilidade sem fallback e degrada o health sem expor a URL. Testes com backend simulado exercitaram duas instâncias, recriação do BFF, TTL e logout compartilhado. O candidato ainda depende de provedor, rede privada, criptografia em repouso, retenção/backup, custo, segredo fixo gerenciado e revisão operacional; não altera o status de GOV-001 nem substitui réplicas e identidades reais.
+
 ## 3. Requisitos do store
 
 - TTL alinhado ao cookie de oito horas, expiração no servidor e limpeza automática.
@@ -95,7 +97,7 @@ Esses testes preparam o aceite, mas não alteram o estado de GOV-001 para resolv
 - **Sticky sessions:** não resolve reinício, revogação ou compartilhamento consistente; rejeitado como substituto.
 - **Sessão stateless com tokens no cookie:** aumenta exposição e dificulta revogação/minimização; rejeitado.
 - **Identidade compartilhada/PAT:** viola a fronteira OAuth/OBO e não comprova autorização por usuário; rejeitado.
-- **Redis como padrão imediato:** viável apenas após decisão operacional; não escolhido sem requisitos e provedor confirmados.
+- **Redis como padrão imediato:** candidato local implementado em 22/12/2026, mas ainda não escolhido para provisionamento. Só pode ser aprovado após comprovar os requisitos operacionais e os gates deste ADR.
 
 ## 10. Gates para mudar o status
 

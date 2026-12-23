@@ -44,6 +44,7 @@ export const config = {
   defaultBrand: parseDefaultBrand(process.env.BRAND_CONFIG),
   oauthScopes: process.env.DATABRICKS_OAUTH_SCOPES || 'genie offline_access openid email profile',
   genieTimeoutMs: runtimeLimits.genieTimeoutMs,
+  genieRequestTimeoutMs: runtimeLimits.genieRequestTimeoutMs,
   maxResultRows: runtimeLimits.maxResultRows,
   trustProxy: process.env.TRUST_PROXY === 'true',
   teamsEnabled,
@@ -59,6 +60,6 @@ export const databricksConfigured = Boolean(
   ),
 )
 
-if (production && !process.env.SESSION_SECRET && !appsMode) {
-  throw new Error('SESSION_SECRET é obrigatório em produção fora do Databricks Apps.')
+if (production && !process.env.SESSION_SECRET && (!appsMode || sessionPolicy.store !== 'memory')) {
+  throw new Error('SESSION_SECRET fixo é obrigatório em produção com sessões compartilhadas ou fora do Databricks Apps.')
 }

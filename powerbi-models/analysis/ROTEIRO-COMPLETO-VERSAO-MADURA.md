@@ -1,5 +1,7 @@
 # Roteiro completo — primeira versão madura integrada
 
+> **Atualização executiva de 23/12/2026:** consulte primeiro `docs/PLANO-EVOLUCAO-VERSAO-MADURA.md`, que consolida o estado atual e as pendências restantes. Este roteiro preserva o detalhamento e as evidências históricas; contagens de testes, deployments e estados anteriores não representam necessariamente o commit atual.
+
 **Data de referência:** 2026-12-21
 **Escopo:** migração dos quatro relatórios Power BI, produto Text to Dashboard, governança, operação, apresentações e harness/framework.
 **Natureza:** roteiro de execução e aceite; não é evidência de conclusão nem autorização para ações externas.

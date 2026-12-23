@@ -45,6 +45,8 @@ A migração do contrato deve ser versionada e validada. O modelo V1 existente c
 
 **Incremento local em 20/12/2026:** `app/shared/powerbi-evidence-v2.ts` implementa o contrato V2, scope policy, context guard, reconciliação por cobertura e criação de um pedido de destino sem valor ou execução da origem. As regressões sintéticas estão em `app/server/powerbi-evidence-v2.test.ts`. O V1, a interface e o endpoint 501 permanecem inalterados; nenhum adaptador online ou aquisição real foi implementado.
 
+**Incremento local em 22/12/2026:** `app/shared/independent-reconciliation.ts` e `npm run reconcile:table` permitem comparar exports tabulares independentes, com hashes de consulta/contexto, schema, multiplicidade, chaves opcionais e tolerâncias. O relatório omite os valores das linhas. O harness não executa SQL nem adquire origem/destino; serve P1-GEN-15/17 e P1-PBI-06 somente depois que adaptadores autorizados produzirem as evidências reais.
+
 ## 5. Fluxo e invariantes
 
 1. Validar escopo e fingerprint antes de autenticar ou consultar.

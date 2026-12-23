@@ -196,7 +196,7 @@ async function genieRequest<T>(path: string, token: string, init: RequestInit = 
     response = await fetch(`${config.databricksHost}${path}`, {
       ...init,
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...init.headers },
-      signal: AbortSignal.timeout(20_000),
+      signal: AbortSignal.timeout(config.genieRequestTimeoutMs),
     })
   } catch (error) {
     if (error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
