@@ -8,8 +8,8 @@ Pesquisa, arquitetura e MVP controlado para transformar pedidos em linguagem nat
 
 - O [MVP React + BFF](app/README.md) implementa pergunta em texto livre, três recomendações visuais, seis modelos de dashboard, modo demonstração, OAuth/OBO + Genie, Databricks Apps e exportação HTML interativa. A v0.2.0 foi publicada no Apps e revalidada com as mesmas quatro perguntas reais e uma identidade; as correções AF-01 a AF-04 foram confirmadas nesses casos controlados.
 - O estúdio de apresentações, **publicado e validado no Databricks Apps**, deriva cinco narrativas do mesmo resultado: Números & indicadores, Storytelling técnico, Mista, Diretoria/executiva e Defesa de indicador, com tons de avanço ou risco. Ele aponta outliers por 1,5 × IQR, não inventa causalidade ou metas e baixa HTML navegável/imprimível em PDF, sem nova consulta. Não é PPTX.
-- O [laboratório Power BI → Databricks](docs/POWERBI-PARA-DATABRICKS.md), publicado e verificado no Databricks Apps em 17/12/2026, adiciona upload único ou em lote por pasta de PBIX/PBIT/PBIP, assessment com baseline e impressão digital, observabilidade de tabelas/joins/regras/indicadores/big numbers, matriz de homologação com ciclos de correção e reconciliação de evidências de valores, além da prévia React, blueprint HTML offline e **sete rotas de migração ou coexistência**. O incremento mais recente, publicado e verificado no Apps em 19/12/2026, acrescenta recomendações, linhagem UC candidata, comparativo de tempos, o estúdio **Planejar e simular** e a integridade visual com nomes longos. Dados reais, link online, tradução DAX completa, escrita PBIP e publicação AI/BI permanecem pendentes.
-- O [plano de handoff Power BI as Code](docs/PLANO-POWERBI-AS-CODE-HANDOFF.md) orienta outra LLM na implementação da escrita cirúrgica TMDL/PBIR em cópias PBIP, com Git e evidências. Define P0 sintético sem MCP/Desktop, testes Windows/macOS, cenários com MCP e com MCP bloqueado, spikes isolados (`pbix-mcp`, `nl2pbip`, `pbi-tools`, `pbixray` e outros) e comparação posterior com PBI-A/B/C/D sob aliases sanitizados. É planejamento: a matriz está `not-run` e nenhum escritor foi implementado por esta documentação.
+- O [laboratório Power BI → Databricks](docs/POWERBI-PARA-DATABRICKS.md), publicado e verificado no Databricks Apps em 17/12/2026, adiciona upload único ou em lote por pasta de PBIX/PBIT/PBIP, assessment com baseline e impressão digital, observabilidade de tabelas/joins/regras/indicadores/big numbers, matriz de homologação com ciclos de correção e reconciliação de evidências de valores, além da prévia React, blueprint HTML offline e **sete rotas de migração ou coexistência**. O incremento mais recente, publicado e verificado no Apps em 19/12/2026, acrescenta recomendações, linhagem UC candidata, comparativo de tempos, o estúdio **Planejar e simular** e a integridade visual com nomes longos. Dados reais, link online, tradução DAX completa e publicação AI/BI permanecem pendentes. A escrita PBIP possui uma primeira biblioteca local separada da interface, validada somente em fixture sintética.
+- O [Power BI as Code P0](docs/POWERBI-AS-CODE-EVIDENCIAS.md) já executa, em macOS e sem MCP/Desktop, adição e atualização controlada de medidas TMDL e criação de um cartão PBIR em cópia sintética, com baseline/fingerprint, diff, hashes, leitura de retorno, idempotência e rollback. O [handoff](docs/PLANO-POWERBI-AS-CODE-HANDOFF.md) mantém os gates Windows/Desktop, MCP, demais visuais e comparação posterior com PBI-A/B/C/D. Não há recriação completa de dashboard nem homologação DAX/números/RLS nesta fatia.
 - O [plano de evolução da versão madura](docs/PLANO-EVOLUCAO-VERSAO-MADURA.md) consolida as pendências de produto, governança, Power BI e harness em ondas com gates: integração/CI, aceite real P1, GOV-001, aquisição/reconciliação, PBIP as Code, piloto PBI-A/B/C/D e execução Whyloom G04–C6. O documento separa validação local, aceite real, bloqueios e planejamento, sem autorizar deploy, provisionamento, campanha ou uso de dados empresariais.
 - A [memória de erros e melhoria contínua](melhoria-continua/README.md) aplica o duplo diamante a problemas reais do projeto, com sintomas, causa raiz, tentativas, solução, prevenção, evidências e linha do tempo. Os agentes consultam essa base antes de investigar; `npm run history:search` localiza aprendizados e a validação do esquema integra testes e build.
 - A [especificação de reconstrução](docs/ESPECIFICACAO-RECONSTRUCAO.md) reúne arquitetura, contratos, endpoints, fluxos OAuth/Genie, normalização visual, segurança, configuração, testes, limitações e referências para análise por outra LLM ou reimplementação.
@@ -22,6 +22,13 @@ Pesquisa, arquitetura e MVP controlado para transformar pedidos em linguagem nat
 - A [galeria interativa de modelos](galeria-modelos/README.md) permite escolher a apresentação antes da geração, comparando seis modelos e 18 gráficos com dados sintéticos.
 
 ## Fluxograma do projeto
+
+![Fluxo animado com as jornadas de texto e Power BI, da entrada à validação, atravessadas por identidade, reversibilidade e aceite humano](docs/assets/fluxo-projeto-animado.svg)
+
+A visão animada separa as jornadas **texto → dashboard** e **Power BI → migração governada**, destacando os gates humanos e os limites das evidências. Ela respeita a preferência de movimento reduzido do sistema; sem animação, todo o conteúdo continua legível.
+
+<details>
+<summary><strong>Ver fluxograma técnico detalhado em Mermaid</strong></summary>
 
 ```mermaid
 flowchart LR
@@ -57,9 +64,11 @@ flowchart LR
   MS --> SY[Gêmeo sintético + dependências + seis layouts]
   SY --> SR[Prévia React e HTML sintético]
   SY --> SD[Plano JSON + amostra + script dbldatagen sem escrita]
-  MS --> MA[AI/BI e cópia PBIP/TMDL: somente plano]
+  MS --> MA[Plano UI para AI/BI e PBIP; escritor P0 local separado]
   PL[Link Power BI] --> PO[OAuth Microsoft: pendente]
 ```
+
+</details>
 
 **Fronteira de governança:** o navegador não recebe tokens Databricks nem client secret. No caminho real, o BFF consulta o Genie com a identidade do usuário. O HTML é uma cópia offline dos dados exibidos; não reautentica, não atualiza e não pode ser revogado depois do download.
 
@@ -90,6 +99,7 @@ Abra `http://localhost:7100` e selecione **Explorar demonstração**. Se a porta
 - **Local, narrativa HTML UX-001 — histórico:** o runtime passou a renderizar um subconjunto restrito de Markdown sem `innerHTML`; HTML bruto e links inseguros ficam como texto. A regressão daquela etapa aprovou **111 testes**, lint, build, `npm audit` e os aceites Chrome sintético e real em 1440/375 px, sem rede. O HTML real anterior foi preservado. Detalhes na seção 19 do aceite.
 - **Databricks Apps, 20/12/2026 — variantes, narrativa e empacotamento:** após uma falha inicial de build diagnosticada como DEPLOY-005, o deployment `01f1fca3fd961d048448c173fab4636f` foi concluído sem alterar recursos ou permissões. A regressão aprovou **120 testes**. A consulta das 15:38 retornou cinco linhas e KPI 55.713; as seis versões mantiveram o snapshot e somente uma geração. O HTML analítico publicado passou sem rede e com narrativa em negrito, e o smoke `RELATORIO-D.pbit` importou 8 páginas e 190 visuais sem regressão estrutural. UX-001, UX-002 e DEPLOY-005 estão `published`. Detalhes na seção 24 do aceite.
 - **Databricks Apps, 20/12/2026 — apresentações e defesa de indicador:** cinco narrativas foram derivadas sem nova consulta, com outliers por 1,5 × IQR, dois tons de defesa e HTML navegável/imprimível em PDF. A regressão aprovou **131 testes**, lint, build e auditoria. O deployment `01f1fcd050ae1e6ebf4df5a6866fbb33` foi aceito com uma pergunta real, KPI 55.713, uma única geração e download sem runtime; o HTML real abriu offline em 1440/375 px sem overflow. A entrega não é PPTX e o aceite usa uma identidade. Detalhes nas seções 25 e 26 do aceite.
+- **Local, 23/12/2026 — Power BI as Code P0:** o cenário ENV-03 em macOS, sem MCP/Desktop, adicionou medida e cartão, atualizou uma expressão de indicador, preservou a origem e passou em preflight dos ponteiros PBIP/PBIR/PBISM, diff, leitura de retorno, idempotência e rollback. A regressão final aprovou **206 testes**, lint, build e `npm audit` sem vulnerabilidades conhecidas. Windows/Desktop, execução DAX, números, RLS e demais visuais continuam pendentes; consulte as [evidências P0](docs/POWERBI-AS-CODE-EVIDENCIAS.md).
 - **Pendente para piloto ampliado:** segunda identidade, acesso negado controlado, erros reais, auditoria persistente e store externo de sessões. AF-05, AF-06 e os aceites de Teams oficial/customizado também permanecem separados.
 
 ## Regras visuais da v0.2.0
@@ -116,6 +126,17 @@ A fábrica aceita PBIX, PBIT e PBIP compactado para recuperar a estrutura dispon
 | Transição híbrida | Plano por etapas | Coexistir e migrar por página/medida com aceite antes da desativação. |
 
 O download JSON preserva a especificação para outra LLM ou desenvolvedor. As opções de plano não criam recursos nem alteram workspaces. Detalhes, projetos reutilizáveis e limites estão em [Power BI → Databricks](docs/POWERBI-PARA-DATABRICKS.md).
+
+### Power BI as Code — P0 local
+
+A biblioteca local `PowerBIChangeSet` manipula uma **cópia PBIP**, sem endpoint público e sem alterar PBIX/PBIT ou relatórios reais. A fixture sintética comprova preflight dos ponteiros PBIP/PBIR/PBISM, adição de medida, atualização de expressão DAX em linha única e criação de cartão com referência semântica, com diff restrito, leitura de retorno, idempotência e rollback. Isso é edição estrutural controlada, não recriação completa de dashboard.
+
+```bash
+cd app
+npm run test:powerbi:as-code
+```
+
+O comando grava cópias e evidências somente em `artifacts/powerbi-as-code/`. Desktop, execução DAX, números, aparência e RLS permanecem `not-run`; os próximos gates e as evidências estão em [Power BI as Code — evidências](docs/POWERBI-AS-CODE-EVIDENCIAS.md).
 
 ## Galeria de modelos
 
@@ -145,6 +166,7 @@ npm run lint
 npm run build
 npm run test:offline:chrome
 npm run test:presentations:chrome # requer servidor local já ativo
+npm run test:powerbi:as-code
 npm audit
 ```
 

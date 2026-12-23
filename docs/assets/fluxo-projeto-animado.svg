@@ -1,0 +1,241 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="960" viewBox="0 0 1440 960" fill="none" role="img" aria-labelledby="title description">
+  <title id="title">Fluxo animado do Databricks Text-to-Dashboard</title>
+  <desc id="description">Duas jornadas: pergunta em texto até React, HTML e apresentações; e Power BI até assessment, simulação, cópia PBIP e homologação. Identidade, reversibilidade e aceite humano atravessam todo o fluxo.</desc>
+  <defs>
+    <linearGradient id="background" x1="80" y1="20" x2="1360" y2="940" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#101A33"/>
+      <stop offset="0.52" stop-color="#081222"/>
+      <stop offset="1" stop-color="#070D18"/>
+    </linearGradient>
+    <linearGradient id="textCard" x1="0" y1="0" x2="248" y2="150" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#102C42"/>
+      <stop offset="1" stop-color="#0D192B"/>
+    </linearGradient>
+    <linearGradient id="pbiCard" x1="0" y1="0" x2="248" y2="150" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#282044"/>
+      <stop offset="1" stop-color="#15172D"/>
+    </linearGradient>
+    <linearGradient id="governance" x1="48" y1="790" x2="1384" y2="916" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0D2730"/>
+      <stop offset="0.5" stop-color="#111D32"/>
+      <stop offset="1" stop-color="#241C37"/>
+    </linearGradient>
+    <radialGradient id="cyanGlow" cx="0" cy="0" r="1" gradientTransform="translate(250 180) rotate(35) scale(560 360)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#18CFF5" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#18CFF5" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="violetGlow" cx="0" cy="0" r="1" gradientTransform="translate(1190 520) rotate(180) scale(580 390)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#9B87F5" stop-opacity="0.15"/>
+      <stop offset="1" stop-color="#9B87F5" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="36" height="36" patternUnits="userSpaceOnUse">
+      <path d="M36 0H0V36" stroke="#A8C2E8" stroke-opacity="0.035"/>
+    </pattern>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="160%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000814" flood-opacity="0.34"/>
+    </filter>
+    <filter id="packetGlow" x="-300%" y="-300%" width="700%" height="700%">
+      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <marker id="arrowText" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="strokeWidth">
+      <path d="M0 0L8 4L0 8Z" fill="#42D7F5"/>
+    </marker>
+    <marker id="arrowPbi" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="strokeWidth">
+      <path d="M0 0L8 4L0 8Z" fill="#AB96FF"/>
+    </marker>
+    <style>
+      text { font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+      .step { fill: #7F93B2; font-size: 13px; font-weight: 750; letter-spacing: 2px; }
+      .lane { font-size: 13px; font-weight: 750; letter-spacing: 1.7px; }
+      .card-title { fill: #F2F7FF; font-size: 19px; font-weight: 720; }
+      .card-copy { fill: #A9BCD5; font-size: 14px; font-weight: 450; }
+      .card-note { fill: #7F95B4; font-size: 12px; font-weight: 500; }
+      .badge { font-size: 10px; font-weight: 800; letter-spacing: 1.2px; }
+      .flow { fill: none; stroke-width: 2; stroke-linecap: round; stroke-dasharray: 5 8; animation: dash 1.4s linear infinite; }
+      .flow-text { stroke: #42D7F5; stroke-opacity: 0.62; }
+      .flow-pbi { stroke: #AB96FF; stroke-opacity: 0.62; }
+      .packet { filter: url(#packetGlow); }
+      .live-dot { transform-origin: center; animation: breathe 2.2s ease-in-out infinite; }
+      .ambient { animation: ambient 8s ease-in-out infinite alternate; }
+      .card { filter: url(#shadow); }
+      @keyframes dash { to { stroke-dashoffset: -26; } }
+      @keyframes breathe { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+      @keyframes ambient { from { opacity: .62; } to { opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) {
+        .flow, .live-dot, .ambient { animation: none; }
+        .packet { display: none; }
+      }
+    </style>
+  </defs>
+
+  <rect width="1440" height="960" rx="28" fill="url(#background)"/>
+  <rect width="1440" height="960" rx="28" fill="url(#grid)"/>
+  <g class="ambient">
+    <rect width="1440" height="960" rx="28" fill="url(#cyanGlow)"/>
+    <rect width="1440" height="960" rx="28" fill="url(#violetGlow)"/>
+  </g>
+
+  <g aria-label="Cabeçalho">
+    <text x="48" y="66" fill="#F5F8FF" font-size="34" font-weight="760">Do pedido à decisão, com evidências.</text>
+    <text x="48" y="101" fill="#9CB0CB" font-size="16">Duas entradas · escolhas humanas · contratos validados · destinos preserváveis</text>
+    <rect x="1205" y="48" width="179" height="38" rx="19" fill="#102D2E" stroke="#2A8D86" stroke-opacity="0.55"/>
+    <circle class="live-dot" cx="1227" cy="67" r="5" fill="#55E6C1"/>
+    <text x="1242" y="72" fill="#8CF2D7" font-size="12" font-weight="750" letter-spacing="1.4">FLUXO ANIMADO</text>
+  </g>
+
+  <g aria-label="Etapas">
+    <text class="step" x="48" y="157">01 · ENTRAR</text>
+    <text class="step" x="320" y="157">02 · COMPREENDER</text>
+    <text class="step" x="592" y="157">03 · ESCOLHER</text>
+    <text class="step" x="864" y="157">04 · CONSTRUIR</text>
+    <text class="step" x="1136" y="157">05 · VALIDAR</text>
+  </g>
+
+  <g aria-label="Jornada de texto">
+    <rect x="48" y="184" width="210" height="30" rx="15" fill="#0D2C3B" stroke="#2B8DA5" stroke-opacity="0.45"/>
+    <circle cx="66" cy="199" r="4" fill="#42D7F5"/>
+    <text class="lane" x="79" y="204" fill="#7DE7FA">JORNADA 1 · TEXTO</text>
+
+    <g class="card">
+      <rect x="48" y="240" width="248" height="150" rx="18" fill="url(#textCard)" stroke="#42D7F5" stroke-opacity="0.34"/>
+      <rect x="66" y="258" width="91" height="23" rx="11.5" fill="#123D4C"/>
+      <text class="badge" x="77" y="274" fill="#7DE7FA">REAL OU DEMO</text>
+      <text class="card-title" x="66" y="315">Pergunta em texto</text>
+      <text class="card-copy" x="66" y="343">Teams: cartão + link</text>
+      <text class="card-note" x="66" y="369">Você descreve a decisão desejada.</text>
+    </g>
+
+    <g class="card">
+      <rect x="320" y="240" width="248" height="150" rx="18" fill="url(#textCard)" stroke="#42D7F5" stroke-opacity="0.34"/>
+      <rect x="338" y="258" width="74" height="23" rx="11.5" fill="#123D4C"/>
+      <text class="badge" x="350" y="274" fill="#7DE7FA">GOVERNADO</text>
+      <text class="card-title" x="338" y="315">Genie + SQL</text>
+      <text class="card-copy" x="338" y="343">OAuth/OBO · Unity Catalog</text>
+      <text class="card-note" x="338" y="369">Identidade e tokens somente no BFF.</text>
+    </g>
+
+    <g class="card">
+      <rect x="592" y="240" width="248" height="150" rx="18" fill="url(#textCard)" stroke="#42D7F5" stroke-opacity="0.34"/>
+      <rect x="610" y="258" width="80" height="23" rx="11.5" fill="#123D4C"/>
+      <text class="badge" x="622" y="274" fill="#7DE7FA">GATE HUMANO</text>
+      <text class="card-title" x="610" y="315">Escolha do layout</text>
+      <text class="card-copy" x="610" y="343">3 sugestões · 6 modelos</text>
+      <text class="card-note" x="610" y="369">Apresentação revisada antes da geração.</text>
+    </g>
+
+    <g class="card">
+      <rect x="864" y="240" width="248" height="150" rx="18" fill="url(#textCard)" stroke="#42D7F5" stroke-opacity="0.34"/>
+      <rect x="882" y="258" width="74" height="23" rx="11.5" fill="#123D4C"/>
+      <text class="badge" x="894" y="274" fill="#7DE7FA">INTERATIVO</text>
+      <text class="card-title" x="882" y="315">Dashboard React</text>
+      <text class="card-copy" x="882" y="343">KPIs · gráficos · tabela · SQL</text>
+      <text class="card-note" x="882" y="369">DashboardSpec validado no fluxo.</text>
+    </g>
+
+    <g class="card">
+      <rect x="1136" y="240" width="248" height="150" rx="18" fill="url(#textCard)" stroke="#42D7F5" stroke-opacity="0.34"/>
+      <rect x="1154" y="258" width="70" height="23" rx="11.5" fill="#123D4C"/>
+      <text class="badge" x="1166" y="274" fill="#7DE7FA">PORTÁTIL</text>
+      <text class="card-title" x="1154" y="315">Revisar &amp; exportar</text>
+      <text class="card-copy" x="1154" y="343">HTML offline · 5 narrativas</text>
+      <text class="card-note" x="1154" y="369">Snapshot: não atualiza nem reautentica.</text>
+    </g>
+
+    <path class="flow flow-text" d="M296 315H316" marker-end="url(#arrowText)"/>
+    <path class="flow flow-text" d="M568 315H588" marker-end="url(#arrowText)"/>
+    <path class="flow flow-text" d="M840 315H860" marker-end="url(#arrowText)"/>
+    <path class="flow flow-text" d="M1112 315H1132" marker-end="url(#arrowText)"/>
+    <circle class="packet" r="4.5" fill="#8EEBFC"><animateMotion dur="2.8s" repeatCount="indefinite" path="M296 315H316"/></circle>
+    <circle class="packet" r="4.5" fill="#8EEBFC"><animateMotion begin="-.7s" dur="2.8s" repeatCount="indefinite" path="M568 315H588"/></circle>
+    <circle class="packet" r="4.5" fill="#8EEBFC"><animateMotion begin="-1.4s" dur="2.8s" repeatCount="indefinite" path="M840 315H860"/></circle>
+    <circle class="packet" r="4.5" fill="#8EEBFC"><animateMotion begin="-2.1s" dur="2.8s" repeatCount="indefinite" path="M1112 315H1132"/></circle>
+  </g>
+
+  <g aria-label="Jornada Power BI">
+    <rect x="48" y="424" width="235" height="30" rx="15" fill="#251E40" stroke="#8D78DC" stroke-opacity="0.5"/>
+    <circle cx="66" cy="439" r="4" fill="#AB96FF"/>
+    <text class="lane" x="79" y="444" fill="#C5B8FF">JORNADA 2 · POWER BI</text>
+
+    <g class="card">
+      <rect x="48" y="480" width="248" height="150" rx="18" fill="url(#pbiCard)" stroke="#AB96FF" stroke-opacity="0.36"/>
+      <rect x="66" y="498" width="95" height="23" rx="11.5" fill="#332958"/>
+      <text class="badge" x="78" y="514" fill="#C5B8FF">SOMENTE LEITURA</text>
+      <text class="card-title" x="66" y="555">PBIX · PBIT · PBIP</text>
+      <text class="card-copy" x="66" y="583">Arquivo, ZIP ou pasta</text>
+      <text class="card-note" x="66" y="609">Definições processadas em memória.</text>
+    </g>
+
+    <g class="card">
+      <rect x="320" y="480" width="248" height="150" rx="18" fill="url(#pbiCard)" stroke="#AB96FF" stroke-opacity="0.36"/>
+      <rect x="338" y="498" width="65" height="23" rx="11.5" fill="#332958"/>
+      <text class="badge" x="350" y="514" fill="#C5B8FF">BASELINE</text>
+      <text class="card-title" x="338" y="555">Assessment</text>
+      <text class="card-copy" x="338" y="583">Modelo · visuais · linhagem</text>
+      <text class="card-note" x="338" y="609">PowerBIReportSpec + fingerprint.</text>
+    </g>
+
+    <g class="card">
+      <rect x="592" y="480" width="248" height="150" rx="18" fill="url(#pbiCard)" stroke="#AB96FF" stroke-opacity="0.36"/>
+      <rect x="610" y="498" width="80" height="23" rx="11.5" fill="#332958"/>
+      <text class="badge" x="622" y="514" fill="#C5B8FF">GATE HUMANO</text>
+      <text class="card-title" x="610" y="555">Planejar &amp; simular</text>
+      <text class="card-copy" x="610" y="583">Escopo · dependências · 7 rotas</text>
+      <text class="card-note" x="610" y="609">Prévia sintética não homologa produção.</text>
+    </g>
+
+    <g class="card">
+      <rect x="864" y="480" width="248" height="150" rx="18" fill="url(#pbiCard)" stroke="#AB96FF" stroke-opacity="0.36"/>
+      <rect x="882" y="498" width="98" height="23" rx="11.5" fill="#332958"/>
+      <text class="badge" x="894" y="514" fill="#C5B8FF">ORIGINAL INTACTO</text>
+      <text class="card-title" x="882" y="555">Prévias &amp; cópia PBIP</text>
+      <text class="card-copy" x="882" y="583">React · HTML · P0 as Code</text>
+      <text class="card-note" x="882" y="609">Escrita local limitada à fixture P0.</text>
+    </g>
+
+    <g class="card">
+      <rect x="1136" y="480" width="248" height="150" rx="18" fill="url(#pbiCard)" stroke="#AB96FF" stroke-opacity="0.36"/>
+      <rect x="1154" y="498" width="70" height="23" rx="11.5" fill="#332958"/>
+      <text class="badge" x="1166" y="514" fill="#C5B8FF">EVIDÊNCIA</text>
+      <text class="card-title" x="1154" y="555">Homologar &amp; decidir</text>
+      <text class="card-copy" x="1154" y="583">Valores · tempos · cobertura</text>
+      <text class="card-note" x="1154" y="609">Aprovação limitada ao escopo testado.</text>
+    </g>
+
+    <path class="flow flow-pbi" d="M296 555H316" marker-end="url(#arrowPbi)"/>
+    <path class="flow flow-pbi" d="M568 555H588" marker-end="url(#arrowPbi)"/>
+    <path class="flow flow-pbi" d="M840 555H860" marker-end="url(#arrowPbi)"/>
+    <path class="flow flow-pbi" d="M1112 555H1132" marker-end="url(#arrowPbi)"/>
+    <circle class="packet" r="4.5" fill="#D0C4FF"><animateMotion dur="3.1s" repeatCount="indefinite" path="M296 555H316"/></circle>
+    <circle class="packet" r="4.5" fill="#D0C4FF"><animateMotion begin="-.8s" dur="3.1s" repeatCount="indefinite" path="M568 555H588"/></circle>
+    <circle class="packet" r="4.5" fill="#D0C4FF"><animateMotion begin="-1.6s" dur="3.1s" repeatCount="indefinite" path="M840 555H860"/></circle>
+    <circle class="packet" r="4.5" fill="#D0C4FF"><animateMotion begin="-2.4s" dur="3.1s" repeatCount="indefinite" path="M1112 555H1132"/></circle>
+  </g>
+
+  <g aria-label="Proteção do Power BI as Code">
+    <path d="M716 630V665H988V692" stroke="#E7B96A" stroke-opacity="0.55" stroke-width="1.5" stroke-dasharray="4 7"/>
+    <rect x="592" y="665" width="520" height="66" rx="16" fill="#2C251A" stroke="#E7B96A" stroke-opacity="0.48"/>
+    <circle cx="619" cy="698" r="10" fill="#E7B96A" fill-opacity="0.16" stroke="#E7B96A" stroke-opacity="0.65"/>
+    <path d="M615 698L618 701L624 694" stroke="#F6CF8B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="641" y="692" fill="#F7D79D" font-size="13" font-weight="750" letter-spacing="1">P0 LOCAL · CÓPIA SINTÉTICA</text>
+    <text x="641" y="714" fill="#C9B99D" font-size="13">Baseline → diff → hashes → idempotência → rollback</text>
+  </g>
+
+  <g aria-label="Camada transversal de governança">
+    <rect x="48" y="782" width="1336" height="124" rx="20" fill="url(#governance)" stroke="#7FA4C9" stroke-opacity="0.22"/>
+    <text x="72" y="813" fill="#839AB8" font-size="11" font-weight="800" letter-spacing="1.8">GOVERNANÇA TRANSVERSAL</text>
+    <line x1="493" y1="831" x2="493" y2="883" stroke="#8FA8C8" stroke-opacity="0.16"/>
+    <line x1="938" y1="831" x2="938" y2="883" stroke="#8FA8C8" stroke-opacity="0.16"/>
+    <circle cx="77" cy="851" r="5" fill="#55E6C1"/>
+    <text x="93" y="856" fill="#DDFBF2" font-size="15" font-weight="700">IDENTIDADE</text>
+    <text x="72" y="882" fill="#9EB7C6" font-size="13">OAuth/OBO · tokens somente no BFF</text>
+    <circle cx="522" cy="851" r="5" fill="#E7B96A"/>
+    <text x="538" y="856" fill="#FBECCE" font-size="15" font-weight="700">REVERSIBILIDADE</text>
+    <text x="517" y="882" fill="#C5B9A4" font-size="13">Baseline · diff · hashes · rollback</text>
+    <circle cx="967" cy="851" r="5" fill="#AB96FF"/>
+    <text x="983" y="856" fill="#E5DEFF" font-size="15" font-weight="700">ACEITE HUMANO</text>
+    <text x="962" y="882" fill="#B8ACCA" font-size="13">Números · estrutura · RLS · performance</text>
+  </g>
+
+  <text x="48" y="937" fill="#687E9B" font-size="11">A animação representa o fluxo do produto; não indica execução automática nem homologação de dados reais.</text>
+</svg>
