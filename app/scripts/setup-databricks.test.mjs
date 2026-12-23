@@ -199,6 +199,19 @@ async function runSetupWithAnswers(t, args, answers) {
 const chooseHtml = { prompt: 'Escolha 1, 2 ou 3 [', input: '3\n' }
 const skipDependencies = { prompt: 'Instalar/validar dependências com npm ci agora? [S/n]:', input: 'n\n' }
 
+async function terminateSetupTree(child, signal = 'SIGTERM') {
+  if (process.platform !== 'win32') {
+    child.kill(signal)
+    return
+  }
+  if (!child.pid) throw new Error('PID do assistente indisponível para encerramento no Windows.')
+  const killer = spawn('taskkill', ['/pid', String(child.pid), '/t', '/f'], { stdio: 'ignore' })
+  await new Promise((resolve, reject) => {
+    killer.once('error', reject)
+    killer.once('close', (code) => code === 0 ? resolve() : reject(new Error(`taskkill terminou com código ${code}.`)))
+  })
+}
+
 test('setup:html executa sem Databricks CLI e sem instalar dependências automaticamente', async (t) => {
   const result = await runSetupWithAnswers(t, ['--html'], [skipDependencies])
   assert.equal(result.status, 0, result.stderr)
@@ -229,12 +242,14 @@ test('setup:auto inicia demonstração, verifica saúde e encerra sem deixar ser
     env: { ...withoutCli, DTD_SETUP_NO_BROWSER: '1', DTD_SETUP_PORT: String(port) },
     stdio: ['ignore', 'pipe', 'pipe'],
   })
-  t.after(() => { if (child.exitCode === null) child.kill('SIGKILL') })
+  t.after(async () => {
+    if (child.exitCode === null && child.signalCode === null) await terminateSetupTree(child, 'SIGKILL')
+  })
   let stdout = ''
   let stderr = ''
   child.stdout.on('data', (chunk) => { stdout += chunk })
   child.stderr.on('data', (chunk) => { stderr += chunk })
-  const closed = new Promise((resolve) => child.once('close', resolve))
+  const closed = new Promise((resolve) => child.once('close', (code, signal) => resolve({ code, signal })))
   let timer
   try {
     await Promise.race([
@@ -250,8 +265,14 @@ test('setup:auto inicia demonstração, verifica saúde e encerra sem deixar ser
     assert.deepEqual(await response.json(), { status: 'ok' })
     assert.match(stdout, /Health check aprovado/)
     assert.match(stdout, /Todos os números são sintéticos/)
-    child.kill('SIGTERM')
-    assert.equal(await closed, 0, stderr)
+    await terminateSetupTree(child)
+    const outcome = await closed
+    if (process.platform === 'win32') assert.equal(outcome.code, 1, stderr)
+    else assert.equal(outcome.code, 0, stderr)
+    await assert.rejects(async () => {
+      const response = await fetch(`http://localhost:${port}/api/health`, { signal: AbortSignal.timeout(2_000) })
+      await response.body?.cancel()
+    }, 'O servidor continuou respondendo depois do encerramento do assistente.')
   } finally {
     clearTimeout(timer)
   }
