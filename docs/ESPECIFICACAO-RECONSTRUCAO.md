@@ -8,6 +8,8 @@
 
 **Público:** outra LLM, desenvolvedores, arquitetos, segurança e revisores técnicos
 
+> **Continuação atual:** comece por `TODO.md` e `docs/PLANO-EVOLUCAO-VERSAO-MADURA.md`. Para Power BI as Code, use `docs/PLANO-POWERBI-AS-CODE-HANDOFF.md`. Os incrementos posteriores incluem o candidato Redis local e o comparador `IndependentTableEvidence`; ambos têm validação local, mas não comprovam store real, aquisição online ou aceite multiusuário. Consulte os ADRs GOV-001/PBI-005 e o changelog. Datas, contagens e deployments deste documento são históricos quando divergirem do plano atual.
+
 ## 1. Como usar este documento
 
 Esta especificação permite analisar ou reconstruir o projeto sem depender da conversa que o originou. Ela descreve o estado observável do código, os contratos, as decisões de arquitetura, os testes e as lacunas.
