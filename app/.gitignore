@@ -29,5 +29,8 @@ offline-runtime
 .env.*
 !.env.example
 
+# Artefatos locais de testes e aceite
+artifacts/
+
 # Artefatos de compilação TypeScript
 *.tsbuildinfo

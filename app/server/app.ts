@@ -1,5 +1,5 @@
 import express, { type NextFunction, type Request, type RequestHandler, type Response } from 'express'
-import session from 'express-session'
+import session, { type Store } from 'express-session'
 import helmet from 'helmet'
 import { ipKeyGenerator, rateLimit } from 'express-rate-limit'
 import { z } from 'zod'
@@ -70,7 +70,13 @@ export function apiErrorHandler(error: unknown, req: Request, res: Response, _ne
   return res.status(500).json({ error: 'Não foi possível concluir a operação. Tente novamente.', code: 'INTERNAL_ERROR' })
 }
 
-export function createApp(teamsRouter?: RequestHandler) {
+export interface AppOptions {
+  sessionStore?: Store
+  sessionStoreReady?: () => boolean
+  acceptanceFixture?: RequestHandler
+}
+
+export function createApp(teamsRouter?: RequestHandler, options: AppOptions = {}) {
   const app = express()
   app.disable('x-powered-by')
   if (teamsRouter) app.use(teamsRouter)
@@ -88,12 +94,18 @@ export function createApp(teamsRouter?: RequestHandler) {
   app.use((req, res, next) => req.path === '/api/powerbi/import' ? next() : jsonParser(req, res, next))
   app.use(session({
     name: 'dtd.sid', secret: config.sessionSecret, resave: false, saveUninitialized: false, rolling: true,
+    store: options.sessionStore,
     cookie: { httpOnly: true, sameSite: 'lax', secure: config.production, maxAge: 8 * 60 * 60 * 1_000 },
   }))
   app.use('/api', sameOriginGuard)
   app.use('/api', rateLimit({ windowMs: 5 * 60 * 1_000, limit: 150, standardHeaders: 'draft-8', legacyHeaders: false, keyGenerator: rateLimitKey }))
 
-  app.get('/api/health', (_req, res) => res.json({ status: 'ok' }))
+  app.get('/api/health', (_req, res) => {
+    if (options.sessionStoreReady && !options.sessionStoreReady()) {
+      return res.status(503).json({ status: 'unavailable', code: 'SESSION_STORE_UNAVAILABLE' })
+    }
+    return res.json({ status: 'ok' })
+  })
   app.get('/api/auth/session', (req, res) => res.json(publicSession(req)))
   app.get('/api/auth/login', async (req, res, next) => {
     if (config.appsMode) return res.status(409).json({ error: 'A autenticação é gerenciada pelo Databricks Apps. Configure o escopo genie na autorização do usuário.', code: 'APPS_MANAGED_AUTH' })
@@ -201,6 +213,9 @@ export function createApp(teamsRouter?: RequestHandler) {
     })
   })
 
+  if (!config.production && options.acceptanceFixture) {
+    app.use('/api/_acceptance', requireAuth, options.acceptanceFixture)
+  }
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Endpoint não encontrado.' }))
   app.use(apiErrorHandler)
   return app
