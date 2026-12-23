@@ -2,7 +2,7 @@
 
 **Atualizado em:** 23 de dezembro de 2026
 
-**Base de referência:** `main` em `651a06b`, com o fluxo guiado integrado pelo PR **#9**; nova frente no PR **#10**, branch `chore/powerbi-environment-gates`, commit `f32182d`
+**Base de referência:** `main` em `06dc7e2`, com os gates de ambiente integrados pelo PR **#10**; frente atual no PR **#11**, branch `ci/powerbi-windows-env01`, commit `4a5216e`
 
 ## 1. Leitura obrigatória, nesta ordem
 
@@ -17,9 +17,10 @@ O código é a fonte definitiva. Documentos antigos preservam histórico; não r
 
 ## 2. Baseline confirmada
 
-- PRs #1 a #8 mesclados; branches de trabalho integradas encerradas.
+- PRs #1 a #10 mesclados; branches de trabalho integradas encerradas.
 - Regressão da `main` após o P0 Power BI as Code: **206/206 testes**, 34 registros válidos, lint e build aprovados, `npm audit` com zero vulnerabilidades conhecidas.
-- Branch `chore/powerbi-environment-gates`: **215/215 testes**, 34 registros válidos, lint, build e auditoria com zero vulnerabilidades conhecidas no macOS e no Docker Linux/arm64; seleção de cenário validada e P0 aprovado em ENV-03 e ENV-09.
+- PR **#11**, branch `ci/powerbi-windows-env01`, commit `4a5216e`: ENV-01 `passed` em runner Windows do GitHub Actions no run `51461070692`, com **216/216 testes**, nenhum pulado, lint, build, auditoria com zero vulnerabilidades conhecidas e P0 sintético aprovados, sem MCP ou Desktop. A primeira execução (`51435811161`) falhou com 213/216 por premissas do harness, corrigidas sem alterar o produto (CI-002).
+- PR **#10** mesclado em `06dc7e2`, branch `chore/powerbi-environment-gates`: **215/215 testes**, 34 registros válidos, lint, build e auditoria com zero vulnerabilidades conhecidas no macOS e no Docker Linux/arm64; seleção de cenário validada e P0 aprovado em ENV-03 e ENV-09.
 - PR **#9** mesclado em `651a06b`: **212/212 testes**, lint, build e auditoria aprovados; aceite Chrome do fluxo guiado em 1440/375 px sem overflow ou erros de console/HTTP. Os workflows `Validar aplicativo` e `Validar experimento Graph Engine` passaram na `main` nos runs `51407570089` e `51407570038`. Não houve deploy nem teste de usabilidade com pessoas.
 - PR **#8** mesclado em `7603d67`; check `testar` aprovado no PR e workflow `Validar aplicativo` aprovado na `main` no run `51402110608`.
 - Não há deploy, provisionamento, MCP, campanha ou aceite multiusuário real associado a esta baseline. A escrita Power BI ocorreu somente em cópias da fixture sintética local, sem Desktop, execução DAX ou relatórios reais.
@@ -87,7 +88,7 @@ Power BI original + fontes governadas
 
 | Item | Estado | Condição |
 |---|---|---|
-| Windows sem MCP | `not-run` | Repetir ENV-01 com a mesma fixture; ENV-03/macOS e ENV-09/Docker já `passed` |
+| Windows sem MCP | `passed` estrutural | ENV-01: 216/216 testes, lint, build, auditoria e P0 aprovados em runner GitHub Actions; não substitui Desktop nem máquina corporativa |
 | Docker Linux/arm64 | `passed` estrutural | ENV-09: 215/215 testes, lint, build, auditoria e P0 aprovados; não substitui Windows/Desktop |
 | Windows + Desktop | `not-run` | ENV-06: abrir cópia, DAX, screenshots e refresh sintético |
 | Expansão de modelo/dados/visuais e recriação | `not-run` | P1/P2 incrementais após gates P0; cartão atual não é conversor completo |
@@ -111,4 +112,4 @@ Power BI original + fontes governadas
 
 ## 7. Prompt curto para a próxima LLM
 
-> Leia `AGENTS.md`, `TODO.md`, `docs/POWERBI-AS-CODE-EVIDENCIAS.md` e `docs/ROTEIRO-VALIDACAO-EXTERNA.md`. O P0 ENV-03 está integrado na `main` pelo PR #8 e o fluxo guiado pelo PR #9/`651a06b`, com CI verde; não os reescreva. O PR #10, branch `chore/powerbi-environment-gates`, acrescenta seleção de cenário, roteiros externos e ENV-09/Docker Linux/arm64, com 215 testes e todos os gates locais verdes; confira a CI e obtenha revisão/autorização antes de merge. Teste de usabilidade com pessoas continua pendente. Os próximos gates técnicos são ENV-01 Windows sem MCP e ENV-06 Windows + Desktop; Docker não substitui esses hosts. O piloto final exige novo Power BI + React/HTML reconciliados com a origem conforme a seção 4. Não use relatórios reais, MCP, nuvem ou deploy sem autorização específica.
+> Leia `AGENTS.md`, `TODO.md`, `docs/POWERBI-AS-CODE-EVIDENCIAS.md` e `docs/ROTEIRO-VALIDACAO-EXTERNA.md`. O P0 ENV-03 está integrado na `main` pelo PR #8 e o fluxo guiado pelo PR #9/`651a06b`, com CI verde; não os reescreva. O PR #10/`06dc7e2` integrou seleção de cenário, roteiros externos e ENV-09/Docker Linux/arm64. O PR #11, branch `ci/powerbi-windows-env01`, acrescenta o workflow Windows e aprovou ENV-01 com 216 testes; confira a CI e obtenha autorização antes de merge. Teste de usabilidade com pessoas continua pendente. O próximo gate técnico é ENV-06 Windows + Desktop; Docker e o runner Windows não o substituem. O piloto final exige novo Power BI + React/HTML reconciliados com a origem conforme a seção 4. Não use relatórios reais, MCP, nuvem ou deploy sem autorização específica.
