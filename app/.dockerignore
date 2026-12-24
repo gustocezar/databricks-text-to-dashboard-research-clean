@@ -1,0 +1,28 @@
+# Dependências e saídas geradas: a imagem instala e compila as próprias.
+node_modules
+dist
+dist-ssr
+offline-runtime
+*.tsbuildinfo
+
+# Segredos nunca entram na imagem; são informados ao executar o contêiner.
+.env
+.env.*
+*.local
+
+# Artefatos e relatórios locais
+artifacts
+logs
+*.log
+.visual
+*.zip
+*.pbit
+*.pbix
+
+.git
+.gitignore
+.dockerignore
+Dockerfile
+.DS_Store
+.vscode
+.idea

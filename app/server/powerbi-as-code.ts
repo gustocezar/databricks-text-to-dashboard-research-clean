@@ -289,28 +289,38 @@ function validateOperations(snapshot: PowerBIProjectSnapshot, measures: MeasureT
   }
 }
 
+// TMDL exige aspas simples em nomes com espaço ou pontuação; o apóstrofo interno é duplicado.
+function tmdlName(name: string) {
+  return /^[\p{L}_][\p{L}\p{N}_]*$/u.test(name) ? name : `'${name.replaceAll("'", "''")}'`
+}
+
 function measureBlock(operation: PowerBIAddMeasure | PowerBIUpdateMeasure, newline: string) {
   const lines = operation.expression.split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
-  const first = `\tmeasure ${operation.name} =${lines.length === 1 ? ` ${lines[0]}` : ''}`
-  const continuation = lines.length > 1 ? lines.map((line) => `\t\t${line}`) : []
+  const first = `\tmeasure ${tmdlName(operation.name)} =${lines.length === 1 ? ` ${lines[0]}` : ''}`
+  // A expressão multilinha fica um nível abaixo das propriedades da medida.
+  const continuation = lines.length > 1 ? lines.map((line) => `\t\t\t${line}`) : []
+  // TMDL não aceita a propriedade `description`; a descrição é escrita com `///` antes do objeto.
+  const description = operation.op === 'add-measure' && operation.description
+    ? [`\t/// ${operation.description}`]
+    : []
   const properties = operation.op === 'add-measure'
     ? [
         ...(operation.formatString ? [`\t\tformatString: ${operation.formatString}`] : []),
-        ...(operation.description ? [`\t\tdescription: ${JSON.stringify(operation.description)}`] : []),
       ]
     : []
-  return [...first.split('\n'), ...continuation, ...properties].join(newline)
+  return [...description, first, ...continuation, ...properties].join(newline)
 }
 
 function updateMeasureText(content: string, operation: PowerBIAddMeasure | PowerBIUpdateMeasure) {
   const newline = content.includes('\r\n') ? '\r\n' : '\n'
   if (operation.op === 'update-measure') {
-    const escapedName = operation.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-    const pattern = new RegExp(`^\\tmeasure\\s+${escapedName}\\s*=\\s*([^\\r\\n]+)$`, 'im')
+    const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const names = [operation.name, `'${operation.name.replaceAll("'", "''")}'`].map(escapeRegExp).join('|')
+    const pattern = new RegExp(`^\\tmeasure\\s+(?:${names})\\s*=\\s*([^\\r\\n]+)$`, 'im')
     const match = pattern.exec(content)
     if (!match) throw new Error(`A medida ${operation.name} não usa uma expressão TMDL de linha única; atualização cirúrgica bloqueada.`)
     if (match[1]!.trim() !== operation.expectedExpression.trim()) throw new Error(`A expressão TMDL atual de ${operation.name} diverge da baseline esperada.`)
-    return content.replace(pattern, measureBlock(operation, newline))
+    return content.replace(pattern, () => measureBlock(operation, newline))
   }
   const block = measureBlock(operation, newline)
   const partition = /^\tpartition\s/im.exec(content)

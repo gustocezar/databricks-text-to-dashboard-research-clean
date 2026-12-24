@@ -834,5 +834,49 @@
       {"date": "2026-12-23", "event": "Run 51461070692 do PR #11, commit 4a5216e, aprovou a correção no Windows com 216/216 testes e o P0 ENV-01."},
       {"date": "2026-12-23", "event": "Reincidência no run 51464067062, commit c35198f: 215/216, com taskkill 128 no setup:auto. O harness passou a verificar o estado final e ganhou um teste determinístico; o produto não foi alterado."}
     ]
+  },
+  {
+    "id": "PBI-009",
+    "title": "TMDL gerado era recusado pela biblioteca oficial da Microsoft",
+    "status": "validated-local",
+    "areas": [
+      "powerbi",
+      "tmdl",
+      "pbip",
+      "fixture",
+      "validação"
+    ],
+    "symptoms": [
+      "TMDL Format Error: Invalid indentation was detected em measure com espaço no nome",
+      "Unsupported property - description is not a supported property in the current context",
+      "P0 passed com projeto que o Power BI provavelmente não abriria"
+    ],
+    "root_cause": "O escritor e a fixture não colocavam aspas simples em nomes com espaço, e a descrição era gravada como propriedade description. O parser de leitura do projeto é tolerante e aceitava os dois casos, então a leitura de retorno confirmava um arquivo inválido.",
+    "double_diamond": {
+      "discover": "Na preparação de ENV-06, a fixture e a cópia P0 foram abertas com TmdlSerializer, do pacote Microsoft.AnalysisServices 19, que recusou ambas na primeira medida com espaço no nome.",
+      "define": "O problema era a validação circular: escritor e leitor compartilhavam a mesma tolerância. Corrigir só a fixture esconderia o defeito nas medidas geradas.",
+      "develop": "Variantes isoladas mostraram que as aspas resolvem a leitura do nome e que description é recusada, enquanto /// é aceito. O recuo da expressão multilinha também foi separado do recuo das propriedades.",
+      "deliver": "A fixture, a cópia P0 e um caso com expressão multilinha e nome com pontuação foram aceitos pela biblioteca oficial. Os JSONs passaram nos schemas publicados. A abertura no Desktop continua not-run."
+    },
+    "solution": "Colocar aspas em nomes que não são identificadores simples, escrever a descrição com /// e recuar a expressão multilinha um nível abaixo das propriedades.",
+    "prevention": [
+      "Validar formato gerado com a ferramenta oficial, não só com o próprio leitor",
+      "Não tratar leitura de retorno por parser tolerante como prova de compatibilidade"
+    ],
+    "evidence": [
+      "app/server/powerbi-as-code.ts",
+      "app/fixtures/powerbi-as-code/Synthetic.SemanticModel/definition/tables/Sales.tmdl",
+      "docs/POWERBI-AS-CODE-EVIDENCIAS.md"
+    ],
+    "regression": [
+      "app/server/powerbi-as-code.test.ts: aspas, descrição com /// e expressão multilinha"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2026-12-23",
+        "event": "Defeito encontrado antes de ENV-06 com a biblioteca oficial e corrigido no escritor e na fixture. Limite conhecido: nome com apóstrofo é bloqueado na leitura de retorno, sem aprovar a cópia."
+      }
+    ]
   }
 ]
