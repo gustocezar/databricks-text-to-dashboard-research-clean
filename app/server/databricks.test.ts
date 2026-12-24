@@ -171,6 +171,19 @@ test('regra de acesso por linha entra na visão, e sem tradução a visão não 
   assert.match(blocked.baseViews[0]!.reason!, /acesso por linha/)
 })
 
+test('primeiro e último de um texto seguem a ordem do alfabeto, sem diferenciar maiúsculas', () => {
+  const converter = new DatabricksConverter(small({ Primeiro: 'MIN(F[t])', Ultimo: 'MAX(F[t])' }), target)
+  const { sql } = converter.query(`EVALUATE\nSUMMARIZECOLUMNS('F'[k], "v1", 'F'[Primeiro], "v2", 'F'[Ultimo])`)
+  assert.match(sql!, /MIN_BY\(`f_t`, `f_t` COLLATE UNICODE_CI\)/)
+  assert.match(sql!, /MAX_BY\(`f_t`, `f_t` COLLATE UNICODE_CI\)/)
+})
+
+test('visual com campo que saiu do modelo não derruba a conversão dos outros', () => {
+  const partial = planOf(source('databricks', (files) => { const path = [...files.keys()].find((item) => item.endsWith('/visuals/canais/visual.json'))!; files.set(path, files.get(path)!.replace('"Entity": "Vendas"', '"Entity": "Removida"')) }))
+  assert.match(check('visaoGeral/canais', partial).reason!, /tabela não encontrada: Removida/)
+  assert.ok(check('visaoGeral/categorias', partial).sql)
+})
+
 test('relatório ligado a modelo publicado pede o arquivo do modelo', () => {
   const input = source('databricks')
   assert.throws(() => planDatabricks({ ...input.spec, model: { tables: [], relationships: [], roles: [] } }, planPowerBIChecks(input), target), DatabricksPlanError)
