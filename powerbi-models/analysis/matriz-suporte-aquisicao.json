@@ -7,9 +7,8 @@
   "adr": "docs/adr/PBI-005-aquisicao-reconciliacao.md",
   "realPilotExecutable": false,
   "humanDecisionDependencies": {
-    "pendingCount": 20,
-    "queue": "powerbi-models/analysis/fila-decisoes-negocio.json",
-    "requiredBeforeImplementation": ["pilot-scope", "canonical-grain-and-relationships", "two-divergent-measures", "target-route"]
+    "queue": "documento local, fora do Git",
+    "requiredBeforeImplementation": ["pilot-scope", "canonical-grain-and-relationships", "divergent-measures", "target-route"]
   },
   "authorizations": {
     "oauthMicrosoftConsent": "pending",
@@ -18,7 +17,7 @@
     "realEvidenceCapture": "not-executed"
   },
   "capabilities": [
-    {"id": "structure-pbit", "area": "source", "capability": "Leitura estrutural PBIT/PBIR/TMDL", "localState": "implemented-local", "realState": "four-files-structural-only", "pilotSupport": "available-structure-only", "limits": "containsData=false; não adquire valores nem executa DAX/Power Query"},
+    {"id": "structure-pbit", "area": "source", "capability": "Leitura estrutural PBIT/PBIR/TMDL", "localState": "implemented-local", "realState": "structural-only", "pilotSupport": "available-structure-only", "limits": "containsData=false; não adquire valores nem executa DAX/Power Query"},
     {"id": "manual-evidence", "area": "source", "capability": "Importação de evidências fornecidas", "localState": "implemented-local", "realState": "synthetic-acceptance-only", "pilotSupport": "fallback-controlled", "limits": "Não é aquisição autônoma; contexto e proveniência atuais são limitados"},
     {"id": "online-definition", "area": "source", "capability": "Leitura online de definição Power BI/Fabric", "localState": "designed-not-implemented", "realState": "blocked-authorization", "pilotSupport": "candidate", "limits": "Exige OAuth, consentimento, permissões e validação de API/tenant"},
     {"id": "online-dax", "area": "source", "capability": "Consulta DAX read-only ao modelo original", "localState": "designed-not-implemented", "realState": "blocked-authorization", "pilotSupport": "candidate-after-A1", "limits": "Somente medidas/contextos aprovados; disponibilidade e restrições precisam ser verificadas no tenant"},

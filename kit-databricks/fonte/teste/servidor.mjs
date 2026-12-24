@@ -1,0 +1,107 @@
+// Power BI, Fabric, Databricks e Genie de mentira, só com a Loja Fictícia. Nada sai do computador.
+// Uso: node servidor.mjs <kit> <porta> <falha plantada> <pasta com os dados do teste> [endereço do Spark]
+// Com Spark, as consultas rodam de verdade e ficam gravadas em spark.json; sem Spark, valem as respostas gravadas.
+import http from 'node:http'
+import { createHash } from 'node:crypto'
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+const [, , kit, porta, falha = 'nenhuma', dados, spark] = process.argv
+const ler = (p) => JSON.parse(readFileSync(p, 'utf8'))
+const powerbi = new Map(ler(join(dados, 'powerbi.json')).results.map((r) => [r.id, r]))
+const gravadas = join(dados, 'spark.json'), respostas = existsSync(gravadas) ? ler(gravadas) : {}
+const ultimo = (nome) => { const p = join(kit, 'resultados'); return ler(join(p, readdirSync(p).sort().at(-1), 'loja', nome)) }
+const base64 = (t) => Buffer.from(t).toString('base64')
+const OP = '11111111-1111-4111-8111-111111111111', AREA = '22222222-2222-4222-8222-222222222222', MODELO = '33333333-3333-4333-8333-333333333333', chamadas = []
+let formato, desafio, visoes = !['criar', 'sem-visoes'].includes(falha), n = 0
+const comandos = new Map(), conversas = new Map()
+
+async function sql(texto) {
+  const id = createHash('sha256').update(texto).digest('hex')
+  if (spark) { respostas[id] = await (await fetch(spark, { method: 'POST', body: texto })).json(); writeFileSync(gravadas, JSON.stringify(respostas)) }
+  return respostas[id] ?? { erro: 'consulta sem resposta gravada' }
+}
+const comando = (id, r) => ({ statement_id: id, status: { state: 'SUCCEEDED' }, manifest: { format: 'JSON_ARRAY', schema: { columns: r.colunas }, truncated: false }, result: { data_array: r.linhas } })
+const erroSql = (id, codigo, texto) => ({ statement_id: id, status: { state: 'FAILED', error: { error_code: codigo, message: texto } } })
+
+async function executar(texto) {
+  const id = `cmd-${++n}`
+  if (/^CREATE VIEW /.test(texto)) { if (falha === 'criar') visoes = true; return visoes ? comando(id, { colunas: [], linhas: [] }) : erroSql(id, 'PERMISSION_DENIED', 'sem CREATE') }
+  if (/information_schema|system\.access/.test(texto)) return falha === 'sem-tabela' ? erroSql(id, 'BAD_REQUEST', '[INSUFFICIENT_PERMISSIONS] User does not have USE SCHEMA') : comando(id, { colunas: [{ name: 'a', type_name: 'STRING' }, { name: 'b', type_name: 'STRING' }], linhas: [['origem.bruta.t', 'loja_ficticia.vendas.t']] })
+  if (falha === 'sem-tabela') return erroSql(id, 'BAD_REQUEST', '[INSUFFICIENT_PERMISSIONS] Insufficient privileges: User does not have SELECT on Table fato_vendas')
+  if (/MEASURE\(/.test(texto) && !visoes) return erroSql(id, 'BAD_REQUEST', '[TABLE_OR_VIEW_NOT_FOUND] The table or view cannot be found')
+  const r = await sql(texto)
+  if (r.erro) return erroSql(id, 'BAD_REQUEST', r.erro)
+  const pronto = comando(id, structuredClone(r))
+  if (falha === 'valor' && /`base_|vendas_valor/.test(texto) && !/problemas/.test(texto)) for (const l of pronto.result.data_array) if (/^\d+\.\d+$/.test(l.at(-1))) l[l.length - 1] = String(Number(l.at(-1)) + 0.01)
+  // Uma em cada três respostas vem em duas partes, e outra ainda em andamento, como no serviço real.
+  if (n % 3 === 0 && pronto.result.data_array.length > 1) { const t = pronto.result.data_array; pronto.result = { data_array: t.slice(0, 1), next_chunk_index: 1 }; comandos.set(`${id}/1`, { data_array: t.slice(1) }) }
+  if (n % 7 === 0) { comandos.set(id, pronto); return { statement_id: id, status: { state: 'PENDING' } } }
+  return pronto
+}
+
+const rotas = [
+  [/^GET \/v1\.0\/myorg\/groups\?\$filter=(.*)$/, (m) => [200, { value: decodeURIComponent(m[1]) === "name eq 'Loja Teste'" && falha !== 'sem-area' ? [{ id: AREA, name: 'Loja Teste' }] : [] }]],
+  [/^GET \/v1\.0\/myorg\/groups\/[\w-]+\/reports\/[\w-]+$/, () => [200, { datasetId: MODELO, datasetWorkspaceId: AREA }]],
+  [/^POST \/v1\/workspaces\/[\w-]+\/semanticModels\/[\w-]+\/getDefinition\?format=(\w+)$/, (m) => {
+    formato = m[1]
+    if (falha === 'sem-permissao') return [403, { errorCode: 'InsufficientPrivileges', message: 'The caller does not have sufficient permissions to perform this operation' }]
+    if (falha === 'rotulo') return [403, { errorCode: 'ItemProtected', message: 'The item is protected by an encrypted sensitivity label' }]
+    if (falha === 'escopo') return [403, { errorCode: 'InsufficientScopes', message: 'The caller does not have the required scopes' }]
+    return [202, null, { 'x-ms-operation-id': OP, 'Retry-After': '1', Location: 'https://endereco-que-nao-deve-ser-usado.example/' }]
+  }],
+  [/^GET \/v1\/operations\/[\w-]+$/, () => [200, { status: ++n % 2 ? 'Running' : 'Succeeded' }]],
+  [/^GET \/v1\/operations\/[\w-]+\/result$/, () => {
+    const partes = formato === 'TMSL' ? [{ path: 'model.bim', payload: base64(readFileSync(join(dados, 'model.bim'))) }] : ler(join(dados, 'tmdl.json')).map(([path, texto]) => ({ path, payload: base64(falha === 'leituras' ? texto.replace('SUM(Vendas[Valor])', 'SUM(Vendas[Quantidade])') : texto) }))
+    return [200, { definition: { parts: partes.map((p) => ({ ...p, payloadType: 'InlineBase64' })) } }]
+  }],
+  [/^GET .*\/refreshes/, () => [200, { value: [{ requestId: 'a', endTime: '2026-12-24T09:00:00Z', status: 'Completed' }] }]],
+  [/^POST .*\/executeQueries$/, (_m, corpo) => {
+    if (falha === 'sem-build') return [401, { error: { code: 'PowerBINotAuthorizedException', message: 'sem Build' } }]
+    const dax = corpo.queries[0].query, check = ultimo('plano.json').checks.find((c) => c.dax === dax), r = check && powerbi.get(check.id)
+    if (!r) return [400, { error: { code: 'DatasetExecuteQueriesError', message: `consulta sem referência: ${check?.id}` } }]
+    if (r.error) return [400, { error: { code: 'DatasetExecuteQueriesError', message: r.error } }]
+    const nomes = [...check.keys.map((k) => `T[${k.name}]`), ...check.values.map((_, i) => `[v${i + 1}]`)]
+    return [200, { results: [{ tables: [{ rows: r.rows.map((l) => Object.fromEntries(l.map((v, i) => [nomes[i], v]))) }] }] }]
+  }],
+  [/^GET \/oidc\/v1\/authorize\?(.*)$/, (m) => {
+    const q = new URLSearchParams(m[1]); desafio = q.get('code_challenge')
+    return [302, null, { Location: `${q.get('redirect_uri')}/?${falha === 'login' ? 'error=access_denied&error_description=bloqueado' : 'code=abc'}&state=${encodeURIComponent(q.get('state'))}` }]
+  }],
+  [/^POST \/oidc\/v1\/token$/, (_m, _c, texto) => createHash('sha256').update(new URLSearchParams(texto).get('code_verifier')).digest('base64url') === desafio ? [200, { access_token: 'ficticio-dbx', expires_in: 3600 }] : [400, { error: 'invalid_grant' }]],
+  [/^POST \/api\/2\.0\/sql\/statements$/, async (_m, corpo) => [200, await executar(corpo.statement)]],
+  [/^GET \/api\/2\.0\/sql\/statements\/([\w-]+)$/, (m) => [200, comandos.get(m[1])]],
+  [/^GET \/api\/2\.0\/sql\/statements\/([\w-]+)\/result\/chunks\/(\d+)$/, (m) => [200, comandos.get(`${m[1]}/${m[2]}`)]],
+  [/^POST \/api\/2\.0\/genie\/spaces$/, (_m, corpo) => { JSON.parse(corpo.serialized_space); return [200, { space_id: 'genie1' }] }],
+  [/^POST .*\/start-conversation$/, (_m, corpo) => {
+    const id = ultimo('genie-perguntas.json').find((q) => q.question === corpo.content)?.id
+    conversas.set(`m${++n}`, id); return [200, { conversation_id: 'c1', message_id: `m${n}` }]
+  }],
+  [/^GET .*\/messages\/(m\d+)$/, (m) => {
+    const check = ultimo('plano.json').checks.find((c) => c.id === conversas.get(m[1]))
+    const consulta = falha === 'genie' ? check.metricView.replace('LOWER', 'UPPER').replace(/SELECT/, 'SELECT /* genie */') : check.metricView
+    comandos.set(`g-${m[1]}`, check.metricView)
+    return [200, { status: 'COMPLETED', attachments: [{ text: { content: 'ok' } }, { attachment_id: `g-${m[1]}`, query: { query: consulta } }] }]
+  }],
+  [/^GET .*\/attachments\/([\w-]+)\/query-result$/, async (m) => {
+    const r = structuredClone(await sql(comandos.get(m[1])))
+    if (falha === 'genie') for (const l of r.linhas) if (/^\d+(\.\d+)?$/.test(l.at(-1))) l[l.length - 1] = String(Number(l.at(-1)) * 2)
+    return [200, { statement_response: comando('g', r) }]
+  }],
+]
+http.createServer(async (req, res) => {
+  let texto = ''
+  for await (const p of req) texto += p
+  const rota = `${req.method} ${req.url}`, dbx = /\/api\/2\.0\//.test(req.url), acesso = req.headers.authorization
+  chamadas.push(rota); writeFileSync(join(kit, 'chamadas.json'), JSON.stringify(chamadas))
+  // Cada serviço só pode receber o acesso dele.
+  if (!/oidc/.test(req.url) && acesso !== (dbx ? 'Bearer ficticio-dbx' : 'Bearer ficticio')) { res.writeHead(401).end('{"error":{"message":"acesso trocado"}}'); return }
+  for (const [padrao, responder] of rotas) {
+    const m = padrao.exec(rota)
+    if (!m) continue
+    let corpo; try { corpo = JSON.parse(texto) } catch { /* formulário */ }
+    const [codigo, json, cabecalhos = {}] = await responder(m, corpo, texto)
+    res.writeHead(codigo, { 'Content-Type': 'application/json', ...cabecalhos }).end(json ? JSON.stringify(json) : ''); return
+  }
+  res.writeHead(404).end('{"error":{"message":"rota desconhecida"}}')
+}).listen(Number(porta), '127.0.0.1', () => console.log('pronto'))

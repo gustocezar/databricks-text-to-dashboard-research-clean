@@ -7,7 +7,7 @@
 
 ## 1. Contexto
 
-Os quatro PBITs têm 21 páginas, 1.085 visuais, 254 medidas e `containsData=false`. A extração recuperou 47 fontes Databricks candidatas, mas não verificou existência, owners ou privilégios no Unity Catalog. As 20 direções A1 estão selecionadas, porém nenhuma decisão de negócio foi marcada como aprovada. A página **Implantação** de `RELATORIO-A` é a proposta de piloto, não um escopo homologado.
+Os relatórios analisados fornecem estrutura e `containsData=false`. A extração recuperou fontes Databricks candidatas, mas não verificou existência, owners ou privilégios no Unity Catalog. As direções A1 estão selecionadas, porém nenhuma decisão de negócio foi marcada como aprovada. O piloto é uma proposta, não um escopo homologado. Nomes, estrutura e fingerprints dos relatórios ficam fora do Git.
 
 O produto já oferece React + BFF + Genie, HTML offline e uma baseline estrutural Power BI. Isso não comprova paridade visual, valores, interações, RLS/OLS ou desempenho. Não se deve escolher um destino universal nem desligar os relatórios originais antes das evidências.
 
@@ -28,7 +28,7 @@ Esta é uma direção de arquitetura para preparação do piloto. Não declara v
 | Critério | Power BI + Databricks SQL | AI/BI + metric views | React + BFF | Transição híbrida |
 |---|---|---|---|---|
 | Fidelidade dos relatórios atuais | Maior ponto de partida; DAX e interações precisam ser medidos | Depende de cobertura de visuais, DAX e interações | Exige reconstrução e equivalência por visual | Preserva referência enquanto recortes são comprovados |
-| Texto livre e escolha de layout | Não atende ao fluxo customizado deste projeto | Genie pode complementar; não reproduz automaticamente o estúdio | Já implementado no escopo controlado | React atende sem forçar reconstrução imediata dos quatro relatórios |
+| Texto livre e escolha de layout | Não atende ao fluxo customizado deste projeto | Genie pode complementar; não reproduz automaticamente o estúdio | Já implementado no escopo controlado | React atende sem forçar reconstrução imediata dos relatórios |
 | Semântica reutilizável | Depende do modelo existente | Potencial após A1 e reconciliação | Depende do Genie/governança; não cria semântica por inferência | Adota somente objetos aprovados, sem núcleo prematuro |
 | Visuais/interações existentes | Referência original | Cobertura a verificar | 14 tipos no contrato; seis mapeamentos Genie atuais; avançados pendentes | Evita promessa de paridade e mantém exclusões explícitas |
 | Segurança | Depende de tenant, gateway, identidade e RLS/OLS | UC e identidade precisam ser verificadas | OAuth/OBO; token do Apps somente na requisição | Exige contexto e identidade equivalentes em cada evidência |
@@ -39,16 +39,17 @@ Nenhuma célula representa medição de desempenho ou custo. Esses valores perma
 
 ## 4. Aplicação por relatório
 
-| Relatório | Direção proposta | Condição para avançar |
+A direção é decidida relatório a relatório, em documento local fora do Git. A regra comum:
+
+| Situação do relatório | Direção proposta | Condição para avançar |
 |---|---|---|
-| `RELATORIO-A` | Power BI como referência; React + BFF para a fatia de texto livre; avaliação nativa somente após A1 | Aprovar página/indicadores, dependências e evidências da baseline `a3fdd0c0353ff3a0` |
-| `RELATORIO-C` | Manter separado de Clientes até reconciliar fato, medidas e relações | Reusar apenas objetos aprovados; sem herdar o aceite do piloto |
-| `RELATORIO-D` | Tratar como contexto próprio, com 140 medidas e seis páginas | Resolver calendário, parâmetros, medidas divergentes e 200 visuais não mapeados |
-| `Relatório D` | Domínio de qualidade separado; não tratá-lo como extensão automática de Vida | Verificar fontes de qualidade, data de execução, 31 relacionamentos e regras próprias |
+| Candidato a piloto | Power BI como referência; React + BFF para a fatia de texto livre; avaliação nativa somente após A1 | Aprovar página, indicadores, dependências e evidências da baseline |
+| Compartilha tabelas com outro relatório | Manter separado até reconciliar fato, medidas e relações | Reusar apenas objetos aprovados; sem herdar o aceite do piloto |
+| Domínio próprio | Não tratar como extensão automática de outro relatório | Verificar fontes, data de execução, relacionamentos e regras próprias |
 
 ## 5. Linhagem e núcleo semântico
 
-A linhagem candidata está em `powerbi-models/analysis/linhagem-uc-proposta.json`. Todo objeto tem estado `not-verified`, `owner=null` e privilégios desconhecidos. O mapa extraído não é linhagem oficial do Unity Catalog.
+A linhagem candidata de cada relatório é gerada localmente e não é versionada. Todo objeto tem estado `not-verified`, `owner=null` e privilégios desconhecidos. O mapa extraído não é linhagem oficial do Unity Catalog.
 
 Antes de qualquer consulta ou construção real:
 
@@ -115,9 +116,6 @@ Até lá, PBI-006 permanece proposto e A2 não pode ser marcado como concluído.
 
 ## 11. Artefatos relacionados
 
-- `powerbi-models/analysis/direcoes-a1-recomendadas.json`
-- `powerbi-models/analysis/recorte-piloto-proposto.json`
-- `powerbi-models/analysis/linhagem-uc-proposta.json`
 - `powerbi-models/analysis/desenho-seguranca-destino.json`
 - `docs/adr/PBI-005-aquisicao-reconciliacao.md`
 - `docs/adr/GOV-001-sessoes-multiusuario.md`
