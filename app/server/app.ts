@@ -10,7 +10,8 @@ import { askGenie, GenieError } from './genie'
 import { loadExportRuntime } from './export-runtime'
 import { createDemoDashboard } from './demo'
 import { requestAuth } from './apps-auth'
-import { analyzePowerBIArchive, PowerBIImportError } from './powerbi'
+import { PowerBIImportError } from './powerbi'
+import { analyzePowerBIInWorker } from './powerbi-analysis'
 
 const questionSchema = z.object({
   question: z.string().trim().min(3).max(4_000),
@@ -194,11 +195,11 @@ export function createApp(teamsRouter?: RequestHandler, options: AppOptions = {}
   })
 
   const powerBIImportLimit = rateLimit({ windowMs: 5 * 60 * 1_000, limit: 24, standardHeaders: 'draft-8', legacyHeaders: false, keyGenerator: rateLimitKey })
-  app.post('/api/powerbi/import', requireAuth, powerBIImportLimit, express.raw({ type: () => true, limit: '100mb' }), (req, res, next) => {
+  app.post('/api/powerbi/import', requireAuth, powerBIImportLimit, express.raw({ type: () => true, limit: '100mb' }), async (req, res, next) => {
     try {
       if (!Buffer.isBuffer(req.body)) return res.status(400).json({ error: 'Envie o conteúdo binário do arquivo.', code: 'POWERBI_BODY_INVALID' })
       const fileName = typeof req.query.filename === 'string' ? req.query.filename : ''
-      res.json(analyzePowerBIArchive(new Uint8Array(req.body.buffer, req.body.byteOffset, req.body.byteLength), fileName))
+      res.json(await analyzePowerBIInWorker(new Uint8Array(req.body.buffer, req.body.byteOffset, req.body.byteLength), fileName))
     } catch (error) { next(error) }
   })
 

@@ -395,6 +395,31 @@ async function htmlSetup(rl) {
   console.log('Para HTML com dados reais, configure Apps ou React+BFF e use a mesma exportação depois da consulta.')
 }
 
+// No Windows o npm é um .cmd, que o Node só executa por meio do shell. Os argumentos são sempre fixos.
+export function npmInvocation(platform = process.platform) {
+  return platform === 'win32' ? { command: 'npm.cmd', shell: true } : { command: 'npm', shell: false }
+}
+
+function runNpm(args) {
+  const { command, shell } = npmInvocation()
+  return new Promise((resolve, reject) => {
+    const child = spawn(command, args, { cwd: appRoot, stdio: 'inherit', shell })
+    child.on('error', reject)
+    child.on('close', (code) => code === 0 ? resolve() : reject(new Error(`npm ${args.join(' ')} terminou com código ${code}.`)))
+  })
+}
+
+// O Git ignora offline-runtime/, então uma cópia nova não teria como exportar o HTML.
+export async function ensureOfflineRuntime(root = appRoot, build = () => runNpm(['run', 'build:offline'])) {
+  try {
+    await access(path.join(root, 'offline-runtime', 'offline-dashboard.iife.js'))
+    return false
+  } catch { /* Gera somente quando ausente. */ }
+  console.log('Preparando a exportação em HTML...')
+  await build()
+  return true
+}
+
 async function ensureDependenciesAutomatic() {
   const tsxCli = path.join(appRoot, 'node_modules', 'tsx', 'dist', 'cli.mjs')
   try {
@@ -402,11 +427,7 @@ async function ensureDependenciesAutomatic() {
     return tsxCli
   } catch { /* Instala somente as dependências já fixadas no lockfile. */ }
   console.log('Dependências locais ausentes; executando npm ci com o lockfile do projeto...')
-  await new Promise((resolve, reject) => {
-    const child = spawn(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['ci'], { cwd: appRoot, stdio: 'inherit' })
-    child.on('error', reject)
-    child.on('close', (code) => code === 0 ? resolve() : reject(new Error(`npm ci terminou com código ${code}.`)))
-  })
+  await runNpm(['ci'])
   return tsxCli
 }
 
@@ -446,6 +467,7 @@ async function startLocalExperience(mode, configuredPort) {
     return
   }
 
+  await ensureOfflineRuntime()
   console.log(`Iniciando o estúdio ${mode === 'local' ? 'React+BFF com OAuth configurado' : 'de demonstração com dados sintéticos'}...`)
   const child = spawn(process.execPath, [tsxCli, 'server/index.ts', '--host', '127.0.0.1', '--port', String(port)], {
     cwd: appRoot,
@@ -587,11 +609,7 @@ async function noCliSetup(rl, env, { automatic = false } = {}) {
 async function installDependencies(rl) {
   const install = (await rl.question('Instalar/validar dependências com npm ci agora? [S/n]: ')).trim().toLowerCase()
   if (install && !['s', 'sim', 'y', 'yes'].includes(install)) return
-  await new Promise((resolve, reject) => {
-    const child = spawn('npm', ['ci'], { cwd: appRoot, stdio: 'inherit' })
-    child.on('error', reject)
-    child.on('close', (code) => code === 0 ? resolve() : reject(new Error(`npm ci terminou com código ${code}.`)))
-  })
+  await runNpm(['ci'])
 }
 
 async function deployApps(rl, host, spaceId) {
