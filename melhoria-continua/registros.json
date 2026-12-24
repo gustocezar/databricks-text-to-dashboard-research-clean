@@ -1006,5 +1006,48 @@
         "event": "Defeito encontrado na ampliação P2 e corrigido antes de uso externo."
       }
     ]
+  },
+  {
+    "id": "PBI-012",
+    "title": "Projeto Power BI sintético abria no Desktop, mas não atualizava os dados",
+    "status": "validated-local",
+    "areas": [
+      "powerbi",
+      "tmdl",
+      "fixture",
+      "desktop"
+    ],
+    "symptoms": [
+      "Este relatório não foi atualizado para usar o formato de metadados aprimorado",
+      "Não é possível aplicar a alteração porque não há suporte para a versão do modelo",
+      "A função SUM não pode trabalhar com valores do tipo String"
+    ],
+    "root_cause": "O modelo da fixture não declarava defaultPowerBIDataSourceVersion: powerBI_V3, e a fonte M criava a coluna sem tipo, que o Desktop carregou como texto.",
+    "double_diamond": {
+      "discover": "Na primeira execução de ENV-06, no Desktop 2.161.851.0, os três projetos abriram e falharam ao atualizar.",
+      "define": "O defeito estava na fixture escrita à mão, não nos visuais gerados. A biblioteca oficial e os schemas validam o formato, não a atualização.",
+      "develop": "Os ajustes foram testados um de cada vez em uma cópia no Desktop: só o primeiro libera a carga, e o segundo faz as medidas somarem.",
+      "deliver": "Com os dois ajustes, visuais, segmentação e DAX deram os valores esperados na cópia. A fixture recebeu a mesma correção, e o kit novo passou em ENV-06 sem ajuste manual."
+    },
+    "solution": "Declarar powerBI_V3 no modelo, tipar a coluna da fonte e avisar quando o projeto lido não tiver a declaração de versão.",
+    "prevention": [
+      "Não tratar aceitação pela biblioteca oficial como prova de atualização no Desktop",
+      "Declarar tipos em toda fonte M digitada"
+    ],
+    "evidence": [
+      "app/fixtures/powerbi-as-code/Synthetic.SemanticModel/definition/model.tmdl",
+      "app/server/powerbi-as-code.ts",
+      "docs/POWERBI-AS-CODE-EVIDENCIAS.md"
+    ],
+    "regression": [
+      "app/server/powerbi-as-code-expansion.test.ts: aviso de versão do modelo e tipo da fonte"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2026-12-24",
+        "event": "Defeitos encontrados em ENV-06 e corrigidos na fixture; repetição aprovada no Desktop 2.161.851.0."
+      }
+    ]
   }
 ]

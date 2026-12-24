@@ -395,7 +395,7 @@ Validado em 23/12/2026 em Linux x86_64. A execução no Docker Desktop do macOS 
 ## Scripts e verificações
 
 ```bash
-npm test                         # 245 testes + validação da memória de erros
+npm test                         # 247 testes + validação da memória de erros
 npm run lint                     # análise estática
 npm run build                    # TypeScript + bundle de produção + memória de erros
 npm run test:offline:chrome      # HTML sintético: narrativa, gráficos, filtro, pesquisa, mobile e rede

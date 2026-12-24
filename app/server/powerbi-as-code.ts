@@ -168,6 +168,13 @@ async function validateProjectStructure(root: string, layout: ProjectLayout, ent
   }
 }
 
+// Sem esta propriedade o Desktop abre o projeto, mas recusa atualizar os dados (visto em ENV-06).
+function refreshWarnings(files: { path: string; content: string }[]) {
+  const model = files.find((file) => file.path === 'model.tmdl')
+  if (model && /^\s+defaultPowerBIDataSourceVersion:\s*powerBI_V3\s*$/m.test(model.content)) return []
+  return ['model.tmdl não define defaultPowerBIDataSourceVersion: powerBI_V3; o Power BI Desktop pode abrir o projeto e recusar a atualização dos dados.']
+}
+
 export async function readPowerBIProject(rootInput: string): Promise<PowerBIProjectSnapshot> {
   const root = resolve(rootInput)
   const manifest = await buildManifest(root)
@@ -195,7 +202,7 @@ export async function readPowerBIProject(rootInput: string): Promise<PowerBIProj
     model: model.model,
     baselineId: sourceFingerprint.slice(0, 16),
     sourceFingerprint,
-    warnings: [...report.warnings, ...model.warnings],
+    warnings: [...report.warnings, ...model.warnings, ...refreshWarnings(tmdlFiles)],
   }
 }
 
