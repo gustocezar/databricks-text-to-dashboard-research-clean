@@ -90,9 +90,9 @@ Power BI original + fontes governadas
 |---|---|---|
 | Windows sem MCP | `passed` estrutural | ENV-01: 216/216 testes, lint, build, auditoria e P0 aprovados em runner GitHub Actions; não substitui Desktop nem máquina corporativa |
 | Docker Linux/arm64 | `passed` estrutural | ENV-09: 215/215 testes, lint, build, auditoria e P0 aprovados; não substitui Windows/Desktop |
-| Windows + Desktop | `not-run` | ENV-06: responsável tem a máquina; abrir a cópia corrigida (PBI-009), DAX com total esperado 60, screenshots e refresh sintético |
+| Windows + Desktop | `passed` sintético | ENV-06 no Desktop 2.161.851.0: atualização, DAX, números e visuais; não cobre relatórios reais, RLS nem desempenho |
 | App em contêiner | `validated-local` | `app/Dockerfile`, destinos `local` e `producao`, testados em Linux x86_64; Docker Desktop do macOS e deploy continuam `not-run` |
-| Expansão de modelo/dados/visuais | `validated-local` estrutural | Barras, colunas, linhas, tabela, matriz, segmentação, tabela nova, coluna calculada e relacionamento; Desktop, DAX e aparência continuam `not-run` |
+| Expansão de modelo/dados/visuais | `validated-local` estrutural | Barras, colunas, linhas, tabela, matriz, segmentação, tabela nova, coluna calculada e relacionamento; aprovado também no Desktop com dados sintéticos |
 | Filtros, temas, interações e recriação completa | `not-run` | Próximos incrementos P2 depois de ENV-06; o escritor atual não é conversor completo |
 | Fluxo guiado e retomada por JSON | `validated-local` | Gates, rascunho e responsividade aprovados; teste com pessoas não técnicas e persistência governada continuam `not-run` |
 | Piloto origem × Power BI × React/HTML | `not-run` | Escopo da seção 4 com dados reais governados e reconciliação independente |

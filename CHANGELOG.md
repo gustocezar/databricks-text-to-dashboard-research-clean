@@ -22,10 +22,11 @@ Todas as mudanças relevantes deste projeto são registradas aqui. O versionamen
 
 - `app/Dockerfile` com destinos `producao` (padrão) e `local`, sem root, com verificação de saúde e `.dockerignore` que exclui segredos e relatórios.
 
-- Power BI as Code P2: tabela nova com linhas digitadas, coluna calculada, relacionamento e visuais de barras, colunas, linhas, tabela, matriz e segmentação, com bloqueios antes da escrita e cenário sintético próprio. Abertura no Desktop, DAX e aparência continuam `not-run`.
+- Power BI as Code P2: tabela nova com linhas digitadas, coluna calculada, relacionamento e visuais de barras, colunas, linhas, tabela, matriz e segmentação, com bloqueios antes da escrita e cenário sintético próprio. Conferido no Desktop em ENV-06.
 
 ### Corrigido e limites
 
+- PBI-012: a fixture Power BI abria no Desktop, mas não atualizava os dados. O modelo agora declara `powerBI_V3` e a fonte declara o tipo da coluna; projeto sem essa declaração de versão gera aviso na evidência. ENV-06 passou no Desktop 2.161.851.0 com a fixture corrigida.
 - PBI-010: repetir um changeset com várias medidas na mesma tabela acusava conflito falso; agora a cópia é comparada com o resultado do changeset inteiro.
 - PBI-009: o escritor Power BI as Code gerava TMDL que a biblioteca oficial da Microsoft recusava. Nomes com espaço agora recebem aspas, a descrição usa `///` e a expressão multilinha ganhou o recuo correto; a fixture também foi corrigida.
 - CI-002: o harness deixou de presumir LF e sinais POSIX no Windows e trata a corrida do `taskkill` (código 128) verificando se o assistente saiu e se a porta fechou; nenhum código do produto foi alterado e nenhum teste foi pulado.
