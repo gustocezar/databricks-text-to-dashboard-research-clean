@@ -3,8 +3,12 @@ import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { createServer } from 'node:net'
 import { fileURLToPath } from 'node:url'
-import { readFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 import {
+  ensureOfflineRuntime,
+  npmInvocation,
   automaticNoCliCandidates,
   buildAgentDefinition,
   configuredPublishedAppUrl,
@@ -342,4 +346,30 @@ test('atualiza .env preservando comentários e valores não relacionados', () =>
   assert.equal(values.CUSTOM_FLAG, 'preserve')
   assert.equal(values.NEW_VALUE, 'a b"c')
   assert.equal(updated.endsWith('\n'), true)
+})
+
+test('npm usa o shell somente no Windows, onde é um arquivo .cmd', async () => {
+  assert.deepEqual(npmInvocation('win32'), { command: 'npm.cmd', shell: true })
+  assert.deepEqual(npmInvocation('linux'), { command: 'npm', shell: false })
+  const { command, shell } = npmInvocation()
+  const code = await new Promise((resolve, reject) => {
+    const child = spawn(command, ['--version'], { stdio: 'ignore', shell })
+    child.once('error', reject)
+    child.once('close', resolve)
+  })
+  assert.equal(code, 0)
+})
+
+test('setup prepara a exportação HTML somente quando ela ainda não existe', async (t) => {
+  const root = mkdtempSync(path.join(tmpdir(), 'dtd-runtime-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  let builds = 0
+  const build = async () => {
+    builds += 1
+    mkdirSync(path.join(root, 'offline-runtime'))
+    writeFileSync(path.join(root, 'offline-runtime', 'offline-dashboard.iife.js'), '')
+  }
+  assert.equal(await ensureOfflineRuntime(root, build), true)
+  assert.equal(await ensureOfflineRuntime(root, build), false)
+  assert.equal(builds, 1)
 })

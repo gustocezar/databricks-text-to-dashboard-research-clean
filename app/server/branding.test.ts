@@ -47,3 +47,11 @@ test('paleta corporativa chega às opções ECharts sem alterar o ChartSpec', ()
   assert.equal(options.textStyle?.color, DEFAULT_BRAND.colors.text)
   assert.equal('brand' in dashboard.charts[0], false)
 })
+
+test('logo padrão é herdado quando ausente e continua removido quando a pessoa o apaga', () => {
+  const logoDataUrl = 'data:image/png;base64,iVBORw0KGgo='
+  const fallback = { ...DEFAULT_BRAND, logoDataUrl }
+  assert.equal(normalizeBrandConfig({ organization: 'Empresa' }, fallback).logoDataUrl, logoDataUrl)
+  assert.equal(normalizeBrandConfig({ logoDataUrl: null }, fallback).logoDataUrl, undefined)
+  assert.equal(normalizeBrandConfig({ logoDataUrl: 'https://attacker.example/logo.png' }, fallback).logoDataUrl, undefined)
+})

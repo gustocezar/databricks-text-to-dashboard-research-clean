@@ -74,7 +74,7 @@ O arquivo `registros.json` é a fonte de verdade legível por pessoas e agentes.
 
 `npm test` e `npm run build` validam automaticamente o esquema, IDs duplicados, estados, fases e histórico. Ao adicionar um registro, execute também uma busca para confirmar que ele pode ser encontrado pelos sintomas prováveis.
 
-## Índice — 34 registros
+## Índice — 40 registros
 
 | ID | Problema | Estado |
 |---|---|---|
@@ -95,7 +95,7 @@ O arquivo `registros.json` é a fonte de verdade legível por pessoas e agentes.
 | DEPLOY-005 | Build do Apps exigia histórico fora do pacote do aplicativo | published |
 | DEPLOY-006 | Bundle do Apps não declarava o aceite obrigatório de sessão volátil | published |
 | GOV-001 | Governança multiusuário e persistência de sessões incompletas | open |
-| UX-001 | Narrativa HTML exibe marcadores Markdown | published |
+| UX-001 | Narrativa HTML exibe marcadores Markdown | validated-local |
 | UX-002 | Resultado ficava limitado ao modelo escolhido antes da consulta | published |
 | UX-003 | Resultado não oferecia narrativas para diferentes públicos e decisões | published |
 | HISTORY-001 | Busca do histórico apontava para o diretório errado | validated-local |
@@ -110,5 +110,11 @@ O arquivo `registros.json` é a fonte de verdade legível por pessoas e agentes.
 | CI-001 | Alterações do aplicativo não acionavam uma cadeia completa de CI | published |
 | PBI-007 | Gerador dbldatagen produzia SQL e Python inseguros para nomes e valores especiais | validated-local |
 | PBI-008 | Blueprint Power BI expunha código do modelo no HTML | validated-local |
+| PBI-011 | Análise de arquivo Power BI bloqueava o servidor para as demais pessoas | validated-local |
+| UX-004 | Tela React divergia do HTML em números, logo e rotas | validated-local |
+| TEAMS-001 | Pergunta longa no Teams gerava link que podia não abrir | validated-local |
+| DEPS-001 | Componentes e dependências sem uso inflavam a instalação | validated-local |
+| CI-002 | Harness Windows falhava por CRLF e encerramento de processo específico do SO | validated-local |
+| PBI-009 | TMDL gerado era recusado pela biblioteca oficial da Microsoft | validated-local |
 | OPS-001 | Contratos 413 ambíguos e logs 500 podiam expor detalhes internos | validated-local |
 | VIS-001 | Gráficos perdiam valores duplicados e heatmap dependia de posições fixas | validated-local |

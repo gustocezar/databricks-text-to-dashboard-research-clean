@@ -18,7 +18,7 @@ test('aceita HTTP somente para desenvolvimento em loopback', () => {
   assert.match(buildDashboardRequestUrl('http://localhost:7100', 'vendas por região'), /^http:\/\/localhost:7100\/\?/)
   assert.throws(() => buildDashboardRequestUrl('http://dashboards.example.com', 'vendas por região'), /HTTPS/)
   assert.throws(() => buildDashboardRequestUrl('https://dashboards.example.com/caminho', 'vendas'), /somente a origem/)
-  assert.throws(() => buildDashboardRequestUrl('https://dashboards.example.com', 'x'), /entre 3 e 4.000/)
+  assert.throws(() => buildDashboardRequestUrl('https://dashboards.example.com', 'x'), /3 a 1\.500 caracteres/)
 })
 
 test('Adaptive Card contém link de revisão e não declara dashboard já gerado', () => {
@@ -31,4 +31,12 @@ test('Adaptive Card contém link de revisão e não declara dashboard já gerado
   const serialized = JSON.stringify(card)
   assert.doesNotMatch(serialized, /<html|<script/i)
   assert.doesNotMatch(serialized, /dashboard gerado/i)
+})
+
+test('recusa perguntas que gerariam links longos demais, com orientação clara', () => {
+  const base = 'https://dashboards.example.com'
+  assert.ok(buildDashboardRequestUrl(base, 'venda '.repeat(249).trim()).length <= 4_096)
+  assert.throws(() => buildDashboardRequestUrl(base, 'a'.repeat(1_501)), /abra o aplicativo/)
+  // Dentro do limite de caracteres, mas cada emoji ocupa 12 posições na URL.
+  assert.throws(() => buildDashboardRequestUrl(base, '📊'.repeat(700)), /abra o aplicativo/)
 })
