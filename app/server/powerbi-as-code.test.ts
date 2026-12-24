@@ -96,7 +96,8 @@ test('TMDL gerado usa aspas, descrição com /// e expressão multilinha no form
     { op: 'add-measure', table: 'Sales', name: 'Simples', expression: '1' },
   ]
   await applyPowerBIChangeSet({ sourceRoot: fixture, destinationRoot: destination, changeset: await changeset(operations) })
-  const text = await readFile(join(destination, 'Synthetic.SemanticModel/definition/tables/Sales.tmdl'), 'utf8')
+  // O escritor preserva as quebras de linha da origem, que no Windows podem ser CRLF.
+  const text = (await readFile(join(destination, 'Synthetic.SemanticModel/definition/tables/Sales.tmdl'), 'utf8')).replaceAll('\r\n', '\n')
   assert.ok(text.includes("\t/// Synthetic total for the controlled P0 fixture.\n\tmeasure 'Total Sales' = SUM(Sales[Amount])\n\t\tformatString: #,0.00\n"))
   assert.ok(text.includes("\tmeasure 'Total: revisado' =\n\t\t\tVAR x = 1\n\t\t\tRETURN x\n\t\tformatString: 0\n"))
   assert.ok(text.includes('\tmeasure Simples = 1\n'))
