@@ -21,7 +21,7 @@ function pbitFixture() {
       name: 'Vendas corporativas', culture: 'pt-BR',
       tables: [{ name: 'Vendas', columns: [{ name: 'Regiao', dataType: 'string', sourceColumn: 'Regiao' }], measures: [{ name: 'Receita', expression: 'SUM(Vendas[Valor])', formatString: 'R$ #,0' }], partitions: [{ name: 'Vendas', mode: 'directQuery', source: { type: 'm', expression: 'let Source = DatabricksMultiCloud.Catalogs("host.internal"), db = Source{[Name="samples",Kind="Database"]}[Data], schema = db{[Name="vendas",Kind="Schema"]}[Data], item = schema{[Name="fato",Kind="Table"]}[Data] in item' } }] }],
       relationships: [{ name: 'Vendas_Regioes', fromTable: 'Vendas', fromColumn: 'RegiaoId', toTable: 'Regioes', toColumn: 'Id', isActive: true }],
-      roles: [{ name: 'Regional', tablePermissions: [{ tableName: 'Vendas', filterExpression: '[Regiao] = "Sul"' }], members: [{ memberName: 'pessoa@example.com' }] }],
+      roles: [{ name: 'Regional', tablePermissions: [{ name: 'Vendas', filterExpression: '[Regiao] = "Sul"' }], members: [{ memberName: 'pessoa@example.com' }] }],
     } }),
     'Report/definition/pages/pages.json': json({ pageOrder: ['resumo'] }),
     'Report/definition/pages/resumo/page.json': json({ name: 'resumo', displayName: 'Resumo', width: 1280, height: 720, filters: [{ expression: 'Ano = 2026' }] }),
@@ -43,6 +43,7 @@ test('PBIT + PBIR recupera páginas, visuais, modelo, DAX, RLS e linhagem sem da
   assert.equal(spec.summary.measures, 1)
   assert.equal(spec.summary.relationships, 1)
   assert.equal(spec.summary.roles, 1)
+  assert.deepEqual(spec.model.roles[0]?.permissions, [{ table: 'Vendas', filterExpression: '[Regiao] = "Sul"' }])
   assert.equal(spec.report.pages[0]?.visuals[0]?.title, 'Receita total')
   assert.equal(spec.report.pages[0]?.visuals[0]?.mappedKind, 'kpi')
   assert.deepEqual(spec.model.tables[0]?.sources[0], { connector: 'Databricks', catalog: 'samples', schema: 'vendas', table: 'fato' })

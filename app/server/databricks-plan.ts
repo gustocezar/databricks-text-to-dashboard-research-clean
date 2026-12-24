@@ -60,7 +60,11 @@ export function planDatabricks(spec: PowerBIReportSpec, visuals: PowerBICheckPla
     try { const { sql, metricView, metricViewReason } = converter.query(dax); return { sql, metricView, metricViewReason } } catch (error) { return { reason: refused(error) } }
   }
   const measureId = (name: string) => measures.find((item) => item.name === name)?.id ?? slug(name)
-  const column = (text: string) => { const [, table, name] = label(text)!; return { name: name!, id: converter.columnId({ table: table!, column: name! }) } }
+  // Um visual pode apontar para um campo que já saiu do modelo. Só ele fica sem conversão; o motivo vem de `convert`.
+  const column = (text: string) => {
+    const [, table, name] = label(text)!
+    try { return { name: name!, id: converter.columnId({ table: table!, column: name! }) } } catch (error) { refused(error); return { name: name!, id: slug(text) } }
+  }
 
   const checks: DatabricksCheck[] = visuals.checks.map((check) => ({
     id: check.id, title: check.title, kind: 'visual', dax: check.dax, filters: check.filters,

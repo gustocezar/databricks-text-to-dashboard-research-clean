@@ -1285,5 +1285,43 @@
         "event": "Encontrado na Loja Fictícia e corrigido."
       }
     ]
+  },
+  {
+    "id": "PBI-019",
+    "title": "Regra de acesso por linha sumia ao ler o modelo em TMSL",
+    "status": "validated-local",
+    "areas": [
+      "powerbi",
+      "sql"
+    ],
+    "symptoms": [
+      "O mesmo modelo tinha a regra de acesso em TMDL e não tinha em PBIX, PBIT ou model.bim",
+      "A visão do Databricks sairia sem a restrição de linhas"
+    ],
+    "root_cause": "O leitor procurava a tabela da regra em tableName, campo que não existe no formato oficial. O certo é name. O teste usava o mesmo nome errado.",
+    "double_diamond": {
+      "discover": "Duas leituras do mesmo modelo, em TMSL e TMDL, foram comparadas item a item.",
+      "define": "A regra sem tabela era descartada sem aviso.",
+      "develop": "O leitor passou a usar o campo oficial.",
+      "deliver": "O teste usa o formato gerado pela biblioteca oficial da Microsoft."
+    },
+    "solution": "Ler a tabela da regra em name.",
+    "prevention": [
+      "Criar exemplos de modelo com a biblioteca oficial, e não à mão",
+      "Comparar as duas leituras da definição antes de converter"
+    ],
+    "evidence": [
+      "app/server/powerbi-model.ts"
+    ],
+    "regression": [
+      "app/server/powerbi.test.ts: permissões do papel lidas do DataModelSchema"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2026-12-24",
+        "event": "Encontrado na Loja Fictícia e corrigido."
+      }
+    ]
   }
 ]
