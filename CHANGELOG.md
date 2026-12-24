@@ -22,10 +22,15 @@ Todas as mudanças relevantes deste projeto são registradas aqui. O versionamen
 
 - `app/Dockerfile` com destinos `producao` (padrão) e `local`, sem root, com verificação de saúde e `.dockerignore` que exclui segredos e relatórios.
 
+- Recriação a partir só do PBIX: o app lê o modelo comprimido, mostra os filtros ativos e entrega um projeto PBIP editável com o layout original. Comandos `powerbi:extrair`, `powerbi:alterar`, `powerbi:modelos` e `powerbi:homologar`; decisão em `docs/adr/PBI-013-leitura-do-modelo-no-pbix.md`. No Desktop, a réplica fictícia ficou visualmente idêntica ao original nas três páginas, e o script comparou no Windows os 11 visuais com valores iguais. Falta repetir com relatório real.
+
 - Power BI as Code P2: tabela nova com linhas digitadas, coluna calculada, relacionamento e visuais de barras, colunas, linhas, tabela, matriz e segmentação, com bloqueios antes da escrita e cenário sintético próprio. Conferido no Desktop em ENV-06.
 
 ### Corrigido e limites
 
+- PBI-016: relatórios ligados a um modelo publicado agora geram réplica apontada para o mesmo modelo, com aviso de que tabelas e medidas não vêm no arquivo.
+- PBI-014: a réplica de um PBIX salvo pelo Desktop perdia as tabelas calculadas, e a biblioteca oficial não acusava; os testes agora comparam a lista de tabelas.
+- PBI-015: a segmentação de datas do exemplo gerado perdia o período ao atualizar; agora grava também as datas inicial e final, e o Desktop 2.161.851.0 manteve o período.
 - PBI-012: a fixture Power BI abria no Desktop, mas não atualizava os dados. O modelo agora declara `powerBI_V3` e a fonte declara o tipo da coluna; projeto sem essa declaração de versão gera aviso na evidência. ENV-06 passou no Desktop 2.161.851.0 com a fixture corrigida.
 - PBI-010: repetir um changeset com várias medidas na mesma tabela acusava conflito falso; agora a cópia é comparada com o resultado do changeset inteiro.
 - PBI-009: o escritor Power BI as Code gerava TMDL que a biblioteca oficial da Microsoft recusava. Nomes com espaço agora recebem aspas, a descrição usa `///` e a expressão multilinha ganhou o recuo correto; a fixture também foi corrigida.

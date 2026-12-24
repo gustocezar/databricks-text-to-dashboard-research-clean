@@ -6,7 +6,7 @@ import { api } from '../lib/api'
 import { analyzePowerBIBatch, type PowerBIBatchResult } from '../lib/powerbi-batch'
 
 interface Props {
-  onAnalyzed: (spec: PowerBIReportSpec) => void
+  onAnalyzed: (spec: PowerBIReportSpec, file: File) => void
   onBatchAnalyzed: (batch: PowerBIBatchResult) => void
 }
 
@@ -54,7 +54,7 @@ export function PowerBIImport({ onAnalyzed, onBatchAnalyzed }: Props) {
       const spec = await api<PowerBIReportSpec>(`/api/powerbi/import?filename=${encodeURIComponent(file.name)}`, {
         method: 'POST', body: file, headers: { 'Content-Type': 'application/octet-stream' },
       })
-      onAnalyzed(spec)
+      onAnalyzed(spec, file)
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Não foi possível analisar o arquivo.')
     } finally { setBusy(false) }
@@ -101,7 +101,7 @@ export function PowerBIImport({ onAnalyzed, onBatchAnalyzed }: Props) {
         <span>{file ? `${(file.size / 1024 / 1024).toFixed(2)} MB · pronto para análise` : 'PBIX e PBIT até 100 MB · ZIP contendo .Report e .SemanticModel'}</span>
         <button className="button secondary" type="button" onClick={() => inputRef.current?.click()}>{file ? 'Escolher outro arquivo' : 'Escolher arquivo'}</button>
       </div>
-      <div className="powerbi-format-notes"><article><strong>PBIX</strong><p>Recupera o layout legado quando disponível. O modelo binário exige PBIT/PBIP ou ferramentas adicionais.</p></article><article><strong>PBIT</strong><p>Melhor caminho para relatório + modelo e para a importação nativa no Databricks AI/BI.</p></article><article><strong>PBIP em ZIP</strong><p>Lê PBIR e TMDL. Não compacte credenciais, caches ou pastas locais desnecessárias.</p></article></div>
+      <div className="powerbi-format-notes"><article><strong>PBIX</strong><p>Basta este arquivo. O app lê páginas, filtros, tabelas, medidas e relacionamentos e monta o projeto editável.</p></article><article><strong>PBIT</strong><p>Traz o mesmo relatório e modelo, sem os dados. É o formato da importação nativa no Databricks AI/BI.</p></article><article><strong>PBIP em ZIP</strong><p>Lê PBIR e TMDL. Não compacte credenciais, caches ou pastas locais desnecessárias.</p></article></div>
       <div className="powerbi-submit"><div><ShieldCheck size={18} /><span>O arquivo é processado em memória e não é salvo pelo aplicativo.</span></div><button className="button primary" type="button" disabled={!file || busy} onClick={analyzeFile}>{busy ? <LoaderCircle className="spin" size={18} /> : <ArrowRight size={18} />}{busy ? 'Analisando estrutura…' : 'Criar assessment e baseline'}</button></div>
     </div>}
 
@@ -125,7 +125,7 @@ export function PowerBIImport({ onAnalyzed, onBatchAnalyzed }: Props) {
       <p className="field-help">Para avançar agora, baixe o PBIX, exporte um PBIT ou salve como PBIP e use a opção de arquivo ou pasta.</p>
     </div>}
 
-    {busy && sourceMode !== 'link' && <div className="generation-progress" role="status"><LoaderCircle className="spin" size={22} /><div><strong>{sourceMode === 'batch' ? `Processando ${progress.completed + (progress.completed < progress.total ? 1 : 0)} de ${progress.total || '…'} · ${progress.fileName}` : 'Lendo somente as definições selecionadas.'}</strong><p>Dados embutidos e o DataModel binário não são descompactados. Arquivos grandes podem levar alguns segundos.</p></div></div>}
+    {busy && sourceMode !== 'link' && <div className="generation-progress" role="status"><LoaderCircle className="spin" size={22} /><div><strong>{sourceMode === 'batch' ? `Processando ${progress.completed + (progress.completed < progress.total ? 1 : 0)} de ${progress.total || '…'} · ${progress.fileName}` : 'Lendo somente as definições selecionadas.'}</strong><p>Do modelo do PBIX, só tabelas, medidas e relacionamentos são aproveitados; as linhas de dados são descartadas. Arquivos grandes podem levar alguns segundos.</p></div></div>}
     {error && <div className="error-banner" role="alert"><span>{error}</span><button type="button" aria-label="Fechar erro" onClick={() => setError('')}>×</button></div>}
   </section>
 }

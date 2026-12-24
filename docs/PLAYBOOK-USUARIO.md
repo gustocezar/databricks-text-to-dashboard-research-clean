@@ -43,7 +43,7 @@ Na parte superior da tela, escolha **Importar Power BI** em vez de **Pergunta em
 5. Se um número divergir, leia o diagnóstico. Ele indicará hipóteses como filtro diferente, join duplicado, perda de registros, escala/proporção ou sinal. Corrija a consulta/regra do destino, gere o relatório novamente e importe uma nova evidência.
 6. Use **Revalidar e reconciliar** para registrar outra tentativa e **Baixar matriz** para guardar o resultado. O histórico fica na tela e no download; ainda não fica salvo em um banco.
 
-**Importante:** a ferramenta automatiza a comparação, mas ainda não busca sozinha os números exibidos pelo Power BI nem lê os dados do DataModel binário. “Estrutura sem divergências” não significa “valores homologados”. Os números da simulação abaixo não devem ser usados como evidência nessa matriz.
+**Importante:** a ferramenta automatiza a comparação, mas o app não busca sozinho os números exibidos pelo Power BI nem guarda as linhas de dados do PBIX. No Windows, com o Power BI Desktop aberto, use o [roteiro de homologação por código](POWERBI-PBIX-RECRIAR-E-HOMOLOGAR.md). “Estrutura sem divergências” não significa “valores homologados”. Os números da simulação abaixo não devem ser usados como evidência nessa matriz.
 
 #### Como planejar e simular sem acesso às fontes
 
