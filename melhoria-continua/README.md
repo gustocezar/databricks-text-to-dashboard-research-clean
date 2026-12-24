@@ -74,7 +74,7 @@ O arquivo `registros.json` é a fonte de verdade legível por pessoas e agentes.
 
 `npm test` e `npm run build` validam automaticamente o esquema, IDs duplicados, estados, fases e histórico. Ao adicionar um registro, execute também uma busca para confirmar que ele pode ser encontrado pelos sintomas prováveis.
 
-## Índice — 40 registros
+## Índice — 41 registros
 
 | ID | Problema | Estado |
 |---|---|---|
@@ -116,5 +116,6 @@ O arquivo `registros.json` é a fonte de verdade legível por pessoas e agentes.
 | DEPS-001 | Componentes e dependências sem uso inflavam a instalação | validated-local |
 | CI-002 | Harness Windows falhava por CRLF e encerramento de processo específico do SO | validated-local |
 | PBI-009 | TMDL gerado era recusado pela biblioteca oficial da Microsoft | validated-local |
+| PBI-010 | Repetir changeset com várias medidas na mesma tabela acusava conflito falso | validated-local |
 | OPS-001 | Contratos 413 ambíguos e logs 500 podiam expor detalhes internos | validated-local |
 | VIS-001 | Gráficos perdiam valores duplicados e heatmap dependia de posições fixas | validated-local |
