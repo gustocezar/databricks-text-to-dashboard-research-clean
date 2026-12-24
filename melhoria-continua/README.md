@@ -124,5 +124,6 @@ O arquivo `registros.json` é a fonte de verdade legível por pessoas e agentes.
 | PBI-016 | Relatório ligado a modelo publicado não gerava réplica | validated-local |
 | PBI-017 | Origem de tabela escrita em uma linha era perdida na leitura do TMDL | validated-local |
 | PBI-018 | Divisão de moeda saía com mais casas no SQL do que no Power BI | validated-local |
+| PBI-019 | Regra de acesso por linha sumia ao ler o modelo em TMSL | validated-local |
 | OPS-001 | Contratos 413 ambíguos e logs 500 podiam expor detalhes internos | validated-local |
 | VIS-001 | Gráficos perdiam valores duplicados e heatmap dependia de posições fixas | validated-local |

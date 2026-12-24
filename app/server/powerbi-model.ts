@@ -141,7 +141,8 @@ function parseRoles(value: unknown): PowerBIRole[] {
       permissions: asArray(role.tablePermissions).map((permission) => {
         const rule = asRecord(permission)
         return {
-          table: text(rule.tableName || rule.table),
+          // TMSL (PBIX, PBIT e model.bim) traz a tabela em `name`; sem ela a regra de acesso sumiria em silêncio.
+          table: text(rule.name || rule.tableName || rule.table),
           filterExpression: expressionText(rule.filterExpression),
         }
       }).filter((permission) => permission.table),

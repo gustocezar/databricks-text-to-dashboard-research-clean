@@ -65,6 +65,7 @@ Para mostrar o selo no aplicativo, aponte `GENIE_CERTIFICATION_FILE` para o `gen
 
 - Provado só com a Loja Fictícia, em Apache Spark local. A metric view foi testada na versão 0.1 do YAML, a que o Spark aberto lê; a 1.1 gerada para o Databricks tem as mesmas expressões, mas não foi executada.
 - Databricks, Unity Catalog e Genie reais: não testados.
+- Primeiro e último valor de um texto (`MIN` e `MAX`) são convertidos na ordem alfabética sem diferenciar maiúsculas. Falta comparar com o Power BI: aceite só onde a comparação der igual.
 - Tabela em modo Import mostra os dados da última atualização. Compare logo após atualizar, ou com a versão da tabela naquele horário.
 - Regras de segurança por coluna ou objeto (OLS) e membros dos papéis não são lidos. Confira antes de dar acesso.
 - A visão base substitui as tabelas para o usuário final: não conceda acesso direto às tabelas de origem se houver regra por linha.

@@ -464,6 +464,8 @@ export class DatabricksConverter {
         if (node.name === 'DISTINCTCOUNTNOBLANK') return measured(first!.table, type === 'string' ? `LOWER(${sql})` : sql, (value, filter) => `NULLIF(COUNT(DISTINCT ${value})${filter}, 0)`, [], [first!])
         if (node.name === 'COUNTBLANK') return measured(first!.table, sql, (value, filter) => `NULLIF(COUNT(CASE WHEN ${value} IS NULL${type === 'string' ? ` OR ${value} = ''` : ''} THEN 1 END)${filter}, 0)`, [], [first!])
         if (node.name.startsWith('COUNT')) return measured(first!.table, sql, (value, filter) => `NULLIF(COUNT(${value})${filter}, 0)`, [], [first!])
+        // É o "Primeiro" e o "Último" de um campo de texto. A ordem do DAX não diferencia maiúsculas e segue o alfabeto, com acentos.
+        if (type === 'string' && ['MIN', 'MAX'].includes(node.name)) return measured(first!.table, sql, (value, filter) => `${node.name}_BY(${value}, ${value} COLLATE UNICODE_CI)${filter}`, [], [first!], type)
         if (type !== 'number' && !(type === 'date' && ['MIN', 'MAX'].includes(node.name))) throw new NotConverted(`usa ${node.name} em um campo que não é número`)
         return measured(first!.table, sql, (value, filter) => `${AGGREGATES[node.name]}(${value})${filter}`, [], [first!], type, aggregated(node.name, precision))
       }
