@@ -20,6 +20,19 @@ export interface PowerBIVisual {
   mappedKind?: string
 }
 
+export type PowerBIFilterScope = 'report' | 'page' | 'visual' | 'slicer'
+
+/** Filtro ativo no relatório original. `dax` só existe quando a condição foi traduzida sem perda. */
+export interface PowerBIFilter {
+  scope: PowerBIFilterScope
+  page?: string
+  visual?: string
+  field: string
+  description: string
+  dax: string[]
+  translated: boolean
+}
+
 export interface PowerBIPage {
   id: string
   name: string
@@ -179,6 +192,9 @@ export interface PowerBIAssessment {
   limitations: string[]
 }
 
+/** Modelo publicado no serviço ao qual o relatório está ligado; tabelas e medidas não vêm no arquivo. */
+export interface PowerBIPublishedModel { id?: string; name?: string; workspace?: string }
+
 export interface PowerBIReportSpec {
   kind: 'PowerBIReportSpec'
   version: 1
@@ -190,6 +206,8 @@ export interface PowerBIReportSpec {
     reportFormat: 'pbir' | 'legacy' | 'mixed' | 'not-found'
     hasBinaryDataModel: boolean
     hasReadableModel: boolean
+    publishedModel?: PowerBIPublishedModel
+    sensitivityLabel?: string
   }
   generatedAt: string
   analysisMode: 'structural'
@@ -206,6 +224,7 @@ export interface PowerBIReportSpec {
     relationships: PowerBIRelationship[]
     roles: PowerBIRole[]
   }
+  filterContext?: PowerBIFilter[]
   coverage: PowerBICoverage[]
   targets: PowerBITargetPlan[]
   warnings: string[]

@@ -1209,11 +1209,11 @@ Cobertura usa `extracted`, `partial`, `unavailable` ou `requires-api` para relat
 
 ### 24.4 Leitura e segurança
 
-`analyzePowerBIArchive()` usa `fflate.unzipSync` com filtro. Somente `Report/Layout`, `DataModelSchema`, `model.bim`, TMDL, PBIR e temas são selecionados. `DataModel` e dados embutidos não são descompactados.
+`analyzePowerBIArchive()` usa `fflate.unzipSync` com filtro. Somente `Report/Layout`, `DataModelSchema`, `model.bim`, TMDL, PBIR e temas são selecionados. Do `DataModel`, só o catálogo de metadados é mantido (`powerbi-datamodel.ts`); as linhas de dados são descartadas.
 
 Limites individuais: 100 MB de entrada; 6.000 entradas; 12 MB por parte; 48 MB de definições selecionadas. Lote no cliente: 12 relatórios/projetos, 6.000 arquivos e 300 MB. Exige sessão e mesma origem; rate limit específico de 24 importações por IP/5 minutos. Arquivo e conteúdo não são persistidos nem logados. Erros usam `PowerBIImportError` com status/code seguros.
 
-TMDL usa somente leitura de `@pbip-tools/tmdl-parser`. Não utilizar serializers deste pacote na versão atual. Para PBIX binário, o sistema avisa que modelo/DAX/RLS exigem PBIT/PBIP, `pbixray` ou APIs Microsoft; não finge decodificação.
+TMDL usa somente leitura de `@pbip-tools/tmdl-parser`. Não utilizar serializers deste pacote na versão atual. Para PBIX, `powerbi-datamodel.ts` lê os metadados, `powerbi-tmsl.ts` reconstrói a definição e `powerbi-tmdl.ts` escreve o TMDL; se a leitura falhar, o sistema avisa e pede PBIT/PBIP.
 
 ### 24.5 Destinos e estados de prontidão
 

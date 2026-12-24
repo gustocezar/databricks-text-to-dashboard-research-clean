@@ -19,7 +19,8 @@ A opção adicionada à fábrica combina os caminhos existentes sem copiar indis
 - `PowerBIMigrationAssessment` com ID e fingerprint SHA-256 da baseline, big numbers e observabilidade de páginas, visuais, tabelas, colunas, joins, indicadores, filtros, regras, RLS, partições e fontes.
 - Matriz de homologação de estrutura, descrições, modelo, governança e valores, histórico de até 20 tentativas e até três ciclos automáticos de correção estrutural.
 - Diagnóstico de divergências numéricas por provável filtro, join, duplicidade, escala, sinal ou perda de registros; reconciliação exige evidências Power BI/destino e não copia o valor original para fingir acerto.
-- Leitura seletiva em memória, sem salvar o arquivo e sem descompactar dados embutidos ou `DataModel` binário.
+- Leitura seletiva em memória, sem salvar o arquivo. Do `DataModel` do PBIX só o catálogo de metadados é aproveitado; as linhas de dados são descartadas.
+- Projeto PBIP editável a partir de um PBIX ou PBIT, com o relatório copiado como está. Veja [Recriar, alterar e homologar](POWERBI-PBIX-RECRIAR-E-HOMOLOGAR.md).
 - PBIR: páginas, ordem, dimensões, visuais, tipos, posições, projeções, filtros e tema quando legíveis.
 - Layout legado de PBIX: seções e `visualContainers`.
 - `DataModelSchema` e `model.bim`: tabelas, colunas, medidas, partições, relacionamentos e papéis.
@@ -140,7 +141,7 @@ Relatório, visuais, formatação, filtros, modelo, DAX, relacionamentos, RLS, l
 
 | Entrada | Relatório | Modelo semântico | Observação |
 |---|---|---|---|
-| PBIX com `Report/Layout` | Seções e visuais legados quando legíveis | `DataModel` binário é identificado, mas não decodificado | Exportar PBIT/PBIP para ampliar cobertura; `pbixray` é adaptador futuro |
+| PBIX | PBIR ou `Report/Layout` legado | Metadados do `DataModel`: tabelas, medidas, M, relacionamentos e RLS | Sem linhas de dados; arquivo criptografado ou ligado a modelo publicado não é lido |
 | PBIT | PBIR ou legado | `DataModelSchema` quando presente | Melhor entrada para o caminho nativo AI/BI |
 | ZIP ou pasta de PBIP | PBIR: `definition/pages`, `visuals`, `report.json` | TMDL e `model.bim` | Selecionar projetos `.Report` e `.SemanticModel`; somente definições entram no pacote, sem credenciais/caches |
 | Link Power BI/Fabric | Não lido nesta versão | Não lido nesta versão | A rota informa a dependência de OAuth; não simula sucesso |
@@ -152,7 +153,7 @@ Relatório, visuais, formatação, filtros, modelo, DAX, relacionamentos, RLS, l
 - Até 6.000 entradas ZIP.
 - Até 12 MB por parte selecionada e 48 MB no total de definições.
 - Apenas partes de relatório, modelo, TMDL e temas são extraídas.
-- `DataModel` e dados embutidos são ignorados pelo filtro do ZIP.
+- O `DataModel` é descomprimido em blocos; só o catálogo de metadados fica em memória, com limite de tamanho. Dados das tabelas são descartados.
 - Sessão obrigatória, mesma origem e rate limit específico de 24 importações por IP a cada 5 minutos.
 - Lote no navegador: até 12 relatórios/projetos, 6.000 arquivos e 300 MB por seleção; cada item usa o mesmo endpoint autenticado.
 - O arquivo não é persistido nem registrado em logs.

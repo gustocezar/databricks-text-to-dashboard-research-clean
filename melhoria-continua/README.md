@@ -74,7 +74,7 @@ O arquivo `registros.json` é a fonte de verdade legível por pessoas e agentes.
 
 `npm test` e `npm run build` validam automaticamente o esquema, IDs duplicados, estados, fases e histórico. Ao adicionar um registro, execute também uma busca para confirmar que ele pode ser encontrado pelos sintomas prováveis.
 
-## Índice — 42 registros
+## Índice — 46 registros
 
 | ID | Problema | Estado |
 |---|---|---|
@@ -118,5 +118,9 @@ O arquivo `registros.json` é a fonte de verdade legível por pessoas e agentes.
 | PBI-009 | TMDL gerado era recusado pela biblioteca oficial da Microsoft | validated-local |
 | PBI-010 | Repetir changeset com várias medidas na mesma tabela acusava conflito falso | validated-local |
 | PBI-012 | Projeto Power BI sintético abria no Desktop, mas não atualizava os dados | validated-local |
+| PBI-013 | Réplica de Power BI sem o período, sem DAX e com layout diferente | validated-local |
+| PBI-014 | Réplica do PBIX perdia as tabelas calculadas | validated-local |
+| PBI-015 | Segmentação de datas gerada por código perdia o período ao atualizar | validated-local |
+| PBI-016 | Relatório ligado a modelo publicado não gerava réplica | validated-local |
 | OPS-001 | Contratos 413 ambíguos e logs 500 podiam expor detalhes internos | validated-local |
 | VIS-001 | Gráficos perdiam valores duplicados e heatmap dependia de posições fixas | validated-local |

@@ -2,12 +2,16 @@ import { useState } from 'react'
 import { AlertTriangle, BarChart3, CheckCircle2, Database, Download, ExternalLink, FileJson, Filter, LayoutDashboard, ShieldCheck, Table2 } from 'lucide-react'
 import { POWERBI_COMPONENT_LABELS, POWERBI_STATUS_LABELS, type PowerBIReportSpec, type PowerBIVisual } from '../../shared/powerbi'
 import { DEFAULT_BRAND, type BrandConfig } from '../../shared/branding'
+import { downloadBlob } from '../lib/download'
 import { generatePowerBIBlueprint, powerBIFileName } from '../lib/powerbi-blueprint'
 import { PowerBIAssessment } from './PowerBIAssessment'
 import { PowerBIMigrationStudio } from './PowerBIMigrationStudio'
+import { PowerBIProjectDownload } from './PowerBIProjectDownload'
 
 interface Props {
   spec: PowerBIReportSpec
+  /** O arquivo enviado fica só no navegador; sem ele, o projeto editável não pode ser montado. */
+  file?: File | null
   onReset: () => void
   brand?: BrandConfig
 }
@@ -29,16 +33,7 @@ const targetLinks = {
   genie: { href: 'https://docs.databricks.com/aws/en/genie/genie-ontology/external-knowledge-sources/power-bi', label: 'Abrir ontologia no Genie' },
 } as const
 
-function download(content: string, type: string, fileName: string) {
-  const url = URL.createObjectURL(new Blob([content], { type }))
-  const link = document.createElement('a')
-  link.href = url
-  link.download = fileName
-  document.body.append(link)
-  link.click()
-  link.remove()
-  window.setTimeout(() => URL.revokeObjectURL(url), 1_000)
-}
+const download = (content: string, type: string, fileName: string) => downloadBlob(new Blob([content], { type }), fileName)
 
 function VisualCard({ visual, pageWidth, pageHeight }: { visual: PowerBIVisual; pageWidth: number; pageHeight: number }) {
   const style = {
@@ -53,7 +48,7 @@ function VisualCard({ visual, pageWidth, pageHeight }: { visual: PowerBIVisual; 
   </article>
 }
 
-export function PowerBIReportPreview({ spec, onReset, brand = DEFAULT_BRAND }: Props) {
+export function PowerBIReportPreview({ spec, file, onReset, brand = DEFAULT_BRAND }: Props) {
   const [pageId, setPageId] = useState(spec.report.pages[0]?.id || '')
   const [tab, setTab] = useState<'assessment' | 'migration' | 'pages' | 'coverage' | 'model'>('assessment')
   const page = spec.report.pages.find((item) => item.id === pageId) || spec.report.pages[0]
@@ -69,6 +64,7 @@ export function PowerBIReportPreview({ spec, onReset, brand = DEFAULT_BRAND }: P
     </div>
 
     <div className="powerbi-disclaimer" role="note"><AlertTriangle size={20} /><div><strong>A baseline acima é estrutural, não o relatório convertido.</strong><p>Nenhum dado da origem foi carregado e nenhuma permissão foi migrada. A aba “Planejar e simular” pode criar separadamente uma prévia com números sintéticos e DAX simples avaliado somente sobre essa massa; isso não homologa produção.</p></div></div>
+    <PowerBIProjectDownload spec={spec} file={file} />
     <div className="powerbi-metrics">{metrics.map(([label, value]) => <div key={label}><strong>{value}</strong><span>{label}</span></div>)}</div>
 
     <div className="powerbi-tabs" role="tablist" aria-label="Detalhes da análise">
