@@ -90,7 +90,8 @@ Power BI original + fontes governadas
 |---|---|---|
 | Windows sem MCP | `passed` estrutural | ENV-01: 216/216 testes, lint, build, auditoria e P0 aprovados em runner GitHub Actions; não substitui Desktop nem máquina corporativa |
 | Docker Linux/arm64 | `passed` estrutural | ENV-09: 215/215 testes, lint, build, auditoria e P0 aprovados; não substitui Windows/Desktop |
-| Windows + Desktop | `not-run` | ENV-06: abrir cópia, DAX, screenshots e refresh sintético |
+| Windows + Desktop | `not-run` | ENV-06: responsável tem a máquina; abrir a cópia corrigida (PBI-009), DAX com total esperado 60, screenshots e refresh sintético |
+| App em contêiner | `validated-local` | `app/Dockerfile`, destinos `local` e `producao`, testados em Linux x86_64; Docker Desktop do macOS e deploy continuam `not-run` |
 | Expansão de modelo/dados/visuais e recriação | `not-run` | P1/P2 incrementais após gates P0; cartão atual não é conversor completo |
 | Fluxo guiado e retomada por JSON | `validated-local` | Gates, rascunho e responsividade aprovados; teste com pessoas não técnicas e persistência governada continuam `not-run` |
 | Piloto origem × Power BI × React/HTML | `not-run` | Escopo da seção 4 com dados reais governados e reconciliação independente |

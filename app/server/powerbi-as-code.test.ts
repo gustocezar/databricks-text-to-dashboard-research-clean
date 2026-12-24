@@ -88,6 +88,21 @@ test('atualização de indicador substitui somente a expressão e preserva propr
   assert.equal((await readPowerBIProject(fixture)).model.tables[0]?.measures[0]?.expression, 'SUM(Sales[Amount])')
 })
 
+test('TMDL gerado usa aspas, descrição com /// e expressão multilinha no formato aceito pelo Power BI', async (t) => {
+  const { destination } = await workspace(t)
+  const operations = [
+    addMeasure,
+    { op: 'add-measure', table: 'Sales', name: 'Total: revisado', expression: 'VAR x = 1\nRETURN x', formatString: '0' },
+    { op: 'add-measure', table: 'Sales', name: 'Simples', expression: '1' },
+  ]
+  await applyPowerBIChangeSet({ sourceRoot: fixture, destinationRoot: destination, changeset: await changeset(operations) })
+  const text = await readFile(join(destination, 'Synthetic.SemanticModel/definition/tables/Sales.tmdl'), 'utf8')
+  assert.ok(text.includes("\t/// Synthetic total for the controlled P0 fixture.\n\tmeasure 'Total Sales' = SUM(Sales[Amount])\n\t\tformatString: #,0.00\n"))
+  assert.ok(text.includes("\tmeasure 'Total: revisado' =\n\t\t\tVAR x = 1\n\t\t\tRETURN x\n\t\tformatString: 0\n"))
+  assert.ok(text.includes('\tmeasure Simples = 1\n'))
+  assert.doesNotMatch(text, /description:/)
+})
+
 test('fingerprint, baseline e expressão esperada divergentes bloqueiam antes da cópia', async (t) => {
   const { destination } = await workspace(t)
   const invalid = await changeset()

@@ -64,6 +64,14 @@ Preservar localmente, sem publicar caminhos ou dados pessoais:
 
 ## 2. ENV-06 — Windows + Power BI Desktop
 
+O responsável confirmou ter uma máquina Windows com Desktop; a execução continua `not-run`. O Desktop precisa ser de setembro de 2026 ou posterior, quando os projetos PBIP deixaram de ser recurso de prévia. A fixture carrega três linhas (10, 20 e 30), portanto o total esperado é **60**. No modo de consulta DAX:
+
+```dax
+EVALUATE ROW("Total Sales", [Total Sales], "Soma direta", SUM(Sales[Amount]))
+```
+
+Usar somente cópia gerada depois da correção PBI-009.
+
 Executar somente depois de ENV-01, em cópia sintética e com uma versão autorizada do Power BI Desktop.
 
 1. Repetir o harness com `POWERBI_AS_CODE_SCENARIO=ENV-01`; ENV-06 usa a cópia produzida, mas não deve ser reetiquetada como aprovada apenas por essa execução estrutural.
