@@ -81,6 +81,18 @@ Uma execução posterior, no run `51464067062`, teve 215/216 testes: o encerrame
 
 O runner é uma máquina Windows limpa e temporária. Ele não tem Power BI Desktop nesta validação e **não comprova ENV-06, DAX, números, aparência, RLS nem uma máquina corporativa**.
 
+## Validação com a biblioteca oficial da Microsoft
+
+Em 23 de dezembro de 2026, antes de ENV-06, a fixture e a cópia P0 foram abertas com `TmdlSerializer`, do pacote `Microsoft.AnalysisServices` 19, e os JSONs foram conferidos com os schemas publicados pela Microsoft.
+
+| Item | Antes | Depois da correção |
+|---|---|---|
+| TMDL da fixture e da cópia P0 | recusado: nome de medida com espaço sem aspas | aceito, com as duas medidas |
+| Descrição gerada como `description:` | recusada: propriedade não suportada | aceita como `///` antes da medida |
+| JSONs de PBIP, PBIR e PBISM | nenhum erro de schema | nenhum erro de schema |
+
+Portanto, os resultados `passed` anteriores de ENV-01, ENV-03 e ENV-09 comprovavam apenas a leitura pelo parser do projeto, que é mais tolerante; aquela cópia seria recusada pela biblioteca da Microsoft. O caso está registrado em PBI-009. Essa verificação foi manual e não faz parte da CI. Ela não substitui a abertura no Desktop.
+
 ## O que esta evidência não comprova
 
 | Verificação | Estado |
