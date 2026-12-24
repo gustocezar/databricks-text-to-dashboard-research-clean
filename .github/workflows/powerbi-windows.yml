@@ -8,6 +8,7 @@ on:
       - "app/package-lock.json"
       - "app/scripts/ci-workflows.test.mjs"
       - "app/scripts/powerbi-as-code*"
+      - "app/scripts/powerbi-expansion*"
       - "app/scripts/validate-powerbi-as-code.mjs"
       - "app/server/powerbi*"
       - "app/shared/powerbi*"

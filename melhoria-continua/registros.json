@@ -968,5 +968,43 @@
         "event": "Defeito encontrado antes de ENV-06 com a biblioteca oficial e corrigido no escritor e na fixture. Limite conhecido: nome com apóstrofo é bloqueado na leitura de retorno, sem aprovar a cópia."
       }
     ]
+  },
+  {
+    "id": "PBI-010",
+    "title": "Repetir changeset com várias medidas na mesma tabela acusava conflito falso",
+    "status": "validated-local",
+    "areas": [
+      "powerbi",
+      "tmdl",
+      "idempotência"
+    ],
+    "symptoms": [
+      "A cópia existente diverge do conteúdo esperado ao reaplicar um changeset com duas ou mais medidas"
+    ],
+    "root_cause": "Na segunda execução, cada medida era aplicada isoladamente sobre a origem e comparada com o arquivo final, que já tinha todas.",
+    "double_diamond": {
+      "discover": "O caso apareceu ao preparar o cenário P2, que altera a mesma tabela mais de uma vez.",
+      "define": "Escrita e conferência calculavam o resultado esperado por caminhos diferentes.",
+      "develop": "Os dois caminhos passaram a usar um único plano com o conteúdo final de cada arquivo.",
+      "deliver": "O cenário P2 repete sem duplicar e o desfazer remove a cópia. O bloqueio de alteração manual continua coberto."
+    },
+    "solution": "Calcular o conteúdo final por arquivo a partir da origem e usá-lo para escrever e para conferir.",
+    "prevention": [
+      "Testar repetição com mais de uma operação no mesmo arquivo"
+    ],
+    "evidence": [
+      "app/server/powerbi-as-code.ts",
+      "docs/POWERBI-AS-CODE-EVIDENCIAS.md"
+    ],
+    "regression": [
+      "app/server/powerbi-as-code-expansion.test.ts: P2 cria dados e seis tipos de visual, repete sem duplicar e desfaz"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2026-12-24",
+        "event": "Defeito encontrado na ampliação P2 e corrigido antes de uso externo."
+      }
+    ]
   }
 ]
