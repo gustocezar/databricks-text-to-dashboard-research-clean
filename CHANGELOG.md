@@ -26,10 +26,14 @@ Todas as mudanças relevantes deste projeto são registradas aqui. O versionamen
 
 - Do Power BI ao Databricks: linhagem de medidas e visuais até a coluna física, conversão de DAX para SQL e metric views com motivo para o que não converte, comparação com o Power BI e espaço da Genie só com consultas aprovadas. Comandos `powerbi:databricks`, `powerbi:consultar` e `powerbi:comparar`; guia em `docs/POWERBI-LINHAGEM-SQL-E-GENIE.md`. Inclui acumulado, ano anterior, % do total e posição, e o selo das respostas da Genie no app e no HTML exportado (`GENIE_CERTIFICATION_FILE`). Conferido com a Loja Fictícia: Power BI Desktop contra Spark local; Databricks e Genie reais não foram testados.
 
+- Kit para o computador do trabalho em `kit-databricks`: a pessoa copia o PBIX para uma pasta, entra com a própria conta e recebe a conversão para SQL e metric views e a comparação com o Power BI e a Genie. Só PowerShell e Edge, só leitura por padrão, com o que a TI precisa para revisar e assinar. Testado com a Loja Fictícia e serviços simulados; Fabric, Databricks e Genie reais não foram testados.
+
 - Power BI as Code P2: tabela nova com linhas digitadas, coluna calculada, relacionamento e visuais de barras, colunas, linhas, tabela, matriz e segmentação, com bloqueios antes da escrita e cenário sintético próprio. Conferido no Desktop em ENV-06.
 
 ### Corrigido e limites
 
+- GOV-002: retiradas de `powerbi-models/analysis` as análises de relatórios reais, com nomes de tabelas, medidas e páginas. Os documentos deixaram de citar nomes, contagens e fingerprints deles. O histórico do Git não foi reescrito.
+- KIT-001: o `INICIAR.cmd`, aberto pelo PowerShell 7, ignorava a exigência de assinatura; agora para quando não consegue ler a regra.
 - PBI-017: a origem de uma tabela escrita na mesma linha do TMDL era perdida sem aviso; agora é lida.
 - PBI-016: relatórios ligados a um modelo publicado agora geram réplica apontada para o mesmo modelo, com aviso de que tabelas e medidas não vêm no arquivo.
 - PBI-014: a réplica de um PBIX salvo pelo Desktop perdia as tabelas calculadas, e a biblioteca oficial não acusava; os testes agora comparam a lista de tabelas.
@@ -107,7 +111,7 @@ Todas as mudanças relevantes deste projeto são registradas aqui. O versionamen
 - O HTML publicado das 15:05 passou em dados, pesquisa, filtro, responsividade e isolamento de rede, mantendo naquele snapshot a limitação conhecida de marcadores `**` na narrativa.
 - O harness das variantes foi repetido com esse novo snapshot real: preservou os cinco produtos e o KPI 55.713 nas seis versões; o treemap analítico abriu offline com cinco linhas, narrativa em negrito e zero rede.
 - A primeira publicação falhou no build por `ENOENT` do histórico fora do pacote, sem derrubar o deployment anterior. Após a correção, o deployment `01f1fca3fd961d048448c173fab4636f` ficou `RUNNING`/`ACTIVE`/`SUCCEEDED`; recursos, escopo `genie` e variáveis foram preservados.
-- A consulta das 15:38 respondeu HTTP 200 com cinco linhas e KPI 55.713. As seis variantes publicadas preservaram o snapshot e executaram somente uma geração; o HTML analítico publicado passou sem rede e com cinco negritos, sem `**` visíveis. O smoke `RELATORIO-D.pbit` importou 8 páginas e 190 visuais e gerou prévia sintética sem regressão.
+- A consulta das 15:38 respondeu HTTP 200 com cinco linhas e KPI 55.713. As seis variantes publicadas preservaram o snapshot e executaram somente uma geração; o HTML analítico publicado passou sem rede e com cinco negritos, sem `**` visíveis. O smoke de importação do Power BI gerou prévia sintética sem regressão.
 - O deployment `01f1fcd050ae1e6ebf4df5a6866fbb33` publicou as apresentações no app existente, com o mesmo Genie, escopo `genie`, cinco variáveis, quatro perguntas e marca pública. A consulta real das 20:55 respondeu HTTP 200 com cinco produtos e KPI 55.713; as cinco narrativas e os dois tons executaram somente uma geração, e o download não chamou o runtime do dashboard.
 - O HTML executivo real abriu offline com cinco lâminas, navegação, valores do recorte, zero requisições externas e sem overflow em 1440/375 px; duas capturas foram revisadas. O estúdio conectado apresentou um outlier IQR em Golden Gate Ginger e manteve a defesa de risco condicional. Evidências em `artifacts/acceptance/deploy-presentations-2026-12-20/`.
 - UX-001, UX-002, UX-003 e DEPLOY-005 estão `published`. As apresentações não geram PPTX. Não houve commit ou push. O aceite conectado usa uma identidade e não comprova segunda identidade, permissões diferentes ou reconciliação independente. Aquisição autônoma, OAuth Microsoft, store externo e réplicas continuam bloqueados e PBI-005/GOV-001 permanecem abertos.

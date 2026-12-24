@@ -7,9 +7,9 @@
 
 ## 1. Contexto
 
-Os quatro PBITs fornecem estrutura e `containsData=false`. A matriz atual compara evidências fornecidas, mas não adquire autonomamente os valores exibidos no Power BI nem executa DAX ou Power Query. O endpoint `/api/powerbi/online` permanece deliberadamente em `501 POWERBI_ONLINE_NOT_CONFIGURED`.
+Os relatórios analisados fornecem estrutura e `containsData=false`. A matriz atual compara evidências fornecidas, mas não adquire autonomamente os valores exibidos no Power BI nem executa DAX ou Power Query. O endpoint `/api/powerbi/online` permanece deliberadamente em `501 POWERBI_ONLINE_NOT_CONFIGURED`.
 
-Há 20 decisões humanas pendentes em A1, incluindo 17 tabelas compartilhadas, duas medidas divergentes e o recorte do piloto. Sem essas decisões não existe um conjunto legítimo de medidas e contextos para automatizar.
+Há decisões humanas pendentes em A1, como tabelas compartilhadas, medidas divergentes e o recorte do piloto. Sem essas decisões não existe um conjunto legítimo de medidas e contextos para automatizar.
 
 ## 2. Decisão proposta
 
@@ -105,7 +105,6 @@ Até lá, PBI-005 permanece aberto e B1 não pode ser marcado como concluído.
 ## 10. Artefatos relacionados
 
 - `powerbi-models/analysis/matriz-suporte-aquisicao.json`
-- `powerbi-models/analysis/fila-decisoes-negocio.json`
 - `repo/app/shared/powerbi-validation.ts`
 - `repo/app/server/app.ts`
 - `repo/docs/POWERBI-PARA-DATABRICKS.md`

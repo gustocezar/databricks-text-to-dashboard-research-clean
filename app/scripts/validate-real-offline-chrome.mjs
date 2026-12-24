@@ -10,12 +10,11 @@ import { parseRestrictedMarkdown } from '../src/offline/markdown.ts'
 
 const appRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const repoRoot = path.dirname(appRoot)
-const workspaceRoot = path.dirname(repoRoot)
 const sourcePath = path.join(repoRoot, 'artifacts', 'real-v020', 'dashboard-real-v020.html')
 const htmlPath = path.join(repoRoot, 'artifacts', 'real-v020', 'dashboard-real-ux001.html')
 const screenshotPath = path.join(repoRoot, 'artifacts', 'real-v020', 'dashboard-real-ux001-desktop.png')
 const mobileScreenshotPath = path.join(repoRoot, 'artifacts', 'real-v020', 'dashboard-real-ux001-mobile.png')
-const evidencePath = path.join(workspaceRoot, 'powerbi-models', 'analysis', 'ux001-html-real.json')
+const evidencePath = path.join(repoRoot, 'artifacts', 'real-v020', 'ux001-html-real.json')
 const chromePath = process.env.CHROME_BIN || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 if (!existsSync(chromePath)) throw new Error('Google Chrome não encontrado. Defina CHROME_BIN com o executável do navegador.')
 

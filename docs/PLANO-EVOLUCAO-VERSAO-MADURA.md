@@ -210,7 +210,6 @@ O P0 PBIP as Code já passou em ENV-03/macOS e ENV-09/Docker Linux/arm64, com 21
 - `docs/adr/GOV-001-sessoes-multiusuario.md` — requisitos e gates de store, réplicas e identidades.
 - `docs/adr/PBI-005-aquisicao-reconciliacao.md` — aquisição e reconciliação independente.
 - `docs/adr/PBI-006-arquitetura-transicao-hibrida.md` — arquitetura de transição.
-- `powerbi-models/analysis/ROTEIRO-COMPLETO-VERSAO-MADURA.md` — roteiro detalhado original; números de testes e estados antigos são históricos.
 - `experimentos/graphify-vs-whyloom/WHYLOOM-SMOKE-CHECKLIST.md` — gates do candidato Whyloom.
 - `melhoria-continua/README.md` — memória de erros e prevenção.
 
