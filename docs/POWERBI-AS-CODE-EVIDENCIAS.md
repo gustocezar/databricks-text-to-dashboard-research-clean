@@ -93,6 +93,21 @@ Em 23 de dezembro de 2026, antes de ENV-06, a fixture e a cópia P0 foram aberta
 
 Portanto, os resultados `passed` anteriores de ENV-01, ENV-03 e ENV-09 comprovavam apenas a leitura pelo parser do projeto, que é mais tolerante; aquela cópia seria recusada pela biblioteca da Microsoft. O caso está registrado em PBI-009. Essa verificação foi manual e não faz parte da CI. Ela não substitui a abertura no Desktop.
 
+## Ampliação P2: dados e visuais
+
+Em 24 de dezembro de 2026 o escritor passou a cobrir, na fixture sintética:
+
+| Grupo | Suportado | Fora desta fatia |
+|---|---|---|
+| Dados | tabela nova com linhas digitadas (até 500), coluna calculada de uma linha, relacionamento muitos para um | conexão com fontes, Power Query livre, hierarquias, alteração ou remoção do que já existe |
+| Visuais | cartão, barras, colunas, linhas, tabela, matriz e segmentação | filtros, temas, bookmarks, interações, combinados, mapas e visuais personalizados |
+
+O changeset `p2-synthetic` usa todas as operações novas de uma vez. O resultado foi `passed` em estrutura, leitura de retorno, repetição sem duplicar e rollback. A cópia foi aceita pelo `TmdlSerializer` (`Microsoft.AnalysisServices` 19) e os JSONs não tiveram erros nos schemas publicados. Os schemas não validam se cada papel de campo (`Category`, `Y`, `Rows`…) é o esperado pelo tipo de visual; isso só o Desktop confirma.
+
+O preflight bloqueia, sem escrever: campo inexistente, coluna onde o visual exige medida e vice-versa, nome repetido, tipos diferentes no relacionamento, chave vazia ou repetida em tabela nova e caminho ambíguo entre tabelas. Em tabela já existente a unicidade da chave não é lida e aparece como aviso na evidência.
+
+A repetição de um changeset com várias medidas na mesma tabela também foi corrigida: antes, cada medida era comparada sozinha e a segunda execução acusava conflito falso.
+
 ## O que esta evidência não comprova
 
 | Verificação | Estado |
@@ -109,25 +124,26 @@ TMDL/PBIR legível pelo parser não garante abertura no Desktop nem equivalênci
 
 ## Capacidade implementada
 
-- `app/shared/powerbi-changeset.ts`: contrato `PowerBIChangeSet` v1, validado e com operações `add-measure`, `update-measure` e `add-card`.
+- `app/shared/powerbi-changeset.ts`: contrato `PowerBIChangeSet` v1, validado e com operações `add-measure`, `update-measure`, `add-card`, `add-visual`, `add-column`, `add-table` e `add-relationship`.
 - `app/server/powerbi-as-code.ts`: biblioteca local explícita, sem endpoint público, para preflight dos ponteiros, manifesto, hashes, cópia, escrita atômica, leitura de retorno, diff, idempotência e rollback.
-- `app/scripts/validate-powerbi-as-code.mjs`: cenário P0 reproduzível e evidência local, com identificação explícita de ENV-01/ENV-03/ENV-09.
+- `app/server/powerbi-as-code-render.ts`: geração do texto TMDL e dos JSONs PBIR.
+- `app/scripts/validate-powerbi-as-code.mjs`: cenários P0 e P2 reproduzíveis e evidência local, com identificação explícita de ENV-01/ENV-03/ENV-09.
 - `app/scripts/powerbi-as-code-scenario.mjs`: validação do rótulo de ambiente e três regressões para padrão, cenários aceitos e valores inválidos.
 - `app/fixtures/powerbi-as-code/`: fixture sintética mínima, sem credenciais ou dados empresariais.
 
-O escritor não usa os serializers do pacote TMDL que estava com aviso de possível perda de conteúdo. Ele altera somente o trecho da medida ou cria o visual autorizado e rejeita diff fora do escopo. A atualização de uma expressão TMDL multilinha existente permanece bloqueada; o caso suportado nesta fatia é expressão original de linha única.
+O escritor não usa os serializers do pacote TMDL que estava com aviso de possível perda de conteúdo. Ele altera somente o trecho autorizado ou cria os arquivos previstos no changeset e rejeita diff fora do escopo. A atualização de uma expressão TMDL multilinha existente permanece bloqueada; o caso suportado nesta fatia é expressão original de linha única.
 
 ## Recriação de dashboards no Power BI
 
-A capacidade atual **não é recriação completa de dashboards**. Ela prova uma fatia de modificação estrutural: acrescentar uma medida e um cartão a um PBIP existente, além de atualizar uma expressão de medida.
+A capacidade atual **não é recriação completa de dashboards**. Ela acrescenta dados, medidas e sete tipos de visual a um PBIP existente e atualiza expressões de medida, sempre a partir de um changeset explícito. Nada lê um dashboard de origem e o converte sozinho.
 
-A recriação controlada exige incrementos posteriores para barras, linhas, tabelas/matrizes, slicers, filtros, temas, bookmarks e interações. Cada tipo precisa de fixture, schema/validação, leitura de retorno, diff e inspeção no Desktop. Recurso não suportado deve permanecer `blocked` ou `not-run`, sem fallback destrutivo.
+A recriação controlada exige incrementos posteriores para filtros, temas, bookmarks, interações e demais visuais. Cada tipo precisa de fixture, schema/validação, leitura de retorno, diff e inspeção no Desktop. Recurso não suportado deve permanecer `blocked` ou `not-run`, sem fallback destrutivo.
 
 ## Próximos gates obrigatórios
 
-1. **ENV-06 — Windows + Desktop:** abrir a cópia, executar consultas DAX controladas, conferir o cartão e capturar screenshots antes/depois.
+1. **ENV-06 — Windows + Desktop:** abrir a cópia, executar consultas DAX controladas, conferir o cartão e os visuais P2 e capturar screenshots antes/depois.
 2. **ENV-05 — MCP bloqueado:** confirmar que o caminho por arquivos continua funcional sem contornar política.
-3. **P2 — camada de relatório:** ampliar visuais e interações com casos independentes; não tratar o cartão como conversor completo.
+3. **P2 — camada de relatório:** a primeira ampliação está pronta na estrutura; faltam Desktop, filtros, temas e interações. Não tratar como conversor completo.
 4. **P4 — arquivos do usuário:** somente depois dos gates sintéticos, usar cópias PBIP exportadas e aliases PBI-A/B/C/D. PBIX/PBIT originais continuam somente leitura.
 
 O estado completo dos demais ambientes permanece em `docs/PLANO-POWERBI-AS-CODE-HANDOFF.md`.

@@ -88,6 +88,7 @@ interface PowerBIChangeSet {
   operations: Array<
     | { op: 'add-measure'; table: string; name: string; expression: string; formatString?: string; description?: string }
     | { op: 'add-card'; page: string; name: string; measure: string; position: { x: number; y: number; width: number; height: number } }
+    // P2: add-visual, add-column, add-table e add-relationship; ver app/shared/powerbi-changeset.ts
   >
 }
 ```
@@ -362,7 +363,7 @@ Para publicação, remover caminhos, hashes e detalhes de relatórios reais. O d
 4. Separar falha preexistente de regressão e preservar os estados `not-run` de Desktop, DAX, números e RLS.
 5. ENV-01 já passou em runner Windows sem MCP (run `51461070692`); executar ENV-06 com Desktop autorizado para abertura, DAX e screenshots. Usar os comandos PowerShell e o registro obrigatório de `docs/ROTEIRO-VALIDACAO-EXTERNA.md`; definir `POWERBI_AS_CODE_SCENARIO=ENV-01` para não rotular a evidência como macOS.
 6. Revisar ferramentas candidatas somente em spikes isolados, com versão, licença/EULA e permissões confirmadas. Não executar pacote desconhecido nem instalar MCP para o caminho principal.
-7. Ampliar P2 por tipo visual/interação, com fixture e regressões próprios; não transformar `add-card` em promessa de recriação completa.
+7. Ampliar P2 por tipo visual/interação, com fixture e regressões próprios (primeira fatia pronta na estrutura: seis visuais, tabela, coluna calculada e relacionamento; Desktop `not-run`); não transformar `add-card` em promessa de recriação completa.
 8. Executar ENV-05 e demais linhas aplicáveis sem contornar bloqueios.
 9. Somente após os gates sintéticos, preparar P4 com cópias reais e aliases. Não trazer arquivos reais para este repositório.
 10. Atualizar documentação com evidências reais. O plano da interface permanece `planned-not-written` até uma integração explícita; isso não apaga a evidência da biblioteca local P0.
