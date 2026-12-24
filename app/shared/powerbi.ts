@@ -47,6 +47,8 @@ export interface PowerBIColumn {
   name: string
   dataType: string
   sourceColumn?: string
+  /** Coluna que define a ordem de exibição desta. */
+  sortByColumn?: string
   expression?: string
   formatString?: string
   isHidden: boolean

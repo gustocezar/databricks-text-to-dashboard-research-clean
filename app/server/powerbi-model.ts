@@ -15,6 +15,7 @@ function parseColumns(value: unknown): PowerBITable['columns'] {
       name: text(column.name, 'Coluna sem nome'),
       dataType: text(column.dataType, 'não informado'),
       sourceColumn: text(column.sourceColumn) || undefined,
+      ...(text(column.sortByColumn) ? { sortByColumn: text(column.sortByColumn) } : {}),
       expression: expressionText(column.expression) || undefined,
       formatString: text(column.formatString) || undefined,
       isHidden: boolean(column.isHidden),
@@ -193,6 +194,9 @@ function unquoteRelationship(relationship: PowerBIRelationship): PowerBIRelation
   }
 }
 
+// O parser externo descarta a origem escrita na mesma linha, como `source = DATATABLE(...)`.
+const expandInlineSource = (content: string) => content.replace(/^([ \t]+)source[ \t]*=[ \t]*(\S[^\r\n]*)$/gm, '$1source =\n$1\t\t$2')
+
 export function parseTmdlFiles(files: { path: string; content: string }[]): PowerBIModelResult {
   const tables: PowerBITable[] = []
   const relationships: PowerBIRelationship[] = []
@@ -210,7 +214,7 @@ export function parseTmdlFiles(files: { path: string; content: string }[]): Powe
     if (!fileType) continue
     try {
       // Somente leitura: os serializers deste pacote não são usados neste projeto.
-      const result = parseTmdl(file.content, fileType, file.path)
+      const result = parseTmdl(fileType === 'table' ? expandInlineSource(file.content) : file.content, fileType, file.path)
       if (result.warnings.length) warnings.push(`${file.path}: ${result.warnings.length} aviso(s) de leitura TMDL.`)
       if (result.type === 'table') tables.push(splitCalculatedColumns(parseTable(result.node)))
       if (result.type === 'relationship') relationships.push(...parseRelationships(result.nodes).map(unquoteRelationship))
