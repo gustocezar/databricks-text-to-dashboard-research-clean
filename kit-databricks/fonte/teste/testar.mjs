@@ -3,7 +3,7 @@
 // Uso: node testar.mjs [situação...]   Variáveis: POWERSHELL, NAVEGADOR, GUARDAR=1 (não apaga a pasta) e SPARK (endereço do spark.py, para regravar as respostas).
 import { spawn } from 'node:child_process'
 import { createRequire } from 'node:module'
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { delimiter, join, resolve } from 'node:path'
@@ -43,11 +43,13 @@ const situacoes = {
 
 const portaLivre = () => new Promise((ok) => { const s = createServer().listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => ok(port)) }) })
 function preparar(kit, situacao, porta) {
-  for (const p of ['painel', 'homologar.ps1', 'INTEGRIDADE.json', 'config.exemplo.json']) cpSync(join(fonte, p), join(kit, p), { recursive: true })
+  // Um a um: a cópia de pastas do Node 22 no Windows erra quando o destino tem acento.
+  mkdirSync(join(kit, 'painel'))
+  for (const p of [...readdirSync(join(fonte, 'painel')).map((n) => `painel/${n}`), 'homologar.ps1', 'INTEGRIDADE.json', 'config.exemplo.json']) copyFileSync(join(fonte, p), join(kit, p))
   const pasta = join(kit, 'entrada/loja')
   mkdirSync(pasta, { recursive: true })
   if (situacao !== 'pasta-vazia') writeFileSync(join(pasta, 'Loja.pbix'), ['sem-endereco', 'origem-fora-do-databricks'].includes(situacao) ? inteiro : ligado())
-  if (['modelo-em-arquivo', 'sem-endereco'].includes(situacao)) cpSync(join(aqui, 'dados/model.bim'), join(pasta, 'model.bim'))
+  if (['modelo-em-arquivo', 'sem-endereco'].includes(situacao)) copyFileSync(join(aqui, 'dados/model.bim'), join(pasta, 'model.bim'))
   if (situacao === 'alterado') writeFileSync(join(kit, 'painel/databricks.html'), 'outro')
   const config = JSON.parse(readFileSync(join(fonte, 'config.exemplo.json'), 'utf8')), criar = situacao === 'criar'
   if (situacao === 'endereco') config.relatorios.loja = `https://app.powerbi.com/groups/${MODELO}/reports/${MODELO}/pagina?experience=power-bi`
