@@ -20,8 +20,11 @@ Todas as mudanças relevantes deste projeto são registradas aqui. O versionamen
 
 - Workflow `powerbi-windows.yml`, que repete regressão, lint, build, auditoria e o P0 sintético em runner Windows sem MCP ou Desktop. ENV-01 passou no run `51461070692`, com **216/216 testes** e 35 registros de histórico.
 
+- `app/Dockerfile` com destinos `producao` (padrão) e `local`, sem root, com verificação de saúde e `.dockerignore` que exclui segredos e relatórios.
+
 ### Corrigido e limites
 
+- PBI-009: o escritor Power BI as Code gerava TMDL que a biblioteca oficial da Microsoft recusava. Nomes com espaço agora recebem aspas, a descrição usa `///` e a expressão multilinha ganhou o recuo correto; a fixture também foi corrigida.
 - CI-002: o harness deixou de presumir LF e sinais POSIX no Windows e trata a corrida do `taskkill` (código 128) verificando se o assistente saiu e se a porta fechou; nenhum código do produto foi alterado e nenhum teste foi pulado.
 - `GENIE_REQUEST_TIMEOUT_MS` separa o timeout por chamada HTTP do timeout total do Genie.
 - Nova recorrência do 503 foi diagnosticada somente por leitura: deployment íntegro e compute parado pela condição do workspace/conta. Nenhum restart foi executado sem autorização.

@@ -359,10 +359,43 @@ Em produção:
 
 Este build contém um servidor de aplicação; não é um site estático e não deve ser publicado como apenas `dist/`.
 
+## Executar em contêiner Docker
+
+O `Dockerfile` tem dois destinos. Execute os comandos dentro de `app/`.
+
+**Demonstração ou OAuth local**, sem HTTPS:
+
+```bash
+docker build --target local -t text-to-dashboard:local .
+docker run --rm -p 127.0.0.1:7100:7100 text-to-dashboard:local
+```
+
+Abra `http://localhost:7100` e selecione **Explorar demonstração**. Para usar o seu OAuth local, acrescente `-v "$PWD/.env:/app/.env:ro"` antes do nome da imagem. Prefira esse volume a `--env-file`, que mantém as aspas dos valores e quebra `DATABRICKS_OAUTH_SCOPES`. O console do navegador mostra um aviso de WebSocket porque a recarga automática do Vite não é publicada; o app não depende dela.
+
+**Produção**, destino padrão:
+
+```bash
+docker build -t text-to-dashboard .
+docker run -d -p 127.0.0.1:7100:7100 \
+  -e APP_BASE_URL=https://seu-dominio \
+  -e SESSION_SECRET \
+  -e ALLOW_SINGLE_INSTANCE_MEMORY_SESSION=true \
+  -e TRUST_PROXY=true \
+  text-to-dashboard
+```
+
+Acrescente as variáveis `DATABRICKS_*` do ambiente. Este exemplo usa sessões em memória e uma única instância; valem as regras da seção anterior. O login exige um proxy HTTPS na frente, porque o cookie de sessão usa `Secure`; por isso, em `http://localhost`, use o destino `local`.
+
+- As duas imagens rodam sem root e têm verificação de saúde em `/api/health`.
+- `.dockerignore` impede que `.env`, credenciais e relatórios Power BI entrem na imagem. Informe segredos somente ao executar.
+- Se mudar a porta do computador, por exemplo `-p 127.0.0.1:7200:7100`, informe também `-e APP_BASE_URL=http://localhost:7200`.
+
+Validado em 23/12/2026 em Linux x86_64. A execução no Docker Desktop do macOS e um deploy da imagem continuam `not-run`.
+
 ## Scripts e verificações
 
 ```bash
-npm test                         # 215 testes + validação da memória de erros
+npm test                         # 218 testes + validação da memória de erros
 npm run lint                     # análise estática
 npm run build                    # TypeScript + bundle de produção + memória de erros
 npm run test:offline:chrome      # HTML sintético: narrativa, gráficos, filtro, pesquisa, mobile e rede

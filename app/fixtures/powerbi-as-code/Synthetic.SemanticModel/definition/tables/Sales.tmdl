@@ -2,7 +2,7 @@ table Sales
 	column Amount
 		dataType: decimal
 		sourceColumn: Amount
-	measure Baseline Sales = SUM(Sales[Amount])
+	measure 'Baseline Sales' = SUM(Sales[Amount])
 		formatString: #,0.00
 		displayFolder: Synthetic
 	partition Sales = m
