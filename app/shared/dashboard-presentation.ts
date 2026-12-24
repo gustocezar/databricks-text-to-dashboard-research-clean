@@ -1,4 +1,5 @@
 import type { Cell, ChartSpec, DashboardSpec, KpiSpec } from './dashboard'
+import { sealDescription } from './genie-trace'
 
 export const PRESENTATION_MODES = [
   { id: 'indicadores', name: 'Números & indicadores', shortName: 'Indicadores', purpose: 'Fatos, valores e evidências em sequência direta.' },
@@ -206,6 +207,7 @@ export function createDashboardPresentation(
   const outliers = detectDashboardOutliers(dashboard, mode === 'indicador' ? indicator?.id : undefined)
   const comparison = detectTargetComparisons(dashboard).find((item) => !selectedChart || item.chartId === selectedChart.id) || detectTargetComparisons(dashboard)[0]
   const caveats = [
+    ...(dashboard.trace?.seal ? [`${dashboard.trace.seal.label}. ${sealDescription(dashboard.trace.seal)}`] : []),
     'Outliers usam o critério 1,5 × IQR, com ao menos quatro valores; boxplot, waterfall e gauge ficam fora da detecção.',
     'Um outlier é um ponto para investigação, não evidência de erro, causa, meta ou impacto.',
     dashboard.truncated ? 'O resultado está truncado; a apresentação descreve somente o recorte recebido.' : 'A apresentação descreve somente o recorte retornado, sem reconciliação independente com a fonte.',

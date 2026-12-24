@@ -1,0 +1,229 @@
+import { createHash } from 'node:crypto'
+import { unzipSync } from 'fflate'
+import type { PowerBIFilter, PowerBIReportSpec } from '../shared/powerbi'
+import { reconcileIndependentTable, type IndependentTableReconciliation } from '../shared/independent-reconciliation'
+import { asArray, asRecord, parseEmbeddedJson, parsePowerBIJson, text } from './powerbi-ast'
+import { analyzePowerBIArchive } from './powerbi'
+import { daxColumn, fieldReference, querySources } from './powerbi-filters'
+import { mapPowerBIVisualKind } from './powerbi-report'
+
+type Json = Record<string, unknown>
+type Part = { path: string; bytes: Uint8Array }
+
+export interface PowerBISource { spec: PowerBIReportSpec; parts: Part[] }
+
+/** Análise mais as partes brutas do relatório, necessárias para montar as consultas e comparar a formatação. */
+export function loadPowerBISource(input: Uint8Array, fileName: string, maxFileBytes?: number): PowerBISource {
+  const spec = analyzePowerBIArchive(input, fileName, maxFileBytes)
+  const files = unzipSync(input, { filter: (entry) => /(?:^|\/)definition\/pages\/.+\.json$|(?:^|\/)Report\/Layout$|\.Report\/report\.json$/i.test(entry.name.replace(/\\/g, '/')) })
+  return { spec, parts: Object.entries(files).map(([path, bytes]) => ({ path: path.replace(/\\/g, '/'), bytes })) }
+}
+
+export interface PowerBICheck {
+  id: string
+  page: string
+  visual: string
+  title: string
+  dax: string
+  keys: string[]
+  values: string[]
+  filters: string[]
+  contextHash: string
+}
+
+export interface PowerBICheckPlan {
+  checks: PowerBICheck[]
+  pending: { id: string; title: string; reason: string }[]
+}
+
+export interface PowerBIQueryResult { id: string; columns: number; rows: (string | number | boolean | null)[][]; error?: string; truncated?: boolean }
+
+export interface PowerBILayoutDifference { where: string; what: string; original: string; replica: string }
+
+interface RawField { role: string; value: unknown }
+interface RawVisual { page: string; id: string; type: string; fields: RawField[]; sources: Map<string, string> }
+
+const sha256 = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex')
+const AGGREGATE = ['SUM', 'AVERAGE', 'DISTINCTCOUNT', 'MIN', 'MAX', 'COUNTA', 'MEDIAN', 'STDEV.P', 'VAR.P']
+
+/** Num eixo com vários níveis, só os níveis ativos aparecem antes de o usuário detalhar. */
+function visibleLevels<T extends { active: boolean }>(items: T[]) {
+  return items.some((item) => item.active) ? items.filter((item) => item.active) : items
+}
+
+function readRaw(parts: Part[]): { visuals: RawVisual[]; ignored: Set<string> } {
+  const visuals: RawVisual[] = []
+  // Segmentações que o autor desligou de um visual em "Editar interações".
+  const ignored = new Set<string>()
+  const pbir = parts.some((part) => /(?:^|\/)definition\/pages\/[^/]+\/page\.json$/i.test(part.path))
+  for (const part of parts) {
+    const page = /(?:^|\/)definition\/pages\/([^/]+)\/page\.json$/i.exec(part.path)?.[1]
+    const visualPath = /(?:^|\/)definition\/pages\/([^/]+)\/visuals\/([^/]+)\/visual\.json$/i.exec(part.path)
+    if (page) {
+      for (const item of asArray(asRecord(parsePowerBIJson(part.bytes)).visualInteractions).map(asRecord)) if (item.type === 'NoFilter') ignored.add(`${page}/${text(item.source)}/${text(item.target)}`)
+    } else if (visualPath) {
+      const root = asRecord(parsePowerBIJson(part.bytes))
+      const visual = asRecord(root.visual)
+      const state = asRecord(asRecord(visual.query).queryState)
+      visuals.push({
+        page: visualPath[1]!, id: text(root.name, visualPath[2]), type: text(visual.visualType, 'unknown'), sources: new Map(),
+        fields: Object.entries(state).flatMap(([role, value]) => visibleLevels(asArray(asRecord(value).projections).map((item) => ({ role, value: asRecord(item).field, active: asRecord(item).active === true })))),
+      })
+    } else if (!pbir && (/(?:^|\/)Report\/Layout$/i.test(part.path) || /\.Report\/report\.json$/i.test(part.path))) {
+      for (const [pageIndex, section] of asArray(asRecord(parsePowerBIJson(part.bytes)).sections).map(asRecord).entries()) {
+        const id = text(section.name) || text(section.id, `page-${pageIndex + 1}`)
+        for (const item of asArray(asRecord(parseEmbeddedJson(section.config)).relationships).map(asRecord)) if (item.type === 3) ignored.add(`${id}/${text(item.source)}/${text(item.target)}`)
+        for (const [index, container] of asArray(section.visualContainers).map(asRecord).entries()) {
+          const config = asRecord(parseEmbeddedJson(container.config))
+          const visual = asRecord(config.singleVisual)
+          const query = asRecord(visual.prototypeQuery)
+          const selects = new Map(asArray(query.Select).map(asRecord).map((item) => [text(item.Name), item]))
+          visuals.push({
+            page: id, id: text(config.name) || text(container.id, `visual-${index + 1}`), type: text(visual.visualType, 'unknown'), sources: querySources(query.From),
+            fields: Object.entries(asRecord(visual.projections)).flatMap(([role, value]) => visibleLevels(asArray(value).map(asRecord).map((item) => ({ role, value: selects.get(text(item.queryRef)), active: item.active === true })))),
+          })
+        }
+      }
+    }
+  }
+  return { visuals, ignored }
+}
+
+/** Filtros que valem para um visual: relatório, página, o próprio visual e as segmentações da página que agem sobre ele. */
+function contextFor(filters: PowerBIFilter[], visual: { page: string; id: string }, ignored: Set<string>) {
+  return filters.filter((filter) => filter.scope === 'report'
+    || (filter.page === visual.page && (filter.scope === 'page'
+      || (filter.scope === 'visual' && filter.visual === visual.id)
+      || (filter.scope === 'slicer' && filter.visual !== visual.id && !ignored.has(`${visual.page}/${filter.visual}/${visual.id}`)))))
+}
+
+const contextHash = (filters: PowerBIFilter[]) => sha256(filters.map((filter) => filter.translated ? filter.dax.join(' ') : filter.description).sort())
+
+/** Uma consulta DAX por visual, com os mesmos campos e os mesmos filtros que o relatório original aplica ao abrir. */
+export function planPowerBIChecks({ spec, parts }: PowerBISource): PowerBICheckPlan {
+  const plan: PowerBICheckPlan = { checks: [], pending: [] }
+  const { visuals, ignored } = readRaw(parts)
+  const titles = new Map<string, string>(spec.report.pages.flatMap((page) => page.visuals.map((visual) => [`${page.id}/${visual.id}`, `${page.name} › ${visual.title || visual.type}`] as const)))
+  const order = new Map(spec.report.pages.map((page) => [page.id, page.ordinal]))
+  for (const visual of visuals.sort((a, b) => (order.get(a.page) ?? 0) - (order.get(b.page) ?? 0) || a.id.localeCompare(b.id, 'en'))) {
+    if (mapPowerBIVisualKind(visual.type) === 'filter' || !visual.fields.length) continue
+    const id = `${visual.page}/${visual.id}`
+    const title = titles.get(id) || id
+    const pend = (reason: string) => plan.pending.push({ id, title, reason })
+    const fields = visual.fields.map((field) => JSON.stringify(field.value ?? null).includes('"Schema":"extension"') ? null : fieldReference(field.value, visual.sources))
+    if (fields.some((field) => !field)) { pend('usa um campo criado só no relatório ou um cálculo visual, que não existe no modelo'); continue }
+    if (fields.some((field) => field!.kind === 'hierarchy')) { pend('usa a hierarquia automática de datas'); continue }
+    const context = contextFor(spec.filterContext || [], visual, ignored)
+    const blocked = context.find((filter) => !filter.translated)
+    if (blocked) { pend(`tem um filtro que ainda não foi traduzido: ${blocked.description}`); continue }
+
+    const keys = new Map<string, string>(), values = new Map<string, string>()
+    for (const field of fields) {
+      const { kind, table, name, aggregation } = field!
+      const column = daxColumn(table, name)
+      if (kind === 'column') keys.set(column, `${table}[${name}]`)
+      else if (kind === 'measure') values.set(column, `${table}[${name}]`)
+      else if (AGGREGATE[aggregation ?? -1]) values.set(`${AGGREGATE[aggregation!]}(${column})`, `${AGGREGATE[aggregation!]} de ${table}[${name}]`)
+    }
+    if (!values.size && new Set(fields.map((field) => field!.table)).size > 1) { pend('lista colunas de tabelas diferentes sem nenhuma medida'); continue }
+    const args = [...keys.keys(), ...context.flatMap((filter) => filter.dax), ...[...values.keys()].map((expression, index) => `"v${index + 1}", ${expression}`)]
+    plan.checks.push({
+      id, page: visual.page, visual: visual.id, title, keys: [...keys.values()], values: [...values.values()], filters: context.map((filter) => filter.description), contextHash: contextHash(context),
+      dax: `EVALUATE\nSUMMARIZECOLUMNS(\n  ${args.join(',\n  ')}\n)${keys.size ? `\nORDER BY ${[...keys.keys()].join(', ')}` : ''}`,
+    })
+  }
+  return plan
+}
+
+export interface PowerBICheckOutcome {
+  id: string
+  title: string
+  status: 'passed' | 'divergent' | 'pending'
+  rows: number
+  reason?: string
+  differences: IndependentTableReconciliation['differences']
+}
+
+/** Compara a mesma consulta executada nos dois modelos. O contexto de filtros de cada relatório também precisa ser igual. */
+export function comparePowerBIResults(input: { original: PowerBICheckPlan; replica: PowerBICheckPlan; originalResults: PowerBIQueryResult[]; replicaResults: PowerBIQueryResult[]; executionId: string }): PowerBICheckOutcome[] {
+  const find = (results: PowerBIQueryResult[], id: string) => results.find((result) => result.id === id)
+  const outcomes = input.original.checks.map((check): PowerBICheckOutcome => {
+    const source = find(input.originalResults, check.id), target = find(input.replicaResults, check.id)
+    const outcome = (status: PowerBICheckOutcome['status'], reason?: string): PowerBICheckOutcome => ({ id: check.id, title: check.title, status, reason, rows: source?.rows.length || 0, differences: [] })
+    if (!source || !target) return outcome('pending', 'a consulta não foi executada nos dois modelos')
+    if (source.error) return outcome('pending', `erro no original: ${source.error}`)
+    if (target.error) return outcome('divergent', `erro na réplica: ${target.error}`)
+    if (source.truncated || target.truncated) return outcome('pending', 'o resultado passa do limite de linhas')
+    const twin = input.replica.checks.find((item) => item.id === check.id)
+    if (!twin) return outcome('divergent', 'o visual não existe na réplica ou não pôde ser lido')
+    if (twin.contextHash !== check.contextHash) return outcome('divergent', `os filtros são diferentes: original com ${check.filters.join('; ') || 'nenhum filtro'}; réplica com ${twin.filters.join('; ') || 'nenhum filtro'}`)
+    if (twin.dax !== check.dax) return outcome('divergent', 'os campos do visual são diferentes')
+    if (source.columns !== target.columns) return outcome('divergent', 'a quantidade de colunas é diferente')
+    if (!source.rows.length && !target.rows.length) return outcome('passed', 'sem linhas nos dois lados')
+    const columns = [...check.keys, ...check.values]
+    const side = (name: string, result: PowerBIQueryResult, hash: string) => ({ adapterId: `power-bi-desktop:${name}`, executionId: `${input.executionId}:${name}`, queryHash: sha256(check.dax), contextHash: hash, columns, rows: result.rows })
+    const result = reconcileIndependentTable({
+      kind: 'IndependentTableEvidence', version: 1, caseId: check.id, generatedAt: new Date().toISOString(), orderRequired: false,
+      keyFields: check.keys.slice(0, 20), numericColumns: check.values, absoluteTolerance: 1e-6, relativeTolerance: 1e-9,
+      source: side('original', source, check.contextHash), target: side('replica', target, twin.contextHash),
+    })
+    return { ...outcome(result.status, result.status === 'passed' ? undefined : 'os valores são diferentes'), differences: result.differences }
+  })
+  return [...outcomes, ...input.original.pending.map((item): PowerBICheckOutcome => ({ id: item.id, title: item.title, status: 'pending', reason: item.reason, rows: 0, differences: [] }))]
+}
+
+/** Compara o que define a aparência e o contexto: páginas, posições, tipos, títulos, campos, filtros, tema e propriedades visuais. */
+export function comparePowerBILayouts(original: PowerBISource, replica: PowerBISource): PowerBILayoutDifference[] {
+  const differences: PowerBILayoutDifference[] = []
+  const check = (where: string, what: string, left: unknown, right: unknown) => {
+    const [a, b] = [left, right].map((value) => typeof value === 'string' ? value : JSON.stringify(value) ?? 'ausente') as [string, string]
+    if (a !== b) differences.push({ where, what, original: a.slice(0, 500), replica: b.slice(0, 500) })
+  }
+  const a = original.spec.report, b = replica.spec.report
+  check('Relatório', 'páginas', a.pages.map((page) => page.name), b.pages.map((page) => page.name))
+  check('Relatório', 'filtros', a.filters, b.filters)
+  check('Relatório', 'modelo publicado', original.spec.source.publishedModel ?? null, replica.spec.source.publishedModel ?? null)
+  check('Relatório', 'tema', a.theme, b.theme)
+  const left = visualAppearance(original.parts), right = visualAppearance(replica.parts)
+  for (const page of a.pages) {
+    const twin = b.pages.find((item) => item.id === page.id)
+    if (!twin) { check(page.name, 'página', 'presente', 'ausente'); continue }
+    check(page.name, 'tamanho', [page.width, page.height], [twin.width, twin.height])
+    check(page.name, 'filtros', page.filters, twin.filters)
+    for (const visual of page.visuals) {
+      const where = `${page.name} › ${visual.title || visual.type}`
+      const match = twin.visuals.find((item) => item.id === visual.id)
+      if (!match) { check(where, 'visual', 'presente', 'ausente'); continue }
+      check(where, 'tipo', visual.type, match.type)
+      check(where, 'título', visual.title || '', match.title || '')
+      check(where, 'posição', visual.position, match.position)
+      check(where, 'campos', visual.fields, match.fields)
+      check(where, 'filtros', visual.filters, match.filters)
+      // Só faz sentido comparar o texto das propriedades quando os dois lados estão no mesmo formato.
+      if (original.spec.source.reportFormat === replica.spec.source.reportFormat) check(where, 'formatação', left.get(`${page.id}/${visual.id}`), right.get(`${page.id}/${visual.id}`))
+    }
+    for (const extra of twin.visuals.filter((item) => !page.visuals.some((visual) => visual.id === item.id))) check(`${page.name} › ${extra.title || extra.type}`, 'visual', 'ausente', 'presente')
+  }
+  for (const extra of b.pages.filter((item) => !a.pages.some((page) => page.id === item.id))) check(extra.name, 'página', 'ausente', 'presente')
+  return differences
+}
+
+const sorted = (value: unknown): unknown => Array.isArray(value) ? value.map(sorted)
+  : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value as Json).sort(([a], [b]) => a.localeCompare(b, 'en')).map(([key, item]) => [key, sorted(item)])) : value
+
+function visualAppearance(parts: Part[]): Map<string, string> {
+  const result = new Map<string, string>()
+  for (const part of parts) {
+    const path = /(?:^|\/)definition\/pages\/([^/]+)\/visuals\/([^/]+)\/visual\.json$/i.exec(part.path)
+    if (path) {
+      const root = asRecord(parsePowerBIJson(part.bytes)), visual = asRecord(root.visual)
+      result.set(`${path[1]}/${text(root.name, path[2])}`, sha256(sorted([visual.objects ?? null, visual.visualContainerObjects ?? null])).slice(0, 16))
+    } else if (/(?:^|\/)Report\/Layout$/i.test(part.path) || /\.Report\/report\.json$/i.test(part.path)) {
+      for (const section of asArray(asRecord(parsePowerBIJson(part.bytes)).sections).map(asRecord)) for (const container of asArray(section.visualContainers).map(asRecord)) {
+        const config = asRecord(parseEmbeddedJson(container.config)), visual = asRecord(config.singleVisual)
+        result.set(`${text(section.name) || text(section.id)}/${text(config.name)}`, sha256(sorted([visual.objects ?? null, visual.vcObjects ?? null])).slice(0, 16))
+      }
+    }
+  }
+  return result
+}

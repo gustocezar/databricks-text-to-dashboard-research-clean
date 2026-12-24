@@ -9,6 +9,6 @@ table Sales
 		mode: import
 		source =
 			let
-				Source = #table({"Amount"}, {{10}, {20}, {30}})
+				Source = #table(type table [Amount = Currency.Type], {{10}, {20}, {30}})
 			in
 				Source

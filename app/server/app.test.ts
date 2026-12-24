@@ -1,8 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import request from 'supertest'
+import { readFileSync } from 'node:fs'
 import type { NextFunction, Request, Response } from 'express'
-import { strToU8, zipSync } from 'fflate'
+import { strToU8, unzipSync, zipSync } from 'fflate'
 import { generateOfflineHtml } from '../src/lib/offline-html'
 
 process.env.NODE_ENV = 'test'
@@ -34,6 +35,7 @@ test('sessão anônima não expõe configuração sensível e bloqueia geração
   await request(app).post('/api/dashboards/generate').set('Origin', origin).send({ question: 'Vendas por região', modelId: 'executivo' }).expect(401)
   await request(app).get('/api/dashboards/export-runtime').expect(401)
   await request(app).post('/api/powerbi/import?filename=relatorio.pbit').set('Origin', origin).send('conteudo').expect(401)
+  await request(app).post('/api/powerbi/project?filename=relatorio.pbix').set('Origin', origin).send('conteudo').expect(401)
 })
 
 test('duas sessões demo são independentes e cookies não compartilham tokens', async () => {
@@ -118,6 +120,17 @@ test('importação Power BI exige sessão, preserva origem e retorna contrato es
   assert.equal(response.body.assessment.kind, 'PowerBIMigrationAssessment')
   assert.equal(response.body.assessment.baselineId.length, 16)
   assert.equal(JSON.stringify(response.body).includes('accessToken'), false)
+})
+
+test('PBIX enviado volta como projeto PBIP editável', async () => {
+  const agent = await demoAgent()
+  const pbix = readFileSync(new URL('../fixtures/powerbi-pbix/LojaFicticia.pbix', import.meta.url))
+  const response = await agent.post('/api/powerbi/project?filename=LojaFicticia.pbix').set('Origin', origin).set('Content-Type', 'application/octet-stream')
+    .send(pbix).buffer(true).parse((res, done) => { const chunks: Buffer[] = []; res.on('data', (chunk: Buffer) => chunks.push(chunk)); res.on('end', () => done(null, Buffer.concat(chunks))) }).expect(200)
+  assert.match(response.headers['content-disposition'], /LojaFicticia - replica\.zip/)
+  assert.ok('LojaFicticia - replica.pbip' in unzipSync(new Uint8Array(response.body)))
+  const refused = await agent.post('/api/powerbi/project?filename=notas.txt').set('Origin', origin).set('Content-Type', 'application/octet-stream').send(pbix).expect(415)
+  assert.equal(refused.body.code, 'POWERBI_EXTENSION_INVALID')
 })
 
 test('link Power BI valida destino e não finge autenticação Microsoft', async () => {

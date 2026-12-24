@@ -11,7 +11,7 @@ import { loadExportRuntime } from './export-runtime'
 import { createDemoDashboard } from './demo'
 import { requestAuth } from './apps-auth'
 import { PowerBIImportError } from './powerbi'
-import { analyzePowerBIInWorker } from './powerbi-analysis'
+import { analyzePowerBIInWorker, buildPowerBIProjectInWorker } from './powerbi-analysis'
 
 const questionSchema = z.object({
   question: z.string().trim().min(3).max(4_000),
@@ -53,13 +53,15 @@ function sameOriginGuard(req: Request, res: Response, next: NextFunction) {
   next()
 }
 
+const POWERBI_UPLOAD_PATHS = new Set(['/api/powerbi/import', '/api/powerbi/project'])
+
 export function apiErrorHandler(error: unknown, req: Request, res: Response, _next: NextFunction) {
   void _next
   if (error instanceof GenieError) return res.status(error.status).json({ error: error.message, code: error.code })
   if (error instanceof OAuthSessionError) return res.status(401).json({ error: error.message, code: 'SESSION_EXPIRED' })
   if (error instanceof PowerBIImportError) return res.status(error.status).json({ error: error.message, code: error.code })
   if (error instanceof Error && 'type' in error && error.type === 'entity.too.large') {
-    if (req.path === '/api/powerbi/import') {
+    if (POWERBI_UPLOAD_PATHS.has(req.path)) {
       return res.status(413).json({ error: 'O conteúdo enviado excede o limite de 100 MB.', code: 'POWERBI_FILE_TOO_LARGE' })
     }
     return res.status(413).json({ error: 'O conteúdo JSON enviado excede o limite de 16 KB.', code: 'REQUEST_BODY_TOO_LARGE' })
@@ -92,7 +94,7 @@ export function createApp(teamsRouter?: RequestHandler, options: AppOptions = {}
     } : false,
   }))
   const jsonParser = express.json({ limit: '16kb' })
-  app.use((req, res, next) => req.path === '/api/powerbi/import' ? next() : jsonParser(req, res, next))
+  app.use((req, res, next) => POWERBI_UPLOAD_PATHS.has(req.path) ? next() : jsonParser(req, res, next))
   app.use(session({
     name: 'dtd.sid', secret: config.sessionSecret, resave: false, saveUninitialized: false, rolling: true,
     store: options.sessionStore,
@@ -200,6 +202,16 @@ export function createApp(teamsRouter?: RequestHandler, options: AppOptions = {}
       if (!Buffer.isBuffer(req.body)) return res.status(400).json({ error: 'Envie o conteúdo binário do arquivo.', code: 'POWERBI_BODY_INVALID' })
       const fileName = typeof req.query.filename === 'string' ? req.query.filename : ''
       res.json(await analyzePowerBIInWorker(new Uint8Array(req.body.buffer, req.body.byteOffset, req.body.byteLength), fileName))
+    } catch (error) { next(error) }
+  })
+
+  // Devolve o projeto PBIP editável. Nada é salvo no servidor: o arquivo entra e o ZIP sai na mesma resposta.
+  app.post('/api/powerbi/project', requireAuth, powerBIImportLimit, express.raw({ type: () => true, limit: '100mb' }), async (req, res, next) => {
+    try {
+      if (!Buffer.isBuffer(req.body)) return res.status(400).json({ error: 'Envie o conteúdo binário do arquivo.', code: 'POWERBI_BODY_INVALID' })
+      const fileName = typeof req.query.filename === 'string' ? req.query.filename : ''
+      const project = await buildPowerBIProjectInWorker(new Uint8Array(req.body.buffer, req.body.byteOffset, req.body.byteLength), fileName)
+      res.attachment(`${project.name}.zip`).set('Cache-Control', 'no-store').type('application/zip').send(Buffer.from(project.archive))
     } catch (error) { next(error) }
   })
 

@@ -3,7 +3,7 @@ import { Check, Database, Download, FlaskConical, LayoutTemplate, LoaderCircle, 
 import { api } from '../lib/api'
 import { dashboardFileName, generateOfflineHtml } from '../lib/offline-html'
 import { DASHBOARD_MODELS, type DashboardSpec, type ModelId } from '../../shared/dashboard'
-import { createDashboardEvalEvidence, dashboardEvalFileName, emptyStateForDashboard } from '../../shared/genie-trace'
+import { createDashboardEvalEvidence, dashboardEvalFileName, emptyStateForDashboard, sealDescription } from '../../shared/genie-trace'
 import { DEFAULT_BRAND, type BrandConfig } from '../../shared/branding'
 import { formatCell } from '../../shared/cell-format'
 import { PresentationStudio } from './PresentationStudio'
@@ -66,8 +66,10 @@ export function DashboardView({ dashboard, brand = DEFAULT_BRAND, onSuggestion, 
             {dashboard.source === 'genie' ? <Database size={14} /> : <FlaskConical size={14} />}
             {dashboard.source === 'genie' ? 'Dados Databricks · Genie' : 'Dados sintéticos · demonstração'}
           </div>
+          {dashboard.trace?.seal && <span className={`genie-seal ${dashboard.trace.seal.trust}`}>{dashboard.trace.seal.label}</span>}
           <h2>{dashboard.title}</h2>
           <p>{dashboard.question}</p>
+          {dashboard.trace?.seal && <p className="genie-seal-reason">{sealDescription(dashboard.trace.seal)}</p>}
         </div>
         <div className="result-actions">
           <span className="generated-at">{new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(dashboard.generatedAt))}</span>
@@ -142,6 +144,7 @@ export function DashboardView({ dashboard, brand = DEFAULT_BRAND, onSuggestion, 
           {!dashboard.sql.length && <p className="traceability-empty">{dashboard.trace?.responseKind === 'query' ? 'Houve um anexo de consulta, mas o SQL não foi disponibilizado nesta resposta.' : 'Nenhuma consulta SQL foi retornada. Esta resposta não trouxe dados de tabela ou view; detalhe a pergunta para continuar.'}</p>}
           {dashboard.sql.map((item, index) => <section className="traceability-query" key={`${item.title}-${index}`}>
             <h4>{item.title}</h4>
+            {item.seal && <p><span className={`genie-seal ${item.seal.trust}`}>{item.seal.label}</span> {sealDescription(item.seal)}</p>}
             {item.description && <div className="traceability-description">
               <strong>Descrição original do Genie — não validada</strong>
               <p className="table-note">Este metadado pode divergir da pergunta, do SQL e dos dados; use-o somente para diagnóstico.</p>

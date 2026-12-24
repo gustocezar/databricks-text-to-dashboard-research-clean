@@ -196,7 +196,7 @@ Depois da consolidação Git, o próximo pacote sem novos recursos externos é:
 
 1. preservar o PR #8/`7603d67` e o CI verde como baseline integrada, sem reescrever o P0;
 2. preparar a matriz P1 com candidato/commit e responsáveis, sem marcar casos reais como aprovados;
-3. preservar ENV-01 como `passed` estrutural e executar ENV-06 Desktop/DAX/visual conforme `docs/ROTEIRO-VALIDACAO-EXTERNA.md`, sem relatórios reais;
+3. preservar ENV-01 (`passed` estrutural) e ENV-06 (`passed` com fixture sintética) e repetir ENV-06 a cada novo tipo de visual, conforme `docs/ROTEIRO-VALIDACAO-EXTERNA.md`, sem relatórios reais;
 4. conduzir o teste formativo de usabilidade com pessoas não técnicas, registrar achados e repetir os bloqueios após correção;
 5. ampliar P2 por modelo, dados e tipo visual somente após os gates P0 e preparar a revisão operacional de GOV-001 e o preflight G04 como pacotes separados de autorização.
 

@@ -26,7 +26,7 @@ Respostas concluídas são classificadas como `query`, `text-only` ou `empty`. U
 
 A opção **Importar Power BI** na tela inicial analisa um arquivo ou uma pasta com vários PBIX/PBIT/PBIP e gera uma baseline estrutural para orientar reconstrução e homologação. Ela é independente do fluxo Genie e não herda o aceite real da v0.2.0.
 
-- **PBIX:** recupera `Report/Layout` quando legível; o `DataModel` binário é identificado, mas não decodificado.
+- **PBIX:** lê páginas, filtros e o modelo comprimido (tabelas, medidas, relacionamentos e RLS), sem manter as linhas de dados, e oferece **Baixar projeto editável** em PBIP. Passo a passo em [Recriar, alterar e homologar](../docs/POWERBI-PBIX-RECRIAR-E-HOMOLOGAR.md).
 - **PBIT:** lê PBIR e `DataModelSchema` quando presentes.
 - **PBIP:** aceita ZIP ou seleção da pasta; somente definições `.Report`/`.SemanticModel` compatíveis entram no pacote em memória.
 - **Lote:** até 12 relatórios/projetos, 6.000 arquivos e 300 MB por seleção. Versões são agrupadas por nome sem apagar diferenças de baseline; falhas são isoladas por item.
@@ -395,7 +395,7 @@ Validado em 23/12/2026 em Linux x86_64. A execução no Docker Desktop do macOS 
 ## Scripts e verificações
 
 ```bash
-npm test                         # 245 testes + validação da memória de erros
+npm test                         # 247 testes + validação da memória de erros
 npm run lint                     # análise estática
 npm run build                    # TypeScript + bundle de produção + memória de erros
 npm run test:offline:chrome      # HTML sintético: narrativa, gráficos, filtro, pesquisa, mobile e rede

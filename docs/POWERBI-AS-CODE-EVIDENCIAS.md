@@ -108,19 +108,37 @@ O preflight bloqueia, sem escrever: campo inexistente, coluna onde o visual exig
 
 A repetição de um changeset com várias medidas na mesma tabela também foi corrigida: antes, cada medida era comparada sozinha e a segunda execução acusava conflito falso.
 
+## ENV-06: Power BI Desktop
+
+Em 23 de dezembro de 2026 (horário de Brasília), os três projetos do kit foram abertos no Power BI Desktop 2.161.851.0, no Windows. Eles abriram, mas **falharam ao atualizar os dados**. Os dois defeitos estavam na fixture, não nos visuais gerados, e estão registrados em PBI-012.
+
+| Defeito | Efeito no Desktop | Correção |
+|---|---|---|
+| `model.tmdl` sem `defaultPowerBIDataSourceVersion: powerBI_V3` | recusa a atualização: "não há suporte para a versão do modelo" | propriedade incluída; projeto sem ela agora gera aviso na evidência |
+| Fonte M de `Sales` sem tipo de coluna | `SUM` falha com "valores do tipo String" | coluna declarada como `Currency.Type` |
+
+O teste foi repetido na mesma versão do Desktop com um kit gerado da fixture corrigida, sem ajuste manual:
+
+| Projeto | Resultado |
+|---|---|
+| Fixture original | abre sem o aviso de formato; a atualização dela não foi executada |
+| P0 | atualiza; cartão 60,00; consulta DAX devolve 60 e 60 |
+| P2 | atualiza; os sete tipos de visual mostram os valores esperados; "Alta" muda o cartão para 50,00 |
+
+ENV-06 está `passed` para esses dados sintéticos. Os arquivos continuaram idênticos aos do kit depois do teste.
+
+A biblioteca `TmdlSerializer` e os schemas aceitavam o projeto com os dois defeitos: eles validam o formato, não a atualização.
+
 ## O que esta evidência não comprova
 
 | Verificação | Estado |
 |---|---|
-| Abertura da cópia no Power BI Desktop | `not-run` |
-| Execução do DAX pelo engine do Power BI | `not-run` |
-| Reconciliação de números | `not-run` |
-| Conferência visual/screenshots no Desktop | `not-run` |
-| RLS/OLS, refresh e desempenho | `not-run` |
+| Abertura, atualização, DAX, números e visuais no Desktop | `passed` em ENV-06, somente com a fixture sintética |
+| RLS/OLS, refresh agendado e desempenho | `not-run` |
 | MCP e ambiente corporativo | `not-run` |
 | Relatórios reais PBI-A/B/C/D | `not-run` |
 
-TMDL/PBIR legível pelo parser não garante abertura no Desktop nem equivalência visual ou numérica. A fixture contém dados fictícios mínimos, mas nenhum valor é usado para declarar homologação DAX.
+TMDL/PBIR legível pelo parser não garante abertura no Desktop nem equivalência visual ou numérica. A fixture contém dados fictícios mínimos, mas os valores conferidos em ENV-06 não homologam DAX de relatórios reais.
 
 ## Capacidade implementada
 
@@ -141,9 +159,9 @@ A recriação controlada exige incrementos posteriores para filtros, temas, book
 
 ## Próximos gates obrigatórios
 
-1. **ENV-06 — Windows + Desktop:** abrir a cópia, executar consultas DAX controladas, conferir o cartão e os visuais P2 e capturar screenshots antes/depois.
+1. **ENV-06 — Windows + Desktop:** `passed` com a fixture sintética; repetir a cada novo tipo de visual ou dado.
 2. **ENV-05 — MCP bloqueado:** confirmar que o caminho por arquivos continua funcional sem contornar política.
-3. **P2 — camada de relatório:** a primeira ampliação está pronta na estrutura; faltam Desktop, filtros, temas e interações. Não tratar como conversor completo.
+3. **P2 — camada de relatório:** a primeira ampliação passou em ENV-06; faltam filtros, temas e interações. Não tratar como conversor completo.
 4. **P4 — arquivos do usuário:** somente depois dos gates sintéticos, usar cópias PBIP exportadas e aliases PBI-A/B/C/D. PBIX/PBIT originais continuam somente leitura.
 
 O estado completo dos demais ambientes permanece em `docs/PLANO-POWERBI-AS-CODE-HANDOFF.md`.

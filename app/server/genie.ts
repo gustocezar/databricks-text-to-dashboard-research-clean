@@ -2,6 +2,7 @@ import { isIdentifierName, isTimePartName } from '../shared/cell-format'
 import type { Cell, ChartSpec, DashboardQuerySpec, DashboardSpec, ModelId } from '../shared/dashboard'
 import { extractSqlSources } from '../shared/genie-trace'
 import { config } from './config'
+import { sealAnswer, sealQuery } from './genie-certification'
 
 interface GenieAttachment {
   attachment_id?: string
@@ -256,6 +257,7 @@ export async function askGenie(question: string, modelId: ModelId, token: string
       query: attachment.query.query,
       description: attachment.query.description || undefined,
       sources: extractSqlSources(attachment.query.query),
+      ...(config.genieCertification ? { seal: sealQuery(config.genieCertification, attachment.query.query) } : {}),
     })
     if (!attachmentId) continue
     const path = `${base}/conversations/${encodeURIComponent(resolvedConversationId)}/messages/${encodeURIComponent(messageId)}/attachments/${encodeURIComponent(attachmentId)}/query-result`
@@ -318,6 +320,7 @@ export async function askGenie(question: string, modelId: ModelId, token: string
       processedQueryCount: queryAttachments.length,
       textAttachmentCount: narrativeParts.length,
       externalLinksOnly,
+      ...(config.genieCertification ? { seal: sealAnswer(config.genieCertification, sql, sql.length === attachments.filter((attachment) => attachment.query).length) } : {}),
     },
     rowCount: first?.totalRows || 0,
     truncated: tableResults.some((result) => result.truncated),

@@ -1,8 +1,8 @@
 # Roteiro de validação externa — Windows, Desktop e usabilidade
 
-**Atualizado em:** 23 de dezembro de 2026
+**Atualizado em:** 24 de dezembro de 2026
 
-**Estado:** ENV-01 `passed` em runner Windows do GitHub Actions (run `51461070692`); ENV-06 e usabilidade `not-run`
+**Estado:** ENV-01 `passed` em runner Windows do GitHub Actions (run `51461070692`); ENV-06 `passed` com a fixture sintética no Desktop 2.161.851.0; usabilidade `not-run`
 
 **Escopo:** somente a fixture PBIP sintética do repositório. Não usar relatórios empresariais, MCP, deploy ou dados reais neste pacote.
 
@@ -64,13 +64,13 @@ Preservar localmente, sem publicar caminhos ou dados pessoais:
 
 ## 2. ENV-06 — Windows + Power BI Desktop
 
-O responsável confirmou ter uma máquina Windows com Desktop; a execução continua `not-run`. O Desktop precisa ser de setembro de 2026 ou posterior, quando os projetos PBIP deixaram de ser recurso de prévia. A fixture carrega três linhas (10, 20 e 30), portanto o total esperado é **60**. No modo de consulta DAX:
+O responsável confirmou ter uma máquina Windows com Desktop; a primeira execução encontrou dois defeitos na fixture (PBI-012), já corrigidos, e a repetição passou. O Desktop precisa ser de setembro de 2026 ou posterior, quando os projetos PBIP deixaram de ser recurso de prévia. A fixture carrega três linhas (10, 20 e 30), portanto o total esperado é **60**. No modo de consulta DAX:
 
 ```dax
 EVALUATE ROW("Total Sales", [Total Sales], "Soma direta", SUM(Sales[Amount]))
 ```
 
-Usar somente cópia gerada depois da correção PBI-009.
+Usar somente cópia gerada depois da correção PBI-012.
 
 A cópia `working-copy-p2` acrescenta faixas de valor. Resultado esperado, calculado à mão: **Baixa** = 10 (só a venda de 10) e **Alta** = 50 (20 + 30); metas 15 e 40,5, que somam 55,5.
 

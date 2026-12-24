@@ -162,6 +162,12 @@ code { font-family: 'SFMono-Regular', Consolas, monospace; font-size: 0.88em; }
 .result-heading p { margin: 0; color: var(--text-secondary); }
 .source-badge { display: inline-flex; align-items: center; gap: 7px; padding: 5px 9px; border-radius: 5px; font-size: 10px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
 .source-badge.genie { background: oklch(0.94 0.035 180); color: oklch(0.42 0.09 180); }
+.genie-seal { display: inline-block; margin-top: 6px; padding: 4px 9px; border: 1px solid currentColor; border-radius: 5px; background: var(--surface-raised); font-size: 12px; font-weight: 700; }
+.genie-seal.homologated { color: oklch(0.42 0.1 155); }
+.genie-seal.certified-measures { color: oklch(0.46 0.1 70); }
+.genie-seal.outside { color: oklch(0.45 0.15 30); }
+.genie-seal-reason { max-width: 75ch; font-size: 13px; }
+.source-badge:has(+ .genie-seal) { margin-right: 8px; }
 .source-badge.synthetic { background: oklch(0.95 0.045 85); color: oklch(0.46 0.1 70); }
 .generated-at { color: var(--text-muted); font-size: 11px; white-space: nowrap; }
 .result-actions { display: flex; align-items: center; gap: 16px; }
@@ -498,6 +504,18 @@ td { max-width: 360px; padding: 12px; border-bottom: 1px solid var(--paper-100);
 .powerbi-disclaimer > svg { flex: 0 0 auto; margin-top: 2px; }
 .powerbi-disclaimer strong { font-size: 14px; }
 .powerbi-disclaimer p { margin: 4px 0 0; font-size: 12px; }
+.powerbi-project { margin-bottom: 18px; padding: 18px 20px; border: 1px solid #d5dce6; border-radius: 10px; background: #fff; }
+.powerbi-project-action { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.powerbi-project-action .button { flex: 0 0 auto; }
+.powerbi-project h3 { margin: 0; font-size: 16px; }
+.powerbi-project-action p { max-width: 68ch; margin: 5px 0 0; font-size: 13px; }
+.powerbi-project-steps { list-style: decimal; margin: 14px 0 0; padding-left: 20px; font-size: 13px; line-height: 1.7; }
+.powerbi-project details { margin-top: 14px; font-size: 13px; }
+.powerbi-project summary { cursor: pointer; font-weight: 600; }
+.powerbi-project details ul { display: grid; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
+.powerbi-project details li { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.powerbi-project details li span { color: #5b6675; }
+.powerbi-project details li em { color: #9a5b00; }
 .powerbi-metrics { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin-bottom: 22px; border: 1px solid var(--border-subtle); border-radius: 11px; background: var(--surface-raised); }
 .powerbi-metrics > div { min-width: 0; padding: 16px 12px; border-right: 1px solid var(--border-subtle); text-align: center; }
 .powerbi-metrics > div:last-child { border: 0; }
@@ -922,6 +940,7 @@ td { max-width: 360px; padding: 12px; border-bottom: 1px solid var(--paper-100);
   .powerbi-metrics > div:nth-child(2n) { border-right: 0; }
   .powerbi-metrics > div:last-child { border-bottom: 0; }
   .powerbi-disclaimer { padding: 14px; }
+  .powerbi-project-action { align-items: stretch; flex-direction: column; }
   .powerbi-warnings, .powerbi-targets, .powerbi-relationships, .powerbi-roles { padding: 16px; }
   .migration-access-grid, .migration-strategy-grid, .migration-layout-grid { grid-template-columns: 1fr; }
   .guided-draft-actions > div:last-child { grid-template-columns: 1fr; }

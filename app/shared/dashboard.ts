@@ -81,6 +81,11 @@ export interface KpiSpec {
 
 export type GenieResponseKind = 'query' | 'text-only' | 'empty'
 
+export type GenieTrust = 'homologated' | 'certified-measures' | 'outside'
+
+/** Selo decidido pelo SQL da resposta. Vale para a consulta, não para o texto escrito pela Genie. */
+export interface GenieSeal { trust: GenieTrust; label: string; reason: string; certifiedAt: string }
+
 export interface GenieTrace {
   conversationId: string
   messageId: string
@@ -90,6 +95,7 @@ export interface GenieTrace {
   processedQueryCount: number
   textAttachmentCount: number
   externalLinksOnly: boolean
+  seal?: GenieSeal
 }
 
 export interface DashboardQuerySpec {
@@ -97,6 +103,7 @@ export interface DashboardQuerySpec {
   query: string
   description?: string
   sources?: string[]
+  seal?: GenieSeal
 }
 
 export interface DashboardSpec {

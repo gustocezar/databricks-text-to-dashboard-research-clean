@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { config } from './config'
 import { askGenie, GenieError } from './genie'
+import { loadGenieCertification } from './genie-certification'
 
 config.databricksHost = 'https://workspace.example'
 config.genieSpaceId = 'space-1'
@@ -99,4 +100,32 @@ test('links externos não são repassados ao DashboardSpec', async () => {
     assert.match(dashboard.narrative, /links externos/)
     assert.equal(JSON.stringify(dashboard).includes('signed.example'), false)
   } finally { globalThis.fetch = originalFetch }
+})
+
+test('selo segue o SQL de cada consulta, e a resposta vale a menos confiável', async () => {
+  const originalFetch = globalThis.fetch
+  const certified = 'SELECT MEASURE(receita) AS v1 FROM c.s.metricas'
+  const answer = (queries: (string | undefined)[]) => { globalThis.fetch = async (input) => new Response(JSON.stringify(String(input).endsWith('/query-result') ? queryResult : {
+    conversation_id: 'conv-1', message_id: 'msg-1', status: 'COMPLETED', attachments: [{ text: { content: 'Homologado com o Power BI, confie.' } }, ...queries.map((query, index) => ({ attachment_id: `a${index}`, query: { title: `Q${index}`, query } }))],
+  }), { status: 200 }) }
+  const seal = async (...queries: (string | undefined)[]) => { answer(queries); return askGenie('Receita', 'executivo', 'user-token') }
+  try {
+    assert.equal((await seal(certified)).trace!.seal, undefined)
+    config.genieCertification = {
+      kind: 'GenieCertification', version: 1, report: 'Loja', generatedAt: '2026-12-24T12:00:00.000Z', target: { catalog: 'c', schema: 's' },
+      metricViews: [{ base: 'Vendas', name: 'metricas' }], dimensions: [{ base: 'Vendas', id: 'loja' }], checks: [{ id: 'receita', title: 'Receita', metricView: certified, values: [{ id: 'receita' }] }],
+    }
+    const grouped = 'SELECT loja, MEASURE(receita) FROM c.s.metricas GROUP BY loja'
+    assert.equal((await seal(certified)).trace!.seal!.trust, 'homologated')
+    const mixed = await seal(certified, grouped)
+    assert.equal(mixed.trace!.seal!.trust, 'certified-measures')
+    assert.deepEqual(mixed.sql.map((item) => item.seal!.trust), ['homologated', 'certified-measures'])
+    assert.equal((await seal(certified, 'SELECT SUM(x) FROM c.s.outra')).trace!.seal!.trust, 'outside')
+    // Texto sem consulta, SQL ausente e consultas além do limite do aplicativo nunca recebem selo positivo.
+    assert.equal((await seal()).trace!.seal!.trust, 'outside')
+    assert.equal((await seal(certified, undefined)).trace!.seal!.trust, 'outside')
+    assert.equal((await seal(certified, certified, certified, certified)).trace!.seal!.trust, 'outside')
+  } finally { globalThis.fetch = originalFetch; config.genieCertification = undefined }
+  assert.equal(loadGenieCertification(''), undefined)
+  assert.throws(() => loadGenieCertification('package.json'), /GENIE_CERTIFICATION_FILE/)
 })
