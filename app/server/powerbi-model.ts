@@ -168,6 +168,31 @@ export function parseDataModelSchema(value: unknown): PowerBIModelResult {
   }
 }
 
+const unquoteTmdl = (value: string) => /^'(?:[^']|'')*'$/.test(value) ? value.slice(1, -1).replaceAll("''", "'") : value
+
+// O parser externo devolve a coluna calculada com nome e expressão juntos: `Faixa = IF(...)`.
+function splitCalculatedColumns(table: PowerBITable): PowerBITable {
+  return {
+    ...table,
+    columns: table.columns.map((column) => {
+      if (column.sourceColumn || column.expression) return column
+      const match = column.name.match(/^('(?:[^']|'')*'|[^=']+?)\s*=\s*([\s\S]*)$/)
+      return match ? { ...column, name: unquoteTmdl(match[1]!), expression: match[2]!.trim() || undefined } : column
+    }),
+  }
+}
+
+function unquoteRelationship(relationship: PowerBIRelationship): PowerBIRelationship {
+  return {
+    ...relationship,
+    name: unquoteTmdl(relationship.name),
+    fromTable: unquoteTmdl(relationship.fromTable),
+    fromColumn: unquoteTmdl(relationship.fromColumn),
+    toTable: unquoteTmdl(relationship.toTable),
+    toColumn: unquoteTmdl(relationship.toColumn),
+  }
+}
+
 export function parseTmdlFiles(files: { path: string; content: string }[]): PowerBIModelResult {
   const tables: PowerBITable[] = []
   const relationships: PowerBIRelationship[] = []
@@ -187,8 +212,8 @@ export function parseTmdlFiles(files: { path: string; content: string }[]): Powe
       // Somente leitura: os serializers deste pacote não são usados neste projeto.
       const result = parseTmdl(file.content, fileType, file.path)
       if (result.warnings.length) warnings.push(`${file.path}: ${result.warnings.length} aviso(s) de leitura TMDL.`)
-      if (result.type === 'table') tables.push(parseTable(result.node))
-      if (result.type === 'relationship') relationships.push(...parseRelationships(result.nodes))
+      if (result.type === 'table') tables.push(splitCalculatedColumns(parseTable(result.node)))
+      if (result.type === 'relationship') relationships.push(...parseRelationships(result.nodes).map(unquoteRelationship))
       if (result.type === 'role') roles.push(...parseRoles([result.node]))
       if (result.type === 'database') name ||= text(asRecord(result.node).name)
       if (result.type === 'model') culture ||= text(asRecord(result.node).culture)

@@ -72,6 +72,12 @@ EVALUATE ROW("Total Sales", [Total Sales], "Soma direta", SUM(Sales[Amount]))
 
 Usar somente cópia gerada depois da correção PBI-009.
 
+A cópia `working-copy-p2` acrescenta faixas de valor. Resultado esperado, calculado à mão: **Baixa** = 10 (só a venda de 10) e **Alta** = 50 (20 + 30); metas 15 e 40,5, que somam 55,5.
+
+```dax
+EVALUATE SUMMARIZECOLUMNS('Faixas de Valor'[Faixa], "Vendas", [Total Sales], "Meta", [Meta Total])
+```
+
 Executar somente depois de ENV-01, em cópia sintética e com uma versão autorizada do Power BI Desktop.
 
 1. Repetir o harness com `POWERBI_AS_CODE_SCENARIO=ENV-01`; ENV-06 usa a cópia produzida, mas não deve ser reetiquetada como aprovada apenas por essa execução estrutural.
