@@ -1,3 +1,4 @@
+import { parseRestrictedMarkdown } from '../offline/markdown'
 import type { Cell } from '../../shared/dashboard'
 import type { DashboardPresentation, PresentationSlide } from '../../shared/dashboard-presentation'
 import { formatPresentationValue } from '../../shared/dashboard-presentation'
@@ -43,12 +44,22 @@ function renderTable(table?: { columns: string[]; rows: Cell[][] }) {
   return `<div class="slide-table-scroll"><table><thead><tr>${table.columns.map((column) => `<th>${escapeHtml(column)}</th>`).join('')}</tr></thead><tbody>${table.rows.map((row) => `<tr>${row.map((cell) => `<td>${escapeHtml(formatPresentationValue(cell))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
 }
 
+// A apresentação exportada não tem links: o texto do link permanece, sem o endereço.
+function paragraphHtml(paragraph: string) {
+  const tags = { bold: 'strong', italic: 'em', code: 'code' } as const
+  return parseRestrictedMarkdown(paragraph).map((token) => {
+    if (token.type === 'break') return '<br>'
+    const text = escapeHtml(token.text)
+    return token.type === 'text' || token.type === 'link' ? text : `<${tags[token.type]}>${text}</${tags[token.type]}>`
+  }).join('')
+}
+
 function renderSlide(slide: PresentationSlide, index: number, total: number) {
   return `<section class="presentation-slide ${slide.tone ? `tone-${slide.tone}` : ''}" data-slide="${index}" ${index === 0 ? '' : 'hidden'} aria-labelledby="slide-title-${index}">
     <div class="slide-content">
       <p class="slide-kicker">${escapeHtml(slide.kicker)}</p>
       <h2 id="slide-title-${index}">${escapeHtml(slide.title)}</h2>
-      ${slide.paragraphs.map((paragraph) => `<p class="slide-paragraph">${escapeHtml(paragraph)}</p>`).join('')}
+      ${slide.paragraphs.map((paragraph) => `<p class="slide-paragraph">${paragraphHtml(paragraph)}</p>`).join('')}
       ${renderKpis(slide)}
       ${renderEvidence(slide)}
       ${slide.bullets.length ? `<ul>${slide.bullets.map((bullet) => `<li>${escapeHtml(bullet)}</li>`).join('')}</ul>` : ''}

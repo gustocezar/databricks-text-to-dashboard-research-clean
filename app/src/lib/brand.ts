@@ -14,7 +14,7 @@ export function loadStoredBrand(defaultBrand: BrandConfig = DEFAULT_BRAND): Bran
 
 export function storeBrand(brand: BrandConfig): boolean {
   try {
-    localStorage.setItem(BRAND_STORAGE_KEY, JSON.stringify(brand))
+    localStorage.setItem(BRAND_STORAGE_KEY, JSON.stringify({ ...brand, logoDataUrl: brand.logoDataUrl ?? null }))
     return true
   } catch {
     return false

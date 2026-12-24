@@ -1,6 +1,7 @@
 import { echarts } from '../charts/echarts'
 import { optionFor } from '../charts/options'
-import type { Cell, ChartSpec, DashboardSpec } from '../../shared/dashboard'
+import type { ChartSpec, DashboardSpec } from '../../shared/dashboard'
+import { formatCell } from '../../shared/cell-format'
 import { emptyStateForDashboard } from '../../shared/genie-trace'
 import { DEFAULT_BRAND, normalizeBrandConfig, type BrandConfig } from '../../shared/branding'
 import { appendRestrictedMarkdown } from './markdown-dom'
@@ -10,12 +11,6 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, className?: stri
   if (className) node.className = className
   if (text !== undefined) node.textContent = text
   return node
-}
-
-function displayCell(value: Cell) {
-  if (value === null) return '—'
-  if (typeof value === 'number') return new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 }).format(value)
-  return String(value)
 }
 
 function chartCategoryIndex(chart: ChartSpec) {
@@ -64,7 +59,7 @@ export function render(root: HTMLElement, dashboard: DashboardSpec, brand: Brand
     kpis.setAttribute('aria-label', 'Indicadores principais')
     dashboard.kpis.forEach((kpi) => {
       const card = element('article', 'offline-kpi')
-      card.append(element('span', undefined, kpi.label), element('strong', undefined, displayCell(kpi.value)))
+      card.append(element('span', undefined, kpi.label), element('strong', undefined, formatCell(kpi.value)))
       if (kpi.delta) card.append(element('small', undefined, kpi.delta))
       kpis.append(card)
     })
@@ -149,7 +144,7 @@ export function render(root: HTMLElement, dashboard: DashboardSpec, brand: Brand
       tbody.replaceChildren()
       rows.forEach((row) => {
         const tableRow = element('tr')
-        row.forEach((cell) => tableRow.append(element('td', undefined, displayCell(cell))))
+        row.forEach((cell, cellIndex) => tableRow.append(element('td', undefined, formatCell(cell, dashboard.table.columns[cellIndex]))))
         tbody.append(tableRow)
       })
       visibleCount.textContent = `${rows.length} de ${dashboard.table.rows.length} linha(s) incorporadas`

@@ -172,25 +172,26 @@
     "title": "Ausência do Databricks CLI bloqueava a configuração",
     "status": "validated-local",
     "areas": ["setup", "CLI", "fallback", "html", "oauth"],
-    "symptoms": ["databricks command not found", "setup não inicia", "empresa não permite instalar CLI", "não foi possível concluir readline was closed"],
-    "root_cause": "A configuração original dependia do executável mesmo para rotas que não precisavam dele. A intermitência de 2026-12-20 estava no harness: spawnSync entregava todas as respostas e fechava stdin antes que cada pergunta do readline estivesse ativa; as regras do assistente passaram nos testes seriais e isolados.",
+    "symptoms": ["databricks command not found", "setup não inicia", "empresa não permite instalar CLI", "não foi possível concluir readline was closed", "spawn npm ENOENT no Windows", "spawn EINVAL npm.cmd", "runtime offline ausente ao baixar HTML"],
+    "root_cause": "A configuração original dependia do executável mesmo para rotas que não precisavam dele. A intermitência de 2026-12-20 estava no harness: spawnSync entregava todas as respostas e fechava stdin antes que cada pergunta do readline estivesse ativa; as regras do assistente passaram nos testes seriais e isolados. Em 2026-12-24 confirmou-se que a chamada direta a npm não funciona no Windows e que a inicialização local não garantia o runtime offline.",
     "double_diamond": {
       "discover": "O requisito empresarial exigia alternativa sem Azure/Databricks CLI e o aceite executou processos com PATH vazio. Em novas repetições paralelas de 2026-12-20, readline was closed apareceu somente nos testes do setup, com 116/118 e 117/118 aprovações; os casos isolados e a suíte serial passaram 118/118.",
       "define": "HTML e URLs já publicadas não precisam de CLI; provisionamento continua exigindo permissões e ferramentas apropriadas. A reincidência foi delimitada à sincronização da entrada do harness, não às regras do assistente ou às variantes do relatório.",
       "develop": "Foram criados setup:no-cli e setup:auto, com recomendação publicado → OAuth pronto → HTML, health check e fallback explícito. Na reincidência, os três spawnSync foram substituídos por um helper assíncrono que responde somente após observar cada prompt e fecha stdin após a última resposta. A primeira versão aguardou uma pergunta de inicialização do servidor que não existe na rota HTML; a tentativa foi preservada e corrigida para responder à pergunta real sobre npm ci, sem modificar o produto.",
       "deliver": "Os três fluxos interativos passaram isoladamente e duas execuções completas consecutivas aprovaram 118/118 testes. Lint, build e audit também passaram; não houve deploy, provisionamento ou validação OAuth adicional."
     },
-    "solution": "Usar setup:no-cli ou setup:auto; manter HTML como última rota e nunca contornar 401/403. Nos testes interativos, sincronizar respostas com os prompts em vez de entregar e fechar toda a entrada antecipadamente.",
-    "prevention": ["Executar aceite sem executável no PATH", "Não instalar CLI automaticamente", "Reproduzir falhas de readline isoladamente e na suíte serial antes de alterar regras", "Responder cada prompt somente depois de observá-lo e fechar stdin após a última resposta", "Repetir a suíte paralela após alterar o harness"],
-    "evidence": ["docs/ACEITE-FUNCIONAL-GOVERNANCA.md#16-aceite-local--configuração-sem-cli", "docs/ACEITE-FUNCIONAL-GOVERNANCA.md#17-aceite-local--configuração-agêntica-e-automática", "docs/ACEITE-FUNCIONAL-GOVERNANCA.md#22-aceite-local--seis-versões-do-mesmo-relatório"],
-    "regression": ["app/scripts/setup-databricks.test.mjs", "111 testes na regressão final anterior de 2026-12-20", "Caso isolado do fallback geral aprovado antes da repetição completa", "Suíte serial com 118/118 testes", "Três fluxos interativos aprovados isoladamente após a correção", "Duas suítes paralelas consecutivas com 118/118 testes após a correção"],
-    "occurrences": 3,
+    "solution": "Usar setup:no-cli ou setup:auto; manter HTML como última rota e nunca contornar 401/403. Nos testes interativos, sincronizar respostas com os prompts em vez de entregar e fechar toda a entrada antecipadamente. No Windows, chamar npm.cmd pelo shell e preparar o runtime offline quando ausente.",
+    "prevention": ["Executar aceite sem executável no PATH", "Não instalar CLI automaticamente", "Reproduzir falhas de readline isoladamente e na suíte serial antes de alterar regras", "Responder cada prompt somente depois de observá-lo e fechar stdin após a última resposta", "Repetir a suíte paralela após alterar o harness", "Chamar npm.cmd com shell no Windows, com argumentos fixos"],
+    "evidence": ["docs/ACEITE-FUNCIONAL-GOVERNANCA.md#16-aceite-local--configuração-sem-cli", "docs/ACEITE-FUNCIONAL-GOVERNANCA.md#17-aceite-local--configuração-agêntica-e-automática", "docs/ACEITE-FUNCIONAL-GOVERNANCA.md#22-aceite-local--seis-versões-do-mesmo-relatório", "app/scripts/setup-databricks.mjs"],
+    "regression": ["app/scripts/setup-databricks.test.mjs", "111 testes na regressão final anterior de 2026-12-20", "Caso isolado do fallback geral aprovado antes da repetição completa", "Suíte serial com 118/118 testes", "Três fluxos interativos aprovados isoladamente após a correção", "Duas suítes paralelas consecutivas com 118/118 testes após a correção", "app/scripts/setup-databricks.test.mjs: invocação do npm por plataforma e runtime ausente"],
+    "occurrences": 4,
     "history": [
       {"date": "2026-12-18", "event": "Rotas Sem CLI validadas localmente; duas falhas intermitentes não se repetiram nos testes isolado e completo."},
       {"date": "2026-12-19", "event": "Aprendizado registrado sem classificar a intermitência como defeito confirmado."},
       {"date": "2026-12-20", "event": "Uma falha readline was closed ocorreu na suíte completa; isolado e repetição completa passaram, sem alteração de código ou causa raiz presumida."},
       {"date": "2026-12-20", "event": "Duas novas suítes paralelas falharam somente no setup, com 116/118 e 117/118; os casos isolados e a suíte serial passaram 118/118, delimitando a falha ao harness."},
-      {"date": "2026-12-20", "event": "O harness passou a responder após cada prompt e fechar stdin ao final. Uma tentativa com prompt de servidor inexistente foi corrigida para o prompt real de npm ci; três casos isolados e duas suítes completas consecutivas passaram 118/118."}
+      {"date": "2026-12-20", "event": "O harness passou a responder após cada prompt e fechar stdin ao final. Uma tentativa com prompt de servidor inexistente foi corrigida para o prompt real de npm ci; três casos isolados e duas suítes completas consecutivas passaram 118/118."},
+      {"date": "2026-12-24", "event": "AUD-11: a preparação falhava no Windows ao chamar o npm e podia iniciar sem o runtime do HTML. O assistente agora chama npm.cmd pelo shell e prepara o runtime ausente. A execução em uma máquina Windows real continua pendente."}
     ]
   },
   {
@@ -317,21 +318,21 @@
   {
     "id": "UX-001",
     "title": "Narrativa HTML exibe marcadores Markdown",
-    "status": "published",
+    "status": "validated-local",
     "areas": ["html", "narrativa", "markdown", "genie", "cosmético"],
-    "symptoms": ["asteriscos ** visíveis", "Markdown como texto", "negrito não renderizado no HTML"],
-    "root_cause": "A narrativa real era inserida exclusivamente como texto no runtime offline, sem uma etapa de parsing e renderização segura da marcação Markdown.",
+    "symptoms": ["asteriscos ** visíveis", "Markdown como texto", "negrito não renderizado no HTML", "asteriscos na tela React", "asteriscos na apresentação exportada"],
+    "root_cause": "A narrativa real era inserida exclusivamente como texto no runtime offline, sem uma etapa de parsing e renderização segura da marcação Markdown. Em 2026-12-24 confirmou-se que a correção havia sido aplicada só ao HTML; React e apresentação não usavam o parser.",
     "double_diamond": {
       "discover": "A revisão do HTML real v0.2.0 encontrou marcadores ** sem alteração dos números ou gráficos. O aceite de 2026-12-19 confirmou seis trechos de negrito e sete quebras na massa real, sem expor seus valores no relatório sanitizado.",
       "define": "A limitação estava na apresentação da narrativa, não na consulta nem nos dados. A correção precisava preservar conteúdo literal e bloquear HTML, esquemas inseguros e credenciais em links, sem innerHTML.",
       "develop": "Foi escolhido um parser restrito de tokens seguido de criação explícita de nós DOM, em vez de Markdown arbitrário ou innerHTML. Uma tentativa falhou no lint por no-control-regex e foi substituída por iteração de caracteres; o primeiro desenho também acoplou parser e DOM e falhou no TypeScript do servidor, sendo separado em markdown.ts puro e markdown-dom.ts. No aceite real, uma asserção incorreta sobre o aria-label do ECharts e a mudança de viewport sem reload falharam; o harness foi corrigido para verificar estado e rótulo restaurados e recarregar a página móvel, sem alterar o produto.",
       "deliver": "Testes unitários, lint, build e Chrome sintético/real passaram, preservando o HTML anterior. O deployment 01f1fca3fd961d048448c173fab4636f publicou a correção; o HTML analítico exportado após a consulta das 15:38 passou com cinco elementos strong, nenhum marcador ** visível, cinco linhas, pesquisa, filtro, responsividade, zero rede e zero padrões de credencial. O aceite continua limitado a uma identidade e ao recorte Bakehouse."
     },
-    "solution": "Analisar somente negrito, itálico, código inline, quebras e links HTTPS sem credenciais; manter entradas inválidas como texto e renderizar tokens com textContent/createTextNode e atributos seguros, sem innerHTML.",
-    "prevention": ["Não usar innerHTML direto na narrativa", "Manter o parser puro separado do adaptador DOM para os dois tsconfigs", "Testar escape, delimitadores incompletos, links e HTML real em desktop e mobile", "Recarregar o Chrome após emular viewport móvel e não presumir o formato do aria-label do ECharts"],
-    "evidence": ["app/src/offline/markdown.ts", "app/src/offline/markdown-dom.ts", "app/server/offline-markdown.test.ts", "app/scripts/validate-offline-chrome.mjs", "app/scripts/validate-real-offline-chrome.mjs", "artifacts/real-v020/dashboard-real-ux001.html", "artifacts/real-v020/dashboard-real-ux001-desktop.png", "artifacts/real-v020/dashboard-real-ux001-mobile.png", "artifacts/acceptance/apps-access-2026-12-20/dashboard-top5-produtos.html", "artifacts/acceptance/apps-access-2026-12-20/html-validation.json", "artifacts/acceptance/deploy-2026-12-20/published-html/html-validation.json", "artifacts/acceptance/deploy-2026-12-20/apps-variant-acceptance.json"],
-    "regression": ["node --import tsx --test server/offline-markdown.test.ts server/offline-html.test.ts", "npm run test:offline:chrome", "npm run test:offline:real:chrome", "npm test && npm run lint && npm run build", "node artifacts/acceptance/apps-access-2026-12-20/validate-html.mjs"],
-    "occurrences": 2,
+    "solution": "Analisar somente negrito, itálico, código inline, quebras e links HTTPS sem credenciais; manter entradas inválidas como texto e renderizar tokens com textContent/createTextNode e atributos seguros, sem innerHTML. React e apresentação usam o mesmo parser restrito; na apresentação, links permanecem apenas como texto.",
+    "prevention": ["Não usar innerHTML direto na narrativa", "Manter o parser puro separado do adaptador DOM para os dois tsconfigs", "Testar escape, delimitadores incompletos, links e HTML real em desktop e mobile", "Recarregar o Chrome após emular viewport móvel e não presumir o formato do aria-label do ECharts", "Reutilizar o parser restrito em toda saída que exibe narrativa"],
+    "evidence": ["app/src/offline/markdown.ts", "app/src/offline/markdown-dom.ts", "app/server/offline-markdown.test.ts", "app/scripts/validate-offline-chrome.mjs", "app/scripts/validate-real-offline-chrome.mjs", "artifacts/real-v020/dashboard-real-ux001.html", "artifacts/real-v020/dashboard-real-ux001-desktop.png", "artifacts/real-v020/dashboard-real-ux001-mobile.png", "artifacts/acceptance/apps-access-2026-12-20/dashboard-top5-produtos.html", "artifacts/acceptance/apps-access-2026-12-20/html-validation.json", "artifacts/acceptance/deploy-2026-12-20/published-html/html-validation.json", "artifacts/acceptance/deploy-2026-12-20/apps-variant-acceptance.json", "app/src/components/RestrictedMarkdown.tsx", "app/src/lib/presentation-html.ts"],
+    "regression": ["node --import tsx --test server/offline-markdown.test.ts server/offline-html.test.ts", "npm run test:offline:chrome", "npm run test:offline:real:chrome", "npm test && npm run lint && npm run build", "node artifacts/acceptance/apps-access-2026-12-20/validate-html.mjs", "app/scripts/dashboard-ui.test.mjs"],
+    "occurrences": 3,
     "history": [
       {"date": "2026-12-17", "event": "Limitação observada no HTML real e registrada como cosmética."},
       {"date": "2026-12-19", "event": "Item mantido aberto na memória de melhoria contínua."},
@@ -339,7 +340,8 @@
       {"date": "2026-12-19", "event": "Aceite real passou após correção de duas premissas do harness, sem contornar o produto; cópia nova validada localmente e origem preservada."},
       {"date": "2026-12-20", "event": "A condição de viewport também foi sincronizada no teste sintético; cadeia final aprovou 111 testes, lint, build, audit e Chrome sintético/real."},
       {"date": "2026-12-20", "event": "O HTML real exportado pelo Apps ainda exibiu marcadores Markdown, confirmando que a correção não estava publicada naquele deployment. Dados, pesquisa, filtro, responsividade e ausência de rede passaram."},
-      {"date": "2026-12-20", "event": "Deployment 01f1fca3fd961d048448c173fab4636f publicado e aceito: HTML analítico sem ** visíveis, com cinco elementos strong, zero rede e dados preservados; status published."}
+      {"date": "2026-12-20", "event": "Deployment 01f1fca3fd961d048448c173fab4636f publicado e aceito: HTML analítico sem ** visíveis, com cinco elementos strong, zero rede e dados preservados; status published."},
+      {"date": "2026-12-24", "event": "Reincidência apontada pela AUD-10: a tela React e a apresentação exportada ainda exibiam os marcadores. Correção validada localmente e não publicada; a do HTML continua publicada."}
     ]
   },
   {
@@ -763,6 +765,94 @@
     "occurrences": 1,
     "history": [
       {"date": "2026-12-21", "event": "AUD-04 substituiu serialização ampla por payload mínimo; testes confirmaram ausência de M, DAX, RLS e identificador interno fictícios."}
+    ]
+  },
+  {
+    "id": "PBI-011",
+    "title": "Análise de arquivo Power BI bloqueava o servidor para as demais pessoas",
+    "status": "validated-local",
+    "areas": ["powerbi", "bff", "desempenho", "importação"],
+    "symptoms": ["servidor trava durante importação de PBIX", "health check não responde ao importar", "POWERBI_ANALYSIS_TIMEOUT", "POWERBI_ARCHIVE_TOO_COMPLEX"],
+    "root_cause": "A rota de importação descompactava e interpretava o pacote de forma síncrona na thread principal do Node, sem tempo máximo nem limite de memória próprios.",
+    "double_diamond": {
+      "discover": "A AUD-05 apontou bloqueio do event loop e risco de zip bomb. O bloqueio foi reproduzido com pacote sintético; a zip bomb com cabeçalho falsificado não se reproduziu, porque o fflate limita a saída ao tamanho declarado.",
+      "define": "O problema a corrigir é o isolamento do trabalho pesado; os limites de tamanho declarado já existentes continuam necessários.",
+      "develop": "A análise passou para worker_threads, com duas análises simultâneas, 60 segundos e 1 GB de heap por análise. O contrato HTTP e os erros anteriores foram preservados.",
+      "deliver": "Testes focados confirmaram resultado idêntico, erros preservados, interrupção por tempo e a thread principal livre durante a análise. Não houve medição com relatório real nem no Databricks Apps."
+    },
+    "solution": "Analisar o pacote em uma thread separada, com limite de tempo, memória e concorrência.",
+    "prevention": ["Não executar parsing pesado na thread principal", "Medir a maior pausa do event loop no teste", "Só liberar a vaga após encerrar a thread"],
+    "evidence": ["app/server/powerbi-analysis.ts", "app/server/powerbi-worker.ts", "app/server/app.ts"],
+    "regression": ["app/server/powerbi-analysis.test.ts"],
+    "occurrences": 1,
+    "history": [
+      {"date": "2026-12-24", "event": "AUD-05 corrigida localmente; bloqueio reproduzido e zip bomb não reproduzida."}
+    ]
+  },
+  {
+    "id": "UX-004",
+    "title": "Tela React divergia do HTML em números, logo e rotas",
+    "status": "validated-local",
+    "areas": ["react", "formatação", "logo", "rotas", "interface"],
+    "symptoms": ["1280 em vez de 1.280", "logo removido volta ao recarregar", "tela em branco em endereço desconhecido", "assets quebrados em rota aninhada"],
+    "root_cause": "React e HTML mantinham formatadores separados, a ausência e a remoção do logo eram gravadas da mesma forma, e a SPA não tinha rota curinga e usava caminhos relativos para os assets.",
+    "double_diamond": {
+      "discover": "A AUD-10 comparou a tela React com o HTML exportado e encontrou as divergências; a narrativa foi tratada em UX-001.",
+      "define": "As duas saídas precisam da mesma regra de apresentação, sem alterar os dados nem formatar IDs, datas e anos como quantidades.",
+      "develop": "Foi criado um formatador compartilhado; a remoção do logo passou a ser gravada como null; a rota curinga volta ao início preservando os parâmetros; os assets passaram a usar base absoluta.",
+      "deliver": "Testes de renderização passaram. No Chromium em 1280 e 375 px, login e recomendação ficaram idênticos em pixels ao build anterior e o único texto alterado no resultado foi o número formatado. A rota aninhada abriu no servidor em modo de produção."
+    },
+    "solution": "Usar shared/cell-format.ts nas duas saídas, distinguir logo ausente de removido e redirecionar rotas desconhecidas.",
+    "prevention": ["Não criar formatadores separados por saída", "Testar a renderização React além do HTML", "Testar rota aninhada com o build de produção"],
+    "evidence": ["app/shared/cell-format.ts", "app/src/components/DashboardView.tsx", "app/shared/branding.ts", "app/src/App.tsx", "app/vite.config.ts"],
+    "regression": ["app/scripts/dashboard-ui.test.mjs", "app/server/branding.test.ts"],
+    "occurrences": 1,
+    "history": [
+      {"date": "2026-12-24", "event": "AUD-10 corrigida e comparada em navegador com dados sintéticos."}
+    ]
+  },
+  {
+    "id": "TEAMS-001",
+    "title": "Pergunta longa no Teams gerava link que podia não abrir",
+    "status": "validated-local",
+    "areas": ["teams", "url", "limites"],
+    "symptoms": ["link do Teams não abre com pergunta longa", "erro genérico do bot", "414 URI Too Long"],
+    "root_cause": "A pergunta inteira seguia codificada na URL do botão, sem limitar o tamanho do link resultante; acentos ocupam até seis caracteres depois da codificação.",
+    "double_diamond": {
+      "discover": "A AUD-11 apontou a ausência de limite para a pergunta transportada na URL.",
+      "define": "É preciso limitar o texto e também a URL já codificada, e explicar o motivo à pessoa em vez de cortar a pergunta.",
+      "develop": "Foram definidos 1.500 caracteres de pergunta e 4.096 de URL. Excedentes recebem uma orientação no chat, sem truncamento silencioso.",
+      "deliver": "Testes de limite, acentos e mensagem passaram. Não houve teste em um tenant real do Teams."
+    },
+    "solution": "Validar pergunta e URL final antes de criar o cartão e responder com orientação quando excederem.",
+    "prevention": ["Medir a URL depois da codificação", "Não truncar a pergunta em silêncio"],
+    "evidence": ["app/server/teams.ts", "docs/ENTREGA-E-TEAMS.md"],
+    "regression": ["app/server/teams.test.ts"],
+    "occurrences": 1,
+    "history": [
+      {"date": "2026-12-24", "event": "Parte Teams da AUD-11 corrigida; a parte de instalação está em SETUP-001."}
+    ]
+  },
+  {
+    "id": "DEPS-001",
+    "title": "Componentes e dependências sem uso inflavam a instalação",
+    "status": "validated-local",
+    "areas": ["dependências", "frontend", "manutenção", "segurança"],
+    "symptoms": ["pacotes sem uso", "npm ci lento", "componentes shadcn não importados"],
+    "root_cause": "O modelo inicial do projeto trouxe a coleção completa de componentes de interface, que nunca foi usada pelas telas.",
+    "double_diamond": {
+      "discover": "A AUD-12 indicou 43 componentes sem uso. O rastreamento de imports a partir das entradas mostrou que os 53 arquivos da pasta ui eram inalcançáveis.",
+      "define": "Remover só o que nenhuma entrada, teste, script ou configuração alcança, sem alterar a aparência.",
+      "develop": "Foram removidos os componentes, seus utilitários e 43 dependências diretas; a configuração do Tailwind ficou apenas com o conteúdo analisado.",
+      "deliver": "Instalação, TypeScript, lint, build e testes passaram; as capturas de login e recomendação ficaram idênticas ao build anterior."
+    },
+    "solution": "Remover código inalcançável com as dependências que só ele usava e comparar a aparência antes e depois.",
+    "prevention": ["Adicionar componentes somente quando forem usados", "Comparar capturas ao reduzir a configuração de estilos"],
+    "evidence": ["app/package.json", "app/tailwind.config.js"],
+    "regression": ["npm test && npm run lint && npm run build"],
+    "occurrences": 1,
+    "history": [
+      {"date": "2026-12-24", "event": "AUD-12 corrigida com remoção de código e dependências sem uso."}
     ]
   },
   {

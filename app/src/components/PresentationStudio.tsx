@@ -5,6 +5,7 @@ import type { PresentationMode, PresentationSlide, PresentationTone } from '../.
 import { createDashboardPresentation, formatPresentationValue, PRESENTATION_MODES, presentationIndicatorOptions } from '../../shared/dashboard-presentation'
 import { DEFAULT_BRAND, type BrandConfig } from '../../shared/branding'
 import { generatePresentationHtml, presentationFileName } from '../lib/presentation-html'
+import { RestrictedMarkdown } from './RestrictedMarkdown'
 
 interface Props {
   dashboard: DashboardSpec
@@ -100,7 +101,7 @@ export function PresentationStudio({ dashboard, brand = DEFAULT_BRAND }: Props) 
       <article className={`studio-slide ${currentSlide.tone ? `tone-${currentSlide.tone}` : ''}`} aria-live="polite" aria-label={`Lâmina ${slideIndex + 1}: ${currentSlide.title}`}>
         <p className="studio-slide-kicker">{currentSlide.kicker}</p>
         <h3>{currentSlide.title}</h3>
-        {currentSlide.paragraphs.map((paragraph) => <p className="studio-slide-paragraph" key={paragraph}>{paragraph}</p>)}
+        {currentSlide.paragraphs.map((paragraph) => <p className="studio-slide-paragraph" key={paragraph}><RestrictedMarkdown text={paragraph} /></p>)}
         {currentSlide.kpis.length > 0 && <div className="studio-kpis">{currentSlide.kpis.map((kpi) => <div key={kpi.label}><span>{kpi.label}</span><strong>{formatPresentationValue(kpi.value)}</strong>{kpi.delta && <small>{kpi.delta}</small>}</div>)}</div>}
         <SlideEvidence slide={currentSlide} />
         {currentSlide.bullets.length > 0 && <ul>{currentSlide.bullets.map((bullet) => <li key={bullet}>{bullet}</li>)}</ul>}
