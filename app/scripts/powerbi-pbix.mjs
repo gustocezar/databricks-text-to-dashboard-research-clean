@@ -3,6 +3,9 @@
 //   npm run powerbi:alterar -- --projeto pasta --mudancas mudancas.json --saida pasta-nova
 //   npm run powerbi:modelos
 //   npm run powerbi:homologar -- --original relatorio.pbix --replica pasta-do-projeto --saida pasta
+//   npm run powerbi:databricks -- --original relatorio --catalogo x --esquema y [--grupos grupos.json] --saida pasta
+//   npm run powerbi:consultar -- --plano pasta/plano.json --original relatorio.pbix --saida powerbi.json
+//   npm run powerbi:comparar -- --plano pasta/plano.json --powerbi powerbi.json [--sql a.json] [--metrica b.json] [--genie c.json] --saida pasta
 import { execFile } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
@@ -15,6 +18,9 @@ import { zipSync } from 'fflate'
 import { PowerBIImportError } from '../server/powerbi.ts'
 import { applyPowerBIChangeSet, readPowerBIProject } from '../server/powerbi-as-code.ts'
 import { comparePowerBILayouts, comparePowerBIResults, loadPowerBISource, planPowerBIChecks } from '../server/powerbi-homologation.ts'
+import { buildGenieCertification, buildGenieSpace, certifiedChecks, genieQuestion, labelGenieAnswer } from '../server/databricks-genie.ts'
+import { compareWithPowerBI, DatabricksPlanError, planDatabricks } from '../server/databricks-plan.ts'
+import { renderDatabricksReport } from '../server/databricks-report.ts'
 import { buildPowerBIProject } from '../server/powerbi-project.ts'
 
 const run = promisify(execFile)
@@ -98,6 +104,7 @@ function chooseModel(models, name, port, role) {
   throw new UsageError(`${matching.length ? 'Há mais de um modelo aberto' : 'Não encontrei aberto'} com o nome "${name}". Abra o arquivo no Power BI Desktop ou informe --porta-${role}.\nModelos abertos:\n${open}`)
 }
 
+const readJson = async (path) => JSON.parse((await readFile(resolve(path), 'utf8')).replace(/^\uFEFF/, ''))
 const cell = (value) => String(value ?? '').replace(/\|/g, '\\|').replace(/\s*\n\s*/g, ' ')
 
 function report(evidence) {
@@ -195,17 +202,81 @@ const commands = {
     console.log(`${evidence.summary}\nRelatório: ${join(folder, 'relatorio.md')}`)
     if (evidence.status !== 'passed') process.exitCode = 2
   },
+
+  /** Só gera arquivos: nenhum comando é enviado ao Databricks. */
+  async databricks(_positionals, options) {
+    if (!options.original || !options.catalogo || !options.esquema || !options.saida) throw new UsageError('Informe --original, --catalogo, --esquema e --saida.')
+    if (![options.catalogo, options.esquema].every((name) => /^\w+$/.test(name))) throw new UsageError('Catálogo e esquema aceitam só letras, números e sublinhado.')
+    const groups = options.grupos ? await readJson(options.grupos) : {}
+    const source = await loadSource(options.original)
+    const plan = { ...planDatabricks(source.spec, planPowerBIChecks(source), { catalog: options.catalogo, schema: options.esquema, groups: groups.papeis, fullAccessGroup: groups.acessoTotal }), report: source.name }
+    const folder = await emptyFolder(options.saida)
+    const sql = (items) => `${items.join(';\n\n')}${items.length ? ';\n' : ''}`
+    const write = (name, content) => writeFile(join(folder, name), typeof content === 'string' ? content : `${JSON.stringify(content, null, 2)}\n`, 'utf8')
+    await write('plano.json', { ...plan, reportFilters: describeFilters({ ...source.spec, filterContext: (source.spec.filterContext || []).filter((filter) => filter.scope === 'report') }).map((item) => item.replace(/^relatório inteiro: /, '')) })
+    await write('1-visoes-base.sql', sql(plan.baseViews.map((view) => view.sql ?? `-- ${view.base}: ${view.reason}`)))
+    await write('2-metric-views.sql', sql(plan.metricViews.map((view) => view.sql)))
+    await write('3-verificacoes-dos-dados.sql', sql(plan.integrity.map((check) => `-- ${check.title}: precisa dar 0\n${check.sql}`)))
+    await write('4-linhagem-no-unity-catalog.sql', sql(plan.catalogChecks))
+    await write('5-consultas-de-conferencia.sql', sql(plan.checks.map((check) => `-- ${check.title}\n${check.sql ?? `-- não convertida: ${check.reason}`}`)))
+    await write('relatorio.html', renderDatabricksReport(plan, compareWithPowerBI(plan, {}), { engines: {}, generatedAt: new Date().toLocaleString('pt-BR') }))
+    const count = (status) => plan.measures.filter((measure) => measure.status === status).length
+    console.log(`Arquivos em ${folder}\n${count('converted')} medida(s) convertida(s), ${count('sql-only')} só em SQL, ${count('not-converted')} não convertida(s).`)
+    for (const measure of plan.measures.filter((item) => item.reason)) console.log(`  ${measure.name}: ${measure.reason}`)
+    for (const table of plan.tables.filter((item) => item.reason)) console.log(`Atenção: ${table.table}: ${table.reason}`)
+  },
+
+  async consultar(_positionals, options) {
+    if (!options.plano || !options.original || !options.saida) throw new UsageError('Informe --plano, --original e --saida.')
+    const plan = await readJson(options.plano)
+    const output = resolve(options.saida)
+    if (existsSync(output)) throw new UsageError(`${output} já existe. Escolha outro nome.`)
+    const model = chooseModel(await desktop('list'), basename(options.original).replace(/\.\w+$/, ''), options['porta-original'], 'original')
+    const results = await desktop('query', { port: model.port, checks: plan.checks, adomd: options.adomd })
+    await writeFile(output, `${JSON.stringify({ engine: 'Power BI Desktop', results })}\n`, 'utf8')
+    console.log(`${results.length} consulta(s), ${results.filter((item) => item.error).length} com erro: ${output}`)
+  },
+
+  async comparar(_positionals, options) {
+    if (!options.plano || !options.powerbi || !options.saida) throw new UsageError('Informe --plano, --powerbi e --saida.')
+    const plan = await readJson(options.plano)
+    const runs = {}
+    for (const [route, file] of [['powerbi', options.powerbi], ['sql', options.sql], ['metricView', options.metrica], ['genie', options.genie]]) if (file) {
+      runs[route] = await readJson(file)
+      if (typeof runs[route].engine !== 'string' || !Array.isArray(runs[route].results)) throw new UsageError(`${file} precisa informar "engine" (onde rodou) e "results".`)
+    }
+    const outcomes = compareWithPowerBI(plan, runs)
+    const certified = certifiedChecks(plan, outcomes)
+    const folder = await emptyFolder(options.saida)
+    const write = (name, content) => writeFile(join(folder, name), `${JSON.stringify(content, null, 2)}\n`, 'utf8')
+    const engines = Object.fromEntries(Object.entries(runs).map(([route, run]) => [route, run.engine]))
+    const labels = runs.genie?.results.map((item) => ({ id: item.id, ...labelGenieAnswer(plan, certified, item.sql) }))
+    const generatedAt = new Date().toISOString()
+    await write('evidencia.json', { kind: 'PowerBIDatabricksEvidence', version: 1, generatedAt, report: plan.report, engines, outcomes, ...(labels ? { genieLabels: labels } : {}) })
+    await write('genie-espaco.json', buildGenieSpace(plan, certified, plan.reportFilters || []))
+    await write('genie-selo.json', buildGenieCertification(plan, certified, generatedAt))
+    await write('genie-perguntas.json', certified.map((check) => ({ id: check.id, question: genieQuestion(check) })))
+    await writeFile(join(folder, 'relatorio.html'), renderDatabricksReport(plan, outcomes, { engines, generatedAt: new Date(generatedAt).toLocaleString('pt-BR') }), 'utf8')
+    let divergent = 0
+    for (const [route, title] of [['sql', 'SQL'], ['metricView', 'Metric view'], ['genie', 'Genie']]) {
+      const count = (status) => outcomes.filter((item) => item.routes[route].status === status).length
+      divergent += count('divergent')
+      console.log(`${title}: ${count('passed')} iguais, ${count('divergent')} diferentes, ${count('pending')} não conferidas, ${count('not-converted')} não convertidas`)
+    }
+    console.log(`Relatório: ${join(folder, 'relatorio.html')}`)
+    if (divergent || outcomes.some((item) => item.routes.sql.status === 'pending')) process.exitCode = 2
+  },
 }
 
 try {
   const { positionals, values } = parseArgs({
     allowPositionals: true,
-    options: { saida: { type: 'string' }, original: { type: 'string' }, replica: { type: 'string' }, projeto: { type: 'string' }, mudancas: { type: 'string' }, 'porta-original': { type: 'string' }, 'porta-replica': { type: 'string' }, adomd: { type: 'string' }, 'so-definicao': { type: 'boolean' } },
+    options: { saida: { type: 'string' }, original: { type: 'string' }, replica: { type: 'string' }, projeto: { type: 'string' }, mudancas: { type: 'string' }, catalogo: { type: 'string' }, esquema: { type: 'string' }, grupos: { type: 'string' }, plano: { type: 'string' }, powerbi: { type: 'string' }, sql: { type: 'string' }, metrica: { type: 'string' }, genie: { type: 'string' }, 'porta-original': { type: 'string' }, 'porta-replica': { type: 'string' }, adomd: { type: 'string' }, 'so-definicao': { type: 'boolean' } },
   })
   const [command, ...rest] = positionals
-  if (!Object.hasOwn(commands, command ?? '')) throw new UsageError('Comandos: extrair, alterar, modelos, homologar.')
+  if (!Object.hasOwn(commands, command ?? '')) throw new UsageError('Comandos: extrair, alterar, modelos, homologar, databricks, consultar, comparar.')
   await commands[command](rest, values)
 } catch (error) {
-  console.error(error instanceof UsageError || error instanceof PowerBIImportError || error?.code?.startsWith?.('ERR_PARSE_ARGS') ? error.message : error)
+  console.error(error instanceof UsageError || error instanceof PowerBIImportError || error instanceof DatabricksPlanError || error?.code?.startsWith?.('ERR_PARSE_ARGS') ? error.message : error)
   process.exitCode = 1
 }

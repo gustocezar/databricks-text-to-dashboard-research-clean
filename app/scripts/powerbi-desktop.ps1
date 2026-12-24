@@ -84,7 +84,7 @@ try {
   foreach ($query in $queries) {
     $head = '{"id":' + (ConvertTo-JsonText $query.id)
     try {
-      if ($query.dax -notmatch '^\s*EVALUATE\s') { throw 'Only EVALUATE queries are allowed.' }
+      if ($query.dax -notmatch '^\s*(DEFINE\s+MEASURE\s[\s\S]*?\s)?EVALUATE\s') { throw 'Only EVALUATE queries are allowed.' }
       $command = $connection.CreateCommand()
       $command.CommandText = $query.dax
       $command.CommandTimeout = 300

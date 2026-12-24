@@ -162,6 +162,12 @@ code { font-family: 'SFMono-Regular', Consolas, monospace; font-size: 0.88em; }
 .result-heading p { margin: 0; color: var(--text-secondary); }
 .source-badge { display: inline-flex; align-items: center; gap: 7px; padding: 5px 9px; border-radius: 5px; font-size: 10px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
 .source-badge.genie { background: oklch(0.94 0.035 180); color: oklch(0.42 0.09 180); }
+.genie-seal { display: inline-block; margin-top: 6px; padding: 4px 9px; border: 1px solid currentColor; border-radius: 5px; background: var(--surface-raised); font-size: 12px; font-weight: 700; }
+.genie-seal.homologated { color: oklch(0.42 0.1 155); }
+.genie-seal.certified-measures { color: oklch(0.46 0.1 70); }
+.genie-seal.outside { color: oklch(0.45 0.15 30); }
+.genie-seal-reason { max-width: 75ch; font-size: 13px; }
+.source-badge:has(+ .genie-seal) { margin-right: 8px; }
 .source-badge.synthetic { background: oklch(0.95 0.045 85); color: oklch(0.46 0.1 70); }
 .generated-at { color: var(--text-muted); font-size: 11px; white-space: nowrap; }
 .result-actions { display: flex; align-items: center; gap: 16px; }

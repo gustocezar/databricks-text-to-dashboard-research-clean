@@ -1,0 +1,70 @@
+# Do Power BI ao Databricks: linhagem, SQL, metric views e Genie
+
+O Power BI é a referência. O SQL, a metric view e a Genie são comparados com ele, e nada é aprovado sem ter rodado.
+
+## Usar
+
+Dentro de `app/`:
+
+```bash
+npm run powerbi:databricks -- --original relatorio.pbix --catalogo meu_catalogo --esquema power_bi --saida conversao
+npm run powerbi:consultar  -- --plano conversao/plano.json --original relatorio.pbix --saida powerbi.json
+npm run powerbi:comparar   -- --plano conversao/plano.json --powerbi powerbi.json --sql sql.json --metrica metrica.json --genie genie.json --saida resultado
+```
+
+- `--original` aceita PBIX, PBIT, ZIP ou a pasta de um PBIP. Um relatório ligado a modelo publicado não traz fórmulas nem origem: é preciso a definição do modelo (TMDL ou BIM).
+- `powerbi:databricks` só grava arquivos. Quem revisa e executa no Databricks é uma pessoa.
+- `powerbi:consultar` roda no Windows, com o relatório aberto no Power BI Desktop.
+- Os arquivos de resultado têm `engine` (onde rodou) e `results`, com `id`, `columns`, `rows` e, para a Genie, `sql`. Ainda não há comando que busque esses resultados no Databricks.
+- `--grupos` recebe `{ "papeis": { "Papel no Power BI": "grupo_no_databricks" }, "acessoTotal": "grupo" }`.
+
+## O que é gerado
+
+| Arquivo | Conteúdo |
+|---|---|
+| `1-visoes-base.sql` | Uma visão por tabela de fatos, com dimensões, filtros do Power Query, colunas calculadas e regra de acesso por linha |
+| `2-metric-views.sql` | Medidas convertidas, em YAML 1.1 |
+| `3-verificacoes-dos-dados.sql` | Chaves repetidas e textos que só mudam em maiúsculas ou espaços; cada consulta precisa dar 0 |
+| `4-linhagem-no-unity-catalog.sql` | Consultas que confirmam, no Unity Catalog, as tabelas e colunas lidas no arquivo |
+| `5-consultas-de-conferencia.sql` | A mesma consulta de cada visual, em SQL |
+| `genie-selo.json` | O que o aplicativo precisa para dar o selo; sai do `powerbi:comparar` |
+| `genie-espaco.json` | Corpo para criar o espaço da Genie; sai do `powerbi:comparar` e só leva consultas que passaram |
+
+## Situação de cada medida
+
+- **Convertida:** entra na metric view.
+- **Só em SQL:** o resultado é igual em uma consulta pronta, mas mudaria em uma metric view, onde a pessoa filtra à vontade. Entram aqui acumulado no ano, trimestre ou mês, ano anterior, % do total e posição com `RANKX`. Outro exemplo: `CALCULATE([Receita], Vendas[Porte] = "Grande")` troca o filtro da tela, e na metric view os dois filtros se somariam.
+- **Não convertida:** as outras formas de inteligência de tempo (`DATEADD`, ano fiscal), `ALLSELECTED`, `ALLEXCEPT`, `USERELATIONSHIP`, relacionamento nos dois sentidos e qualquer função ou etapa do Power Query fora da lista. O motivo aparece no relatório.
+
+### Medidas que mudam os filtros da tela
+
+- **Acumulado e ano anterior** exigem que a coluna de data seja a do relacionamento com o calendário. Ano anterior para com erro, em vez de devolver um número, se houver dias salteados ou 29 de fevereiro no recorte.
+- **% do total** com `ALL` é recusado quando ignora uma coluna e a tela usa outra da mesma tabela, ou quando a coluna é ordenada por outra.
+- **Posição** só sai no total ou pela própria coluna classificada, e só para medida exata: com número aproximado, empates poderiam mudar.
+
+### Arredondamento
+
+No Power BI, decimal fixo (moeda) dividido por inteiro ou por número aproximado continua fixo, com quatro casas. O SQL repete esse arredondamento. Conta que mistura decimal fixo e aproximado, e média de decimal fixo, não são convertidas.
+
+Uma origem com etapa não traduzida bloqueia todas as medidas que dependem dela. Uma regra de acesso não traduzida bloqueia a visão inteira, para não expor linhas.
+
+## Selo das respostas da Genie
+
+O selo vem do SQL devolvido, não do texto da resposta.
+
+1. **Homologado com o Power BI:** é uma das consultas já conferidas.
+2. **Medidas homologadas, recorte novo:** usa só medidas conferidas, em outra combinação de campos ou filtros.
+3. **Fora do que foi homologado:** todo o resto, inclusive o que o leitor não reconhece.
+
+Para mostrar o selo no aplicativo, aponte `GENIE_CERTIFICATION_FILE` para o `genie-selo.json`. Ele aparece no topo do resultado, em cada consulta e no HTML exportado; na apresentação, entra nos limites. Sem o arquivo, nenhum selo aparece; com um arquivo inválido, o servidor não sobe.
+
+- Com várias consultas, a resposta recebe o selo da menos confiável. Só texto, SQL ausente ou mais de três consultas ficam fora do homologado.
+- O selo vale para a consulta, não para o texto da Genie, e mostra a data da conferência. Se a medida ou os dados mudarem, compare de novo e troque o arquivo.
+
+## Limites
+
+- Provado só com a Loja Fictícia, em Apache Spark local. A metric view foi testada na versão 0.1 do YAML, a que o Spark aberto lê; a 1.1 gerada para o Databricks tem as mesmas expressões, mas não foi executada.
+- Databricks, Unity Catalog e Genie reais: não testados.
+- Tabela em modo Import mostra os dados da última atualização. Compare logo após atualizar, ou com a versão da tabela naquele horário.
+- Regras de segurança por coluna ou objeto (OLS) e membros dos papéis não são lidos. Confira antes de dar acesso.
+- A visão base substitui as tabelas para o usuário final: não conceda acesso direto às tabelas de origem se houver regra por linha.

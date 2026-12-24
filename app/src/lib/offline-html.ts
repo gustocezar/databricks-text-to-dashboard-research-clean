@@ -42,6 +42,12 @@ export function generateOfflineHtml(dashboard: DashboardSpec, runtime: string, l
     .offline-header h1 { margin: 10px 0 6px; font-size: clamp(28px, 4vw, 44px); line-height: 1.15; letter-spacing: -0.035em; overflow-wrap: anywhere; }
     .offline-header p { max-width: 75ch; margin: 0; color: #475569; }
     .offline-badge { display: inline-block; padding: 5px 9px; border-radius: 6px; background: color-mix(in srgb, var(--brand-primary) 10%, white); color: var(--brand-primary); font-size: 12px; font-weight: 700; }
+    .offline-seal { display: inline-block; margin: 6px 0 0; padding: 4px 9px; border: 1px solid currentColor; border-radius: 6px; background: #fff; font-size: 12px; font-weight: 700; }
+    .offline-badge:has(+ .offline-seal) { margin-right: 8px; }
+    .offline-seal.homologated { color: #17603c; }
+    .offline-seal.certified-measures { color: #73520c; }
+    .offline-seal.outside { color: #9b2c1f; }
+    .offline-seal-reason { max-width: 75ch; font-size: 13px; }
     .offline-badge.synthetic { background: #fff3d6; color: #73520c; }
     .offline-date { color: #64748b; font-size: 12px; white-space: nowrap; }
     .offline-note { margin-bottom: 16px; padding: 12px 16px; border: 1px solid #c9d8ee; border-radius: 9px; background: #eaf1fb; color: #29466d; font-size: 14px; }

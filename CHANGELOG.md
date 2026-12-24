@@ -24,10 +24,13 @@ Todas as mudanças relevantes deste projeto são registradas aqui. O versionamen
 
 - Recriação a partir só do PBIX: o app lê o modelo comprimido, mostra os filtros ativos e entrega um projeto PBIP editável com o layout original. Comandos `powerbi:extrair`, `powerbi:alterar`, `powerbi:modelos` e `powerbi:homologar`; decisão em `docs/adr/PBI-013-leitura-do-modelo-no-pbix.md`. No Desktop, a réplica fictícia ficou visualmente idêntica ao original nas três páginas, e o script comparou no Windows os 11 visuais com valores iguais. Falta repetir com relatório real.
 
+- Do Power BI ao Databricks: linhagem de medidas e visuais até a coluna física, conversão de DAX para SQL e metric views com motivo para o que não converte, comparação com o Power BI e espaço da Genie só com consultas aprovadas. Comandos `powerbi:databricks`, `powerbi:consultar` e `powerbi:comparar`; guia em `docs/POWERBI-LINHAGEM-SQL-E-GENIE.md`. Inclui acumulado, ano anterior, % do total e posição, e o selo das respostas da Genie no app e no HTML exportado (`GENIE_CERTIFICATION_FILE`). Conferido com a Loja Fictícia: Power BI Desktop contra Spark local; Databricks e Genie reais não foram testados.
+
 - Power BI as Code P2: tabela nova com linhas digitadas, coluna calculada, relacionamento e visuais de barras, colunas, linhas, tabela, matriz e segmentação, com bloqueios antes da escrita e cenário sintético próprio. Conferido no Desktop em ENV-06.
 
 ### Corrigido e limites
 
+- PBI-017: a origem de uma tabela escrita na mesma linha do TMDL era perdida sem aviso; agora é lida.
 - PBI-016: relatórios ligados a um modelo publicado agora geram réplica apontada para o mesmo modelo, com aviso de que tabelas e medidas não vêm no arquivo.
 - PBI-014: a réplica de um PBIX salvo pelo Desktop perdia as tabelas calculadas, e a biblioteca oficial não acusava; os testes agora comparam a lista de tabelas.
 - PBI-015: a segmentação de datas do exemplo gerado perdia o período ao atualizar; agora grava também as datas inicial e final, e o Desktop 2.161.851.0 manteve o período.

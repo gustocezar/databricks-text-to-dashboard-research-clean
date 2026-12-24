@@ -1209,5 +1209,81 @@
         "event": "Caso reproduzido com dados fictícios e corrigido."
       }
     ]
+  },
+  {
+    "id": "PBI-017",
+    "title": "Origem de tabela escrita em uma linha era perdida na leitura do TMDL",
+    "status": "validated-local",
+    "areas": [
+      "powerbi",
+      "tmdl",
+      "linhagem"
+    ],
+    "symptoms": [
+      "Tabela calculada aparecia sem fórmula ao ler um PBIP",
+      "A mesma tabela aparecia com fórmula ao ler o PBIX"
+    ],
+    "root_cause": "O parser externo só lê a origem da partição quando ela começa na linha seguinte a `source =`.",
+    "double_diamond": {
+      "discover": "A linhagem da tabela de metas fictícia ficou sem origem no PBIP.",
+      "define": "A perda era silenciosa: nenhum aviso de leitura.",
+      "develop": "A origem de uma linha é quebrada em duas antes de chegar ao parser.",
+      "deliver": "A fórmula é lida e a medida que depende dela foi convertida."
+    },
+    "solution": "Normalizar `source = expressão` antes do parser, só em tabelas.",
+    "prevention": [
+      "Comparar o que foi lido do PBIP com o que foi lido do PBIX"
+    ],
+    "evidence": [
+      "app/server/powerbi-model.ts"
+    ],
+    "regression": [
+      "app/server/databricks.test.ts: linhagem liga a medida à coluna física"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2026-12-24",
+        "event": "Encontrado na Loja Fictícia e corrigido."
+      }
+    ]
+  },
+  {
+    "id": "PBI-018",
+    "title": "Divisão de moeda saía com mais casas no SQL do que no Power BI",
+    "status": "validated-local",
+    "areas": [
+      "powerbi",
+      "dax",
+      "sql"
+    ],
+    "symptoms": [
+      "Ticket Médio 97,73987 no SQL e 97,7399 no Power BI",
+      "Ano anterior por mês dava erro no SQL e valor no Power BI"
+    ],
+    "root_cause": "Decimal fixo dividido por inteiro ou aproximado continua decimal fixo no DAX, com quatro casas. E o recuo de um ano aceita meses inteiros salteados.",
+    "double_diamond": {
+      "discover": "A primeira execução das consultas no Power BI Desktop mostrou as diferenças.",
+      "define": "Os prints escondiam o problema, porque exibem duas casas.",
+      "develop": "O conversor passou a acompanhar o tipo numérico e a recuar data por data.",
+      "deliver": "As consultas foram repetidas e comparadas com os valores exatos do Power BI."
+    },
+    "solution": "Arredondar em quatro casas onde o DAX arredonda e recusar misturas não comprovadas.",
+    "prevention": [
+      "Homologar com valores exatos do Power BI, nunca com o número exibido na tela"
+    ],
+    "evidence": [
+      "app/server/databricks-sql.ts"
+    ],
+    "regression": [
+      "app/server/databricks.test.ts: decimal fixo dividido por inteiro ou aproximado"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2026-12-24",
+        "event": "Encontrado na Loja Fictícia e corrigido."
+      }
+    ]
   }
 ]

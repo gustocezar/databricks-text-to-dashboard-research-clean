@@ -1,5 +1,6 @@
 import dotenv from 'dotenv'
 import { randomBytes } from 'node:crypto'
+import { loadGenieCertification } from './genie-certification'
 import { normalizeRuntimeHost } from './runtime-host'
 import { parseStarterQuestions } from './starter-questions'
 import { resolveSessionPolicy } from './session-policy'
@@ -40,6 +41,7 @@ export const config = {
   databricksClientId: process.env.DATABRICKS_CLIENT_ID,
   databricksClientSecret: process.env.DATABRICKS_CLIENT_SECRET,
   genieSpaceId: process.env.DATABRICKS_GENIE_SPACE_ID,
+  genieCertification: loadGenieCertification(process.env.GENIE_CERTIFICATION_FILE),
   starterQuestions: parseStarterQuestions(process.env.DATABRICKS_STARTER_QUESTIONS),
   defaultBrand: parseDefaultBrand(process.env.BRAND_CONFIG),
   oauthScopes: process.env.DATABRICKS_OAUTH_SCOPES || 'genie offline_access openid email profile',

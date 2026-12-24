@@ -865,6 +865,7 @@ Esses controles não substituem revisão de segurança, gestão de segredos, log
 | `DATABRICKS_OAUTH_SCOPES` | `genie offline_access openid email profile` | Escopos do OAuth local; o Apps declara somente `genie`. |
 | `GENIE_TIMEOUT_MS` | `90000`, teto `180000` | Espera total do Genie. |
 | `MAX_RESULT_ROWS` | `200`, teto `1000` | Linhas inline por query. |
+| `GENIE_CERTIFICATION_FILE` | vazio | `genie-selo.json` que liga o selo das respostas da Genie. |
 | `TRUST_PROXY` | `false` | Confiança em proxy reverso local; o modo Apps ativa um nível para seu proxy. |
 | `TEAMS_CLIENT_ID` / `CLIENT_ID` | Opcional; as três credenciais são obrigatórias juntas | ID do registro Microsoft; variante sem prefixo vem de `.env.teams`. |
 | `TEAMS_CLIENT_SECRET` / `CLIENT_SECRET` | Opcional; somente BFF externo | Segredo do bot; nunca entra no manifesto/ZIP ou no Apps. |
