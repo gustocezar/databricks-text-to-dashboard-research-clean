@@ -48,7 +48,8 @@ export function normalizeBrandConfig(value: unknown, fallback: BrandConfig = DEF
   const chart = Array.isArray(colors.chart) ? colors.chart : []
   return {
     organization: typeof input.organization === 'string' ? input.organization.trim().slice(0, 80) : fallback.organization,
-    logoDataUrl: validLogo(input.logoDataUrl),
+    // Ausente herda o padrão; null ou inválido significa sem logo.
+    logoDataUrl: validLogo('logoDataUrl' in input ? input.logoDataUrl : fallback.logoDataUrl),
     colors: {
       primary: isHexColor(colors.primary) ? colors.primary.toUpperCase() : fallback.colors.primary,
       secondary: isHexColor(colors.secondary) ? colors.secondary.toUpperCase() : fallback.colors.secondary,

@@ -107,7 +107,7 @@ O cartão **não declara que o dashboard já foi gerado**. A pessoa revisa a per
 - `teams/manifest.template.json`, `teams/color.png` e `teams/outline.png`.
 - `npm run teams:setup`: assistente que chama um CLI oficial instalado separadamente, abre login e pede `CRIAR` antes do registro.
 - `npm run teams:package`: gera `teams/dist/text-to-dashboard.zip` com manifesto e ícones, sem segredos.
-- Deep link `?question=...&source=teams`, validação de 3 a 4.000 caracteres e preservação da pergunta no login.
+- Deep link `?question=...&source=teams`, validação de 3 a 1.500 caracteres (link final de até 4.096), com aviso claro quando o pedido é maior, e preservação da pergunta no login.
 
 ### O que não está incluído
 

@@ -1261,3 +1261,5 @@ Usar uma linha por tentativa, inclusive falhas e bloqueios:
 **Critério para concluir esta onda:** P1-REL-01, P1-CI-02/03, P1-PBI-04/07, P1-OPS-08/09, P1-AUTH-10/12/13/14, P1-GEN-15/17 e P1-VIS-19/20 aprovados no ambiente aplicável; P1-PBI-05/06 aprovados antes de afirmar compatibilidade Spark/Delta; P1-AUTH-11, P1-GEN-16/18 aprovados ou mantidos explicitamente `blocked`, sem alegação de cobertura. Toda divergência numérica ou exposição de dado/segredo é bloqueante.
 
 **Critério que esta onda não altera:** GOV-001, persistência de sessões, múltiplas réplicas, aquisição/reconciliação Power BI completa e AUD-05/AUD-10/AUD-11/AUD-12 continuam pendentes. A aprovação desta matriz permitirá marcar como `published` somente os IDs efetivamente publicados e verificados; não declarará maturidade empresarial ampla.
+
+**Atualização de 24/12/2026:** AUD-05, AUD-10, AUD-11 e AUD-12 foram corrigidas no código e validadas localmente com dados sintéticos. Continuam sem homologação no Databricks Apps, em um tenant do Teams e em uma máquina Windows; não alteram o resultado da matriz acima.

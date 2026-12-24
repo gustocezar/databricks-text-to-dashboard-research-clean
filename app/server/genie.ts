@@ -1,3 +1,4 @@
+import { isIdentifierName, isTimePartName } from '../shared/cell-format'
 import type { Cell, ChartSpec, DashboardQuerySpec, DashboardSpec, ModelId } from '../shared/dashboard'
 import { extractSqlSources } from '../shared/genie-trace'
 import { config } from './config'
@@ -43,15 +44,8 @@ const numericTypes = new Set(['BYTE', 'SHORT', 'INT', 'LONG', 'FLOAT', 'DOUBLE',
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 const normalizedName = (name: string) => name.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR')
 const isNumericColumn = (column: ResultColumn) => numericTypes.has(column.type_name || '')
-const isIdentifier = (column: ResultColumn) => {
-  const name = normalizedName(column.name)
-  return /(^|_)(id|codigo|code|key|sk|pk|fk)($|_)/.test(name) || /(id|codigo|code)$/.test(name)
-}
-const isTimePart = (column: ResultColumn) => {
-  const name = normalizedName(column.name)
-  return /(^|_)(data|date|dia|day|mes|month|ano|year|periodo|period|trimestre|quarter|semana|week)($|_)/.test(name)
-    || /fiscal(year|quarter|month|week|day)$/.test(name)
-}
+const isIdentifier = (column: ResultColumn) => isIdentifierName(column.name)
+const isTimePart = (column: ResultColumn) => isTimePartName(column.name)
 const isRankingColumn = (column: ResultColumn) => /(^|_)(rank|ranking|rnk|row_number|ordem|position|posicao)($|_)/.test(normalizedName(column.name))
 const isMeasure = (column: ResultColumn) => isNumericColumn(column) && !isIdentifier(column) && !isTimePart(column) && !isRankingColumn(column)
 const isAdditiveMeasure = (column: ResultColumn) => !/(^|_)(avg|average|mean|media|rate|taxa|percent|pct|percentual|ratio|margem|margin|rank|ranking|score|share|min|max|median|mediana|preco|price|unitario|cumulative|acumulado|running)($|_)/.test(normalizedName(column.name))

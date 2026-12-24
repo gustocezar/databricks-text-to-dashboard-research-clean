@@ -5,7 +5,9 @@ import { dashboardFileName, generateOfflineHtml } from '../lib/offline-html'
 import { DASHBOARD_MODELS, type DashboardSpec, type ModelId } from '../../shared/dashboard'
 import { createDashboardEvalEvidence, dashboardEvalFileName, emptyStateForDashboard } from '../../shared/genie-trace'
 import { DEFAULT_BRAND, type BrandConfig } from '../../shared/branding'
+import { formatCell } from '../../shared/cell-format'
 import { PresentationStudio } from './PresentationStudio'
+import { RestrictedMarkdown } from './RestrictedMarkdown'
 
 const DashboardChart = lazy(() => import('./DashboardChart').then((module) => ({ default: module.DashboardChart })))
 
@@ -101,7 +103,7 @@ export function DashboardView({ dashboard, brand = DEFAULT_BRAND, onSuggestion, 
       {dashboard.kpis.length > 0 && <div className="kpi-grid">
         {dashboard.kpis.map((item) => <article className="kpi" key={item.label}>
           <span>{item.label}</span>
-          <strong>{typeof item.value === 'number' ? new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 }).format(item.value) : item.value}</strong>
+          <strong>{formatCell(item.value)}</strong>
           {item.delta && <small>{item.delta}</small>}
         </article>)}
       </div>}
@@ -116,13 +118,13 @@ export function DashboardView({ dashboard, brand = DEFAULT_BRAND, onSuggestion, 
 
       <article className="narrative-card">
         <div className="narrative-icon"><ShieldCheck size={20} /></div>
-        <div><h3>Leitura do resultado</h3><p>{dashboard.narrative}</p><small>{dashboard.source === 'genie' ? 'Resposta gerada pelo Genie; valide os números e o SQL antes de tomar decisões críticas.' : 'Conteúdo ilustrativo, sem consulta a um workspace.'}</small></div>
+        <div><h3>Leitura do resultado</h3><p><RestrictedMarkdown text={dashboard.narrative} /></p><small>{dashboard.source === 'genie' ? 'Resposta gerada pelo Genie; valide os números e o SQL antes de tomar decisões críticas.' : 'Conteúdo ilustrativo, sem consulta a um workspace.'}</small></div>
       </article>
 
       {dashboard.table.columns.length > 0 && <article className="table-card">
         <div className="section-title"><div><h3>Dados do resultado</h3><p>{dashboard.rowCount} linha(s) no conjunto retornado</p></div><TableProperties size={20} /></div>
         <div className="table-scroll"><table><thead><tr>{dashboard.table.columns.map((column) => <th key={column}>{column}</th>)}</tr></thead>
-          <tbody>{visibleRows.map((row, rowIndex) => <tr key={rowIndex}>{row.map((cell, cellIndex) => <td key={`${rowIndex}-${cellIndex}`}>{cell === null ? '—' : String(cell)}</td>)}</tr>)}</tbody>
+          <tbody>{visibleRows.map((row, rowIndex) => <tr key={rowIndex}>{row.map((cell, cellIndex) => <td key={`${rowIndex}-${cellIndex}`}>{formatCell(cell, dashboard.table.columns[cellIndex])}</td>)}</tr>)}</tbody>
         </table></div>
         {dashboard.table.rows.length > visibleRows.length && <p className="table-note">Exibindo as primeiras {visibleRows.length} linhas recebidas.</p>}
       </article>}

@@ -3,14 +3,21 @@ import { App, ExpressAdapter } from '@microsoft/teams.apps'
 import { AdaptiveCard, OpenUrlAction, TextBlock } from '@microsoft/teams.cards'
 import { config } from './config'
 
+// A pergunta vai na URL do cartão; links longos são recusados por proxies e pelo Teams.
+const MAX_TEAMS_QUESTION_LENGTH = 1_500
+const MAX_TEAMS_URL_LENGTH = 4_096
+const QUESTION_LENGTH_MESSAGE = 'Descreva o dashboard em uma mensagem de 3 a 1.500 caracteres. Para um pedido maior, abra o aplicativo e escreva a pergunta lá.'
+
+export class TeamsQuestionError extends Error {}
+
 export function normalizeTeamsQuestion(value: string | undefined) {
   return (value || '').replace(/<at>.*?<\/at>/gi, ' ').replace(/\s+/g, ' ').trim()
 }
 
 export function buildDashboardRequestUrl(baseUrl: string, question: string) {
   const normalized = normalizeTeamsQuestion(question)
-  if (normalized.length < 3 || normalized.length > 4_000) {
-    throw new Error('A pergunta deve ter entre 3 e 4.000 caracteres.')
+  if (normalized.length < 3 || normalized.length > MAX_TEAMS_QUESTION_LENGTH) {
+    throw new TeamsQuestionError(QUESTION_LENGTH_MESSAGE)
   }
   const url = new URL(baseUrl)
   const loopback = ['localhost', '127.0.0.1', '::1'].includes(url.hostname)
@@ -22,6 +29,8 @@ export function buildDashboardRequestUrl(baseUrl: string, question: string) {
   }
   url.searchParams.set('question', normalized)
   url.searchParams.set('source', 'teams')
+  // Acentos e emojis ocupam várias posições depois de codificados.
+  if (url.href.length > MAX_TEAMS_URL_LENGTH) throw new TeamsQuestionError(QUESTION_LENGTH_MESSAGE)
   return url.href
 }
 
@@ -50,11 +59,15 @@ export async function createTeamsRouter(): Promise<Application> {
 
   teams.on('message', async ({ send, activity }) => {
     const question = normalizeTeamsQuestion(activity.text)
-    if (question.length < 3 || question.length > 4_000) {
-      await send('Descreva o dashboard em uma mensagem de 3 a 4.000 caracteres. Exemplo: Compare vendas com a meta por região neste ano.')
+    let card: AdaptiveCard
+    try {
+      card = buildDashboardRequestCard(config.teamsDashboardUrl, question)
+    } catch (error) {
+      if (!(error instanceof TeamsQuestionError)) throw error
+      await send(`${error.message} Exemplo: Compare vendas com a meta por região neste ano.`)
       return
     }
-    await send(buildDashboardRequestCard(config.teamsDashboardUrl, question))
+    await send(card)
   })
 
   await teams.initialize()
