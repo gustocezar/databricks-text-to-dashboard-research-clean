@@ -1,4 +1,4 @@
-import type { DashboardSpec, GenieResponseKind } from './dashboard'
+import type { DashboardSpec, GenieResponseKind, GenieSeal } from './dashboard'
 
 const identifier = '(?:`[^`]+`|"[^"]+"|[A-Za-z_][\\w$-]*)'
 const ctePattern = new RegExp(`(?:\\bWITH\\b|,)\\s*(${identifier})\\s+AS\\s*\\(`, 'gi')
@@ -63,6 +63,12 @@ export function emptyStateForDashboard(dashboard: DashboardSpec) {
     title: 'Consulta sem dados para visualização',
     description: 'O Genie retornou uma consulta, mas não havia colunas ou linhas suficientes para montar a tabela e o gráfico. Consulte o SQL e as referências de origem.',
   }
+}
+
+/** Texto único do selo, usado no app, no HTML exportado e na apresentação. */
+export function sealDescription(seal: GenieSeal) {
+  const date = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeZone: 'UTC' }).format(new Date(seal.certifiedAt))
+  return `${seal.reason.charAt(0).toUpperCase()}${seal.reason.slice(1)}. Conferência com o Power BI de ${date}. O selo vale para a consulta, não para o texto escrito pela Genie.`
 }
 
 function evalFileBase(title: string) {

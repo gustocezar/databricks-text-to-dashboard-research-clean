@@ -13,6 +13,7 @@ __pycache__/
 !.env.example
 *.pbit
 *.pbix
+!app/fixtures/powerbi-pbix/*.pbix
 *.pbip
 !app/fixtures/powerbi-as-code/*.pbip
 *.zip

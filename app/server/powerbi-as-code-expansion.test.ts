@@ -85,6 +85,21 @@ test('relacionamento novo preserva os existentes e avisa quando a chave não pô
   assert.match(evidence.warnings.join('\n'), /não foram lidos/)
 })
 
+test('modelo sem o formato de metadados atual gera aviso, porque o Desktop não atualiza os dados', async (t) => {
+  const { root, destination } = await workspace(t)
+  assert.deepEqual((await readPowerBIProject(fixture)).warnings, [])
+  const source = join(root, 'source')
+  await cp(fixture, source, { recursive: true })
+  await writeFile(join(source, definition, 'model.tmdl'), 'model Model\n\tculture: pt-BR\n')
+  const evidence = await applyPowerBIChangeSet({ sourceRoot: source, destinationRoot: destination, changeset: await changeset([coluna], source) })
+  assert.match(evidence.warnings.join('\n'), /defaultPowerBIDataSourceVersion: powerBI_V3/)
+})
+
+test('a fonte da fixture declara o tipo numérico que as medidas somam', async () => {
+  const text = await readFile(join(fixture, definition, 'tables/Sales.tmdl'), 'utf8')
+  assert.ok(text.includes('#table(type table [Amount = Currency.Type], {{10}, {20}, {30}})'))
+})
+
 const invalid: [string, object[], RegExp][] = [
   ['campo inexistente', [visual({ type: 'slicer', field: 'Sales[Nada]' })], /O campo Sales\[Nada\] não existe/],
   ['coluna no lugar de medida', [visual({ type: 'table', fields: ['Sales[Amount]'] }), visual({ type: 'bar', category: 'Sales[Amount]', values: ['Sales[Amount]'] }, 'b')], /exige uma medida em Y/],

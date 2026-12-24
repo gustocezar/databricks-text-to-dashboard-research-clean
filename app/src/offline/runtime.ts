@@ -2,7 +2,7 @@ import { echarts } from '../charts/echarts'
 import { optionFor } from '../charts/options'
 import type { ChartSpec, DashboardSpec } from '../../shared/dashboard'
 import { formatCell } from '../../shared/cell-format'
-import { emptyStateForDashboard } from '../../shared/genie-trace'
+import { emptyStateForDashboard, sealDescription } from '../../shared/genie-trace'
 import { DEFAULT_BRAND, normalizeBrandConfig, type BrandConfig } from '../../shared/branding'
 import { appendRestrictedMarkdown } from './markdown-dom'
 
@@ -39,8 +39,10 @@ export function render(root: HTMLElement, dashboard: DashboardSpec, brand: Brand
   }
   heading.append(
     element('span', `offline-badge ${dashboard.source}`, dashboard.source === 'genie' ? 'Dados Databricks · Genie' : 'Dados sintéticos · demonstração'),
+    ...(dashboard.trace?.seal ? [element('span', `offline-seal ${dashboard.trace.seal.trust}`, dashboard.trace.seal.label)] : []),
     element('h1', undefined, dashboard.title),
     element('p', undefined, dashboard.question),
+    ...(dashboard.trace?.seal ? [element('p', 'offline-seal-reason', sealDescription(dashboard.trace.seal))] : []),
   )
   const formattedDate = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(dashboard.generatedAt))
   header.append(heading, element('span', 'offline-date', `Gerado em ${formattedDate}`))
@@ -185,6 +187,7 @@ export function render(root: HTMLElement, dashboard: DashboardSpec, brand: Brand
     dashboard.sql.forEach((item) => {
       const query = element('section', 'offline-traceability-query')
       query.append(element('h3', undefined, item.title))
+      if (item.seal) query.append(element('span', `offline-seal ${item.seal.trust}`, item.seal.label), element('p', 'offline-seal-reason', sealDescription(item.seal)))
       if (item.description) {
         const description = element('div', 'offline-traceability-description')
         description.append(

@@ -1,9 +1,11 @@
-import type { PowerBIField, PowerBIPage, PowerBIReportSpec, PowerBIVisual } from '../shared/powerbi'
+import type { PowerBIField, PowerBIFilter, PowerBIPage, PowerBIReportSpec, PowerBIVisual } from '../shared/powerbi'
 import { asArray, asRecord, embeddedText, number, parseEmbeddedJson, parsePowerBIJson, text, uniqueStrings } from './powerbi-ast'
+import { filterContainers, readFilter, slicerSelection } from './powerbi-filters'
 
 export interface PowerBIReportResult {
   report: PowerBIReportSpec['report']
   format: PowerBIReportSpec['source']['reportFormat']
+  filterContext: PowerBIFilter[]
   warnings: string[]
 }
 
@@ -15,10 +17,10 @@ interface ArchiveTextPart {
 const visualKindMappings: [RegExp, string][] = [
   [/^(?:card|cardVisual|multiRowCard|kpi)$/i, 'kpi'],
   [/^(?:textbox)$/i, 'text'],
-  [/^(?:slicer|advancedSlicer|dropdownSlicer)$/i, 'filter'],
+  [/^(?:slicer|advancedSlicer|dropdownSlicer|advancedSlicerVisual|listSlicer|textSlicer)$/i, 'filter'],
   [/^(?:tableEx|table|matrix|pivotTable)$/i, 'table'],
   [/^(?:donutChart|pieChart)$/i, 'pie'],
-  [/^(?:lineChart|lineClusteredChart|areaChart|stackedAreaChart|lineStackedColumnComboChart)$/i, 'line'],
+  [/^(?:lineChart|lineClusteredChart|areaChart|stackedAreaChart|lineStackedColumnComboChart|lineClusteredColumnComboChart)$/i, 'line'],
   [/^(?:clusteredBarChart|barChart|stackedBarChart|hundredPercentStackedBarChart|clusteredColumnChart|columnChart|stackedColumnChart|hundredPercentStackedColumnChart|ribbonChart)$/i, 'bar'],
   [/^(?:scatterChart|bubbleChart)$/i, 'scatter'],
   [/^(?:funnelChart)$/i, 'funnel'],
@@ -31,13 +33,25 @@ export function mapPowerBIVisualKind(type: string): string | undefined {
   return visualKindMappings.find(([pattern]) => pattern.test(type))?.[1]
 }
 
-function filterText(value: unknown): string[] {
-  if (typeof value === 'string') return value.trim() ? [value] : []
-  const parsed = parseEmbeddedJson(value)
-  if (typeof parsed === 'string') return [parsed]
-  if (Array.isArray(parsed)) return parsed.flatMap(filterText)
-  const record = asRecord(parsed)
-  return Object.keys(record).length ? [JSON.stringify(parsed)] : []
+type FilterLocation = { page?: string; visual?: string }
+
+/** Filtros ativos de um relatório, página ou visual, legíveis e com o contexto estruturado. */
+function readFilters(owner: Record<string, unknown>, scope: 'report' | 'page' | 'visual', location: FilterLocation, context: PowerBIFilter[]): string[] {
+  return filterContainers(owner).flatMap((container) => {
+    if (typeof container === 'string') return container.trim() ? [container] : []
+    if (!('filter' in asRecord(container)) && !('field' in asRecord(container))) return Object.keys(asRecord(container)).length ? [JSON.stringify(container)] : []
+    const filter = readFilter(container, scope, location)
+    if (filter) context.push(filter)
+    return filter ? [filter.description] : []
+  })
+}
+
+/** A seleção salva em uma segmentação filtra a página inteira; por isso entra no contexto e nos filtros do visual. */
+function readSlicer(type: string, visual: Record<string, unknown>, location: FilterLocation, context: PowerBIFilter[]): string[] {
+  if (mapPowerBIVisualKind(type) !== 'filter') return []
+  const filter = readFilter(slicerSelection(visual), 'slicer', location)
+  if (filter) context.push(filter)
+  return filter ? [filter.description] : []
 }
 
 function fieldFromProjection(value: unknown): PowerBIField | null {
@@ -98,23 +112,45 @@ function pbirPosition(value: unknown): PowerBIVisual['position'] {
   }
 }
 
-function parsePbirVisual(bytes: Uint8Array, fallbackId: string): PowerBIVisual | null {
+function parsePbirVisual(bytes: Uint8Array, fallbackId: string, page: string, context: PowerBIFilter[]): PositionedVisual {
   const root = asRecord(parsePowerBIJson(bytes))
   const visual = asRecord(root.visual)
   const type = text(visual.visualType, 'unknown')
   const position = pbirPosition(root.position)
   const title = pbirTitle(visual)
+  const id = text(root.name, fallbackId)
+  const location = { page, visual: id }
   return {
-    id: text(root.name, fallbackId), type, title: title || undefined, position,
-    fields: pbirFields(visual), filters: filterText(root.filters || visual.filters), mappedKind: mapPowerBIVisualKind(type),
+    group: Boolean(root.visualGroup), parent: text(root.parentGroupName) || undefined,
+    visual: {
+      id, type, title: title || undefined, position, fields: pbirFields(visual),
+      filters: [...readFilters(root.filterConfig || root.filters ? root : visual, 'visual', location, context), ...readSlicer(type, visual, location, context)], mappedKind: mapPowerBIVisualKind(type),
+    },
   }
+}
+
+interface PositionedVisual { visual: PowerBIVisual; group: boolean; parent?: string }
+
+/** Grupos não são visuais: somem da lista, e a posição dos filhos, relativa ao grupo, vira posição na página. */
+function flattenGroups(items: PositionedVisual[]): PowerBIVisual[] {
+  const groups = new Map(items.filter((item) => item.group).map((item) => [item.visual.id, item]))
+  return items.filter((item) => !item.group).map(({ visual, parent }) => {
+    const position = { ...visual.position }
+    const visited = new Set<string>()
+    for (let current = parent && groups.get(parent); current && !visited.has(current.visual.id); current = current.parent ? groups.get(current.parent) : undefined) {
+      visited.add(current.visual.id)
+      position.x += current.visual.position.x
+      position.y += current.visual.position.y
+    }
+    return { ...visual, position }
+  })
 }
 
 function legacySources(query: Record<string, unknown>): Map<string, string> {
   const sources = new Map<string, string>()
   for (const item of asArray(query.From)) {
     const source = asRecord(item)
-    sources.set(text(source.Name), text(asRecord(source.Entity).Name))
+    sources.set(text(source.Name), text(source.Entity) || text(asRecord(source.Entity).Name))
   }
   return sources
 }
@@ -161,44 +197,51 @@ function legacyTitle(config: Record<string, unknown>): string {
   return literalText(properties.text || properties.titleText)
 }
 
-function parseLegacyVisual(value: unknown, index: number): PowerBIVisual {
+function parseLegacyVisual(value: unknown, index: number, page: string, context: PowerBIFilter[]): PositionedVisual {
   const container = asRecord(value)
   const config = asRecord(parseEmbeddedJson(container.config))
   const singleVisual = asRecord(config.singleVisual)
   const type = text(singleVisual.visualType || config.visualType, 'unknown')
+  const id = text(config.name) || text(container.id, `visual-${index + 1}`)
+  const location = { page, visual: id }
   return {
-    id: text(container.id || config.name, `visual-${index + 1}`),
-    type,
-    title: legacyTitle(config) || undefined,
-    position: pbirPosition(container),
-    fields: legacyFields(config, container.query),
-    filters: filterText(container.filters),
-    mappedKind: mapPowerBIVisualKind(type),
+    group: Boolean(config.singleVisualGroup), parent: text(config.parentGroupName) || undefined,
+    visual: {
+      id,
+      type,
+      title: legacyTitle(config) || undefined,
+      position: pbirPosition(container),
+      fields: legacyFields(config, container.query),
+      filters: [...readFilters(container, 'visual', location, context), ...readSlicer(type, singleVisual, location, context)],
+      mappedKind: mapPowerBIVisualKind(type),
+    },
   }
 }
 
 function parseLegacyReport(parts: ArchiveTextPart[]): PowerBIReportResult | null {
-  const layout = parts.find((part) => /(?:^|\/)Report\/Layout$/i.test(part.path))
+  const layout = parts.find((part) => /(?:^|\/)Report\/Layout$/i.test(part.path) || /\.Report\/report\.json$/i.test(part.path))
   if (!layout) return null
+  const context: PowerBIFilter[] = []
   try {
     const root = asRecord(parsePowerBIJson(layout.bytes))
     const pages = asArray(root.sections).map((value, pageIndex): PowerBIPage => {
       const page = asRecord(value)
+      const id = text(page.name) || text(page.id, `page-${pageIndex + 1}`)
       return {
-        id: text(page.id || page.name, `page-${pageIndex + 1}`),
+        id,
         name: text(page.displayName || page.name, `Página ${pageIndex + 1}`),
         ordinal: number(page.ordinal, pageIndex),
         width: Math.max(1, number(page.width, 1280)), height: Math.max(1, number(page.height, 720)),
-        filters: filterText(page.filters),
-        visuals: asArray(page.visualContainers).map(parseLegacyVisual),
+        filters: readFilters(page, 'page', { page: id }, context),
+        visuals: flattenGroups(asArray(page.visualContainers).map((item, index) => parseLegacyVisual(item, index, id, context))),
       }
     })
     return {
-      report: { pages: pages.sort((a, b) => a.ordinal - b.ordinal), filters: filterText(root.filters), theme: { colors: [] } },
-      format: 'legacy', warnings: [],
+      report: { pages: pages.sort((a, b) => a.ordinal - b.ordinal), filters: readFilters(root, 'report', {}, context), theme: { colors: [] } },
+      format: 'legacy', filterContext: context, warnings: [],
     }
   } catch {
-    return { report: { pages: [], filters: [], theme: { colors: [] } }, format: 'legacy', warnings: ['O layout legado do relatório foi encontrado, mas não pôde ser interpretado.'] }
+    return { report: { pages: [], filters: [], theme: { colors: [] } }, format: 'legacy', filterContext: [], warnings: ['O layout legado do relatório foi encontrado, mas não pôde ser interpretado.'] }
   }
 }
 
@@ -206,6 +249,8 @@ function parsePbirReport(parts: ArchiveTextPart[]): PowerBIReportResult | null {
   const pageParts = parts.filter((part) => /(?:^|\/)definition\/pages\/[^/]+\/page\.json$/i.test(part.path))
   if (!pageParts.length) return null
   const warnings: string[] = []
+  const context: PowerBIFilter[] = []
+  const visualsByPage = new Map<string, PositionedVisual[]>()
   const pagesById = new Map<string, PowerBIPage>()
   for (const part of pageParts) {
     try {
@@ -216,7 +261,7 @@ function parsePbirReport(parts: ArchiveTextPart[]): PowerBIReportResult | null {
         name: text(root.displayName || root.name, id),
         ordinal: number(root.ordinal, pagesById.size),
         width: Math.max(1, number(root.width, 1280)), height: Math.max(1, number(root.height, 720)),
-        filters: filterText(root.filters), visuals: [],
+        filters: readFilters(root, 'page', { page: id }, context), visuals: [],
       })
     } catch {
       warnings.push(`${part.path}: página encontrada, mas seu JSON não pôde ser lido.`)
@@ -229,12 +274,13 @@ function parsePbirReport(parts: ArchiveTextPart[]): PowerBIReportResult | null {
     const page = pagesById.get(match[1] || '')
     if (!page) continue
     try {
-      const visual = parsePbirVisual(part.bytes, match[2] || 'visual')
-      if (visual) page.visuals.push(visual)
+      visualsByPage.set(page.id, [...(visualsByPage.get(page.id) || []), parsePbirVisual(part.bytes, match[2] || 'visual', page.id, context)])
     } catch {
       warnings.push(`${part.path}: visual não pôde ser interpretado e exige revisão.`)
     }
   }
+
+  for (const page of pagesById.values()) page.visuals = flattenGroups(visualsByPage.get(page.id) || [])
 
   const manifest = parts.find((part) => /(?:^|\/)definition\/pages\/pages\.json$/i.test(part.path))
   if (manifest) {
@@ -253,16 +299,18 @@ function parsePbirReport(parts: ArchiveTextPart[]): PowerBIReportResult | null {
   const reportDefinition = parts.find((part) => /(?:^|\/)definition\/report\.json$/i.test(part.path))
   let reportFilters: string[] = []
   if (reportDefinition) {
-    try { reportFilters = filterText(asRecord(parsePowerBIJson(reportDefinition.bytes)).filters) } catch { warnings.push('Os filtros globais PBIR não puderam ser lidos.') }
+    try { reportFilters = readFilters(asRecord(parsePowerBIJson(reportDefinition.bytes)), 'report', {}, context) } catch { warnings.push('Os filtros globais PBIR não puderam ser lidos.') }
   }
   return {
     report: { pages: [...pagesById.values()].sort((a, b) => a.ordinal - b.ordinal), filters: reportFilters, theme: { colors: [] } },
-    format: 'pbir', warnings,
+    format: 'pbir', filterContext: context, warnings,
   }
 }
 
 function readTheme(parts: ArchiveTextPart[]): PowerBIReportSpec['report']['theme'] {
-  const candidates = parts.filter((part) => /\.json$/i.test(part.path) && /(?:theme|RegisteredResources|StaticResources)/i.test(part.path))
+  // O tema próprio fica em RegisteredResources e prevalece sobre o tema base.
+  const own = (path: string) => /RegisteredResources/i.test(path) ? 0 : 1
+  const candidates = parts.filter((part) => /\.json$/i.test(part.path) && /(?:theme|RegisteredResources|StaticResources)/i.test(part.path)).sort((a, b) => own(a.path) - own(b.path))
   for (const part of candidates) {
     try {
       const root = asRecord(parsePowerBIJson(part.bytes))
@@ -279,7 +327,7 @@ export function parsePowerBIReport(parts: ArchiveTextPart[]): PowerBIReportResul
   const pbir = parsePbirReport(parts)
   const legacy = parseLegacyReport(parts)
   const selected = pbir && legacy && legacy.report.pages.length > pbir.report.pages.length ? legacy : pbir || legacy
-  if (!selected) return { report: { pages: [], filters: [], theme: { colors: [] } }, format: 'not-found', warnings: ['Nenhuma definição de relatório PBIR ou legada foi encontrada.'] }
+  if (!selected) return { report: { pages: [], filters: [], theme: { colors: [] } }, format: 'not-found', filterContext: [], warnings: ['Nenhuma definição de relatório PBIR ou legada foi encontrada.'] }
   selected.report.theme = readTheme(parts)
   if (pbir && legacy) selected.format = 'mixed'
   selected.warnings = uniqueStrings([...selected.warnings, ...(selected === pbir ? legacy?.warnings || [] : pbir?.warnings || [])])

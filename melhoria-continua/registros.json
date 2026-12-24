@@ -1006,5 +1006,284 @@
         "event": "Defeito encontrado na ampliação P2 e corrigido antes de uso externo."
       }
     ]
+  },
+  {
+    "id": "PBI-012",
+    "title": "Projeto Power BI sintético abria no Desktop, mas não atualizava os dados",
+    "status": "validated-local",
+    "areas": [
+      "powerbi",
+      "tmdl",
+      "fixture",
+      "desktop"
+    ],
+    "symptoms": [
+      "Este relatório não foi atualizado para usar o formato de metadados aprimorado",
+      "Não é possível aplicar a alteração porque não há suporte para a versão do modelo",
+      "A função SUM não pode trabalhar com valores do tipo String"
+    ],
+    "root_cause": "O modelo da fixture não declarava defaultPowerBIDataSourceVersion: powerBI_V3, e a fonte M criava a coluna sem tipo, que o Desktop carregou como texto.",
+    "double_diamond": {
+      "discover": "Na primeira execução de ENV-06, no Desktop 2.161.851.0, os três projetos abriram e falharam ao atualizar.",
+      "define": "O defeito estava na fixture escrita à mão, não nos visuais gerados. A biblioteca oficial e os schemas validam o formato, não a atualização.",
+      "develop": "Os ajustes foram testados um de cada vez em uma cópia no Desktop: só o primeiro libera a carga, e o segundo faz as medidas somarem.",
+      "deliver": "Com os dois ajustes, visuais, segmentação e DAX deram os valores esperados na cópia. A fixture recebeu a mesma correção, e o kit novo passou em ENV-06 sem ajuste manual."
+    },
+    "solution": "Declarar powerBI_V3 no modelo, tipar a coluna da fonte e avisar quando o projeto lido não tiver a declaração de versão.",
+    "prevention": [
+      "Não tratar aceitação pela biblioteca oficial como prova de atualização no Desktop",
+      "Declarar tipos em toda fonte M digitada"
+    ],
+    "evidence": [
+      "app/fixtures/powerbi-as-code/Synthetic.SemanticModel/definition/model.tmdl",
+      "app/server/powerbi-as-code.ts",
+      "docs/POWERBI-AS-CODE-EVIDENCIAS.md"
+    ],
+    "regression": [
+      "app/server/powerbi-as-code-expansion.test.ts: aviso de versão do modelo e tipo da fonte"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2026-12-24",
+        "event": "Defeitos encontrados em ENV-06 e corrigidos na fixture; repetição aprovada no Desktop 2.161.851.0."
+      }
+    ]
+  },
+  {
+    "id": "PBI-013",
+    "title": "Réplica de Power BI sem o período, sem DAX e com layout diferente",
+    "status": "validated-local",
+    "areas": [
+      "powerbi",
+      "pbix",
+      "homologacao"
+    ],
+    "symptoms": [
+      "O original usa um período e a réplica mostra agregados sem filtro de data",
+      "A automação não conseguiu operar o editor DAX com segurança",
+      "O layout da réplica ficou muito diferente do original"
+    ],
+    "root_cause": "O app não lia o modelo nem a seleção salva nas segmentações do PBIX. Sem isso, a réplica era redesenhada e comparada em outro contexto, e a consulta dependia de cliques na tela.",
+    "double_diamond": {
+      "discover": "O usuário relatou os três sintomas ao tentar a réplica no trabalho, com VS Code e Copilot no Windows.",
+      "define": "O PBIX já traz modelo, layout e filtros; faltava ler o arquivo, não pedir outros formatos.",
+      "develop": "Decodificador em WebAssembly, relatório copiado byte a byte, uma consulta por visual com os filtros do original e leitura dos modelos abertos por script.",
+      "deliver": "Um PBIX fictício salvo pelo Desktop gerou réplica sem diferença de definição. No Desktop 2.161.851.0, as três páginas da réplica ficaram idênticas às do original. No Windows, o script comparou os 11 visuais com valores iguais. Falta repetir com relatório real autorizado."
+    },
+    "solution": "Ler o modelo do PBIX, copiar o relatório como está e comparar valores com os mesmos filtros, sem usar a tela.",
+    "prevention": [
+      "Nunca aprovar valores quando os filtros dos dois lados forem diferentes",
+      "Não redesenhar um layout que pode ser copiado"
+    ],
+    "evidence": [
+      "app/server/powerbi-datamodel.ts",
+      "app/server/powerbi-homologation.ts",
+      "docs/adr/PBI-013-leitura-do-modelo-no-pbix.md"
+    ],
+    "regression": [
+      "app/server/powerbi-pbix.test.ts: leitura do PBIX, réplica igual e filtros divergentes"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2026-12-24",
+        "event": "Leitura, réplica e comparação por código implementadas e validadas localmente com dados fictícios."
+      }
+    ]
+  },
+  {
+    "id": "PBI-014",
+    "title": "Réplica do PBIX perdia as tabelas calculadas",
+    "status": "validated-local",
+    "areas": [
+      "powerbi",
+      "tmdl",
+      "pbix"
+    ],
+    "symptoms": [
+      "A réplica tinha quatro tabelas e o original cinco",
+      "Uma medida ficava apontando para uma tabela inexistente"
+    ],
+    "root_cause": "O filtro de objetos de sistema descartava qualquer SystemFlags diferente de zero, mas o valor 2 marca objetos derivados de tabela calculada; só o bit 1 indica sistema.",
+    "double_diamond": {
+      "discover": "O primeiro PBIX salvo pelo Desktop mostrou uma tabela a menos na réplica.",
+      "define": "A biblioteca oficial aceita o modelo porque valida a definição, não a referência dentro do DAX.",
+      "develop": "O catálogo do arquivo foi listado com seus marcadores para separar sistema de tabela calculada.",
+      "deliver": "A réplica passou a ter as cinco tabelas, e a comparação objeto a objeto pela biblioteca oficial não achou diferença de modelo."
+    },
+    "solution": "Descartar somente objetos com o bit 1 de SystemFlags.",
+    "prevention": [
+      "Comparar a lista de objetos com a origem, além de validar o formato",
+      "Usar PBIX salvo pelo Desktop nos testes"
+    ],
+    "evidence": [
+      "app/server/powerbi-tmsl.ts",
+      "app/fixtures/powerbi-pbix/LojaFicticia.pbix"
+    ],
+    "regression": [
+      "app/server/powerbi-pbix.test.ts: lista de tabelas da réplica e marcadores de sistema"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2026-12-24",
+        "event": "Defeito encontrado com o PBIX do Desktop e corrigido."
+      }
+    ]
+  },
+  {
+    "id": "PBI-015",
+    "title": "Segmentação de datas gerada por código perdia o período ao atualizar",
+    "status": "validated-local",
+    "areas": [
+      "powerbi",
+      "pbir",
+      "desktop"
+    ],
+    "symptoms": [
+      "A página mostrou 437 pedidos em vez de 301 depois de atualizar",
+      "A segmentação voltou para o intervalo completo"
+    ],
+    "root_cause": "O projeto gerado gravava o filtro da segmentação sem startDate e endDate, que o Desktop usa para restaurar o período na tela.",
+    "double_diamond": {
+      "discover": "O projeto fictício abriu sem erro no Desktop, mas a página visível perdeu o período.",
+      "define": "Ao digitar o período, o Desktop gravou as duas datas junto do mesmo filtro que o gerador já escrevia.",
+      "develop": "O gerador passou a gravar as mesmas propriedades.",
+      "deliver": "No Desktop 2.161.851.0, o projeto corrigido manteve o período e os 301 pedidos depois de atualizar."
+    },
+    "solution": "Gravar startDate e endDate junto do filtro da segmentação.",
+    "prevention": [
+      "Conferir os totais depois de atualizar, não só a abertura do arquivo"
+    ],
+    "evidence": [
+      "app/scripts/build-powerbi-replica-source.mjs"
+    ],
+    "regression": [
+      "app/server/powerbi-pbix.test.ts: datas da segmentação no exemplo gerado"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2026-12-24",
+        "event": "Ajuste feito no gerador e confirmado no Desktop 2.161.851.0."
+      }
+    ]
+  },
+  {
+    "id": "PBI-016",
+    "title": "Relatório ligado a modelo publicado não gerava réplica",
+    "status": "validated-local",
+    "areas": [
+      "powerbi",
+      "pbix",
+      "fabric"
+    ],
+    "symptoms": [
+      "O app recusava o PBIX por falta do modelo de dados",
+      "A análise mostrava zero tabelas sem explicar o motivo"
+    ],
+    "root_cause": "Relatórios com conexão dinâmica guardam só o endereço do modelo publicado; o app tratava todo PBIX como se trouxesse o modelo dentro.",
+    "double_diamond": {
+      "discover": "O teste com arquivos autorizados mostrou relatórios sem DataModel e com a parte Connections.",
+      "define": "Layout e filtros estão no arquivo; tabelas e medidas só existem no serviço.",
+      "develop": "O projeto passou a usar a referência byConnection documentada pela Microsoft, sem inventar um modelo.",
+      "deliver": "Réplica com layout e filtros iguais e aviso claro do que não vem no arquivo. Falta abrir no Desktop com uma conta que tenha acesso ao modelo."
+    },
+    "solution": "Ler a conexão publicada, apontar a réplica para o mesmo modelo e avisar sobre medidas e rótulo de confidencialidade.",
+    "prevention": [
+      "Testar também com relatórios sem modelo embutido",
+      "Nunca copiar usuário ou senha da conexão"
+    ],
+    "evidence": [
+      "app/server/powerbi-connection.ts",
+      "docs/adr/PBI-013-leitura-do-modelo-no-pbix.md"
+    ],
+    "regression": [
+      "app/server/powerbi-pbix.test.ts: relatório ligado a modelo publicado"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2026-12-24",
+        "event": "Caso reproduzido com dados fictícios e corrigido."
+      }
+    ]
+  },
+  {
+    "id": "PBI-017",
+    "title": "Origem de tabela escrita em uma linha era perdida na leitura do TMDL",
+    "status": "validated-local",
+    "areas": [
+      "powerbi",
+      "tmdl",
+      "linhagem"
+    ],
+    "symptoms": [
+      "Tabela calculada aparecia sem fórmula ao ler um PBIP",
+      "A mesma tabela aparecia com fórmula ao ler o PBIX"
+    ],
+    "root_cause": "O parser externo só lê a origem da partição quando ela começa na linha seguinte a `source =`.",
+    "double_diamond": {
+      "discover": "A linhagem da tabela de metas fictícia ficou sem origem no PBIP.",
+      "define": "A perda era silenciosa: nenhum aviso de leitura.",
+      "develop": "A origem de uma linha é quebrada em duas antes de chegar ao parser.",
+      "deliver": "A fórmula é lida e a medida que depende dela foi convertida."
+    },
+    "solution": "Normalizar `source = expressão` antes do parser, só em tabelas.",
+    "prevention": [
+      "Comparar o que foi lido do PBIP com o que foi lido do PBIX"
+    ],
+    "evidence": [
+      "app/server/powerbi-model.ts"
+    ],
+    "regression": [
+      "app/server/databricks.test.ts: linhagem liga a medida à coluna física"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2026-12-24",
+        "event": "Encontrado na Loja Fictícia e corrigido."
+      }
+    ]
+  },
+  {
+    "id": "PBI-018",
+    "title": "Divisão de moeda saía com mais casas no SQL do que no Power BI",
+    "status": "validated-local",
+    "areas": [
+      "powerbi",
+      "dax",
+      "sql"
+    ],
+    "symptoms": [
+      "Ticket Médio 97,73987 no SQL e 97,7399 no Power BI",
+      "Ano anterior por mês dava erro no SQL e valor no Power BI"
+    ],
+    "root_cause": "Decimal fixo dividido por inteiro ou aproximado continua decimal fixo no DAX, com quatro casas. E o recuo de um ano aceita meses inteiros salteados.",
+    "double_diamond": {
+      "discover": "A primeira execução das consultas no Power BI Desktop mostrou as diferenças.",
+      "define": "Os prints escondiam o problema, porque exibem duas casas.",
+      "develop": "O conversor passou a acompanhar o tipo numérico e a recuar data por data.",
+      "deliver": "As consultas foram repetidas e comparadas com os valores exatos do Power BI."
+    },
+    "solution": "Arredondar em quatro casas onde o DAX arredonda e recusar misturas não comprovadas.",
+    "prevention": [
+      "Homologar com valores exatos do Power BI, nunca com o número exibido na tela"
+    ],
+    "evidence": [
+      "app/server/databricks-sql.ts"
+    ],
+    "regression": [
+      "app/server/databricks.test.ts: decimal fixo dividido por inteiro ou aproximado"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2026-12-24",
+        "event": "Encontrado na Loja Fictícia e corrigido."
+      }
+    ]
   }
 ]

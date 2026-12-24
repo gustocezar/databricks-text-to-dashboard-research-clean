@@ -215,7 +215,7 @@ Todos começam `not-run`. A mesma fixture e o mesmo changeset devem ser usados n
 | ENV-03 | macOS, sem MCP | Escritor local PBIP + TMDL/PBIR | P0 estrutural executado sem Desktop/MCP; CLI oficial ainda não avaliada | `passed` somente fixture/estrutura |
 | ENV-04 | macOS, MCP hospedado | Somente modelo remoto autorizado | Testar opção remota separada; não acessar PBIP local por esse caminho | `not-run` |
 | ENV-05 | Corporativo, MCP bloqueado | Apenas arquivos/CLI aprovados | Provar degradação controlada, sem contorno de política | `not-run` |
-| ENV-06 | Windows + Desktop | Abertura, DAX, screenshots e refresh sintético | Validar o que validadores estáticos não comprovam | `not-run` |
+| ENV-06 | Windows + Desktop | Abertura, DAX, screenshots e refresh sintético | Validar o que validadores estáticos não comprovam | `passed` com a fixture sintética |
 | ENV-07 | Sem instalação de novas CLIs | Parser e escritor local suportado | Medir fallback em ambiente restrito | `not-run` |
 | ENV-08 | Rede indisponível após setup | Fixture e dependências já instaladas | Verificar scaffold/execução offline real, sem fingir cobertura online | `not-run` |
 | ENV-09 | Docker Linux/arm64, sem MCP/Desktop | Mesma fixture e escritor local em container limpo | Complementar portabilidade; não substitui ENV-01 nem ENV-06 | `passed` somente fixture/estrutura e regressão |
@@ -361,7 +361,7 @@ Para publicação, remover caminhos, hashes e detalhes de relatórios reais. O d
 
 3. Repetir a regressão antes de novas alterações: `npm test`, `npm run lint`, `npm run build` e `npm audit`.
 4. Separar falha preexistente de regressão e preservar os estados `not-run` de Desktop, DAX, números e RLS.
-5. ENV-01 já passou em runner Windows sem MCP (run `51461070692`); executar ENV-06 com Desktop autorizado para abertura, DAX e screenshots. Usar os comandos PowerShell e o registro obrigatório de `docs/ROTEIRO-VALIDACAO-EXTERNA.md`; definir `POWERBI_AS_CODE_SCENARIO=ENV-01` para não rotular a evidência como macOS.
+5. ENV-01 já passou em runner Windows sem MCP (run `51461070692`); ENV-06 passou com a fixture sintética; repetir a cada novo tipo de visual ou dado. Usar os comandos PowerShell e o registro obrigatório de `docs/ROTEIRO-VALIDACAO-EXTERNA.md`; definir `POWERBI_AS_CODE_SCENARIO=ENV-01` para não rotular a evidência como macOS.
 6. Revisar ferramentas candidatas somente em spikes isolados, com versão, licença/EULA e permissões confirmadas. Não executar pacote desconhecido nem instalar MCP para o caminho principal.
 7. Ampliar P2 por tipo visual/interação, com fixture e regressões próprios (primeira fatia pronta na estrutura: seis visuais, tabela, coluna calculada e relacionamento; Desktop `not-run`); não transformar `add-card` em promessa de recriação completa.
 8. Executar ENV-05 e demais linhas aplicáveis sem contornar bloqueios.
