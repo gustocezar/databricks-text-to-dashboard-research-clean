@@ -57,5 +57,5 @@ jobs:
           $texto = ('' | & cmd.exe /c kit-databricks\INICIAR.cmd 2>&1 | Out-String)
           $texto
           if ($texto -notmatch 'so aceita scripts assinados' -or $texto -notmatch 'Nada foi executado') { throw 'O INICIAR.cmd não parou.' }
-          if (Test-Path kit-databricks\config.json) { throw 'O script foi executado.' }
+          if ($texto -match 'Entre com a sua conta|Painel aberto') { throw 'O script foi executado.' }
           exit 0

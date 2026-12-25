@@ -7,7 +7,7 @@ O kit lê a definição de um modelo publicado no Power BI, converte as medidas 
 
 **Opção 2: a empresa exige assinatura (AllSigned) ou desliga scripts.** O `INICIAR.cmd` para sem executar nada. Para liberar:
 1. Revise `homologar.ps1` (o único script) e a pasta `painel` (a página local).
-   `painel/databricks.js` é gerado por `fonte/montar.mjs` a partir de `fonte/pagina.ts` e de `app/server`, neste mesmo repositório.
+   `painel/databricks.js` é gerado por `fonte/montar.mjs` a partir de `fonte/pagina.ts`, `fonte/telas.ts` e de `app/server`, neste mesmo repositório.
 2. Assine com o certificado de código da empresa:
    `Set-AuthenticodeSignature .\homologar.ps1 -Certificate <certificado> -TimestampServer <servidor da empresa>`
 3. Confira: `(Get-AuthenticodeSignature .\homologar.ps1).Status` deve responder `Valid`.
@@ -15,7 +15,7 @@ O kit lê a definição de um modelo publicado no Power BI, converte as medidas 
 
 Se scripts estiverem desligados (`Restricted`), a assinatura não basta: a TI precisa também permitir scripts assinados para essa pessoa.
 
-**Uma assinatura protege o kit inteiro.** O script guarda o SHA-256 de `INTEGRIDADE.json`, que lista o de cada arquivo da página. Se algum mudar, ele para antes do login. Ficam fora da lista: `config.json`, `entrada`, `fonte` e os textos de ajuda. Qualquer versão nova do kit precisa ser assinada de novo.
+**Uma assinatura protege o kit inteiro.** O script guarda o SHA-256 de `INTEGRIDADE.json`, que lista o de cada arquivo da página. Se algum mudar, ele para antes do login. Ficam fora da lista: `escolhas.json` (as respostas dadas na tela, conferidas antes de cada uso), `entrada`, `fonte` e os textos de ajuda. Qualquer versão nova do kit precisa ser assinada de novo.
 
 ## O que ele acessa
 | Endereço | Para quê |
@@ -24,7 +24,7 @@ Se scripts estiverem desligados (`Restricted`), a assinatura não basta: a TI pr
 | `api.powerbi.com` | Achar a área e o modelo, ver a data da última atualização e executar consultas DAX de leitura |
 | `www.powershellgallery.com` | Só na primeira vez, se o módulo não estiver instalado. A TI pode instalá-lo antes. |
 | `api.fabric.microsoft.com` | Ler a definição do modelo ("Get Semantic Model Definition") |
-| O endereço do Databricks escrito em `config.json` | Login da pessoa, consultas de leitura e perguntas à Genie |
+| O endereço do Databricks informado na tela | Login da pessoa, lista do que a conta dela vê (warehouses, catálogos, esquemas, espaços da Genie e grupos), consultas de leitura e perguntas à Genie. Só aceita endereços terminados em `azuredatabricks.net`, `cloud.databricks.com` ou `gcp.databricks.com`. |
 
 ## Permissões
 - Leitura e Build no modelo, e leitura no relatório.
@@ -36,8 +36,8 @@ Se scripts estiverem desligados (`Restricted`), a assinatura não basta: a TI pr
 ## Cuidados embutidos
 - A senha nunca passa pelo script. O código de acesso temporário fica só na memória e não é gravado.
 - No Power BI só aceita consultas que começam com `DEFINE` ou `EVALUATE`. No Databricks, só um `SELECT` por vez; comandos que gravam são recusados.
-- Tudo o que grava fora da pasta vem desligado em `config.json`: `criarVisoes` e `criarGenie`. Ao criar visões, o kit nunca troca uma que já exista e só usa o esquema indicado.
-- Perguntas à Genie só acontecem com o código do espaço preenchido. As conversas ficam no histórico dela, com o nome da pessoa.
+- Criar visões e criar um espaço da Genie vêm desligados na tela. A pessoa precisa marcar a cada execução, e uma tela de resumo mostra o que será gravado antes de começar. O kit nunca troca uma visão que já exista e só usa o esquema escolhido.
+- Perguntas à Genie só acontecem se a pessoa escolher um espaço. As conversas ficam no histórico dela, com o nome da pessoa.
 - O acesso do Power BI só vai para a Microsoft e o do Databricks só para o endereço do Databricks.
 - A página local atende só em `localhost`, em um endereço sorteado a cada execução, e o navegador a impede de enviar dados para outros sites.
 - O Edge abre com perfil temporário, apagado no fim.

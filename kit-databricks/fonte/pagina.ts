@@ -7,16 +7,19 @@ import { compareWithPowerBI, DatabricksPlanError, planDatabricks, type Cell, typ
 import { renderDatabricksReport } from '@app/server/databricks-report'
 import { loadPowerBISource, planPowerBIChecks } from '@app/server/powerbi-homologation'
 import { PowerBIImportError } from '@app/server/powerbi'
+import { arquivos, el, lista, marcar, numero, tela, texto, type Campo, type Item } from './telas'
 
 type Json = Record<string, any>
 type Arquivos = Record<string, Uint8Array>
 type Caminho = 'sql' | 'metricView' | 'genie'
 interface Relatorio { id: string; nome: string; nomeModelo?: string; area: string; modelo: string; semEndereco?: string }
-interface Config { endereco: string; warehouse: string; catalogo: string; esquema: string; gruposPorPapel: Record<string, string>; grupoAcessoTotal: string; genie: string; criarVisoes: boolean; criarGenie: boolean; maximoDeConsultas: number; maximoDePerguntas: number }
+interface Config { endereco: string; warehouse: string; catalogo: string; esquema: string; gruposPorPapel: Record<string, string>; grupoAcessoTotal: string; genies: Record<string, string>; criarVisoes: boolean; maximoDeConsultas: number; maximoDePerguntas: number }
 interface Resumo { id: string; nome: string; estado: string; detalhe: string; pasta: boolean }
 
 /** Situação esperada, com uma orientação para a pessoa. Não é defeito do kit. */
 class Parada extends Error {}
+/** O serviço não entregou o modelo, mas a pessoa pode ter o arquivo dele. */
+class SemModelo extends Parada {}
 
 const $ = (id: string) => document.getElementById(id)!
 const html = (valor: unknown) => String(valor ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
@@ -82,12 +85,12 @@ async function lerEntrada(r: Relatorio): Promise<Entrada> {
   return saida
 }
 
-/** Endereço do modelo publicado: o de config.json ou o que vem no próprio PBIX. */
-async function localizar(r: Relatorio, entrada: Entrada): Promise<{ relatorio: Relatorio; avisos: string[] }> {
-  const { json } = await api('localizar', { id: r.id, modelo: entrada.publicado?.id ?? '', area: entrada.publicado?.workspace ?? '' })
+/** Endereço do modelo publicado: o informado na tela ou o que vem no próprio PBIX. */
+async function localizar(r: Relatorio, entrada: Entrada, endereco: string): Promise<{ relatorio: Relatorio; avisos: string[] }> {
+  const { json } = await api('localizar', { id: r.id, modelo: entrada.publicado?.id ?? '', area: entrada.publicado?.workspace ?? '', endereco })
   if (json.falta) return { relatorio: { ...r, semEndereco: json.falta }, avisos: [] }
   const outro = entrada.publicado?.id && entrada.publicado.id.toLowerCase() !== String(json.modelo).toLowerCase()
-  return { relatorio: { ...r, area: json.area, modelo: json.modelo, nomeModelo: entrada.publicado?.name }, avisos: outro ? ['O endereço em config.json aponta para um modelo diferente do que o PBIX usa. Confira se os dois são do mesmo relatório.'] : [] }
+  return { relatorio: { ...r, area: json.area, modelo: json.modelo, nomeModelo: entrada.publicado?.name }, avisos: outro ? ['O endereço informado aponta para um modelo diferente do que o PBIX usa. Confira se os dois são do mesmo relatório.'] : [] }
 }
 
 interface Modelo { origem: string; principal: Arquivos; conferencia?: Arquivos; avisos: string[] }
@@ -104,7 +107,7 @@ async function obterModelo(r: Relatorio, entrada: Entrada): Promise<Modelo> {
   if (Object.keys(a).length || Object.keys(b).length) return { origem: `serviço do Fabric, só no formato ${Object.keys(a).length ? 'TMSL' : 'TMDL'}`, principal: Object.keys(a).length ? a : b, avisos: ['O serviço entregou o modelo em um formato só. Falta a segunda leitura independente das fórmulas.'] }
   const recusa = tmdl.recusa ?? tmsl.recusa ?? { codigo: 0, texto: 'a resposta veio sem o modelo' }
   await salvar(`${r.id}/pedido-ao-administrador.md`, textoDoPedido(r, recusa))
-  throw new Parada(`O Fabric não entregou a definição do modelo (${recusa.codigo || 'sem código'}). ${motivo(recusa)} O pedido pronto para enviar está em ${r.id}/pedido-ao-administrador.md.`)
+  throw new SemModelo(`O Fabric não entregou a definição do modelo (${recusa.codigo || 'sem código'}). ${motivo(recusa)} O pedido pronto para enviar está em ${r.id}/pedido-ao-administrador.md.`)
 }
 
 function motivo({ codigo, texto }: { codigo: number; texto: string }): string {
@@ -127,7 +130,7 @@ Preciso da definição do modelo semântico usado pelo relatório **${r.nome}**,
 ${motivo(recusa).replace('Sua conta', 'Minha conta').replace('pela sua conta', 'pela minha conta').replace('para a sua conta', 'para a minha conta')}
 
 ## Qualquer uma destas opções resolve
-1. **Entregar só o arquivo.** Quem administra o modelo exporta a definição (TMDL, model.bim ou PBIT, sem dados) e me entrega por um meio interno. Não muda nenhuma permissão minha. Eu coloco o arquivo em \`entrada\\${r.id}\`, junto com o PBIX do relatório, e rodo de novo.
+1. **Entregar só o arquivo.** Quem administra o modelo exporta a definição (TMDL, model.bim ou PBIT, sem dados) e me entrega por um meio interno. Não muda nenhuma permissão minha. Eu escolho esse arquivo na tela do kit e sigo.
 2. **Dar permissão de leitura e gravação só neste modelo.** É a exigência da Microsoft para a chamada "Get Semantic Model Definition". O papel de Colaborador na área também serve, mas alcança mais itens.
 3. **Copiar o modelo para uma área de testes** onde eu tenha essa permissão, e me passar os códigos da área e do modelo novos.
 
@@ -159,8 +162,10 @@ function diferencas(a: PowerBIReportSpec['model'], b: PowerBIReportSpec['model']
 // ---------- 2. conversão ----------
 interface Planos { entregue: DatabricksPlan; comparado: DatabricksPlan; filtros: string[]; avisos: string[] }
 
+const abrirModelo = (r: Relatorio, entrada: Entrada, partes: Arquivos) => loadPowerBISource(zipSync({ ...entrada.relatorio, ...partes }, { level: 0 }), `${r.nome}.zip`, 1024 ** 3)
+
 async function converter(r: Relatorio, entrada: Entrada, modelo: Modelo, c: Config): Promise<Planos> {
-  const ler = (partes: Arquivos) => loadPowerBISource(zipSync({ ...entrada.relatorio, ...partes }, { level: 0 }), `${r.nome}.zip`, 1024 ** 3)
+  const ler = (partes: Arquivos) => abrirModelo(r, entrada, partes)
   const fonte = ler(modelo.principal), avisos = [...modelo.avisos]
   if (modelo.conferencia) {
     const nomes = diferencas(fonte.spec.model, ler(modelo.conferencia).spec.model)
@@ -212,7 +217,7 @@ async function lerPowerBI(r: Relatorio, plano: DatabricksPlan, limite: number): 
   let seguidas = 0
   for (const [i, check] of plano.checks.entries()) {
     if (!check.sql) continue
-    if (c.results.length + c.faltas.size >= limite) { c.faltas.set(check.id, `passa do limite de ${limite} consultas em config.json`); continue }
+    if (c.results.length + c.faltas.size >= limite) { c.faltas.set(check.id, `passa do limite de ${limite} consultas escolhido na tela`); continue }
     passo(`${r.nome}: consultando o Power BI (${i + 1} de ${plano.checks.length})`)
     const { json } = await api('consulta', { area: r.area, modelo: r.modelo, dax: check.dax })
     const tabela = json.results?.[0]?.tables?.[0], erro = json.results?.[0]?.error || tabela?.error || (tabela ? undefined : json.error || { message: 'resposta sem tabela' })
@@ -297,7 +302,7 @@ async function perguntarGenie(r: Relatorio, plano: DatabricksPlan, certificadas:
   const visuais = certificadas.filter((x) => x.kind === 'visual')
   const ordem = [...visuais.filter((_, i) => i % 2), ...certificadas.filter((x) => x.kind !== 'visual'), ...visuais.filter((_, i) => i % 2 === 0)]
   for (const [i, check] of ordem.entries()) {
-    if (i >= limite) { c.faltas.set(check.id, `passa do limite de ${limite} perguntas em config.json`); continue }
+    if (i >= limite) { c.faltas.set(check.id, `passa do limite de ${limite} perguntas escolhido na tela`); continue }
     passo(`${r.nome}: perguntando à Genie (${i + 1} de ${Math.min(limite, ordem.length)})`)
     try {
       const inicio = await api('genie/perguntar', { espaco, pergunta: genieQuestion(check) })
@@ -368,12 +373,7 @@ ${origem.length ? `<h2>Dados de origem no Databricks</h2><div class="scroll"><ta
   return renderDatabricksReport(plano, resultado, { engines: motores, generatedAt: agora() }).replace('<h2>Onde cada caminho rodou</h2>', (t) => `${extra}${t}`)
 }
 
-async function tratar(pedido: Relatorio, c: Config): Promise<Resumo> {
-  passo(`${pedido.nome}: lendo a definição do modelo`)
-  const entrada = await lerEntrada(pedido)
-  const { relatorio: r, avisos: doEndereco } = await localizar(pedido, entrada)
-  const modelo = await obterModelo(r, entrada)
-  registrar(`${r.nome}: modelo obtido (${modelo.origem})`)
+async function tratar({ r, entrada, modelo, avisos: doEndereco }: Preparado, c: Config): Promise<Resumo> {
   passo(`${r.nome}: convertendo as medidas`)
   const { entregue, comparado, filtros, avisos } = await converter(r, entrada, modelo, c)
   avisos.unshift(...doEndereco)
@@ -403,25 +403,26 @@ async function tratar(pedido: Relatorio, c: Config): Promise<Resumo> {
     corridas.powerbi = pbi.corrida; avisos.push(...pbi.avisos)
     if (!pbi.corrida.results.length) throw new Parada('O Power BI não devolveu nenhum valor para comparar.')
     await gravar()
-    if (!c.endereco || !c.warehouse) throw new Parada('A comparação com o Databricks não rodou: preencha "endereco" e "warehouse" em config.json.')
+    if (!c.endereco || !c.warehouse) throw new Parada('Só o Power BI foi lido. A comparação com o Databricks ficou de fora, como você escolheu na tela.')
     // Um modelo importado mostra os dados da última atualização; o Databricks mostra os de agora.
     avisos.push('O Databricks foi lido agora. Se o modelo do Power BI for importado, os dados dele são os da última atualização. Uma diferença só nos dias mais recentes costuma vir daí.')
     corridas.sql = await lerDatabricks(r, comparado, corridas.powerbi, 'sql', c)
     ;({ itens: origem } = await conferirOrigem(r, comparado).then(async (x) => { await salvar(`${r.id}/origem-no-unity-catalog.json`, x.bruto); return x }))
-    if (!c.catalogo || !c.esquema) throw new Parada('O SQL foi comparado. A metric view e a Genie ficaram de fora: preencha "catalogo" e "esquema" em config.json com o lugar onde as visões estão ou serão criadas.')
+    if (!c.catalogo || !c.esquema) throw new Parada('O SQL foi comparado. A metric view e a Genie ficaram de fora: na tela, escolha o catálogo e o esquema onde as visões estão ou serão criadas.')
     if (c.criarVisoes) await criarVisoes(entregue, avisos)
     corridas.metricView = await lerDatabricks(r, comparado, corridas.powerbi, 'metricView', c)
     const { certificadas } = await gravar()
     if (!corridas.metricView.results.length) avisos.push('A metric view e a Genie não foram comparadas, porque as visões ainda não existem no Unity Catalog. Quem administra o esquema pode criá-las com 1-visoes-base.sql e 2-metric-views.sql.')
     else {
-      let espaco = c.genie
-      if (!espaco && c.criarGenie && certificadas.length) {
+      const criar = c.genies[r.id] === CRIAR
+      let espaco = criar ? '' : c.genies[r.id] ?? ''
+      if (criar && certificadas.length) {
         const { codigo, json } = await api('genie/criar', buildGenieSpace(comparado, certificadas, filtros))
         if (codigo >= 400 || !json.space_id) avisos.push(`A Genie não foi criada (${codigo}): ${erroDe(json)}`)
-        else { espaco = json.space_id; avisos.push(`Genie criada: ${espaco}. Ponha esse código em "genie", no config.json, e volte "criarGenie" para false.`) }
+        else { espaco = json.space_id; c.genies[r.id] = espaco; await api('genie/lembrar', { id: r.id, espaco }); avisos.push(`Genie criada: ${espaco}. Ela já vem escolhida na próxima vez.`) }
       }
-      if (!espaco) avisos.push('A Genie não foi comparada: falta o código dela em "genie", no config.json.')
-      else if (!certificadas.length) avisos.push('A Genie não foi perguntada, porque nenhuma consulta da metric view bateu com o Power BI ainda.')
+      if (!certificadas.length) avisos.push('A Genie não foi perguntada, porque nenhuma consulta da metric view bateu com o Power BI ainda.')
+      else if (!espaco) { if (!criar) avisos.push('A Genie não foi comparada, porque nenhum espaço foi escolhido na tela.') }
       else corridas.genie = await perguntarGenie(r, comparado, certificadas, espaco, c.maximoDePerguntas)
     }
   } catch (e) { parada = mensagem(e); avisos.unshift(parada); registrar(`${r.nome}: ${parada}`) }
@@ -439,20 +440,176 @@ const indice = (itens: Resumo[]) => `<!doctype html><html lang="pt-BR"><head><me
 <h1>Do Power BI ao Databricks</h1><p>Rodado em ${agora()}. O Power BI é a referência. Estes arquivos têm dados internos e ficam só nesta pasta.</p>
 ${itens.map((i) => `<article><h2>${html(i.nome)}</h2><p><strong>${html(i.estado)}</strong></p><p>${html(i.detalhe)}</p>${i.pasta ? `<p><a href="${i.id}/relatorio.html">Abrir a comparação</a> · <a href="${i.id}/nao-converte.md">O que não converte</a></p>` : ''}</article>`).join('')}</body></html>`
 
+// ---------- telas ----------
+const CRIAR = 'criar'
+interface Preparado { r: Relatorio; entrada: Entrada; modelo: Modelo; avisos: string[]; papeis: string[] }
+
+/** O arquivo vai para a pasta entrada deste computador, e para nenhum outro lugar. */
+async function adicionar(arquivo: File, relatorio = ''): Promise<string> {
+  const r = await fetch(`../api/adicionar?${new URLSearchParams({ nome: arquivo.name, relatorio })}`, { method: 'POST', body: arquivo })
+  const json = await r.json().catch(() => ({ erro: `não consegui gravar ${arquivo.name}` }))
+  if (json.erro) throw new Error(json.erro)
+  return json.id
+}
+
+async function telaRelatorios(disponiveis: Relatorio[], marcados: Set<string>): Promise<Relatorio[]> {
+  for (;;) {
+    const campos = disponiveis.map((r) => [r, marcar(r.nome, marcados.has(r.id))] as const)
+    const escolhidos = await new Promise<Relatorio[] | undefined>((ok) => {
+      const adicionarVarios = async (novos: File[]) => {
+        for (const [r, c] of campos) if (c.valor()) marcados.add(r.id); else marcados.delete(r.id)
+        try { for (const f of novos) marcados.add(await adicionar(f)) } finally { disponiveis = (await api('relatorios')).json.relatorios }
+        ok(undefined)
+      }
+      void tela('Quais relatórios?', [
+        el('p', {}, disponiveis.length ? 'Marque os que quer converter e comparar, ou adicione outros.' : 'Escolha o PBIX do relatório. Ele é copiado só para a pasta do kit, neste computador.'),
+        ...campos.map(([, c]) => c.no),
+        arquivos('Adicionar relatório (PBIX, PBIT ou projeto PBIP em .zip)', '.pbix,.pbit,.zip', true, adicionarVarios),
+      ], [{ nome: 'Continuar', fazer: () => { const x = campos.filter(([, c]) => c.valor()).map(([r]) => r); if (!x.length) throw new Error('Escolha pelo menos um relatório.'); return x } }]).then(ok)
+    })
+    if (escolhidos) return escolhidos
+  }
+}
+
+/** Lê o relatório e o modelo. O que faltar é perguntado na hora, e a pessoa pode pular o relatório. */
+async function preparar(pedido: Relatorio, enderecos: Record<string, string>): Promise<Preparado> {
+  passo(`${pedido.nome}: lendo o relatório`)
+  let entrada = await lerEntrada(pedido)
+  let achado = await localizar(pedido, entrada, enderecos[pedido.id] ?? '')
+  if (achado.relatorio.semEndereco) {
+    const temModelo = Object.keys(entrada.modelo).length > 0
+    const campo = texto('Endereço do relatório no Power BI', enderecos[pedido.id], 'Abra o relatório no Power BI, no navegador, dentro da área de trabalho, e copie o endereço inteiro.')
+    achado = await tela(`Onde está publicado ${pedido.nome}?`, [el('p', {}, achado.relatorio.semEndereco), campo.no], [
+      { nome: 'Continuar', enquanto: 'Procurando no Power BI…', fazer: async () => {
+        if (!campo.valor()) throw new Error('Cole o endereço do relatório.')
+        const x = await localizar(pedido, entrada, campo.valor())
+        if (x.relatorio.semEndereco) throw new Error(x.relatorio.semEndereco)
+        return x
+      } },
+      temModelo
+        ? { nome: 'Seguir sem comparar os números', fazer: () => achado }
+        : { nome: 'Pular este relatório', fazer: () => ({ ...achado, pular: true }) },
+    ])
+    if ('pular' in achado) throw new Parada(achado.relatorio.semEndereco)
+  }
+  const r = achado.relatorio
+  passo(`${r.nome}: lendo a definição do modelo`)
+  let modelo: Modelo
+  try { modelo = await obterModelo(r, entrada) } catch (e) {
+    if (!(e instanceof SemModelo)) throw e
+    await new Promise<void>((ok, falhou) => {
+      void tela<void>(`O modelo de ${r.nome} não foi entregue`, [
+        el('p', {}, e.message),
+        el('p', {}, 'Se você já tem o arquivo do modelo, escolha aqui e o kit continua. Se não, envie o pedido e volte quando ele chegar.'),
+        arquivos('Arquivo do modelo (.bim, .pbit, .pbix ou projeto em .zip)', '.bim,.pbit,.pbix,.zip', false, async ([f]) => {
+          if (!f) return
+          await adicionar(f, r.id)
+          entrada = await lerEntrada(r)
+          if (!Object.keys(entrada.modelo).length) throw new Error(`${f.name} não traz o modelo. Peça a definição em .bim, .pbit ou .zip.`)
+          ok()
+        }),
+      ], [{ nome: 'Pular este relatório', fazer: () => {} }]).then(() => falhou(e))
+    })
+    modelo = await obterModelo(r, entrada)
+  }
+  registrar(`${r.nome}: modelo obtido (${modelo.origem})`)
+  return { r, entrada, modelo, avisos: achado.avisos, papeis: abrirModelo(r, entrada, modelo.principal).spec.model.roles.map((x) => x.name) }
+}
+
+const buscar = async (tipo: string, catalogo = ''): Promise<{ itens: Item[]; falta: string }> => {
+  try { const { json } = await api('databricks/listar', { tipo, catalogo }); return { itens: json.itens ?? [], falta: json.falta ?? '' } } catch (e) { return { itens: [], falta: mensagem(e) } }
+}
+
+/** Entra no Databricks. `false`: a pessoa preferiu seguir sem ele. */
+async function telaEntrar(c: Config): Promise<boolean> {
+  const campo = texto('Endereço do Databricks', c.endereco, 'Abra o Databricks no navegador e copie o endereço, como https://adb-123.4.azuredatabricks.net. Pode colar o endereço inteiro de qualquer página dele.')
+  return tela('Comparar com o Databricks?', [el('p', {}, 'O login abre no navegador, com a sua conta. O kit não pede nem guarda a senha.'), campo.no], [
+    { nome: 'Entrar no Databricks', enquanto: 'Termine o login na aba do navegador que abriu. O kit espera até 5 minutos.', fazer: async () => {
+      if (!campo.valor()) throw new Error('Informe o endereço do Databricks.')
+      c.endereco = (await api('databricks/entrar', { endereco: campo.valor() })).json.endereco
+      return true
+    } },
+    { nome: 'Seguir sem o Databricks', fazer: () => false },
+  ])
+}
+
+async function telaEscolhas(c: Config, prontos: Preparado[]): Promise<void> {
+  passo('Buscando o que a sua conta vê no Databricks')
+  const papeis = [...new Set(prontos.flatMap((p) => p.papeis))]
+  const [warehouses, catalogos, genies, grupos] = [await buscar('warehouses'), await buscar('catalogos'), await buscar('genies'), papeis.length ? await buscar('grupos') : { itens: [], falta: '' }]
+  passo('Escolha como comparar')
+  const sem = (x: { itens: Item[]; falta: string }, ajuda: string) => x.falta ? `A lista não veio: ${x.falta} Escolha "Outro: digitar". ${ajuda}` : ajuda
+  const warehouse = lista('SQL warehouse', warehouses.itens, c.warehouse, { fixos: [{ id: '', nome: 'Escolha' }], digitar: 'Código do SQL warehouse', ajuda: sem(warehouses, 'As consultas ligam este warehouse, e isso tem custo.') })
+  const lugarEsquema = el('div')
+  let esquema: Campo<string>, vez = 0
+  const mostrarEsquemas = async (nome: string, valor: string) => {
+    const minha = ++vez, x = nome ? await buscar('esquemas', nome) : { itens: [], falta: '' }
+    // Se a pessoa já trocou de catálogo, esta resposta chegou tarde.
+    if (minha !== vez) return
+    esquema = lista('Esquema das visões', x.itens, valor, { fixos: [{ id: '', nome: nome ? 'Escolha' : 'Escolha antes o catálogo' }], digitar: 'Nome do esquema', ajuda: sem(x, '') })
+    lugarEsquema.replaceChildren(esquema.no)
+  }
+  const catalogo = lista('Catálogo das visões', catalogos.itens, c.catalogo, { fixos: [{ id: '', nome: 'Nenhum: comparar só o SQL' }], digitar: 'Nome do catálogo', ajuda: sem(catalogos, 'Onde as visões estão ou serão criadas.'), mudou: (v) => { void mostrarEsquemas(v, '') } })
+  await mostrarEsquemas(c.catalogo, c.esquema)
+  const visoes = marcar('Criar as visões que faltarem nesse esquema', false, 'Grava no Unity Catalog. Uma visão que já existe nunca é trocada. Esta escolha não fica guardada.')
+  const espacos = prontos.map(({ r }) => [r.id, lista(prontos.length > 1 ? `Genie para ${r.nome}` : 'Genie', genies.itens, c.genies[r.id] ?? '', {
+    fixos: [{ id: '', nome: 'Não perguntar à Genie' }, { id: CRIAR, nome: 'Criar um espaço novo com as perguntas que baterem' }], digitar: 'Código do espaço da Genie', ajuda: sem(genies, 'Precisa das visões. As perguntas ficam no histórico da Genie, com o seu nome.'),
+  })] as const)
+  const nomes = grupos.itens.map((g) => g.nome)
+  const porPapel = papeis.map((p) => [p, texto(`Grupo do papel ${p}`, c.gruposPorPapel[p], '', nomes)] as const)
+  const total = texto('Grupo que vê todas as linhas', c.grupoAcessoTotal, 'Se ficar vazio, o SQL sai com um nome começado por pbi_, para trocar depois.', nomes)
+  const consultas = numero('Máximo de consultas por relatório', c.maximoDeConsultas, 5000), perguntas = numero('Máximo de perguntas à Genie por relatório', c.maximoDePerguntas, 500)
+  const guardar = async () => {
+    const x: Config = { ...c, warehouse: warehouse.valor(), catalogo: catalogo.valor(), esquema: catalogo.valor() ? esquema.valor() : '', criarVisoes: visoes.valor(), grupoAcessoTotal: papeis.length ? total.valor() : c.grupoAcessoTotal,
+      gruposPorPapel: { ...c.gruposPorPapel, ...Object.fromEntries(porPapel.map(([p, f]) => [p, f.valor()])) }, genies: { ...c.genies, ...Object.fromEntries(espacos.map(([id, f]) => [id, f.valor()])) }, maximoDeConsultas: consultas.valor(), maximoDePerguntas: perguntas.valor() }
+    if (!x.warehouse) throw new Error('Escolha o SQL warehouse.')
+    if (x.catalogo && !x.esquema) throw new Error('Escolha o esquema das visões, ou deixe o catálogo em "Nenhum".')
+    if (!x.catalogo && (x.criarVisoes || espacos.some(([, f]) => f.valor()))) throw new Error('Para criar visões ou usar a Genie, escolha o catálogo e o esquema.')
+    await api('escolhas', x)
+    // Um grupo em branco não vai para o SQL: vale o nome padrão.
+    Object.assign(c, x, { gruposPorPapel: Object.fromEntries(Object.entries(x.gruposPorPapel).filter(([, g]) => g)) })
+  }
+  await tela('Como comparar no Databricks?', [
+    warehouse.no, catalogo.no, lugarEsquema, visoes.no, ...espacos.map(([, f]) => f.no),
+    papeis.length ? el('div', {}, el('h3', {}, 'Quem vê o quê'), el('p', {}, 'O modelo tem regras de acesso por linha. Diga qual grupo do Databricks corresponde a cada papel.'), ...porPapel.map(([, f]) => f.no), total.no) : false,
+    el('h3', {}, 'Limites'), consultas.no, perguntas.no,
+  ], [{ nome: 'Continuar', fazer: guardar }])
+  const nomeDe = (itens: Item[], id: string) => itens.find((i) => i.id === id)?.nome ?? id
+  const linhas: [string, string][] = [
+    ['Relatórios', prontos.map((p) => p.r.nome).join(', ')], ['Databricks', c.endereco], ['SQL warehouse, com custo', nomeDe(warehouses.itens, c.warehouse)],
+    ['O que será gravado no Databricks', [c.criarVisoes && `visões novas em ${c.catalogo}.${c.esquema}`, ...prontos.map((p) => c.genies[p.r.id] === CRIAR && `um espaço da Genie para ${p.r.nome}`)].filter(Boolean).join('; ') || 'Nada. Só leitura.'],
+    ['Genie', prontos.map((p) => { const g = c.genies[p.r.id]; return `${p.r.nome}: ${!g ? 'sem perguntas' : `até ${c.maximoDePerguntas} perguntas em ${g === CRIAR ? 'um espaço novo' : nomeDe(genies.itens, g)}`}` }).join('; ')],
+  ]
+  const comecar = await tela('Tudo certo?', [el('dl', {}, ...linhas.flatMap(([a, b]) => [el('dt', {}, a), el('dd', {}, b)]))], [{ nome: 'Começar', fazer: () => true }, { nome: 'Voltar', fazer: () => false }])
+  if (!comecar) await telaEscolhas(c, prontos)
+}
+
 async function principal() {
   const { json } = await api('config')
-  const padrao: Config = { endereco: '', warehouse: '', catalogo: '', esquema: '', gruposPorPapel: {}, grupoAcessoTotal: '', genie: '', criarVisoes: false, criarGenie: false, maximoDeConsultas: 400, maximoDePerguntas: 20 }
-  const c: Config = { ...padrao, ...json.config.databricks }
-  const pedidos: Relatorio[] = (json.relatorios as Json[]).map((x) => ({ id: x.id, nome: x.nome, area: '', modelo: '' }))
-  const resumos: Resumo[] = []
-  for (const [i, r] of pedidos.entries()) {
-    passo('Preparando…', i / pedidos.length)
-    try { resumos.push(await tratar(r, c)) } catch (e) {
+  const { relatorios: enderecos = {}, databricks = {} } = json.escolhas as Json
+  const padrao: Config = { endereco: '', warehouse: '', catalogo: '', esquema: '', gruposPorPapel: {}, grupoAcessoTotal: '', genies: {}, criarVisoes: false, maximoDeConsultas: 400, maximoDePerguntas: 20 }
+  const c: Config = { ...padrao, ...databricks, criarVisoes: false }
+  passo('Responda às telas abaixo. As escolhas ficam guardadas para a próxima vez, só neste computador.')
+  const pedidos = await telaRelatorios(json.relatorios, new Set(json.pedidos as string[]))
+  const resumos: Resumo[] = [], prontos: Preparado[] = []
+  const tentar = async (r: Relatorio, fazer: () => Promise<void>) => {
+    try { await fazer() } catch (e) {
       const esperado = e instanceof Parada || e instanceof PowerBIImportError || e instanceof DatabricksPlanError
       registrar(`${r.nome}: ${mensagem(e)}`)
       resumos.push({ id: r.id, nome: r.nome, estado: esperado ? 'Parou antes do fim' : 'Falhou', detalhe: mensagem(e), pasta: false })
     }
-    await salvar('relatorio.html', indice(resumos))
+    if (resumos.length) await salvar('relatorio.html', indice(resumos))
+  }
+  for (const r of pedidos) await tentar(r, async () => { prontos.push(await preparar(r, enderecos)) })
+  // Só vale entrar no Databricks se houver números do Power BI para comparar.
+  if (prontos.some((p) => !p.r.semEndereco)) {
+    passo('Falta dizer onde comparar')
+    if (await telaEntrar(c)) await telaEscolhas(c, prontos.filter((p) => !p.r.semEndereco))
+    else c.endereco = ''
+  }
+  for (const [i, p] of prontos.entries()) {
+    passo('Começando…', i / prontos.length)
+    await tentar(p.r, async () => { resumos.push(await tratar(p, c)) })
   }
   passo('Pronto. O relatório abre em seguida.', 1)
   await fila
