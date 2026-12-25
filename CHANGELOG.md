@@ -26,13 +26,14 @@ Todas as mudanças relevantes deste projeto são registradas aqui. O versionamen
 
 - Do Power BI ao Databricks: linhagem de medidas e visuais até a coluna física, conversão de DAX para SQL e metric views com motivo para o que não converte, comparação com o Power BI e espaço da Genie só com consultas aprovadas. Comandos `powerbi:databricks`, `powerbi:consultar` e `powerbi:comparar`; guia em `docs/POWERBI-LINHAGEM-SQL-E-GENIE.md`. Inclui acumulado, ano anterior, % do total e posição, e o selo das respostas da Genie no app e no HTML exportado (`GENIE_CERTIFICATION_FILE`). Conferido com a Loja Fictícia: Power BI Desktop contra Spark local; Databricks e Genie reais não foram testados.
 
-- Kit para o computador do trabalho em `kit-databricks`: a pessoa copia o PBIX para uma pasta, entra com a própria conta e recebe a conversão para SQL e metric views e a comparação com o Power BI e a Genie. Só PowerShell e Edge, só leitura por padrão, com o que a TI precisa para revisar e assinar. Testado com a Loja Fictícia e serviços simulados; Fabric, Databricks e Genie reais não foram testados.
+- Kit para o computador do trabalho em `kit-databricks`: a pessoa escolhe o PBIX na tela, entra com a própria conta e recebe a conversão para SQL e metric views e a comparação com o Power BI e a Genie. Só PowerShell e Edge, só leitura por padrão, com o que a TI precisa para revisar e assinar. Testado com a Loja Fictícia e serviços simulados; Fabric, Databricks e Genie reais não foram testados.
 
 - Power BI as Code P2: tabela nova com linhas digitadas, coluna calculada, relacionamento e visuais de barras, colunas, linhas, tabela, matriz e segmentação, com bloqueios antes da escrita e cenário sintético próprio. Conferido no Desktop em ENV-06.
 
 ### Corrigido e limites
 
 - GOV-002: retiradas de `powerbi-models/analysis` as análises de relatórios reais, com nomes de tabelas, medidas e páginas. Os documentos deixaram de citar nomes, contagens e fingerprints deles. O histórico do Git não foi reescrito.
+- KIT-002: o kit pedia para editar `config.json`. Agora tudo é pedido em tela, com listas do que a conta vê no Databricks, e as respostas ficam guardadas para a próxima vez. Permissão para gravar no Databricks é pedida a cada execução. Nomes de catálogo e esquema com hífen, antes recusados, são aceitos.
 - KIT-001: o `INICIAR.cmd`, aberto pelo PowerShell 7, ignorava a exigência de assinatura; agora para quando não consegue ler a regra.
 - PBI-017: a origem de uma tabela escrita na mesma linha do TMDL era perdida sem aviso; agora é lida.
 - PBI-016: relatórios ligados a um modelo publicado agora geram réplica apontada para o mesmo modelo, com aviso de que tabelas e medidas não vêm no arquivo.

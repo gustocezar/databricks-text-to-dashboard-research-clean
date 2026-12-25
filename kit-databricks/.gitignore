@@ -1,5 +1,6 @@
-# Relatórios, endereços da empresa e resultados nunca vão para o Git.
+# Relatórios, respostas dadas na tela e resultados nunca vão para o Git.
 /entrada/*
 !/entrada/LEIA-ME.txt
 /resultados/
+/escolhas.json
 /config.json

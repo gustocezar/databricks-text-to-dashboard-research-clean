@@ -41,11 +41,11 @@ async function executar(texto) {
 }
 
 const rotas = [
-  [/^GET \/v1\.0\/myorg\/groups\?\$filter=(.*)$/, (m) => [200, { value: decodeURIComponent(m[1]) === "name eq 'Loja Teste'" && falha !== 'sem-area' ? [{ id: AREA, name: 'Loja Teste' }] : [] }]],
+  [/^GET \/v1\.0\/myorg\/groups\?\$filter=(.*)$/, (m) => [200, { value: decodeURIComponent(m[1]) === "name eq 'Loja Teste'" && !['sem-area', 'endereco'].includes(falha) ? [{ id: AREA, name: 'Loja Teste' }] : [] }]],
   [/^GET \/v1\.0\/myorg\/groups\/[\w-]+\/reports\/[\w-]+$/, () => [200, { datasetId: MODELO, datasetWorkspaceId: AREA }]],
   [/^POST \/v1\/workspaces\/[\w-]+\/semanticModels\/[\w-]+\/getDefinition\?format=(\w+)$/, (m) => {
     formato = m[1]
-    if (falha === 'sem-permissao') return [403, { errorCode: 'InsufficientPrivileges', message: 'The caller does not have sufficient permissions to perform this operation' }]
+    if (['sem-permissao', 'modelo-pela-tela'].includes(falha)) return [403, { errorCode: 'InsufficientPrivileges', message: 'The caller does not have sufficient permissions to perform this operation' }]
     if (falha === 'rotulo') return [403, { errorCode: 'ItemProtected', message: 'The item is protected by an encrypted sensitivity label' }]
     if (falha === 'escopo') return [403, { errorCode: 'InsufficientScopes', message: 'The caller does not have the required scopes' }]
     return [202, null, { 'x-ms-operation-id': OP, 'Retry-After': '1', Location: 'https://endereco-que-nao-deve-ser-usado.example/' }]
@@ -72,6 +72,13 @@ const rotas = [
   [/^POST \/api\/2\.0\/sql\/statements$/, async (_m, corpo) => [200, await executar(corpo.statement)]],
   [/^GET \/api\/2\.0\/sql\/statements\/([\w-]+)$/, (m) => [200, comandos.get(m[1])]],
   [/^GET \/api\/2\.0\/sql\/statements\/([\w-]+)\/result\/chunks\/(\d+)$/, (m) => [200, comandos.get(`${m[1]}/${m[2]}`)]],
+  ...(falha === 'sem-listas' ? [[/^GET \/api\/2\.\d\/(?:sql\/warehouses|unity-catalog|genie\/spaces\?|preview\/scim)/, () => [403, { error_code: 'PERMISSION_DENIED', message: 'sem acesso' }]]] : []),
+  // Cada lista vem em duas páginas, e uma página pode vir vazia, como a documentação do Unity Catalog avisa.
+  [/^GET \/api\/2\.0\/sql\/warehouses(\?page_token=p2)?$/, (m) => [200, m[1] ? { warehouses: [{ id: 'abc123', name: 'Pequeno', state: 'RUNNING' }] } : { warehouses: [{ id: 'def456', name: 'Grande', state: 'STOPPED' }], next_page_token: 'p2' }]],
+  [/^GET \/api\/2\.1\/unity-catalog\/catalogs\?max_results=0(&page_token=p2)?$/, (m) => [200, m[1] ? { catalogs: [{ name: 'loja_ficticia' }, { name: 'system' }] } : { next_page_token: 'p2' }]],
+  [/^GET \/api\/2\.1\/unity-catalog\/schemas\?max_results=0&catalog_name=loja_ficticia$/, () => [200, { schemas: [{ name: 'information_schema' }, { name: 'power_bi' }, { name: 'vendas' }] }]],
+  [/^GET \/api\/2\.0\/genie\/spaces\?page_size=100$/, () => [200, { spaces: [{ space_id: 'genie1', title: 'Loja' }] }]],
+  [/^GET \/api\/2\.0\/preview\/scim\/v2\/Groups\?attributes=displayName&count=100(&startIndex=101)?$/, (m) => [200, { totalResults: 101, Resources: m[1] ? [{ id: '101', displayName: 'Vendas Sul' }] : Array.from({ length: 100 }, (_, i) => ({ id: `${i}`, displayName: `Grupo ${i}` })) }]],
   [/^POST \/api\/2\.0\/genie\/spaces$/, (_m, corpo) => { JSON.parse(corpo.serialized_space); return [200, { space_id: 'genie1' }] }],
   [/^POST .*\/start-conversation$/, (_m, corpo) => {
     const id = ultimo('genie-perguntas.json').find((q) => q.question === corpo.content)?.id
@@ -92,7 +99,7 @@ const rotas = [
 http.createServer(async (req, res) => {
   let texto = ''
   for await (const p of req) texto += p
-  const rota = `${req.method} ${req.url}`, dbx = /\/api\/2\.0\//.test(req.url), acesso = req.headers.authorization
+  const rota = `${req.method} ${req.url}`, dbx = /\/api\/2\.[01]\//.test(req.url), acesso = req.headers.authorization
   chamadas.push(rota); writeFileSync(join(kit, 'chamadas.json'), JSON.stringify(chamadas))
   // Cada serviço só pode receber o acesso dele.
   if (!/oidc/.test(req.url) && acesso !== (dbx ? 'Bearer ficticio-dbx' : 'Bearer ficticio')) { res.writeHead(401).end('{"error":{"message":"acesso trocado"}}'); return }
