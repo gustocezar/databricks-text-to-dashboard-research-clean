@@ -1,0 +1,61 @@
+*{box-sizing:border-box}
+html,body{margin:0;background:#fff;color:#242424;font-family:Arial,Helvetica,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #0b5cad;outline-offset:2px}
+.barra{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:8px 16px;font-size:14px;border-bottom:1px solid #d1d1d1}
+.barra select{padding:6px 8px;border:1px solid #b3b3b3;border-radius:4px;background:#fff}
+.barra span{color:#616161}
+.area{position:relative;overflow:hidden;width:100%}
+.pagina{position:absolute;left:0;top:0;transform-origin:0 0}
+.grupo,.visual{position:absolute}
+.grupo{pointer-events:none}.grupo>*{pointer-events:auto}.grupo>.grupo{pointer-events:none}
+.com-corpo{display:flex;flex-direction:column;overflow:hidden}
+.visual h3,.visual p{margin:0;line-height:1.15;overflow-wrap:break-word}
+.visual hr{width:100%;border:0;margin:0}
+.corpo{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}
+.grafico{position:absolute;inset:0}
+.sem-dados{margin:auto;padding:8px 16px;text-align:center;color:#616161;font-size:20px}
+.sem-dados.erro{color:#a4262c}
+.sobre-mapa{position:absolute;left:0;right:0;bottom:8px}
+/* Enfeites sem ação não podem ficar na frente do botão que está por baixo. */
+.visual.simples,.grupo>.visual.simples{pointer-events:none}.simples .clicavel,.simples button{pointer-events:auto}
+.clicavel{cursor:pointer}
+.clicavel:hover{filter:brightness(.96)}
+.cartoes{display:grid;flex:1;gap:4px;min-height:0;align-content:start;grid-auto-rows:minmax(0,max-content)}
+.cartao{min-width:0;min-height:0;display:flex;flex-direction:column;gap:2px}
+.cartao>*{flex:none}.cartao>.folga{flex:0 1 0px}
+.cartao-simples{margin:auto;text-align:center;max-width:100%}
+.referencias{display:flex;flex-direction:column;gap:2px}.referencias.lado{flex-direction:row;flex-wrap:wrap;gap:4px 24px}
+.referencia{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.detalhe{padding:0 8px;border-radius:4px}
+.caixa-texto{overflow:hidden;height:100%}.caixa-texto p,.caixa-texto li{margin:0;line-height:1.25}
+.abas{display:flex;height:100%;width:100%}
+.abas button{flex:1;border:0;min-width:0}.abas button:hover{box-shadow:var(--barra)!important}
+.marcadores{display:flex;height:100%;width:100%}.marcadores button{flex:1;min-width:0;line-height:1.15}
+.blocos{display:flex;height:100%}.blocos button{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.suspensa{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:40px;padding:4px 12px;border:1px solid #c8c6c4;border-radius:4px;background:#fff;text-align:left}
+.suspensa span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.suspensa i{flex:none;width:10px;height:10px;border:solid #616161;border-width:0 2px 2px 0;transform:translateY(-3px) rotate(45deg)}
+.painel{position:fixed;z-index:50;overflow:auto;padding:10px;background:#fff;border:1px solid #c8c6c4;border-radius:4px;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.painel .itens{font-size:calc(20px*var(--escala))!important}
+.painel .itens input[type=search]{font-size:inherit!important}
+.itens{display:flex;flex-direction:column}
+.itens label{display:flex;align-items:center;gap:10px;padding:6px 2px;cursor:pointer}
+.itens label:hover{background:#f5f5f5}
+.itens input[type=checkbox],.itens input[type=radio]{flex:none;width:1em;height:1em;margin:0;accent-color:#0b5cad}
+.itens input[type=search]{padding:6px 8px;margin-bottom:6px;border:1px solid #c8c6c4;border-radius:4px;width:100%}
+.lista{overflow:auto;flex:1;min-height:0}
+.periodo{display:flex;gap:12px;flex-wrap:nowrap}
+.periodo input{flex:1;min-width:0;max-width:190px;height:40px;padding:4px 8px;border:1px solid #c8c6c4;border-radius:4px;background:#fff}
+.rolagem{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column}
+.rolagem table{border-collapse:separate;border-spacing:0;width:100%}
+.rolagem thead th{position:sticky;top:0;z-index:1}
+.rolagem td{text-align:right;white-space:nowrap}.rolagem tbody th{text-align:left;font-weight:400;white-space:nowrap}
+.rolagem .total>*{font-weight:700;position:sticky;bottom:0;background:#fff}
+.expandir{width:20px;height:20px;padding:0;margin-right:8px;border:1px solid #b3b3b3;background:#fff;line-height:1;font-size:16px;border-radius:2px}
+.funil{display:flex;flex-direction:column;flex:1;gap:6px;min-height:0}
+.etapa{flex:1;display:grid;grid-template-columns:minmax(120px,28%) 1fr;align-items:center;gap:12px;min-height:0}
+.etapa>div{position:relative;height:100%;display:grid;place-items:center}
+.etapa i{display:block;height:100%;grid-area:1/1}.etapa b{grid-area:1/1;background:rgba(255,255,255,.85);padding:1px 6px;border-radius:4px;color:#0b5cad}
+@media print{.barra{display:none}}

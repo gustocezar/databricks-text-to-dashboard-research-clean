@@ -28,6 +28,8 @@ Todas as mudanças relevantes deste projeto são registradas aqui. O versionamen
 
 - Kit para o computador do trabalho em `kit-databricks`: a pessoa escolhe o PBIX na tela, entra com a própria conta e recebe a conversão para SQL e metric views e a comparação com o Power BI e a Genie. Só PowerShell e Edge, só leitura por padrão, com o que a TI precisa para revisar e assinar. Testado com a Loja Fictícia e serviços simulados; Fabric, Databricks e Genie reais não foram testados.
 
+- O kit também recria o relatório a partir do PBIX: réplica para o Power BI Desktop, versão em HTML em um arquivo só e comparação da tela das duas com o original publicado, por consultas, texto, exportação, filtros, posição e imagem. Nove erros plantados são detectados com serviços simulados; o Power BI real não foi testado.
+
 - Power BI as Code P2: tabela nova com linhas digitadas, coluna calculada, relacionamento e visuais de barras, colunas, linhas, tabela, matriz e segmentação, com bloqueios antes da escrita e cenário sintético próprio. Conferido no Desktop em ENV-06.
 
 ### Corrigido e limites

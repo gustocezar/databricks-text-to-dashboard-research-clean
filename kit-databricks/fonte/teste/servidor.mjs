@@ -5,15 +5,21 @@ import http from 'node:http'
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { desenhar, responder as simular } from './powerbi-simulado.mjs'
 
 const [, , kit, porta, falha = 'nenhuma', dados, spark] = process.argv
 const ler = (p) => JSON.parse(readFileSync(p, 'utf8'))
 const powerbi = new Map(ler(join(dados, 'powerbi.json')).results.map((r) => [r.id, r]))
 const gravadas = join(dados, 'spark.json'), respostas = existsSync(gravadas) ? ler(gravadas) : {}
-const ultimo = (nome) => { const p = join(kit, 'resultados'); return ler(join(p, readdirSync(p).sort().at(-1), 'loja', nome)) }
+const pastaDe = () => { const p = join(kit, 'resultados'); return join(p, readdirSync(p).sort().at(-1), 'loja') }
+const ultimo = (nome) => ler(join(pastaDe(), nome))
+// Situações da comparação da tela: "tela" sem erro, ou "tela-" e o erro plantado.
+const tela = falha.startsWith('tela'), erroDaTela = falha.slice(5)
+const PUBLICADOS = { original: ['aaaaaaaa-0000-4000-8000-000000000001', 'Loja'], replica: ['aaaaaaaa-0000-4000-8000-000000000002', 'Loja - replica'], outro: ['aaaaaaaa-0000-4000-8000-000000000003', 'Estoque'] }
+const publicado = (papel) => { const [id, name] = PUBLICADOS[papel]; return { id, name, datasetId: papel === 'outro' ? OP : MODELO, datasetWorkspaceId: AREA, reportType: 'PowerBIReport', embedUrl: `http://127.0.0.1:${porta}/reportEmbed?papel=${papel}` } }
 const base64 = (t) => Buffer.from(t).toString('base64')
 const OP = '11111111-1111-4111-8111-111111111111', AREA = '22222222-2222-4222-8222-222222222222', MODELO = '33333333-3333-4333-8333-333333333333', chamadas = []
-let formato, desafio, visoes = !['criar', 'sem-visoes'].includes(falha), n = 0
+let executou = 0, formato, desafio, visoes = !['criar', 'sem-visoes'].includes(falha), n = 0
 const comandos = new Map(), conversas = new Map()
 
 async function sql(texto) {
@@ -41,11 +47,13 @@ async function executar(texto) {
 }
 
 const rotas = [
+  [/^GET \/v1\.0\/myorg\/groups\/[\w-]+\/reports$/, () => falha === 'tela-sem-lista' ? [403, { error: { code: 'PowerBINotAuthorizedException' } }] : [200, { value: Object.keys(PUBLICADOS).map(publicado) }]],
+  ...(tela ? [[/^GET \/v1\.0\/myorg\/groups\/[\w-]+\/reports\/([\w-]+)$/, (m) => { const papel = Object.keys(PUBLICADOS).find((p) => PUBLICADOS[p][0] === m[1]); return papel ? [200, publicado(papel)] : [404, {}] }]] : []),
   [/^GET \/v1\.0\/myorg\/groups\?\$filter=(.*)$/, (m) => [200, { value: decodeURIComponent(m[1]) === "name eq 'Loja Teste'" && !['sem-area', 'endereco'].includes(falha) ? [{ id: AREA, name: 'Loja Teste' }] : [] }]],
   [/^GET \/v1\.0\/myorg\/groups\/[\w-]+\/reports\/[\w-]+$/, () => [200, { datasetId: MODELO, datasetWorkspaceId: AREA }]],
   [/^POST \/v1\/workspaces\/[\w-]+\/semanticModels\/[\w-]+\/getDefinition\?format=(\w+)$/, (m) => {
     formato = m[1]
-    if (['sem-permissao', 'modelo-pela-tela'].includes(falha)) return [403, { errorCode: 'InsufficientPrivileges', message: 'The caller does not have sufficient permissions to perform this operation' }]
+    if (['sem-permissao', 'modelo-pela-tela', 'copia-sem-modelo'].includes(falha)) return [403, { errorCode: 'InsufficientPrivileges', message: 'The caller does not have sufficient permissions to perform this operation' }]
     if (falha === 'rotulo') return [403, { errorCode: 'ItemProtected', message: 'The item is protected by an encrypted sensitivity label' }]
     if (falha === 'escopo') return [403, { errorCode: 'InsufficientScopes', message: 'The caller does not have the required scopes' }]
     return [202, null, { 'x-ms-operation-id': OP, 'Retry-After': '1', Location: 'https://endereco-que-nao-deve-ser-usado.example/' }]
@@ -58,7 +66,13 @@ const rotas = [
   [/^GET .*\/refreshes/, () => [200, { value: [{ requestId: 'a', endTime: '2026-12-24T09:00:00Z', status: 'Completed' }] }]],
   [/^POST .*\/executeQueries$/, (_m, corpo) => {
     if (falha === 'sem-build') return [401, { error: { code: 'PowerBINotAuthorizedException', message: 'sem Build' } }]
+    if (tela && !executou++) return [429, null, { 'Retry-After': '1' }]
+    if (tela) return erroDaTela === 'sem-build' ? [401, { error: { code: 'PowerBINotAuthorizedException' } }] : [200, simular(corpo.queries[0].query, erroDaTela)]
+    // Consultas da cópia, que não estão no plano da conversão.
+    const daCopia = () => [200, simular(corpo.queries[0].query, 'sem-info')]
+    if (falha === 'copia-sem-modelo') return daCopia()
     const dax = corpo.queries[0].query, check = ultimo('plano.json').checks.find((c) => c.dax === dax), r = check && powerbi.get(check.id)
+    if (!check && falha === 'tudo') return daCopia()
     if (!r) return [400, { error: { code: 'DatasetExecuteQueriesError', message: `consulta sem referência: ${check?.id}` } }]
     if (r.error) return [400, { error: { code: 'DatasetExecuteQueriesError', message: r.error } }]
     const nomes = [...check.keys.map((k) => `T[${k.name}]`), ...check.values.map((_, i) => `[v${i + 1}]`)]
@@ -101,6 +115,10 @@ http.createServer(async (req, res) => {
   for await (const p of req) texto += p
   const rota = `${req.method} ${req.url}`, dbx = /\/api\/2\.[01]\//.test(req.url), acesso = req.headers.authorization
   chamadas.push(rota); writeFileSync(join(kit, 'chamadas.json'), JSON.stringify(chamadas))
+  // O quadro do relatório publicado e as consultas do visual, como no Power BI, não levam o acesso do kit.
+  const u = new URL(req.url, 'http://x')
+  if (u.pathname === '/reportEmbed') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(desenhar(pastaDe(), readFileSync(join(kit, 'painel/relatorio-modelo.html'), 'utf8'), Object.fromEntries(u.searchParams), erroDaTela)); return }
+  if (u.pathname === '/simular') { res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }).end(JSON.stringify(simular(texto))); return }
   // Cada serviço só pode receber o acesso dele.
   if (!/oidc/.test(req.url) && acesso !== (dbx ? 'Bearer ficticio-dbx' : 'Bearer ficticio')) { res.writeHead(401).end('{"error":{"message":"acesso trocado"}}'); return }
   for (const [padrao, responder] of rotas) {

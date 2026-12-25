@@ -35,9 +35,13 @@ jobs:
         run: git diff --exit-code --stat -- kit-databricks
 
   windows:
-    name: Windows PowerShell 5.1 e Edge
+    name: Windows PowerShell 5.1 e Edge (${{ matrix.parte }} de 4)
     runs-on: windows-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -48,9 +52,10 @@ jobs:
       - run: npm ci
         working-directory: app
       - name: Rodar com a Loja Fictícia e serviços simulados
-        run: node kit-databricks/fonte/teste/testar.mjs
+        run: node kit-databricks/fonte/teste/testar.mjs ${{ matrix.parte }}/4
       # Aberto pelo PowerShell 7, o INICIAR.cmd já deixou de respeitar esta regra uma vez.
       - name: Conferir que o INICIAR.cmd para quando a assinatura é exigida
+        if: matrix.parte == 1
         shell: pwsh
         run: |
           powershell.exe -NoProfile -Command "Set-ExecutionPolicy AllSigned -Scope LocalMachine -Force -ErrorAction SilentlyContinue; exit 0"

@@ -1,6 +1,11 @@
 # Kit: do Power BI ao Databricks, no computador do trabalho
 
-O kit lê o seu relatório e o modelo publicado dele com a sua conta, converte as medidas para SQL e metric views e compara os números com o Power BI. Os seus relatórios, os endereços da empresa e os resultados ficam só no seu computador.
+O kit faz duas coisas com o seu relatório, e você escolhe na tela se quer uma ou as duas:
+
+- **Converter para o Databricks:** lê o modelo publicado com a sua conta, converte as medidas para SQL e metric views e compara os números com o Power BI.
+- **Recriar o relatório:** cria uma réplica editável para o Power BI Desktop e uma versão em HTML, e compara a tela das duas com a do original publicado.
+
+Os seus relatórios, os endereços da empresa e os resultados ficam só no seu computador.
 
 Precisa de Windows com PowerShell e Microsoft Edge. Não precisa de Node, Python, VS Code nem de administrador.
 
@@ -19,7 +24,9 @@ Se o kit avisar que o computador só aceita scripts assinados, nada foi executad
 |---|---|
 | Quais relatórios? | Escolhe o PBIX, um ou mais. O kit guarda uma cópia na pasta `entrada`, no seu computador. |
 | Onde está publicado? | Só aparece se o PBIX não disser onde está o modelo. Cole o endereço do relatório, copiado do navegador. A área pessoal ("Meu workspace") não serve. |
-| O modelo não foi entregue | Só aparece se o Fabric recusar a leitura. Escolha o arquivo do modelo, se já o tiver, ou envie o pedido pronto ao administrador. |
+| O que você quer fazer? | Escolhe converter, recriar ou as duas coisas. |
+| O modelo não foi entregue | Só aparece se o Fabric recusar a leitura. Escolha o arquivo do modelo, se já o tiver, ou envie o pedido pronto ao administrador. Recriar o relatório não depende disso. |
+| Comparar a tela? | Escolhe o relatório original e, se já publicou, a réplica. Também dá para só criar os arquivos, sem comparar. |
 | Comparar com o Databricks? | Cole o endereço do Databricks e entre com a sua conta, ou siga sem ele. |
 | Como comparar no Databricks? | Escolhe em listas o SQL warehouse, o catálogo, o esquema e a Genie, os grupos de cada papel de acesso e os limites. Se a sua conta não puder listar algo, dá para digitar. |
 | Tudo certo? | Confere o resumo, com o que será gravado no Databricks, e começa. |
@@ -28,10 +35,26 @@ Se o kit avisar que o computador só aceita scripts assinados, nada foi executad
 - **Gravar no Databricks:** criar visões ou um espaço da Genie só acontece se você marcar, e a escolha vale só para aquela execução. O kit nunca troca uma visão que já existe.
 - **Sem catálogo e esquema**, só o SQL é comparado.
 
+## Comparar original, réplica e HTML
+1. Na primeira vez, o kit cria `replica-power-bi.zip` e compara a versão em HTML com o original.
+2. Extraia a réplica, abra no Power BI Desktop e publique. **O kit não publica nada por você.** Use um nome com a palavra "replica": assim ela já vem escolhida.
+3. Rode o kit de novo e escolha a réplica na tela "Comparar a tela?". Agora saem as três lado a lado.
+
+A comparação abre uma segunda janela, que passa por cada página sozinha. Deixe as duas janelas abertas até o fim. Um visual só sai como **aprovado** quando os caminhos concordam: consultas ao modelo escritas por dois leitores diferentes do PBIX, o texto que aparece na tela, os dados exportados, os filtros, a posição e a imagem. Se algum não puder ser lido, sai como **não conferido**.
+
+Limites da versão em HTML:
+- É uma foto dos dados do momento em que foi criada. Os filtros gravados no relatório valem, mas ao mudar um filtro nela aparece "Esta combinação de filtros não foi gravada".
+- Clicar em um gráfico não filtra os outros.
+- Tipos de visual que ela ainda não desenha (combinado, medidor, KPI, treemap, dispersão e outros) mostram um aviso no lugar e ficam como não conferidos.
+- PBIX no formato antigo só gera a réplica. Salve de novo no Power BI Desktop atual para ter também o HTML.
+
 ## Se o Fabric não entregar o modelo
 A Microsoft só entrega a definição a quem tem leitura **e gravação** no modelo. Se a sua conta não tiver, o kit grava `pedido-ao-administrador.md` em `resultados`, pronto para enviar. A saída mais simples é o administrador mandar o arquivo do modelo (`.bim`, `.pbit`, `.pbix` do modelo ou o projeto em `.zip`). Depois é só escolher esse arquivo na tela.
 
 ## O que sai em `resultados\<data>\<relatorio>\`
+- `replica-power-bi.zip`: a réplica para abrir no Power BI Desktop.
+- `relatorio-em-html.html`: o relatório em um arquivo só, que abre sem internet. **Leva os números dentro dele.**
+- `comparacao-visual.html`: original, réplica e HTML lado a lado, com o que está igual, diferente ou sem conferir.
 - `relatorio.html`: medidas, linhagem até a coluna de origem e a comparação de cada visual.
 - `nao-converte.md`: o que não converte, com o motivo.
 - `1` a `5`, em `.sql`: visões, metric views, verificações, linhagem no Unity Catalog e consultas.
@@ -49,13 +72,13 @@ O Power BI é a referência. O SQL roda direto nas tabelas de origem, sem criar 
 - O Copilot do VS Code pode enviar o conteúdo de arquivos abertos. Não abra `resultados` nem `entrada` nele, a menos que a empresa permita.
 
 ## O que já foi provado
-O caminho completo, com todas as telas, roda com um relatório fictício e serviços simulados, no Linux e no Windows PowerShell 5.1. Ainda falta rodar com Fabric, Databricks e Genie de verdade e com o script assinado por uma empresa.
+O caminho completo, com todas as telas, roda com um relatório fictício e serviços simulados. Na comparação da tela, nove erros plantados de propósito são achados no visual certo: valor, cor, tabela, formato, posição, filtro, exportação, consulta e réplica. Nesse teste o "original" é desenhado pelo próprio kit, então ele prova que o kit acha diferenças, e não que o HTML fica igual ao Power BI.
 
-O kit não refaz a aparência do relatório nem compara imagens. Para recriar um PBIX como projeto, veja `docs/POWERBI-PBIX-RECRIAR-E-HOMOLOGAR.md`.
+Ainda falta rodar com Power BI, Fabric, Databricks e Genie de verdade e com o script assinado por uma empresa.
 
 ## Para quem mantém o kit
 Com Node 22 e `npm ci` já feito em `app`, na raiz do repositório:
 
-- `node kit-databricks/fonte/montar.mjs`: empacota as regras de conversão do projeto em `painel/databricks.js` e sela o kit. Rode depois de mudar `app/server`, `fonte/pagina.ts`, `fonte/telas.ts` ou qualquer arquivo de `painel`.
-- `node kit-databricks/fonte/teste/testar.mjs`: roda as situações de teste em uma cópia do kit, clicando nas telas como uma pessoa.
+- `node kit-databricks/fonte/montar.mjs`: empacota as regras do projeto e a versão em HTML em `painel` e sela o kit. Rode depois de mudar `app/server`, `homologar.ps1`, qualquer arquivo de `fonte` (menos `fonte/teste`) ou de `painel`.
+- `node kit-databricks/fonte/teste/testar.mjs`: roda as situações de teste em uma cópia do kit, clicando nas telas como uma pessoa. Aceita nomes de situações ou uma parte delas, como `1/4`.
 - `fonte/teste/spark.py`: só é preciso para regravar as respostas do Databricks simulado, quando uma consulta muda.
