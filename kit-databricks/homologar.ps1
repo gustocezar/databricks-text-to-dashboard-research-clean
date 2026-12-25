@@ -1,10 +1,10 @@
 ﻿<#
 Do Power BI ao Databricks: lê a definição do modelo publicado, converte as medidas e compara os números com o Power BI.
-Por padrão só lê. Tudo o que grava fora desta pasta vem desligado em config.json: criarVisoes (Unity Catalog) e criarGenie (Databricks).
-Os relatórios vão na pasta entrada, e os resultados ficam na pasta resultados.
+Tudo o que ele precisa saber é pedido na tela. Só grava no Databricks (visões novas ou um espaço da Genie) se a pessoa marcar isso naquela execução.
+Os relatórios escolhidos são copiados para a pasta entrada, e os resultados ficam na pasta resultados.
 
-Uso:  .\homologar.ps1                      (todos os relatórios da pasta entrada)
-      .\homologar.ps1 -Relatorio vendas    (um só)
+Uso:  .\homologar.ps1                      (pergunta tudo na tela)
+      .\homologar.ps1 -Relatorio vendas    (já abre com um relatório marcado)
 #>
 param(
   [string[]]$Relatorio = @(),
@@ -23,7 +23,7 @@ $raiz = $PSScriptRoot
 
 # Resumo (SHA-256) de INTEGRIDADE.json, que lista o resumo de cada arquivo do kit. Como fica dentro deste script,
 # a assinatura do script protege o kit inteiro. Preenchido por fonte/selar.mjs.
-$selo = 'e76cb6ae2d39941cc07f4f193c4e575de95d07e1bb73fdb3de01d1d0d6d141be'
+$selo = '69df8a90aa5de7fc6d04f39f4ebc966db66a32eaa2ed7b97207f639d1ae45273'
 
 function Parar($texto) { Write-Host ''; Write-Host $texto -ForegroundColor Yellow; exit 1 }
 
@@ -46,35 +46,107 @@ foreach ($item in ([IO.File]::ReadAllText($lista, $utf8) | ConvertFrom-Json)) {
   $conferidos[[string]$item.arquivo] = $true
 }
 
-# O config.json é de cada pessoa e fica fora do Git. Na primeira vez, sai do modelo.
-$arquivoConfig = Join-Path $raiz 'config.json'
-if (-not (Test-Path -LiteralPath $arquivoConfig)) { Copy-Item -LiteralPath (Join-Path $raiz 'config.exemplo.json') -Destination $arquivoConfig }
-$config = [IO.File]::ReadAllText($arquivoConfig, $utf8)
-try { $opcoes = $config | ConvertFrom-Json } catch { Parar 'O config.json tem um erro de escrita, como uma vírgula ou aspas faltando. Corrija, ou apague o arquivo para começar de novo pelo modelo.' }
-$dbx = $opcoes.databricks
+# ---------- escolhas feitas na tela ----------
+# escolhas.json só guarda o que a pessoa respondeu, para a próxima vez já vir preenchido. Ninguém precisa abrir esse arquivo.
 $teste = $Api -like 'http://127.0.0.1:*'
-if ($dbx.endereco) {
-  $dbx.endereco = ([string]$dbx.endereco).TrimEnd('/')
-  if ($dbx.endereco -notmatch '^https://[\w.-]+\.(azuredatabricks\.net|cloud\.databricks\.com|gcp\.databricks\.com)$' -and -not ($teste -and $dbx.endereco -match '^http://127\.0\.0\.1:\d+$')) { Parar "O endereço do Databricks em config.json não foi reconhecido: $($dbx.endereco)" }
-  if ("$($dbx.warehouse)" -notmatch '^[0-9a-fA-F]*$') { Parar 'O "warehouse" em config.json é só o código no fim do endereço do SQL warehouse.' }
-  foreach ($nome in $dbx.catalogo, $dbx.esquema) { if ("$nome" -notmatch '^\w*$') { Parar 'Catálogo e esquema, em config.json, aceitam só letras, números e sublinhado.' } }
+$arquivoEscolhas = Join-Path $raiz 'escolhas.json'
+$dbx = @{ endereco = ''; warehouse = ''; catalogo = ''; esquema = ''; gruposPorPapel = @{}; grupoAcessoTotal = ''; genies = @{}; maximoDeConsultas = 400; maximoDePerguntas = 20 }
+$enderecos = @{}
+# Permissão para gravar no Databricks: vale só para esta execução e nunca é guardada.
+$podeCriarVisoes = $false; $podeCriarGenie = $false
+
+function ConvertTo-Tabela($objeto) { $t = @{}; if ($objeto) { foreach ($x in $objeto.PSObject.Properties) { $t[$x.Name] = [string]$x.Value } }; return $t }
+function Get-EnderecoDatabricks([string]$texto) {
+  $texto = $texto.Trim()
+  if ($texto -notmatch '^https?://') { $texto = "https://$texto" }
+  if ($texto -match '^(https://[\w.-]+\.(azuredatabricks\.net|cloud\.databricks\.com|gcp\.databricks\.com))([/?#].*)?$') { return $Matches[1].ToLowerInvariant() }
+  if ($teste -and $texto -match '^(http://127\.0\.0\.1:\d+)([/?#].*)?$') { return $Matches[1] }
+  throw 'O endereço do Databricks não foi reconhecido. Ele termina em azuredatabricks.net, cloud.databricks.com ou gcp.databricks.com.'
+}
+# Confere cada resposta antes de usar: o que chega aqui vai para endereços e comandos SQL.
+function Set-Escolhas($p) {
+  if ("$($p.warehouse)" -notmatch '^[0-9a-fA-F]{1,40}$') { throw 'O código do SQL warehouse só tem números e letras de A a F. Ele aparece no fim do endereço do warehouse.' }
+  foreach ($nome in $p.catalogo, $p.esquema) { if ("$nome" -notmatch '^[\w-]{0,255}$') { throw 'O nome do catálogo e o do esquema aceitam só letras, números, hífen e sublinhado.' } }
+  $genies = ConvertTo-Tabela $p.genies
+  foreach ($id in $genies.Values) { if ($id -notmatch '^[\w-]{0,80}$') { throw 'O código do espaço da Genie não foi reconhecido. Ele aparece no endereço da Genie.' } }
+  $consultas = 0; $perguntas = 0
+  if (-not [int]::TryParse("$($p.maximoDeConsultas)", [ref]$consultas) -or $consultas -lt 1 -or $consultas -gt 5000) { throw 'O máximo de consultas vai de 1 a 5000.' }
+  if (-not [int]::TryParse("$($p.maximoDePerguntas)", [ref]$perguntas) -or $perguntas -lt 1 -or $perguntas -gt 500) { throw 'O máximo de perguntas vai de 1 a 500.' }
+  $script:podeCriarVisoes = $p.criarVisoes -eq $true
+  $script:podeCriarGenie = @($genies.Values) -contains 'criar'
+  $dbx.warehouse = "$($p.warehouse)"; $dbx.catalogo = "$($p.catalogo)"; $dbx.esquema = "$($p.esquema)"
+  $dbx.gruposPorPapel = ConvertTo-Tabela $p.gruposPorPapel; $dbx.grupoAcessoTotal = "$($p.grupoAcessoTotal)"
+  # O pedido de criar uma Genie também não é guardado.
+  foreach ($id in @($genies.Keys)) { if ($genies[$id] -eq 'criar') { $genies[$id] = '' } }
+  $dbx.genies = $genies; $dbx.maximoDeConsultas = $consultas; $dbx.maximoDePerguntas = $perguntas
+}
+function Get-Escolhas { return (@{ relatorios = $enderecos; databricks = $dbx } | ConvertTo-Json -Depth 5) }
+function Save-Escolhas { try { [IO.File]::WriteAllText($arquivoEscolhas, (Get-Escolhas), $utf8) } catch { Write-Host '  Não consegui guardar as escolhas para a próxima vez. Isso não atrapalha esta execução.' } }
+
+if (Test-Path -LiteralPath $arquivoEscolhas) {
+  try {
+    $antes = [IO.File]::ReadAllText($arquivoEscolhas, $utf8) | ConvertFrom-Json
+    $enderecos = ConvertTo-Tabela $antes.relatorios
+    if ($antes.databricks.endereco) { $dbx.endereco = Get-EnderecoDatabricks $antes.databricks.endereco }
+    if ($antes.databricks.warehouse) { Set-Escolhas $antes.databricks }
+  } catch { Write-Host 'As escolhas da última vez não puderam ser lidas. Responda às telas de novo.' }
+  $podeCriarVisoes = $false; $podeCriarGenie = $false
 }
 
 # ---------- relatórios da pasta entrada ----------
 # Um arquivo solto é um relatório. Uma pasta também: nela cabem o PBIX e, se for o caso, o arquivo do modelo.
 $extensoes = '.pbix', '.pbit', '.bim', '.tmdl', '.zip'
-$entradas = [ordered]@{}
-foreach ($item in @(Get-ChildItem -LiteralPath (Join-Path $raiz 'entrada') -ErrorAction SilentlyContinue | Sort-Object Name)) {
-  if ($item.PSIsContainer) { $nome = $item.Name; $arquivos = @(Get-ChildItem -LiteralPath $item.FullName -File | Where-Object { $_.Extension -in $extensoes } | Sort-Object Name) }
-  else { $nome = $item.BaseName; $arquivos = @($item | Where-Object { $_.Extension -in $extensoes }) }
-  if (-not $arquivos.Count) { continue }
-  $id = ($nome -replace '[^\w-]+', '-').Trim('-')
-  if (-not $id -or $entradas.Contains($id)) { Parar "Há dois relatórios com o mesmo nome na pasta entrada: $nome. Mude o nome de um deles." }
-  $entradas[$id] = [pscustomobject]@{ Id = $id; Nome = $nome; Arquivos = $arquivos }
+$pastaEntrada = Join-Path $raiz 'entrada'
+function Get-Id([string]$nome) { return ($nome -replace '[^\w-]+', '-').Trim('-') }
+function Read-Entradas {
+  $achadas = [ordered]@{}
+  foreach ($item in @(Get-ChildItem -LiteralPath $pastaEntrada -ErrorAction SilentlyContinue | Sort-Object Name)) {
+    if ($item.PSIsContainer) { $nome = $item.Name; $arquivos = @(Get-ChildItem -LiteralPath $item.FullName -File | Where-Object { $_.Extension -in $extensoes } | Sort-Object Name) }
+    else { $nome = $item.BaseName; $arquivos = @($item | Where-Object { $_.Extension -in $extensoes }) }
+    if (-not $arquivos.Count) { continue }
+    $id = Get-Id $nome; if (-not $id) { $id = 'relatorio' }
+    $unico = $id; for ($n = 2; $achadas.Contains($unico); $n++) { $unico = "$id-$n" }
+    $achadas[$unico] = [pscustomobject]@{ Id = $unico; Nome = $nome; Arquivos = $arquivos }
+  }
+  $script:entradas = $achadas
 }
-if (-not $entradas.Count) { Parar 'A pasta entrada está vazia. Copie para ela o PBIX do relatório e rode de novo.' }
-$pedidos = @($Relatorio | ForEach-Object { $_ -split ',' } | ForEach-Object { ($_.Trim() -replace '[^\w-]+', '-').Trim('-') } | Where-Object { $_ })
-foreach ($id in $pedidos) { if (-not $entradas.Contains($id)) { Parar "Não achei $id na pasta entrada. Ela tem: $(@($entradas.Keys) -join ', ')." } }
+function Get-ListaRelatorios { return '[' + (@($entradas.Values | ForEach-Object { '{"id":' + (ConvertTo-Json $_.Id -Compress) + ',"nome":' + (ConvertTo-Json $_.Nome -Compress) + ',"area":"","modelo":""}' }) -join ',') + ']' }
+
+# Copia para a pasta entrada o arquivo escolhido na tela. Com $relatorio, junta o arquivo do modelo a um relatório que já está lá.
+function Add-Arquivo($pedido, [string]$nome, [string]$relatorio) {
+  if ($nome -match '[\\/:*?"<>|\x00-\x1f]' -or [IO.Path]::GetExtension($nome) -notin $extensoes -or -not (Get-Id ([IO.Path]::GetFileNameWithoutExtension($nome)))) { throw "Este arquivo não serve: $nome. Escolha um PBIX, um PBIT, um BIM ou o projeto em .zip." }
+  if ($pedido.ContentLength64 -gt 300MB) { throw 'O arquivo passa de 300 MB. Use o PBIX sem os dados, um PBIT ou o projeto PBIP em .zip.' }
+  New-Item -ItemType Directory -Force $pastaEntrada | Out-Null
+  $pasta = $pastaEntrada
+  if ($relatorio) {
+    if (-not $entradas.Contains($relatorio)) { throw 'Relatório inválido.' }
+    $primeiro = $entradas[$relatorio].Arquivos[0]
+    $pasta = $primeiro.DirectoryName
+    if ($pasta -eq (Get-Item -LiteralPath $pastaEntrada).FullName) {
+      # O relatório estava solto: ganha uma pasta própria, com o mesmo nome.
+      $pasta = Join-Path $pastaEntrada $primeiro.BaseName
+      if (Test-Path -LiteralPath $pasta) { throw "Já existe uma pasta chamada $($primeiro.BaseName) dentro de entrada. Mude o nome dela e tente de novo." }
+      New-Item -ItemType Directory $pasta | Out-Null
+      Move-Item -LiteralPath $primeiro.FullName -Destination $pasta
+      Read-Entradas
+    }
+    # O modelo pode ter o mesmo nome do relatório: um não pode tomar o lugar do outro.
+    if (Test-Path -LiteralPath (Join-Path $pasta $nome)) { $nome = "modelo-$nome" }
+  }
+  $destino = Join-Path $pasta $nome; $parcial = "$destino.parcial"
+  $saida = [IO.File]::Create($parcial)
+  try { $pedido.InputStream.CopyTo($saida) } finally { $saida.Close() }
+  # A cópia anterior não se perde: fica ao lado, com outro final, e o kit não a lê.
+  if (Test-Path -LiteralPath $destino) { Move-Item -LiteralPath $destino -Destination "$destino.anterior" -Force }
+  Move-Item -LiteralPath $parcial -Destination $destino
+  Read-Entradas
+  $novo = (Get-Item -LiteralPath $destino).FullName
+  $dono = $entradas.Values | Where-Object { @($_.Arquivos | ForEach-Object { $_.FullName }) -contains $novo } | Select-Object -First 1
+  return [string]$dono.Id
+}
+Read-Entradas
+$pedidos = @($Relatorio | ForEach-Object { $_ -split ',' } | ForEach-Object { Get-Id $_.Trim() } | Where-Object { $_ })
+foreach ($id in $pedidos) { if (-not $entradas.Contains($id)) { Parar "Não achei $id na pasta entrada. Abra sem indicar um relatório e escolha na tela." } }
 if (-not $pedidos.Count) { $pedidos = @($entradas.Keys) }
 
 # ---------- login ----------
@@ -165,26 +237,25 @@ function Get-Modelo($area, $modelo, $formato) {
   return New-Recusa 0 'O Fabric passou de 5 minutos para montar a definição.'
 }
 
-# Descobre a área e o modelo publicado: pelo endereço escrito em config.json ou pelo que o próprio PBIX diz.
-function Find-Modelo($id, [string]$modelo, [string]$nomeArea) {
+# Descobre a área e o modelo publicado: pelo endereço informado na tela ou pelo que o próprio PBIX diz.
+function Find-Modelo($id, [string]$modelo, [string]$nomeArea, [string]$endereco) {
   $codigo = '[0-9a-fA-F-]{36}'
-  $endereco = if ($opcoes.relatorios) { [string]$opcoes.relatorios.$id } else { '' }
   if ($endereco) {
-    if ($endereco -notmatch "^https://app\.powerbi\.com/groups/($codigo)/reports/($codigo)") { return @{ falta = 'O endereço do relatório em config.json não foi reconhecido. Copie do navegador, com o relatório aberto na área de trabalho, no formato https://app.powerbi.com/groups/.../reports/... A área pessoal (groups/me) não serve.' } }
+    if ($endereco -notmatch "^https://app\.powerbi\.com/groups/($codigo)/reports/($codigo)") { return @{ falta = 'O endereço do relatório não foi reconhecido. Ele começa com https://app.powerbi.com/groups/ e tem /reports/ no meio. A área pessoal (groups/me) não serve.' } }
     $area = $Matches[1]; $relatorio = $Matches[2]
     $r = Invoke-Servico 'GET' "$Api/v1.0/myorg/groups/$area/reports/$relatorio" ''
-    if ($r.Codigo -ne 200) { return @{ falta = "O Power BI não encontrou o relatório do endereço em config.json ($($r.Codigo)), ou a sua conta não pode vê-lo." } }
+    if ($r.Codigo -ne 200) { return @{ falta = "O Power BI não encontrou o relatório desse endereço ($($r.Codigo)), ou a sua conta não pode vê-lo." } }
     $j = $r.Texto | ConvertFrom-Json
     # O modelo pode estar em outra área.
     if ($j.datasetWorkspaceId) { $area = [string]$j.datasetWorkspaceId }
+    if ($entradas.Contains("$id")) { $enderecos["$id"] = $endereco; Save-Escolhas }
     return @{ area = $area; modelo = [string]$j.datasetId }
   }
-  $ajuda = "Escreva o endereço do relatório em config.json, assim: `"relatorios`": { `"$id`": `"https://app.powerbi.com/groups/.../reports/...`" }"
-  if ($modelo -notmatch "^$codigo$" -or -not $nomeArea) { return @{ falta = "O arquivo não diz em que área do Power BI o modelo está publicado. $ajuda" } }
+  if ($modelo -notmatch "^$codigo$" -or -not $nomeArea) { return @{ falta = "O arquivo não diz em que área do Power BI o modelo está publicado." } }
   $filtro = [Uri]::EscapeDataString("name eq '$($nomeArea.Replace("'", "''"))'")
   $r = Invoke-Servico 'GET' "$Api/v1.0/myorg/groups?`$filter=$filtro" ''
   $areas = @(if ($r.Codigo -eq 200) { ($r.Texto | ConvertFrom-Json).value | Where-Object { $_.id } })
-  if ($areas.Count -ne 1) { return @{ falta = "Não encontrei a área `"$nomeArea`" com a sua conta. $ajuda" } }
+  if ($areas.Count -ne 1) { return @{ falta = "Não encontrei a área `"$nomeArea`" com a sua conta." } }
   return @{ area = [string]$areas[0].id; modelo = $modelo }
 }
 
@@ -204,6 +275,15 @@ function Get-AcessoDatabricks {
   # Um login recusado não é tentado de novo a cada consulta.
   if ($script:falhaDbx) { throw $script:falhaDbx }
   try { return Connect-Databricks } catch { $script:falhaDbx = $_.Exception.Message; throw }
+}
+# O acesso obtido em um endereço nunca é usado em outro.
+function Enter-Databricks([string]$texto) {
+  $novo = Get-EnderecoDatabricks $texto
+  if ($novo -ne $dbx.endereco) { $script:acessoDbx = ''; $script:venceDbx = [DateTime]::MinValue }
+  $script:falhaDbx = ''; $dbx.endereco = $novo
+  Get-AcessoDatabricks | Out-Null
+  Save-Escolhas
+  return $novo
 }
 function Connect-Databricks {
   $url64 = { param($b) [Convert]::ToBase64String($b).TrimEnd('=').Replace('+', '-').Replace('/', '_') }
@@ -243,9 +323,44 @@ function Connect-Databricks {
   $script:venceDbx = [DateTime]::UtcNow.AddSeconds([Math]::Max(60, [int]$j.expires_in - 300))
   return $script:acessoDbx
 }
-function Invoke-Databricks([string]$metodo, [string]$caminho, [string]$corpo = '') {
-  if (-not $dbx.endereco) { return [pscustomobject]@{ Codigo = 400; Texto = '{"erro":"Falta o endereço do Databricks em config.json."}' } }
-  return Invoke-Servico $metodo "$($dbx.endereco)/api/2.0/$caminho" $corpo (Get-AcessoDatabricks)
+function Invoke-Databricks([string]$metodo, [string]$caminho, [string]$corpo = '', [string]$versao = '2.0') {
+  if (-not $dbx.endereco) { return [pscustomobject]@{ Codigo = 400; Texto = '{"erro":"Falta o endereço do Databricks."}' } }
+  return Invoke-Servico $metodo "$($dbx.endereco)/api/$versao/$caminho" $corpo (Get-AcessoDatabricks)
+}
+
+# O que a conta da pessoa enxerga, para ela escolher na tela em vez de digitar.
+function Get-Lista([string]$tipo, [string]$catalogo) {
+  $versao = '2.0'; $campoId = 'name'; $campoNome = 'name'
+  switch ($tipo) {
+    'warehouses' { $caminho = 'sql/warehouses'; $campo = 'warehouses'; $campoId = 'id' }
+    'genies' { $caminho = 'genie/spaces?page_size=100'; $campo = 'spaces'; $campoId = 'space_id'; $campoNome = 'title' }
+    'catalogos' { $caminho = 'unity-catalog/catalogs?max_results=0'; $campo = 'catalogs'; $versao = '2.1' }
+    'esquemas' { $caminho = "unity-catalog/schemas?max_results=0&catalog_name=$([Uri]::EscapeDataString($catalogo))"; $campo = 'schemas'; $versao = '2.1' }
+    'grupos' { $caminho = 'preview/scim/v2/Groups?attributes=displayName&count=100'; $campo = 'Resources'; $campoId = 'displayName'; $campoNome = 'displayName' }
+    default { throw 'Lista desconhecida.' }
+  }
+  $itens = New-Object System.Collections.ArrayList; $proxima = ''; $falta = ''
+  # O limite de páginas evita prender a tela em empresas muito grandes. O que ficar de fora pode ser digitado.
+  for ($i = 0; $i -lt 20; $i++) {
+    $r = Invoke-Databricks 'GET' "$caminho$proxima" '' $versao
+    if ($r.Codigo -ne 200) { $falta = "a sua conta não pôde listar ($($r.Codigo))."; break }
+    $j = $r.Texto | ConvertFrom-Json
+    $lidos = @($j.$campo | Where-Object { $_ })
+    foreach ($x in $lidos) {
+      if ($tipo -eq 'catalogos' -and $x.name -in 'system', 'samples') { continue }
+      if ($tipo -eq 'esquemas' -and $x.name -eq 'information_schema') { continue }
+      $detalhe = if ($tipo -eq 'warehouses') { if ($x.state -eq 'RUNNING') { 'ligado' } else { 'desligado' } } else { '' }
+      [void]$itens.Add(@{ id = [string]$x.$campoId; nome = [string]$x.$campoNome; detalhe = $detalhe })
+    }
+    if ($tipo -eq 'grupos') {
+      if (-not $lidos.Count -or ($i + 1) * 100 -ge [int]$j.totalResults) { break }
+      $proxima = "&startIndex=$(($i + 1) * 100 + 1)"
+    } else {
+      if (-not $j.next_page_token) { break }
+      $proxima = "$(if ($caminho.Contains('?')) { '&' } else { '?' })page_token=$([Uri]::EscapeDataString([string]$j.next_page_token))"
+    }
+  }
+  return (@{ itens = @($itens | Sort-Object { $_.nome }); falta = $falta } | ConvertTo-Json -Depth 4 -Compress)
 }
 
 # Só leitura: começa com SELECT ou WITH, um comando só, e nenhuma palavra que grave fora de textos, nomes e comentários.
@@ -260,10 +375,10 @@ function Send-Sql([string]$sql) {
   return Invoke-Databricks 'POST' 'sql/statements' $corpo
 }
 function Send-Criacao([string]$sql) {
-  if ($dbx.criarVisoes -ne $true) { return [pscustomobject]@{ Codigo = 400; Texto = '{"erro":"A criação de visões está desligada em config.json."}' } }
+  if (-not $podeCriarVisoes) { return [pscustomobject]@{ Codigo = 400; Texto = '{"erro":"A criação de visões não foi escolhida na tela."}' } }
   $alvo = [regex]::Escape("``$($dbx.catalogo)``.``$($dbx.esquema)``.``")
   # Só visões novas, só no esquema indicado e sem trocar nenhuma que já exista.
-  if (-not $dbx.catalogo -or -not $dbx.esquema -or $sql -cnotmatch "^CREATE VIEW $alvo(base|metricas)_\w+``\s") { return [pscustomobject]@{ Codigo = 400; Texto = '{"erro":"Só é permitido criar as visões do kit no esquema indicado em config.json."}' } }
+  if (-not $dbx.catalogo -or -not $dbx.esquema -or $sql -cnotmatch "^CREATE VIEW $alvo(base|metricas)_\w+``\s") { return [pscustomobject]@{ Codigo = 400; Texto = '{"erro":"Só é permitido criar as visões do kit no esquema escolhido na tela."}' } }
   return Send-Sql $sql
 }
 
@@ -279,7 +394,6 @@ New-Item -ItemType Directory -Force $perfil | Out-Null
 # ---------- servidor local do painel ----------
 $execucao = Get-Date -Format 'yyyy-MM-dd_HH-mm-ss'
 $resultados = Join-Path $raiz "resultados/$execucao"
-New-Item -ItemType Directory -Force $resultados | Out-Null
 function Get-Destino([string]$nome) {
   if ($nome -notmatch '^[\w-]+(/[\w-]+)?\.(png|json|html|csv|sql|md)$') { throw "Nome de arquivo inválido: $nome" }
   $destino = Join-Path $resultados $nome
@@ -316,25 +430,25 @@ function Send-Json($c, [string]$json, [int]$codigo = 200) { Send-Resposta $c $co
 
 $argumentos = @("--user-data-dir=`"$perfil`"", '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--window-size=1000,800', "--app=`"${base}painel/databricks.html`"")
 $processo = Start-Process -FilePath $Navegador -ArgumentList $argumentos -PassThru
-Write-Host "Painel aberto. Deixe esta janela e a do painel abertas até terminar."
-Write-Host "Resultados em $resultados"
+Write-Host "Painel aberto. Responda às perguntas nele e deixe as duas janelas abertas até terminar."
 
-$fim = $false; $sinal = [DateTime]::UtcNow
+$fim = $false; $vazias = 0
 try {
   $espera = $servidor.BeginGetContext($null, $null)
   while (-not $fim) {
     if (-not $espera.AsyncWaitHandle.WaitOne(2000)) {
-      # O painel dá sinal a cada poucos segundos; sem ele, a janela foi fechada.
-      if (([DateTime]::UtcNow - $sinal).TotalSeconds -gt 180) { Write-Host 'O painel foi fechado antes do fim.'; break }
+      # O painel dá sinal a cada poucos segundos; sem ele, a janela foi fechada. Conta esperas, e não horas: o computador pode ter dormido.
+      $vazias++
+      if ($vazias -gt 90) { Write-Host 'O painel foi fechado antes do fim.'; break }
       continue
     }
     $c = $servidor.EndGetContext($espera)
     $espera = $servidor.BeginGetContext($null, $null)
-    $sinal = [DateTime]::UtcNow
+    $vazias = 0
     try {
       $caminho = [Web.HttpUtility]::UrlDecode($c.Request.Url.AbsolutePath).Substring($segredo.Length + 2)
       $p = $null
-      if ($c.Request.HttpMethod -eq 'POST') {
+      if ($c.Request.HttpMethod -eq 'POST' -and $caminho -ne 'api/adicionar') {
         $leitor = New-Object IO.StreamReader $c.Request.InputStream, $utf8
         $corpo = $leitor.ReadToEnd()
         if ($caminho -ne 'api/salvar') { $p = $corpo | ConvertFrom-Json }
@@ -342,10 +456,18 @@ try {
       switch -Regex ($caminho) {
         '^api/sinal$' { Send-Json $c '{}'; break }
         '^api/config$' {
-          $lista = @($pedidos | ForEach-Object { '{"id":' + (ConvertTo-Json $_ -Compress) + ',"nome":' + (ConvertTo-Json $entradas[$_].Nome -Compress) + '}' })
-          Send-Json $c ('{"config":' + $config + ',"relatorios":[' + ($lista -join ',') + ']}'); break
+          Send-Json $c ('{"escolhas":' + (Get-Escolhas) + ',"relatorios":' + (Get-ListaRelatorios) + ',"pedidos":[' + (@($pedidos | ForEach-Object { ConvertTo-Json $_ -Compress }) -join ',') + ']}'); break
         }
-        '^api/localizar$' { Send-Json $c (Find-Modelo $p.id $p.modelo $p.area | ConvertTo-Json -Compress); break }
+        '^api/relatorios$' { Send-Json $c ('{"relatorios":' + (Get-ListaRelatorios) + '}'); break }
+        '^api/adicionar$' {
+          # Lido do endereço bruto, sempre em UTF-8, para não errar os acentos do nome.
+          $q = [Web.HttpUtility]::ParseQueryString($c.Request.Url.Query, $utf8)
+          Send-Json $c (@{ id = Add-Arquivo $c.Request $q['nome'] $q['relatorio'] } | ConvertTo-Json -Compress); break
+        }
+        '^api/escolhas$' { Set-Escolhas $p; Save-Escolhas; Send-Json $c '{"ok":true}'; break }
+        '^api/databricks/entrar$' { Send-Json $c (@{ endereco = Enter-Databricks $p.endereco } | ConvertTo-Json -Compress); break }
+        '^api/databricks/listar$' { Send-Json $c (Get-Lista $p.tipo $p.catalogo); break }
+        '^api/localizar$' { Send-Json $c (Find-Modelo $p.id $p.modelo $p.area $p.endereco | ConvertTo-Json -Compress); break }
         '^api/modelo$' { Send-Json $c (Get-Modelo $p.area $p.modelo $p.formato); break }
         '^api/entrada$' { Send-Json $c (Get-Entrada $p.id); break }
         '^api/atualizacao$' { $r = Invoke-Servico 'GET' "$Api/v1.0/myorg/groups/$($p.area)/datasets/$($p.modelo)/refreshes?`$top=1" ''; Send-Json $c $r.Texto $r.Codigo; break }
@@ -363,9 +485,10 @@ try {
           $r = Invoke-Databricks 'GET' $caminhoGenie; Send-Json $c $r.Texto $r.Codigo; break
         }
         '^api/genie/criar$' {
-          if ($dbx.criarGenie -ne $true) { Send-Json $c '{"erro":"A criação da Genie está desligada em config.json."}' 400; break }
+          if (-not $podeCriarGenie) { Send-Json $c '{"erro":"A criação da Genie não foi escolhida na tela."}' 400; break }
           $r = Invoke-Databricks 'POST' 'genie/spaces' (@{ title = [string]$p.title; description = [string]$p.description; warehouse_id = "$($dbx.warehouse)"; serialized_space = [string]$p.serialized_space } | ConvertTo-Json); Send-Json $c $r.Texto $r.Codigo; break
         }
+        '^api/genie/lembrar$' { if ($entradas.Contains("$($p.id)")) { $dbx.genies["$($p.id)"] = Get-Codigo $p.espaco; Save-Escolhas }; Send-Json $c '{}'; break }
         '^api/consulta$' { $r = Invoke-Consulta $p.area $p.modelo $p.dax; Send-Json $c $r.Texto $r.Codigo; break }
         '^api/salvar$' { [IO.File]::WriteAllText((Get-Destino $c.Request.QueryString['arquivo']), $corpo, $utf8); Send-Json $c '{"ok":true}'; break }
         '^api/passo$' { Write-Host "  $($p.texto)"; Send-Json $c '{}'; break }
