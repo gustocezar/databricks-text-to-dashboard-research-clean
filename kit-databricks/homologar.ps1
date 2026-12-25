@@ -1,5 +1,6 @@
 ﻿<#
 Do Power BI ao Databricks: lê a definição do modelo publicado, converte as medidas e compara os números com o Power BI.
+Também recria o relatório, como projeto do Power BI Desktop e como página HTML, e compara a tela de cada versão com a do original.
 Tudo o que ele precisa saber é pedido na tela. Só grava no Databricks (visões novas ou um espaço da Genie) se a pessoa marcar isso naquela execução.
 Os relatórios escolhidos são copiados para a pasta entrada, e os resultados ficam na pasta resultados.
 
@@ -23,7 +24,7 @@ $raiz = $PSScriptRoot
 
 # Resumo (SHA-256) de INTEGRIDADE.json, que lista o resumo de cada arquivo do kit. Como fica dentro deste script,
 # a assinatura do script protege o kit inteiro. Preenchido por fonte/selar.mjs.
-$selo = '69df8a90aa5de7fc6d04f39f4ebc966db66a32eaa2ed7b97207f639d1ae45273'
+$selo = 'fa10044430ba58b5c9702c7e007bdddcd7f4fb3201ff31c00789f34642c44bba'
 
 function Parar($texto) { Write-Host ''; Write-Host $texto -ForegroundColor Yellow; exit 1 }
 
@@ -52,6 +53,7 @@ $teste = $Api -like 'http://127.0.0.1:*'
 $arquivoEscolhas = Join-Path $raiz 'escolhas.json'
 $dbx = @{ endereco = ''; warehouse = ''; catalogo = ''; esquema = ''; gruposPorPapel = @{}; grupoAcessoTotal = ''; genies = @{}; maximoDeConsultas = 400; maximoDePerguntas = 20 }
 $enderecos = @{}
+$fazer = @{ databricks = $true; copia = $true }
 # Permissão para gravar no Databricks: vale só para esta execução e nunca é guardada.
 $podeCriarVisoes = $false; $podeCriarGenie = $false
 
@@ -80,13 +82,15 @@ function Set-Escolhas($p) {
   foreach ($id in @($genies.Keys)) { if ($genies[$id] -eq 'criar') { $genies[$id] = '' } }
   $dbx.genies = $genies; $dbx.maximoDeConsultas = $consultas; $dbx.maximoDePerguntas = $perguntas
 }
-function Get-Escolhas { return (@{ relatorios = $enderecos; databricks = $dbx } | ConvertTo-Json -Depth 5) }
+function Set-Fazer($p) { $fazer.databricks = $p.databricks -eq $true; $fazer.copia = $p.copia -eq $true }
+function Get-Escolhas { return (@{ fazer = $fazer; relatorios = $enderecos; databricks = $dbx } | ConvertTo-Json -Depth 5) }
 function Save-Escolhas { try { [IO.File]::WriteAllText($arquivoEscolhas, (Get-Escolhas), $utf8) } catch { Write-Host '  Não consegui guardar as escolhas para a próxima vez. Isso não atrapalha esta execução.' } }
 
 if (Test-Path -LiteralPath $arquivoEscolhas) {
   try {
     $antes = [IO.File]::ReadAllText($arquivoEscolhas, $utf8) | ConvertFrom-Json
     $enderecos = ConvertTo-Tabela $antes.relatorios
+    if ($antes.fazer) { Set-Fazer $antes.fazer }
     if ($antes.databricks.endereco) { $dbx.endereco = Get-EnderecoDatabricks $antes.databricks.endereco }
     if ($antes.databricks.warehouse) { Set-Escolhas $antes.databricks }
   } catch { Write-Host 'As escolhas da última vez não puderam ser lidas. Responda às telas de novo.' }
@@ -237,21 +241,27 @@ function Get-Modelo($area, $modelo, $formato) {
   return New-Recusa 0 'O Fabric passou de 5 minutos para montar a definição.'
 }
 
+# Um relatório publicado, pelo endereço que a pessoa colou.
+$formatoDoCodigo = '[0-9a-fA-F-]{36}'
+function Get-Publicado([string]$endereco) {
+  if ($endereco -notmatch "^https://app\.powerbi\.com/groups/($formatoDoCodigo)/reports/($formatoDoCodigo)") { return @{ falta = 'O endereço do relatório não foi reconhecido. Ele começa com https://app.powerbi.com/groups/ e tem /reports/ no meio. A área pessoal (groups/me) não serve.' } }
+  $area = $Matches[1]; $relatorio = $Matches[2]
+  $r = Invoke-Servico 'GET' "$Api/v1.0/myorg/groups/$area/reports/$relatorio" ''
+  if ($r.Codigo -ne 200) { return @{ falta = "O Power BI não encontrou o relatório desse endereço ($($r.Codigo)), ou a sua conta não pode vê-lo." } }
+  $j = $r.Texto | ConvertFrom-Json
+  return @{ area = $area; modelo = [string]$j.datasetId; areaDoModelo = $(if ($j.datasetWorkspaceId) { [string]$j.datasetWorkspaceId } else { $area }); publicado = @{ id = $relatorio; name = [string]$j.name; embedUrl = [string]$j.embedUrl } }
+}
+
 # Descobre a área e o modelo publicado: pelo endereço informado na tela ou pelo que o próprio PBIX diz.
 function Find-Modelo($id, [string]$modelo, [string]$nomeArea, [string]$endereco) {
-  $codigo = '[0-9a-fA-F-]{36}'
   if ($endereco) {
-    if ($endereco -notmatch "^https://app\.powerbi\.com/groups/($codigo)/reports/($codigo)") { return @{ falta = 'O endereço do relatório não foi reconhecido. Ele começa com https://app.powerbi.com/groups/ e tem /reports/ no meio. A área pessoal (groups/me) não serve.' } }
-    $area = $Matches[1]; $relatorio = $Matches[2]
-    $r = Invoke-Servico 'GET' "$Api/v1.0/myorg/groups/$area/reports/$relatorio" ''
-    if ($r.Codigo -ne 200) { return @{ falta = "O Power BI não encontrou o relatório desse endereço ($($r.Codigo)), ou a sua conta não pode vê-lo." } }
-    $j = $r.Texto | ConvertFrom-Json
-    # O modelo pode estar em outra área.
-    if ($j.datasetWorkspaceId) { $area = [string]$j.datasetWorkspaceId }
+    $x = Get-Publicado $endereco
+    if ($x.falta) { return $x }
     if ($entradas.Contains("$id")) { $enderecos["$id"] = $endereco; Save-Escolhas }
-    return @{ area = $area; modelo = [string]$j.datasetId }
+    # O modelo pode estar em outra área.
+    return @{ area = $x.areaDoModelo; modelo = $x.modelo; areaDoRelatorio = $x.area; publicado = $x.publicado }
   }
-  if ($modelo -notmatch "^$codigo$" -or -not $nomeArea) { return @{ falta = "O arquivo não diz em que área do Power BI o modelo está publicado." } }
+  if ($modelo -notmatch "^$formatoDoCodigo$" -or -not $nomeArea) { return @{ falta = "O arquivo não diz em que área do Power BI o modelo está publicado." } }
   $filtro = [Uri]::EscapeDataString("name eq '$($nomeArea.Replace("'", "''"))'")
   $r = Invoke-Servico 'GET' "$Api/v1.0/myorg/groups?`$filter=$filtro" ''
   $areas = @(if ($r.Codigo -eq 200) { ($r.Texto | ConvertFrom-Json).value | Where-Object { $_.id } })
@@ -391,11 +401,121 @@ if (-not $Navegador) {
 $perfil = Join-Path ([IO.Path]::GetTempPath()) ("kit-databricks-" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Force $perfil | Out-Null
 
+# ---------- comparação da tela ----------
+# Uma segunda janela, com perfil próprio, só quando a pessoa pede a comparação na tela do kit.
+# Só ela abre o canal de automação do navegador, usado para fotografar e ler o texto da página. A janela principal nunca o abre.
+$perfilDaComparacao = "$perfil-comparacao"
+$processoDaComparacao = $null; $comparando = $false; $semSinal = 0; $trabalhos = '[]'; $resultadoDaComparacao = ''
+function Open-Comparacao([string]$pedido) {
+  if ($script:comparando) { throw 'A comparação já está aberta.' }
+  $script:trabalhos = $pedido; $script:resultadoDaComparacao = ''; $script:semSinal = 0
+  New-Item -ItemType Directory -Force $perfilDaComparacao | Out-Null
+  # Escala fixa: sem isso, um Windows com zoom de 125% ou 150% desalinha as fotos.
+  $opcoes = @('--remote-debugging-port=0', "--user-data-dir=`"$perfilDaComparacao`"", '--force-device-scale-factor=1', '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--window-size=1400,950', "--app=`"${base}painel/comparar.html`"")
+  $script:processoDaComparacao = Start-Process -FilePath $Navegador -ArgumentList $opcoes -PassThru
+  $script:comparando = $true
+}
+function Close-Comparacao {
+  $script:comparando = $false
+  if ($script:aba) { try { Send-Aba $script:aba 'Browser.close' @{} | Out-Null } catch { }; $script:aba.Dispose(); $script:aba = $null }
+  if ($script:processoDaComparacao -and -not $script:processoDaComparacao.HasExited) { Start-Sleep -Seconds 1; Stop-Process -Id $script:processoDaComparacao.Id -ErrorAction SilentlyContinue }
+}
+# O Edge pode continuar aberto em segundo plano depois que a janela fecha. Na dúvida, considera aberta.
+function Test-JanelaDaComparacao {
+  $arquivo = Join-Path $perfilDaComparacao 'DevToolsActivePort'
+  if (-not (Test-Path -LiteralPath $arquivo)) { return $true }
+  try {
+    $script:portaAba = [int](Get-Content -LiteralPath $arquivo -TotalCount 1)
+    return @(Get-Abas | Where-Object { $_.type -eq 'page' -and $_.url -like '*/comparar.html*' }).Count -gt 0
+  } catch { return $true }
+}
+function Get-EstadoDaComparacao {
+  if ($script:resultadoDaComparacao) { return $script:resultadoDaComparacao }
+  # A janela dá sinal a cada poucos segundos. Conta perguntas sem sinal, e não horas: o computador pode ter dormido.
+  $script:semSinal++
+  $fechou = $script:semSinal -gt 10 -and ($script:processoDaComparacao.HasExited -or -not (Test-JanelaDaComparacao))
+  if ($fechou -or $script:semSinal -gt 70) { Close-Comparacao; return '{"fechada":true}' }
+  return '{}'
+}
+
+# Conversa com a aba pelo canal de automação do próprio Edge, só neste computador.
+function Connect-Aba($endereco) {
+  $ws = New-Object System.Net.WebSockets.ClientWebSocket
+  $ws.Options.KeepAliveInterval = [TimeSpan]::FromSeconds(20)
+  $prazo = New-Object System.Threading.CancellationTokenSource 15000
+  $ws.ConnectAsync([Uri]$endereco, $prazo.Token).GetAwaiter().GetResult() | Out-Null
+  return $ws
+}
+$contador = 0
+function Send-Aba($ws, [string]$metodo, $parametros) {
+  $script:contador++
+  $n = $script:contador
+  $mensagem = @{ id = $n; method = $metodo; params = $parametros } | ConvertTo-Json -Depth 10 -Compress
+  $prazo = New-Object System.Threading.CancellationTokenSource 60000
+  $bytes = $utf8.GetBytes($mensagem)
+  $ws.SendAsync((New-Object 'System.ArraySegment[byte]' (, $bytes)), [Net.WebSockets.WebSocketMessageType]::Text, $true, $prazo.Token).GetAwaiter().GetResult() | Out-Null
+  $buffer = New-Object byte[] 262144
+  while ($true) {
+    $memoria = New-Object IO.MemoryStream
+    do {
+      $parte = $ws.ReceiveAsync((New-Object 'System.ArraySegment[byte]' (, $buffer)), $prazo.Token).GetAwaiter().GetResult()
+      $memoria.Write($buffer, 0, $parte.Count)
+    } while (-not $parte.EndOfMessage)
+    $texto = $utf8.GetString($memoria.ToArray())
+    # Avisos do navegador chegam pelo mesmo canal; interessa só a resposta deste pedido.
+    if ($texto -match "^\{`"id`":$n[,}]") {
+      if ($texto -match '^\{"id":\d+,"error"') { throw "O navegador recusou ${metodo}: $($texto.Substring(0, [Math]::Min(300, $texto.Length)))" }
+      return $texto
+    }
+  }
+}
+function Get-Abas { return @(((New-Object System.Net.WebClient).DownloadString("http://127.0.0.1:$script:portaAba/json/list") | ConvertFrom-Json) | ForEach-Object { $_ }) }
+
+$aba = $null; $portaAba = 0; $semImagem = ''
+function Connect-Painel {
+  if ($script:aba -and $script:aba.State -eq 'Open') { return $true }
+  if ($script:semImagem) { return $false }
+  $arquivo = Join-Path $perfilDaComparacao 'DevToolsActivePort'
+  for ($i = 0; $i -lt 20 -and -not (Test-Path -LiteralPath $arquivo); $i++) { Start-Sleep -Milliseconds 500 }
+  if (-not (Test-Path -LiteralPath $arquivo)) {
+    $script:semImagem = 'O Edge não abriu o canal de automação. A empresa pode ter bloqueado esse recurso (política RemoteDebuggingAllowed).'
+    Write-Host "  $script:semImagem Sigo sem fotos e sem ler o texto da tela."
+    return $false
+  }
+  $script:portaAba = [int]([IO.File]::ReadAllLines($arquivo)[0])
+  $alvo = Get-Abas | Where-Object { $_.type -eq 'page' -and $_.url -like "$script:base*" } | Select-Object -First 1
+  if (-not $alvo) { return $false }
+  $script:aba = Connect-Aba $alvo.webSocketDebuggerUrl
+  return $true
+}
+
+function Save-Foto($p) {
+  if (-not (Connect-Painel)) { return (@{ erro = "$script:semImagem" } | ConvertTo-Json -Compress) }
+  $r = Send-Aba $script:aba 'Page.captureScreenshot' @{ format = 'png'; clip = @{ x = [double]$p.x; y = [double]$p.y; width = [double]$p.l; height = [double]$p.a; scale = 1 } }
+  if ($r -notmatch '"data":"([^"]+)"') { throw 'Foto vazia.' }
+  [IO.File]::WriteAllBytes((Get-Destino $p.arquivo), [Convert]::FromBase64String($Matches[1]))
+  return '{"ok":true}'
+}
+
+function Get-Textos($p) {
+  if (-not (Connect-Painel)) { return (@{ erro = "$script:semImagem" } | ConvertTo-Json -Compress) }
+  # O relatório do Power BI fica em um quadro de outra origem, com canal próprio.
+  $alvo = Get-Abas | Where-Object { $_.type -eq 'iframe' -and $_.url -like "$($p.origem)*" } | Select-Object -Last 1
+  if (-not $alvo) { return '{"erro":"Não encontrei o quadro do relatório."}' }
+  $ws = Connect-Aba $alvo.webSocketDebuggerUrl
+  try {
+    $codigo = "JSON.stringify(" + [IO.File]::ReadAllText((Join-Path $raiz 'painel/textos.js'), $utf8).Trim() + "(document))"
+    $r = Send-Aba $ws 'Runtime.evaluate' @{ expression = $codigo; returnByValue = $true } | ConvertFrom-Json
+    if ($r.result.exceptionDetails) { return '{"erro":"A leitura do texto falhou."}' }
+    return '{"textos":' + $r.result.result.value + '}'
+  } finally { $ws.Dispose() }
+}
+
 # ---------- servidor local do painel ----------
 $execucao = Get-Date -Format 'yyyy-MM-dd_HH-mm-ss'
 $resultados = Join-Path $raiz "resultados/$execucao"
 function Get-Destino([string]$nome) {
-  if ($nome -notmatch '^[\w-]+(/[\w-]+)?\.(png|json|html|csv|sql|md)$') { throw "Nome de arquivo inválido: $nome" }
+  if ($nome -notmatch '^[\w-]+(/[\w-]+)?\.(png|json|html|csv|sql|md|zip)$') { throw "Nome de arquivo inválido: $nome" }
   $destino = Join-Path $resultados $nome
   New-Item -ItemType Directory -Force (Split-Path $destino) | Out-Null
   return $destino
@@ -415,8 +535,13 @@ $tipos = @{ '.html' = 'text/html; charset=utf-8'; '.js' = 'text/javascript; char
 # A página só carrega o que está nesta pasta e só conversa com este script.
 $regras = "default-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; form-action 'none'; base-uri 'none'"
 
-function Send-Resposta($c, [int]$codigo, [string]$tipo, [byte[]]$bytes) {
-  $c.Response.Headers['Content-Security-Policy'] = $regras
+# Só a janela da comparação abre quadros, e só do Power BI.
+$quadros = if ($teste) { $Api } else { 'https://*.powerbi.com https://*.fabric.microsoft.com' }
+$regrasDaComparacao = "$regras; frame-src blob: $quadros"
+if ($teste) { $regrasDaComparacao = $regrasDaComparacao.Replace("connect-src 'self'", "connect-src 'self' $Api") }
+
+function Send-Resposta($c, [int]$codigo, [string]$tipo, [byte[]]$bytes, [string]$politica = $regras) {
+  $c.Response.Headers['Content-Security-Policy'] = $politica
   $c.Response.Headers['X-Content-Type-Options'] = 'nosniff'
   $c.Response.StatusCode = $codigo
   $c.Response.ContentType = $tipo
@@ -448,13 +573,13 @@ try {
     try {
       $caminho = [Web.HttpUtility]::UrlDecode($c.Request.Url.AbsolutePath).Substring($segredo.Length + 2)
       $p = $null
-      if ($c.Request.HttpMethod -eq 'POST' -and $caminho -ne 'api/adicionar') {
+      if ($c.Request.HttpMethod -eq 'POST' -and $caminho -notin 'api/adicionar', 'api/gravar') {
         $leitor = New-Object IO.StreamReader $c.Request.InputStream, $utf8
         $corpo = $leitor.ReadToEnd()
-        if ($caminho -ne 'api/salvar') { $p = $corpo | ConvertFrom-Json }
+        if ($caminho -notin 'api/salvar', 'api/comparar/abrir', 'api/comparar/fim') { $p = $corpo | ConvertFrom-Json }
       }
       switch -Regex ($caminho) {
-        '^api/sinal$' { Send-Json $c '{}'; break }
+        '^api/sinal$' { if ($p.janela -eq 'comparar') { $semSinal = 0 }; Send-Json $c '{}'; break }
         '^api/config$' {
           Send-Json $c ('{"escolhas":' + (Get-Escolhas) + ',"relatorios":' + (Get-ListaRelatorios) + ',"pedidos":[' + (@($pedidos | ForEach-Object { ConvertTo-Json $_ -Compress }) -join ',') + ']}'); break
         }
@@ -464,10 +589,13 @@ try {
           $q = [Web.HttpUtility]::ParseQueryString($c.Request.Url.Query, $utf8)
           Send-Json $c (@{ id = Add-Arquivo $c.Request $q['nome'] $q['relatorio'] } | ConvertTo-Json -Compress); break
         }
+        '^api/fazer$' { Set-Fazer $p; Save-Escolhas; Send-Json $c '{}'; break }
         '^api/escolhas$' { Set-Escolhas $p; Save-Escolhas; Send-Json $c '{"ok":true}'; break }
         '^api/databricks/entrar$' { Send-Json $c (@{ endereco = Enter-Databricks $p.endereco } | ConvertTo-Json -Compress); break }
         '^api/databricks/listar$' { Send-Json $c (Get-Lista $p.tipo $p.catalogo); break }
-        '^api/localizar$' { Send-Json $c (Find-Modelo $p.id $p.modelo $p.area $p.endereco | ConvertTo-Json -Compress); break }
+        '^api/localizar$' { Send-Json $c (Find-Modelo $p.id $p.modelo $p.area $p.endereco | ConvertTo-Json -Depth 4 -Compress); break }
+        '^api/publicado$' { Send-Json $c (Get-Publicado $p.endereco | ConvertTo-Json -Depth 4 -Compress); break }
+        '^api/publicados$' { $r = Invoke-Servico 'GET' "$Api/v1.0/myorg/groups/$(Get-Codigo $p.area)/reports" ''; Send-Json $c $r.Texto $r.Codigo; break }
         '^api/modelo$' { Send-Json $c (Get-Modelo $p.area $p.modelo $p.formato); break }
         '^api/entrada$' { Send-Json $c (Get-Entrada $p.id); break }
         '^api/atualizacao$' { $r = Invoke-Servico 'GET' "$Api/v1.0/myorg/groups/$($p.area)/datasets/$($p.modelo)/refreshes?`$top=1" ''; Send-Json $c $r.Texto $r.Codigo; break }
@@ -491,11 +619,29 @@ try {
         '^api/genie/lembrar$' { if ($entradas.Contains("$($p.id)")) { $dbx.genies["$($p.id)"] = Get-Codigo $p.espaco; Save-Escolhas }; Send-Json $c '{}'; break }
         '^api/consulta$' { $r = Invoke-Consulta $p.area $p.modelo $p.dax; Send-Json $c $r.Texto $r.Codigo; break }
         '^api/salvar$' { [IO.File]::WriteAllText((Get-Destino $c.Request.QueryString['arquivo']), $corpo, $utf8); Send-Json $c '{"ok":true}'; break }
+        '^api/gravar$' {
+          $saida = [IO.File]::Create((Get-Destino $c.Request.QueryString['arquivo']))
+          try { $c.Request.InputStream.CopyTo($saida) } finally { $saida.Close() }
+          Send-Json $c '{"ok":true}'; break
+        }
+        '^api/comparar/abrir$' { Open-Comparacao $corpo; Send-Json $c '{}'; break }
+        '^api/comparar/estado$' { Send-Json $c (Get-EstadoDaComparacao); break }
+        '^api/(acesso|tela|foto|textos|comparar/(trabalhos|fim))$' { if (-not $comparando) { Send-Json $c '{"erro":"A comparação da tela não foi pedida."}' 404; break } }
+        '^api/comparar/trabalhos$' { Send-Json $c $trabalhos; break }
+        '^api/comparar/fim$' { $resultadoDaComparacao = $corpo; Send-Json $c '{}'; Close-Comparacao; break }
+        '^api/acesso$' { Send-Json $c (@{ token = (Get-Acesso) } | ConvertTo-Json -Compress); break }
+        '^api/tela$' {
+          if (Connect-Painel) { Send-Aba $aba 'Emulation.setDeviceMetricsOverride' @{ width = [int]$p.l; height = [int]$p.a; deviceScaleFactor = 1; mobile = $false } | Out-Null; Send-Json $c '{"ok":true}' }
+          else { Send-Json $c (@{ erro = "$semImagem" } | ConvertTo-Json -Compress) }
+          break
+        }
+        '^api/foto$' { Send-Json $c (Save-Foto $p); break }
+        '^api/textos$' { Send-Json $c (Get-Textos $p); break }
         '^api/passo$' { Write-Host "  $($p.texto)"; Send-Json $c '{}'; break }
         '^api/fim$' { Send-Json $c '{}'; $fim = $true; break }
         '^painel/[\w. -]+\.(html|js|json)$' {
           if (-not $conferidos[$caminho]) { Send-Json $c '{"erro":"Arquivo fora da lista do kit."}' 404; break }
-          $f = Join-Path $raiz $caminho; Send-Resposta $c 200 $tipos[[IO.Path]::GetExtension($f)] ([IO.File]::ReadAllBytes($f)); break }
+          $f = Join-Path $raiz $caminho; Send-Resposta $c 200 $tipos[[IO.Path]::GetExtension($f)] ([IO.File]::ReadAllBytes($f)) $(if ($caminho -eq 'painel/comparar.html') { $regrasDaComparacao } else { $regras }); break }
         '^resultados/' { $f = Get-Destino ($caminho.Substring(11)); Send-Resposta $c 200 $tipos[[IO.Path]::GetExtension($f)] ([IO.File]::ReadAllBytes($f)); break }
         default { Send-Json $c '{"erro":"Endereço desconhecido."}' 404 }
       }
@@ -506,10 +652,11 @@ try {
   }
 } finally {
   $servidor.Close()
+  Close-Comparacao
   if ($processo -and -not $processo.HasExited) { Start-Sleep -Seconds 1; Stop-Process -Id $processo.Id -ErrorAction SilentlyContinue }
-  # O perfil é temporário e só existe para esta execução.
+  # Os perfis são temporários e só existem para esta execução.
   Start-Sleep -Seconds 1
-  Remove-Item -LiteralPath $perfil -Recurse -Force -ErrorAction SilentlyContinue
+  foreach ($pasta in $perfil, $perfilDaComparacao) { Remove-Item -LiteralPath $pasta -Recurse -Force -ErrorAction SilentlyContinue }
 }
 $relatorioFinal = Join-Path $resultados 'relatorio.html'
 if (Test-Path -LiteralPath $relatorioFinal) { Write-Host "Pronto: $relatorioFinal" -ForegroundColor Green; if ($env:OS -eq 'Windows_NT') { Invoke-Item -LiteralPath $relatorioFinal } }

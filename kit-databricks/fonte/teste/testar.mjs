@@ -7,19 +7,32 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdir
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { delimiter, join, resolve } from 'node:path'
+import { selar } from '../selar.mjs'
 import { conectar, navegadorDeTeste, responder } from './robo.mjs'
 
 const aqui = import.meta.dirname, fonte = resolve(aqui, '../..'), app = resolve(fonte, '../app'), windows = process.platform === 'win32'
-const { unzipSync, zipSync, strToU8 } = createRequire(join(app, 'package.json'))('fflate')
+const { unzipSync, zipSync, strToU8, strFromU8 } = createRequire(join(app, 'package.json'))('fflate')
 const inteiro = readFileSync(join(app, 'fixtures/powerbi-pbix/LojaFicticia.pbix'))
 const MODELO = '33333333-3333-4333-8333-333333333333'
 
 /** O exemplo do repositório traz o modelo dentro. Aqui ele vira um relatório ligado a um modelo publicado, como os da maioria das empresas. */
-function ligado() {
+function ligado(mudar = () => {}) {
   const { DataModel: _, ...partes } = unzipSync(new Uint8Array(inteiro))
   const ConnectionString = 'Data Source=powerbi://api.powerbi.com/v1.0/myorg/Loja%20Teste;Initial Catalog="Loja Fictícia";Integrated Security=ClaimsToken'
   partes.Connections = strToU8(JSON.stringify({ Version: 6, Connections: [{ Name: 'EntityDataSource', ConnectionString, ConnectionType: 'pbiServiceXmlaStyleLive', PbiModelDatabaseName: MODELO }] }))
+  mudar(partes)
   return zipSync(partes, { level: 0 })
+}
+
+/** Para a comparação da tela: um gráfico oculto que só aparece com um botão, e um tipo de visual que o HTML não desenha. */
+function comBotao(partes) {
+  const pasta = 'Report/definition/pages/visaoGeral/visuals', ler = (p) => JSON.parse(strFromU8(partes[p])), gravar = (p, x) => { partes[p] = strToU8(JSON.stringify(x)) }
+  const canais = ler(`${pasta}/canais/visual.json`)
+  gravar(`${pasta}/canaisReceita/visual.json`, { ...canais, name: 'canaisReceita', isHidden: true, position: { ...canais.position, z: 9500 }, visual: { ...canais.visual, visualType: 'clusteredBarChart' } })
+  gravar(`${pasta}/mapaDeArvore/visual.json`, { ...canais, name: 'mapaDeArvore', position: { x: 24, y: 362, z: 9900, width: 300, height: 80 }, visual: { ...canais.visual, visualType: 'treemap' } })
+  const container = (mode) => ({ singleVisual: { visualType: 'x', ...(mode ? { display: { mode } } : {}) } })
+  gravar('Report/definition/bookmarks/barras.bookmark.json', { displayName: 'Ver em barras', name: 'barras', options: { targetVisualNames: ['canais', 'canaisReceita'], applyOnlyToTargetVisuals: true }, explorationState: { version: '1.3', activeSection: 'visaoGeral', sections: { visaoGeral: { visualContainers: { canais: container('hidden'), canaisReceita: container() } } } } })
+  gravar('Report/definition/bookmarks/bookmarks.json', { items: [{ name: 'barras' }] })
 }
 
 // iguais, diferentes e não conferidas em SQL, metric view e Genie; ou o texto que o kit precisa mostrar ao parar.
@@ -49,6 +62,28 @@ const situacoes = {
   // Segunda vez: as telas já vêm preenchidas, e é só confirmar.
   'segunda-vez': { rotas: PARTE },
   'escolhas-estragadas': { rotas: PARTE, texto: 'As escolhas da última vez não puderam ser lidas' },
+  // Comparação da tela, com o relatório publicado simulado: o que precisa sair como diferente, e em quais visuais.
+  tela: { tela: { diferentes: [] } },
+  'tela-valor': { tela: { diferentes: ['pedidos'] } },
+  'tela-cor': { tela: { diferentes: ['receita'] } },
+  'tela-tabela': { tela: { diferentes: ['lojas'] } },
+  'tela-formato': { tela: { diferentes: ['lojas'] } },
+  'tela-posicao': { tela: { diferentes: ['canais'] } },
+  'tela-filtro': { tela: { diferentes: ['periodo'] } },
+  'tela-exportacao': { tela: { diferentes: ['categorias'] } },
+  'tela-consulta': { tela: { diferentes: ['ticket'] } },
+  'tela-replica': { tela: { diferentes: ['titulo'] } },
+  // A lista de relatórios não vem: os dois endereços são colados.
+  'tela-sem-lista': { tela: { diferentes: [] }, telas: ['Comparar a tela', 'Comparar a tela'] },
+  'tela-sem-build': { texto: 'O HTML ficou sem números', arquivo: 'loja/relatorio-em-html.html', sem: 'reportEmbed' },
+  // A pessoa fecha a segunda janela no meio: o resto do resultado continua, com o motivo.
+  'tela-fechada': { texto: 'a janela da comparação foi fechada antes do fim', arquivo: 'loja/replica-power-bi.zip' },
+  // Conversão e cópia na mesma execução, sem abrir a segunda janela.
+  tudo: { rotas: PARTE, arquivo: 'loja/replica-power-bi.zip', sem: 'reportEmbed', texto: 'com a definição idêntica à do original',
+    // O serviço recusa as perguntas sobre formato e ordem: elas saem da definição do modelo.
+    contem: ['loja/relatorio-em-html.html', '"[ordem]":"Mês Número"'] },
+  // Sem o modelo não há conversão, mas o relatório é recriado mesmo assim.
+  'copia-sem-modelo': { texto: 'não informou o formato das medidas', arquivo: 'loja/relatorio-em-html.html', telas: ['não foi entregue'], sem: 'oidc' },
   alterado: { texto: 'Arquivo alterado ou ausente: painel/databricks.html', saida: 1 },
 }
 const ENDERECO = `https://app.powerbi.com/groups/${MODELO}/reports/${MODELO}/pagina?experience=power-bi`
@@ -57,7 +92,28 @@ const ENDERECO = `https://app.powerbi.com/groups/${MODELO}/reports/${MODELO}/pag
 function respostas(situacao, porta, pasta) {
   const conferir = (certo, texto) => { if (!certo) throw new Error(texto) }
   const pular = { 'sem-endereco': 'Seguir sem comparar os números', 'origem-fora-do-databricks': 'Seguir sem comparar os números', 'sem-area': 'Pular este relatório' }[situacao]
+  const tela = situacao.startsWith('tela'), copia = tela || ['tudo', 'copia-sem-modelo'].includes(situacao)
   return {
+    'O que você quer fazer?': async (r) => {
+      conferir(await r.valor('Converter para o Databricks') && await r.valor('Recriar o relatório'), 'as duas opções deviam vir marcadas')
+      await r.preencher('Converter para o Databricks', !tela); await r.preencher('Recriar o relatório', copia)
+      await r.clicar('Continuar')
+    },
+    'Comparar a tela de': async (r, vez, e) => {
+      if (!tela) { await r.clicar('Só criar os arquivos'); return }
+      if (situacao === 'tela-sem-lista') {
+        if (vez) conferir(e.alerta.includes('não foi reconhecido'), `faltou o aviso do endereço errado: ${e.alerta}`)
+        const endereco = (n) => `https://app.powerbi.com/groups/${MODELO}/reports/aaaaaaaa-0000-4000-8000-00000000000${n}/pagina`
+        await r.escolher('Relatório original', 'Outro'); await r.preencher('Endereço do relatório original', vez ? endereco(1) : 'https://exemplo.com')
+        await r.escolher('Réplica publicada', 'Outro'); await r.preencher('Endereço da réplica', endereco(2))
+      } else {
+        conferir(!e.texto.includes('Estoque'), 'apareceu um relatório de outro modelo')
+        conferir(await r.valor('Relatório original') === 'aaaaaaaa-0000-4000-8000-000000000001' && await r.valor('Réplica publicada') === 'aaaaaaaa-0000-4000-8000-000000000002', 'os relatórios não vieram escolhidos')
+      }
+      // O segundo período só entra na situação sem erro: as outras ficam mais rápidas.
+      if (situacao !== 'tela') await r.preencher('Repetir com outro período', false)
+      await r.clicar('Continuar')
+    },
     'Quais relatórios?': async (r, vez) => {
       if (situacao === 'pasta-vazia' && !vez) { await r.arquivo(join(pasta, 'loja.pbix')); return }
       conferir(await r.valor('loja') === true, 'o relatório não veio marcado')
@@ -69,7 +125,7 @@ function respostas(situacao, porta, pasta) {
       await r.preencher('Endereço do relatório', vez ? ENDERECO : 'https://app.powerbi.com/groups/me/reports/x')
       await r.clicar('Continuar')
     },
-    'não foi entregue': (r) => situacao === 'modelo-pela-tela' ? r.arquivo(join(pasta, 'modelo da região.bim')) : r.clicar('Pular este relatório'),
+    'não foi entregue': (r) => situacao === 'modelo-pela-tela' ? r.arquivo(join(pasta, 'modelo da região.bim')) : r.clicar(copia ? 'Seguir sem converter para o Databricks' : 'Pular este relatório'),
     'Comparar com o Databricks?': async (r, vez, e) => {
       if (situacao === 'login' && vez) { conferir(e.alerta.includes('recusou o login'), 'a recusa do login não apareceu na tela'); await r.clicar('Seguir sem o Databricks'); return }
       if (situacao === 'segunda-vez') conferir(await r.valor('Endereço do Databricks') === `http://127.0.0.1:${porta}`, 'o endereço não veio preenchido')
@@ -110,7 +166,8 @@ function preparar(kit, situacao, porta) {
   for (const p of [...readdirSync(join(fonte, 'painel')).map((n) => `painel/${n}`), 'homologar.ps1', 'INTEGRIDADE.json']) copyFileSync(join(fonte, p), join(kit, p))
   const pasta = join(kit, 'entrada/loja')
   mkdirSync(pasta, { recursive: true })
-  writeFileSync(join(situacao === 'pasta-vazia' ? kit : pasta, 'loja.pbix'), ['sem-endereco', 'origem-fora-do-databricks'].includes(situacao) ? inteiro : ligado())
+  writeFileSync(join(situacao === 'pasta-vazia' ? kit : pasta, 'loja.pbix'), ['sem-endereco', 'origem-fora-do-databricks'].includes(situacao) ? inteiro : ligado(situacao.startsWith('tela') ? comBotao : undefined))
+  if (situacao.startsWith('tela')) { writeFileSync(join(kit, 'painel/powerbi.min.js'), readFileSync(join(aqui, 'powerbi-cliente.js'), 'utf8').replace('__ERRO__', situacao.slice(5))); selar(kit) }
   if (['modelo-em-arquivo', 'sem-endereco'].includes(situacao)) copyFileSync(join(aqui, 'dados/model.bim'), join(pasta, 'model.bim'))
   if (situacao === 'modelo-pela-tela') copyFileSync(join(aqui, 'dados/model.bim'), join(kit, 'modelo da região.bim'))
   if (situacao === 'alterado') writeFileSync(join(kit, 'painel/databricks.html'), 'outro')
@@ -152,7 +209,9 @@ async function rodar(kit, porta, situacao, falhas) {
 const simples = (t) => t.normalize('NFD').replace(/[^\x20-\x7e]/g, '').replace(/\s+/g, '')
 const semAcentos = (t) => t.replace(/[^\x20-\x7e]/g, '').replace(/\s+/g, '')
 let erros = 0
-for (const nome of process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(situacoes)) {
+// Nomes de situações, ou uma parte de todas elas, como 1/3. Sem nada, roda tudo.
+const pedidas = process.argv.slice(2), [, parte, partes] = pedidas[0]?.match(/^(\d+)\/(\d+)$/) ?? []
+for (const nome of partes ? Object.keys(situacoes).filter((_, i) => i % partes === parte - 1) : pedidas.length ? pedidas : Object.keys(situacoes)) {
   const espera = situacoes[nome], kit = mkdtempSync(join(tmpdir(), 'kit com espaço ')), porta = await portaLivre(), falhas = []
   if (!espera) throw new Error(`Situação desconhecida: ${nome}`)
   preparar(kit, nome, porta)
@@ -169,6 +228,14 @@ for (const nome of process.argv.slice(2).length ? process.argv.slice(2) : Object
     rotas = ['sql', 'metricView', 'genie'].map((rota) => ['passed', 'divergent', 'pending'].map((estado) => outcomes.filter((o) => o.routes[rota].status === estado).length))
   }
   if (JSON.stringify(rotas) !== JSON.stringify(espera.rotas)) falhas.push(`números: esperava ${JSON.stringify(espera.rotas)}, veio ${JSON.stringify(rotas)}`)
+  if (espera.tela) {
+    const { itens, avisos } = JSON.parse(ler('loja/comparacao-visual.json') || '{"itens":[],"avisos":[]}'), por = (estado) => [...new Set(itens.filter((i) => i.parecer.estado === estado).map((i) => i.id))].sort()
+    if (JSON.stringify(por('diverge')) !== JSON.stringify(espera.tela.diferentes)) falhas.push(`diferentes: esperava ${espera.tela.diferentes}, veio ${por('diverge')}: ${itens.filter((i) => i.parecer.estado === 'diverge').map((i) => `${i.id} ${i.cenario} ${i.parecer.por.map((k) => `${k} ${i.caminhos[k].motivo} ${i.caminhos[k].detalhes.join('; ')}`)}`).join(' | ')}`)
+    // O tipo que o HTML não desenha precisa ficar sem conferir, e nunca aprovado.
+    if (JSON.stringify(por('falta')) !== JSON.stringify(['mapaDeArvore'])) falhas.push(`não conferidos: ${itens.filter((i) => i.parecer.estado === 'falta').map((i) => `${i.id} ${i.cenario} ${i.parecer.por.map((k) => `${k} ${i.caminhos[k]?.motivo}`)}`).join(' | ')}`)
+    if (nome === 'tela' && !['salvo', 'periodo', 'botao1'].every((c) => itens.some((i) => i.cenario === c && i.parecer.estado === 'ok'))) falhas.push('faltou uma situação da tela')
+    if (process.env.GUARDAR) console.log(avisos, itens.length)
+  }
   if (codigo !== (espera.saida ?? 0)) falhas.push(`código de saída ${codigo}`)
   const visto = texto + ler('relatorio.html').replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n))
   if (espera.texto && !simples(visto).includes(simples(espera.texto)) && !semAcentos(visto).includes(semAcentos(espera.texto))) falhas.push(`faltou o aviso "${espera.texto}"`)

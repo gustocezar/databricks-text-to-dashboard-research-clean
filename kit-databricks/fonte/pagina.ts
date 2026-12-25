@@ -1,20 +1,23 @@
 // Leva um relatório do Power BI ao Databricks sem sair deste computador: lê o modelo publicado, converte e compara os resultados.
+// Também recria o próprio relatório e compara a tela de cada versão com a do original (copia.ts e a pasta visual).
 // As regras de conversão e de comparação são as do projeto; aqui ficam só a ordem do trabalho e a conversa com homologar.ps1.
-import { strToU8, unzipSync, zipSync } from 'fflate'
+import { unzipSync, zipSync } from 'fflate'
 import type { PowerBIPublishedModel, PowerBIReportSpec } from '@app/shared/powerbi'
 import { buildGenieCertification, buildGenieSpace, certifiedChecks, genieQuestion, labelGenieAnswer } from '@app/server/databricks-genie'
 import { compareWithPowerBI, DatabricksPlanError, planDatabricks, type Cell, type DatabricksPlan, type SourceRun, type TableResult, type ThreeWayOutcome } from '@app/server/databricks-plan'
 import { renderDatabricksReport } from '@app/server/databricks-report'
 import { loadPowerBISource, planPowerBIChecks } from '@app/server/powerbi-homologation'
 import { PowerBIImportError } from '@app/server/powerbi'
+import { copiar, type Comparacao, type Copia, type Publicado } from './copia'
 import { arquivos, el, lista, marcar, numero, tela, texto, type Campo, type Item } from './telas'
 
 type Json = Record<string, any>
 type Arquivos = Record<string, Uint8Array>
 type Caminho = 'sql' | 'metricView' | 'genie'
-interface Relatorio { id: string; nome: string; nomeModelo?: string; area: string; modelo: string; semEndereco?: string }
+interface Relatorio { id: string; nome: string; nomeModelo?: string; area: string; modelo: string; semEndereco?: string; areaDoRelatorio?: string; publicado?: Publicado }
 interface Config { endereco: string; warehouse: string; catalogo: string; esquema: string; gruposPorPapel: Record<string, string>; grupoAcessoTotal: string; genies: Record<string, string>; criarVisoes: boolean; maximoDeConsultas: number; maximoDePerguntas: number }
-interface Resumo { id: string; nome: string; estado: string; detalhe: string; pasta: boolean }
+interface Resumo { id: string; nome: string; estado: string; detalhe: string; paginas: [string, string][] }
+interface Fazer { databricks: boolean; copia: boolean }
 
 /** Situação esperada, com uma orientação para a pessoa. Não é defeito do kit. */
 class Parada extends Error {}
@@ -37,6 +40,10 @@ const salvar = async (arquivo: string, conteudo: unknown) => {
   const r = await fetch(`../api/salvar?arquivo=${encodeURIComponent(arquivo)}`, { method: 'POST', body: typeof conteudo === 'string' ? conteudo : `${JSON.stringify(conteudo, null, 1)}\n` })
   if (!r.ok) throw new Error(`não consegui gravar ${arquivo}`)
 }
+const gravar = async (arquivo: string, dados: Uint8Array) => {
+  const r = await fetch(`../api/gravar?arquivo=${encodeURIComponent(arquivo)}`, { method: 'POST', body: dados as BodyInit })
+  if (!r.ok) throw new Error(`não consegui gravar ${arquivo}`)
+}
 const passo = (texto: string, fracao?: number) => { $('passo').textContent = texto; if (fracao !== undefined) ($('barra') as HTMLProgressElement).value = fracao }
 let fila: Promise<unknown> = Promise.resolve()
 const registrar = (texto: string) => { const li = document.createElement('li'); li.textContent = texto; $('registro').prepend(li); fila = fila.then(() => api('passo', { texto })).catch(() => {}) }
@@ -55,13 +62,14 @@ function partesDe(definicao: Json): Arquivos {
 
 const ehRelatorio = (caminho: string) => /(?:^|\/)Report\/Layout$|(?:^|\/)definition\/.+\.json$|\.Report\/report\.json$/i.test(caminho)
 
-interface Entrada { nomes: string[]; relatorio: Arquivos; modelo: Arquivos; publicado?: PowerBIPublishedModel }
+interface Original { nome: string; dados: Uint8Array }
+interface Entrada { nomes: string[]; relatorio: Arquivos; modelo: Arquivos; publicado?: PowerBIPublishedModel; original: Original }
 
 /** Separa as páginas do relatório e o modelo, venham no mesmo arquivo ou em arquivos diferentes. */
 async function lerEntrada(r: Relatorio): Promise<Entrada> {
   const { json } = await api('entrada', { id: r.id })
-  const saida: Entrada = { nomes: json.arquivos.map((a: Json) => a.nome), relatorio: {}, modelo: {} }
-  const relatorios: { partes: Arquivos; publicado?: PowerBIPublishedModel }[] = []
+  const saida: Entrada = { nomes: json.arquivos.map((a: Json) => a.nome), relatorio: {}, modelo: {}, original: { nome: '', dados: new Uint8Array() } }
+  const relatorios: { partes: Arquivos; publicado?: PowerBIPublishedModel; original: Original }[] = []
   for (const { nome, conteudo } of json.arquivos as { nome: string; conteudo: string }[]) {
     const dados = bytes(conteudo)
     if (/\.bim$/i.test(nome)) { saida.modelo['Modelo.SemanticModel/model.bim'] = dados; continue }
@@ -74,7 +82,8 @@ async function lerEntrada(r: Relatorio): Promise<Entrada> {
     Object.assign(saida.modelo, Object.fromEntries(partes.filter(([k]) => ehModelo(k))))
     const paginas = Object.fromEntries(partes.filter(([k]) => ehRelatorio(k)))
     // O endereço do modelo publicado vem do arquivo inteiro, e não só das páginas.
-    if (Object.keys(paginas).length) relatorios.push({ partes: paginas, publicado: loadPowerBISource(dados, /\.(?:pbix|pbit|zip)$/i.test(nome) ? nome : `${nome}.zip`, 1024 ** 3).spec.source.publishedModel })
+    const original = { nome: /\.(?:pbix|pbit|zip)$/i.test(nome) ? nome : `${nome}.zip`, dados }
+    if (Object.keys(paginas).length) relatorios.push({ partes: paginas, original, publicado: loadPowerBISource(dados, original.nome, 1024 ** 3).spec.source.publishedModel })
   }
   // Numa pasta com o relatório e o arquivo do modelo, as páginas são as do relatório ligado ao serviço.
   const ligados = relatorios.filter((x) => x.publicado), escolhidos = ligados.length ? ligados : relatorios
@@ -82,15 +91,20 @@ async function lerEntrada(r: Relatorio): Promise<Entrada> {
   if (escolhidos.length > 1) throw new Parada(`A pasta entrada\\${r.id} tem mais de um relatório. Use uma pasta para cada um.`)
   saida.relatorio = escolhidos[0]!.partes
   saida.publicado = escolhidos[0]!.publicado
+  saida.original = escolhidos[0]!.original
   return saida
 }
+
+/** Todas as partes do relatório, com o mesmo caminho venham de um PBIX ou de um projeto em .zip. */
+const partesDoRelatorio = ({ dados }: Original): Arquivos => Object.fromEntries(Object.entries(unzipSync(dados, { filter: (f) => /(?:^|\/)(?:[^/]+\.)?Report\/(?:definition|StaticResources)\//.test(f.name.replace(/\\/g, '/')) }))
+  .map(([k, v]) => [k.replace(/\\/g, '/').replace(/^.*?(?:[^/]+\.)?Report\/(?=definition|StaticResources)/, 'Report/'), v]))
 
 /** Endereço do modelo publicado: o informado na tela ou o que vem no próprio PBIX. */
 async function localizar(r: Relatorio, entrada: Entrada, endereco: string): Promise<{ relatorio: Relatorio; avisos: string[] }> {
   const { json } = await api('localizar', { id: r.id, modelo: entrada.publicado?.id ?? '', area: entrada.publicado?.workspace ?? '', endereco })
   if (json.falta) return { relatorio: { ...r, semEndereco: json.falta }, avisos: [] }
   const outro = entrada.publicado?.id && entrada.publicado.id.toLowerCase() !== String(json.modelo).toLowerCase()
-  return { relatorio: { ...r, area: json.area, modelo: json.modelo, nomeModelo: entrada.publicado?.name }, avisos: outro ? ['O endereço informado aponta para um modelo diferente do que o PBIX usa. Confira se os dois são do mesmo relatório.'] : [] }
+  return { relatorio: { ...r, area: json.area, modelo: json.modelo, nomeModelo: entrada.publicado?.name, areaDoRelatorio: json.areaDoRelatorio, publicado: json.publicado }, avisos: outro ? ['O endereço informado aponta para um modelo diferente do que o PBIX usa. Confira se os dois são do mesmo relatório.'] : [] }
 }
 
 interface Modelo { origem: string; principal: Arquivos; conferencia?: Arquivos; avisos: string[] }
@@ -244,7 +258,10 @@ function tabelaDe(manifesto: Json, dados: (string | null)[][]): { columns: strin
   return { columns: colunas.map((c) => c.name), rows: dados.map((l) => l.map((v, i) => v === null ? null : NUMERO.test(colunas[i]?.type_name) ? Number(v) : colunas[i]?.type_name === 'BOOLEAN' ? v === 'true' : v)) }
 }
 
-class ErroSql extends Error { constructor(texto: string, readonly codigo: string) { super(texto) } }
+class ErroSql extends Error {
+  readonly codigo: string
+  constructor(texto: string, codigo: string) { super(texto); this.codigo = codigo }
+}
 
 async function executar(sql: string, rota = 'databricks/consulta') {
   let { codigo, json } = await api(rota, { sql })
@@ -272,7 +289,8 @@ const NAO_EXISTE = /TABLE_OR_VIEW_NOT_FOUND|SCHEMA_NOT_FOUND|CATALOG_NOT_FOUND/
 export function semVisoes(plano: DatabricksPlan, sql: string): string {
   return plano.baseViews.reduce((texto, v) => {
     const nome = `\`${plano.target.catalog}\`.\`${plano.target.schema}\`.\`${v.name}\``
-    return v.sql && texto.includes(nome) ? texto.replaceAll(nome, () => `(\n${v.sql.replace(/^CREATE OR REPLACE VIEW [^\n]+ AS\n/, '')}\n)`) : texto
+    const { sql: base } = v
+    return base && texto.includes(nome) ? texto.replaceAll(nome, () => `(\n${base.replace(/^CREATE OR REPLACE VIEW [^\n]+ AS\n/, '')}\n)`) : texto
   }, sql)
 }
 
@@ -373,7 +391,7 @@ ${origem.length ? `<h2>Dados de origem no Databricks</h2><div class="scroll"><ta
   return renderDatabricksReport(plano, resultado, { engines: motores, generatedAt: agora() }).replace('<h2>Onde cada caminho rodou</h2>', (t) => `${extra}${t}`)
 }
 
-async function tratar({ r, entrada, modelo, avisos: doEndereco }: Preparado, c: Config): Promise<Resumo> {
+async function tratar({ r, entrada, avisos: doEndereco }: Preparado, modelo: Modelo, c: Config): Promise<Resumo> {
   passo(`${r.nome}: convertendo as medidas`)
   const { entregue, comparado, filtros, avisos } = await converter(r, entrada, modelo, c)
   avisos.unshift(...doEndereco)
@@ -432,17 +450,28 @@ async function tratar({ r, entrada, modelo, avisos: doEndereco }: Preparado, c: 
   registrar(`${r.nome}: ${linha}`)
   const diferentes = (['sql', 'metricView', 'genie'] as const).some((k) => rota(k, 'divergent'))
   const estado = diferentes ? 'Há diferenças' : parada ? 'Parou antes do fim' : !rota('sql', 'passed') || rota('sql', 'pending') ? 'Conferido em parte' : 'SQL igual ao Power BI'
-  return { id: r.id, nome: r.nome, estado, detalhe: `${parada ? `${parada} ` : ''}${linha}.`, pasta: true }
+  return { id: r.id, nome: r.nome, estado, detalhe: `${parada ? `${parada} ` : ''}${linha}.`, paginas: [['relatorio.html', 'Abrir a comparação dos números'], ['nao-converte.md', 'O que não converte']] }
 }
 
 const indice = (itens: Resumo[]) => `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Do Power BI ao Databricks</title><style>
 :root{color-scheme:light dark}body{font:16px/1.55 "Segoe UI",system-ui,sans-serif;max-width:880px;margin:auto;padding:40px 20px}h1{font-size:1.8rem;margin:0 0 8px}article{border-top:1px solid #8886;padding:18px 0}h2{font-size:1.15rem;margin:0}p{margin:4px 0;max-width:72ch}</style></head><body>
 <h1>Do Power BI ao Databricks</h1><p>Rodado em ${agora()}. O Power BI é a referência. Estes arquivos têm dados internos e ficam só nesta pasta.</p>
-${itens.map((i) => `<article><h2>${html(i.nome)}</h2><p><strong>${html(i.estado)}</strong></p><p>${html(i.detalhe)}</p>${i.pasta ? `<p><a href="${i.id}/relatorio.html">Abrir a comparação</a> · <a href="${i.id}/nao-converte.md">O que não converte</a></p>` : ''}</article>`).join('')}</body></html>`
+${itens.map((i) => `<article><h2>${html(i.nome)}</h2><p><strong>${html(i.estado)}</strong></p><p>${html(i.detalhe)}</p>${i.paginas.length ? `<p>${i.paginas.map(([arquivo, nome]) => `<a href="${i.id}/${arquivo}">${html(nome)}</a>`).join(' · ')}</p>` : ''}</article>`).join('')}</body></html>`
 
 // ---------- telas ----------
 const CRIAR = 'criar'
-interface Preparado { r: Relatorio; entrada: Entrada; modelo: Modelo; avisos: string[]; papeis: string[] }
+interface Preparado { r: Relatorio; entrada: Entrada; modelo?: Modelo; semModelo?: string; avisos: string[]; papeis: string[] }
+
+/** Só para formatos e ordem na versão em HTML: usa o modelo que já foi lido ou tenta ler, sem parar se não der. */
+async function tabelasDoModelo({ r, entrada, modelo }: Preparado) {
+  let partes = modelo?.principal ?? entrada.modelo
+  if (!Object.keys(partes).length) {
+    const { json } = await api('modelo', { area: r.area, modelo: r.modelo, formato: 'TMSL' })
+    if (json.recusa) return undefined
+    partes = partesDe(json)
+  }
+  return abrirModelo(r, entrada, partes).spec.model.tables
+}
 
 /** O arquivo vai para a pasta entrada deste computador, e para nenhum outro lugar. */
 async function adicionar(arquivo: File, relatorio = ''): Promise<string> {
@@ -450,6 +479,17 @@ async function adicionar(arquivo: File, relatorio = ''): Promise<string> {
   const json = await r.json().catch(() => ({ erro: `não consegui gravar ${arquivo.name}` }))
   if (json.erro) throw new Error(json.erro)
   return json.id
+}
+
+async function telaFazer(antes: Fazer): Promise<Fazer> {
+  const databricks = marcar('Converter para o Databricks e comparar os números', antes.databricks, 'Precisa da definição do modelo. Compara SQL, metric views e Genie com o Power BI.')
+  const copia = marcar('Recriar o relatório e comparar a tela com a do original', antes.copia, 'Cria uma réplica para o Power BI Desktop e uma versão em HTML.')
+  return tela('O que você quer fazer?', [databricks.no, copia.no], [{ nome: 'Continuar', fazer: async () => {
+    const x = { databricks: databricks.valor(), copia: copia.valor() }
+    if (!x.databricks && !x.copia) throw new Error('Marque pelo menos uma opção.')
+    await api('fazer', x)
+    return x
+  } }])
 }
 
 async function telaRelatorios(disponiveis: Relatorio[], marcados: Set<string>): Promise<Relatorio[]> {
@@ -462,7 +502,7 @@ async function telaRelatorios(disponiveis: Relatorio[], marcados: Set<string>): 
         ok(undefined)
       }
       void tela('Quais relatórios?', [
-        el('p', {}, disponiveis.length ? 'Marque os que quer converter e comparar, ou adicione outros.' : 'Escolha o PBIX do relatório. Ele é copiado só para a pasta do kit, neste computador.'),
+        el('p', {}, disponiveis.length ? 'Marque os que quer usar, ou adicione outros.' : 'Escolha o PBIX do relatório. Ele é copiado só para a pasta do kit, neste computador.'),
         ...campos.map(([, c]) => c.no),
         arquivos('Adicionar relatório (PBIX, PBIT ou projeto PBIP em .zip)', '.pbix,.pbit,.zip', true, adicionarVarios),
       ], [{ nome: 'Continuar', fazer: () => { const x = campos.filter(([, c]) => c.valor()).map(([r]) => r); if (!x.length) throw new Error('Escolha pelo menos um relatório.'); return x } }]).then(ok)
@@ -472,12 +512,12 @@ async function telaRelatorios(disponiveis: Relatorio[], marcados: Set<string>): 
 }
 
 /** Lê o relatório e o modelo. O que faltar é perguntado na hora, e a pessoa pode pular o relatório. */
-async function preparar(pedido: Relatorio, enderecos: Record<string, string>): Promise<Preparado> {
+async function preparar(pedido: Relatorio, enderecos: Record<string, string>, fazer: Fazer): Promise<Preparado> {
   passo(`${pedido.nome}: lendo o relatório`)
   let entrada = await lerEntrada(pedido)
   let achado = await localizar(pedido, entrada, enderecos[pedido.id] ?? '')
   if (achado.relatorio.semEndereco) {
-    const temModelo = Object.keys(entrada.modelo).length > 0
+    const segue = fazer.copia || Object.keys(entrada.modelo).length > 0
     const campo = texto('Endereço do relatório no Power BI', enderecos[pedido.id], 'Abra o relatório no Power BI, no navegador, dentro da área de trabalho, e copie o endereço inteiro.')
     achado = await tela(`Onde está publicado ${pedido.nome}?`, [el('p', {}, achado.relatorio.semEndereco), campo.no], [
       { nome: 'Continuar', enquanto: 'Procurando no Power BI…', fazer: async () => {
@@ -486,18 +526,25 @@ async function preparar(pedido: Relatorio, enderecos: Record<string, string>): P
         if (x.relatorio.semEndereco) throw new Error(x.relatorio.semEndereco)
         return x
       } },
-      temModelo
+      segue
         ? { nome: 'Seguir sem comparar os números', fazer: () => achado }
         : { nome: 'Pular este relatório', fazer: () => ({ ...achado, pular: true }) },
     ])
     if ('pular' in achado) throw new Parada(achado.relatorio.semEndereco)
   }
   const r = achado.relatorio
+  if (!fazer.databricks) return { r, entrada, avisos: achado.avisos, papeis: [] }
+  // Sem o modelo não há conversão, mas o relatório ainda pode ser recriado.
+  const semModelo = (e: unknown): Preparado => {
+    if (!fazer.copia || !(e instanceof Parada)) throw e
+    registrar(`${r.nome}: ${mensagem(e)}`)
+    return { r, entrada, semModelo: mensagem(e), avisos: achado.avisos, papeis: [] }
+  }
   passo(`${r.nome}: lendo a definição do modelo`)
   let modelo: Modelo
   try { modelo = await obterModelo(r, entrada) } catch (e) {
-    if (!(e instanceof SemModelo)) throw e
-    await new Promise<void>((ok, falhou) => {
+    if (!(e instanceof SemModelo)) return semModelo(e)
+    const chegou = await new Promise<boolean>((ok) => {
       void tela<void>(`O modelo de ${r.nome} não foi entregue`, [
         el('p', {}, e.message),
         el('p', {}, 'Se você já tem o arquivo do modelo, escolha aqui e o kit continua. Se não, envie o pedido e volte quando ele chegar.'),
@@ -506,10 +553,11 @@ async function preparar(pedido: Relatorio, enderecos: Record<string, string>): P
           await adicionar(f, r.id)
           entrada = await lerEntrada(r)
           if (!Object.keys(entrada.modelo).length) throw new Error(`${f.name} não traz o modelo. Peça a definição em .bim, .pbit ou .zip.`)
-          ok()
+          ok(true)
         }),
-      ], [{ nome: 'Pular este relatório', fazer: () => {} }]).then(() => falhou(e))
+      ], [{ nome: fazer.copia ? 'Seguir sem converter para o Databricks' : 'Pular este relatório', fazer: () => {} }]).then(() => ok(false))
     })
+    if (!chegou) return semModelo(e)
     modelo = await obterModelo(r, entrada)
   }
   registrar(`${r.nome}: modelo obtido (${modelo.origem})`)
@@ -584,33 +632,123 @@ async function telaEscolhas(c: Config, prontos: Preparado[]): Promise<void> {
   if (!comecar) await telaEscolhas(c, prontos)
 }
 
+const semSinais = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().toLowerCase()
+
+/** Com o que comparar a tela. A lista traz os relatórios da área que usam o mesmo modelo; os outros podem ser informados pelo endereço. */
+async function telaComparar({ r }: Preparado): Promise<Comparacao> {
+  if (r.semEndereco) return { periodo: false }
+  passo(`${r.nome}: procurando os relatórios publicados`)
+  const vistos = new Map<string, Publicado>(r.publicado ? [[r.publicado.id, r.publicado]] : [])
+  let falta = ''
+  for (const area of new Set([r.areaDoRelatorio ?? r.area, r.area])) {
+    const { codigo, json } = await api('publicados', { area })
+    if (codigo !== 200) { falta = `A lista não veio (${codigo}): ${erroDe(json)}. Escolha "Outro: digitar".`; continue }
+    for (const x of json.value ?? []) if (String(x.datasetId).toLowerCase() === r.modelo.toLowerCase() && x.reportType !== 'PaginatedReport') vistos.set(x.id, { id: x.id, name: x.name, embedUrl: x.embedUrl })
+  }
+  const ehReplica = (x: Publicado) => /\breplica\b/.test(semSinais(x.name)), todos = [...vistos.values()]
+  const originais = todos.filter((x) => !ehReplica(x)), nomes = [r.nome, r.nomeModelo ?? ''].map(semSinais)
+  const provavel = r.publicado ?? originais.find((x) => nomes.includes(semSinais(x.name))) ?? (originais.length === 1 ? originais[0] : undefined)
+  const itens = todos.map((x) => ({ id: x.id, nome: x.name }))
+  const original = lista('Relatório original publicado', itens, provavel?.id ?? '', { fixos: [{ id: '', nome: 'Escolha' }], digitar: 'Endereço do relatório original', ajuda: falta || 'É ele que será fotografado e comparado.' })
+  const replica = lista('Réplica publicada', itens, todos.find((x) => ehReplica(x) && semSinais(x.name).startsWith(semSinais(r.nome)))?.id ?? '', { fixos: [{ id: '', nome: 'Ainda não publiquei' }], digitar: 'Endereço da réplica', ajuda: 'O kit cria a réplica, mas não a publica. Abra-a no Power BI Desktop, publique e rode o kit de novo para compará-la aqui.' })
+  let analisador: Json | undefined
+  const recebido = el('small', { role: 'status' })
+  const gravacao = arquivos('Gravação do Analisador de Desempenho (opcional)', '.json', false, async ([f]) => {
+    if (!f) return
+    const j = await f.text().then((t) => JSON.parse(t.replace(/^\uFEFF/, ''))).catch(() => null)
+    if (!Array.isArray(j?.events)) throw new Error('Este arquivo não é uma gravação do Analisador de Desempenho. No Power BI Desktop: Otimizar, Analisador de Desempenho, Atualizar visuais, Exportar.')
+    analisador = j; recebido.textContent = `Recebido: ${f.name}`
+  })
+  const periodo = marcar('Repetir com outro período', true, 'Muda o filtro de data para o primeiro mês e compara de novo. Nada fica gravado no relatório.')
+  const achar = async (valor: string): Promise<Publicado | undefined> => {
+    if (!valor || vistos.has(valor)) return vistos.get(valor)
+    const { json } = await api('publicado', { endereco: valor })
+    if (json.falta) throw new Error(json.falta)
+    if (String(json.modelo).toLowerCase() !== r.modelo.toLowerCase() && valor === original.valor()) throw new Error('Esse relatório usa outro modelo. Confira o endereço.')
+    return json.publicado
+  }
+  return tela<Comparacao>(`Comparar a tela de ${r.nome}?`, [
+    el('p', {}, 'O kit abre uma segunda janela com o seu acesso, passa por cada página, tira fotos e lê os textos. Tudo fica na pasta de resultados.'),
+    original.no, replica.no, gravacao, recebido, periodo.no,
+  ], [
+    { nome: 'Continuar', enquanto: 'Procurando no Power BI…', fazer: async () => {
+      const o = await achar(original.valor()), x = await achar(replica.valor())
+      if (!o) throw new Error('Escolha o relatório original, ou siga sem comparar a tela.')
+      if (o.id === x?.id) throw new Error('O original e a réplica não podem ser o mesmo relatório.')
+      return { original: o, replica: x, analisador, periodo: periodo.valor() }
+    } },
+    { nome: 'Só criar os arquivos', fazer: () => ({ periodo: false }) },
+  ])
+}
+
+/** Abre a segunda janela e espera o resultado. */
+async function compararTelas(trabalhos: Json[]): Promise<Json[]> {
+  passo('Comparando a tela dos relatórios na outra janela. Deixe as duas abertas.')
+  await api('comparar/abrir', { trabalhos })
+  for (;;) {
+    await pausa(3000)
+    const { json } = await api('comparar/estado')
+    if (json.fechada) return trabalhos.map((t) => ({ id: t.id, erro: 'a janela da comparação foi fechada antes do fim' }))
+    if (json.resumos) return trabalhos.map((t) => json.resumos.find((x: Json) => x.id === t.id) ?? { id: t.id, erro: json.falha ?? 'a comparação não terminou' })
+  }
+}
+
+function resumirCopia(r: Relatorio, c: Copia, tela?: Json): Resumo {
+  const d = c.replica?.definicao, igual = d && !d.diferencas.length && !d.arquivosAlterados.length
+  const replica = !c.replica ? '' : igual ? `Réplica criada, com a definição idêntica à do original (${d!.arquivosIguais} arquivos).` : `Réplica criada, com ${d!.diferencas.length} diferença(s) de definição.`
+  const comparada = !tela ? '' : tela.erro ? `Tela não comparada: ${tela.erro}.` : `Tela: ${tela.ok} itens iguais, ${tela.diverge} diferentes, ${tela.falta} não conferidos.`
+  const estado = !c.replica && !c.html ? 'O relatório não foi recriado' : tela?.erro ? 'Parou antes do fim' : tela?.diverge ? 'A tela tem diferenças' : tela ? tela.falta ? 'Tela conferida em parte' : 'Tela igual à do original' : 'Relatório recriado'
+  return { id: r.id, nome: r.nome, estado, detalhe: [replica, comparada, ...(tela ? [] : c.avisos)].filter(Boolean).join(' '), paginas: [
+    ...(tela && !tela.erro ? [['comparacao-visual.html', 'Abrir a comparação da tela']] : []), ...(c.html ? [['relatorio-em-html.html', 'Abrir o relatório em HTML']] : []), ...(c.replica ? [['replica-power-bi.zip', 'Réplica para o Power BI Desktop']] : []),
+  ] as [string, string][] }
+}
+
 async function principal() {
   const { json } = await api('config')
-  const { relatorios: enderecos = {}, databricks = {} } = json.escolhas as Json
+  const { relatorios: enderecos = {}, databricks = {}, fazer: antes } = json.escolhas as Json
   const padrao: Config = { endereco: '', warehouse: '', catalogo: '', esquema: '', gruposPorPapel: {}, grupoAcessoTotal: '', genies: {}, criarVisoes: false, maximoDeConsultas: 400, maximoDePerguntas: 20 }
   const c: Config = { ...padrao, ...databricks, criarVisoes: false }
   passo('Responda às telas abaixo. As escolhas ficam guardadas para a próxima vez, só neste computador.')
+  const fazer = await telaFazer(antes)
   const pedidos = await telaRelatorios(json.relatorios, new Set(json.pedidos as string[]))
   const resumos: Resumo[] = [], prontos: Preparado[] = []
   const tentar = async (r: Relatorio, fazer: () => Promise<void>) => {
     try { await fazer() } catch (e) {
       const esperado = e instanceof Parada || e instanceof PowerBIImportError || e instanceof DatabricksPlanError
       registrar(`${r.nome}: ${mensagem(e)}`)
-      resumos.push({ id: r.id, nome: r.nome, estado: esperado ? 'Parou antes do fim' : 'Falhou', detalhe: mensagem(e), pasta: false })
+      resumos.push({ id: r.id, nome: r.nome, estado: esperado ? 'Parou antes do fim' : 'Falhou', detalhe: mensagem(e), paginas: [] })
     }
     if (resumos.length) await salvar('relatorio.html', indice(resumos))
   }
-  for (const r of pedidos) await tentar(r, async () => { prontos.push(await preparar(r, enderecos)) })
+  for (const r of pedidos) await tentar(r, async () => { prontos.push(await preparar(r, enderecos, fazer)) })
+  const comModelo = prontos.filter((p) => p.modelo)
   // Só vale entrar no Databricks se houver números do Power BI para comparar.
-  if (prontos.some((p) => !p.r.semEndereco)) {
+  if (comModelo.some((p) => !p.r.semEndereco)) {
     passo('Falta dizer onde comparar')
-    if (await telaEntrar(c)) await telaEscolhas(c, prontos.filter((p) => !p.r.semEndereco))
+    if (await telaEntrar(c)) await telaEscolhas(c, comModelo.filter((p) => !p.r.semEndereco))
     else c.endereco = ''
   }
+  const comparacoes = new Map<Preparado, Comparacao>()
+  if (fazer.copia) for (const p of prontos) await tentar(p.r, async () => { comparacoes.set(p, await telaComparar(p)) })
+  const copias: [Preparado, Copia][] = []
   for (const [i, p] of prontos.entries()) {
     passo('Começando…', i / prontos.length)
-    await tentar(p.r, async () => { resumos.push(await tratar(p, c)) })
+    if (p.modelo) await tentar(p.r, async () => { resumos.push(await tratar(p, p.modelo!, c)) })
+    else if (p.semModelo) resumos.push({ id: p.r.id, nome: p.r.nome, estado: 'Não convertido para o Databricks', detalhe: p.semModelo, paginas: [] })
+    const comparacao = comparacoes.get(p)
+    if (comparacao) await tentar(p.r, async () => {
+      const { r, entrada } = p, { original } = entrada
+      copias.push([p, await copiar({ id: r.id, nome: r.nome, area: r.area, modelo: r.modelo, semNumeros: Boolean(r.semEndereco), arquivo: { ...original, partes: partesDoRelatorio(original) }, comparacao, definicao: () => tabelasDoModelo(p) }, { api, salvar, gravar, passo })])
+    })
   }
+  const trabalhos = copias.flatMap(([, x]) => x.trabalho ?? [])
+  const telas = trabalhos.length ? await compararTelas(trabalhos).catch((e) => trabalhos.map((t) => ({ id: t.id, erro: mensagem(e) }))) : []
+  for (const [p, x] of copias) {
+    const resumo = resumirCopia(p.r, x, telas.find((t) => t.id === p.r.id))
+    registrar(`${p.r.nome}: ${resumo.estado}. ${resumo.detalhe}`)
+    resumos.push(resumo)
+  }
+  if (resumos.length) await salvar('relatorio.html', indice(resumos))
   passo('Pronto. O relatório abre em seguida.', 1)
   await fila
   await api('fim')
