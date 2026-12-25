@@ -1,13 +1,13 @@
 # Para a TI: revisar, assinar ou liberar
 
-O kit lê a definição de um modelo publicado no Power BI, converte as medidas para o Databricks e compara os números. Roda no computador da pessoa, com a conta dela e só com as permissões que ela já tem. Não instala serviço, não pede administrador e não muda a configuração do Windows.
+O kit lê a definição de um modelo publicado no Power BI, converte as medidas para o Databricks e compara os números. Se a pessoa pedir, também recria o relatório e compara a tela com a do original publicado. Roda no computador da pessoa, com a conta dela e só com as permissões que ela já tem. Não instala serviço, não pede administrador e não muda a configuração do Windows.
 
 ## As duas opções
 **Opção 1: a empresa aceita scripts sem assinatura.** Não há nada a fazer. `INICIAR.cmd` respeita a regra existente. Se nenhuma regra foi definida, usa `RemoteSigned` só naquela execução. Se não conseguir ler a regra, para sem executar nada. Se o Windows marcou o arquivo como baixado da internet, o `INICIAR.cmd` para e avisa; ele não remove essa marca sozinho.
 
 **Opção 2: a empresa exige assinatura (AllSigned) ou desliga scripts.** O `INICIAR.cmd` para sem executar nada. Para liberar:
 1. Revise `homologar.ps1` (o único script) e a pasta `painel` (a página local).
-   `painel/databricks.js` é gerado por `fonte/montar.mjs` a partir de `fonte/pagina.ts`, `fonte/telas.ts` e de `app/server`, neste mesmo repositório.
+   `databricks.js`, `comparar.js`, `textos.js` e `relatorio-modelo.html` são gerados por `fonte/montar.mjs` a partir de `fonte` e de `app/server`, neste mesmo repositório. `powerbi.min.js` é a biblioteca oficial da Microsoft (`powerbi-client`), sem alteração.
 2. Assine com o certificado de código da empresa:
    `Set-AuthenticodeSignature .\homologar.ps1 -Certificate <certificado> -TimestampServer <servidor da empresa>`
 3. Confira: `(Get-AuthenticodeSignature .\homologar.ps1).Status` deve responder `Valid`.
@@ -21,7 +21,8 @@ Se scripts estiverem desligados (`Restricted`), a assinatura não basta: a TI pr
 | Endereço | Para quê |
 |---|---|
 | Login da Microsoft (`login.microsoftonline.com`) | Entrar, pelo módulo oficial `MicrosoftPowerBIMgmt.Profile` |
-| `api.powerbi.com` | Achar a área e o modelo, ver a data da última atualização e executar consultas DAX de leitura |
+| `api.powerbi.com` | Achar a área e o modelo, ver a data da última atualização e executar consultas DAX de leitura. Na comparação da tela, também a lista de relatórios da área. |
+| `app.powerbi.com` | Só na comparação da tela: mostrar o relatório publicado dentro da segunda janela, pelo recurso oficial de incorporação |
 | `www.powershellgallery.com` | Só na primeira vez, se o módulo não estiver instalado. A TI pode instalá-lo antes. |
 | `api.fabric.microsoft.com` | Ler a definição do modelo ("Get Semantic Model Definition") |
 | O endereço do Databricks informado na tela | Login da pessoa, lista do que a conta dela vê (warehouses, catálogos, esquemas, espaços da Genie e grupos), consultas de leitura e perguntas à Genie. Só aceita endereços terminados em `azuredatabricks.net`, `cloud.databricks.com` ou `gcp.databricks.com`. |
@@ -32,6 +33,15 @@ Se scripts estiverem desligados (`Restricted`), a assinatura não basta: a TI pr
 - Leitura **e gravação** no modelo, que a Microsoft exige para entregar a definição, mesmo só para ler. Quem não quiser dar essa permissão pode entregar o arquivo do modelo, sem dados, para a pasta `entrada`.
 - Se o rótulo de confidencialidade tiver criptografia, o direito de uso que permite removê-lo (Microsoft Purview).
 - No Databricks: acesso ao SQL, "Can use" em um SQL warehouse, `SELECT` nas tabelas de origem e, para a Genie, "Can view" no espaço. O login usa o aplicativo oficial `databricks-cli` (OAuth com PKCE), que volta em `http://localhost:8020`.
+
+## A segunda janela, da comparação da tela
+Só abre se a pessoa pedir a comparação.
+- É um Edge com perfil temporário e o canal de automação do próprio navegador ligado (`--remote-debugging-port`), em uma porta sorteada que só atende neste computador. O kit o usa para fotografar a página e ler o texto desenhado. Enquanto a janela está aberta, outro programa da mesma pessoa neste computador também poderia usar esse canal.
+- Se a política `RemoteDebuggingAllowed` do Edge estiver desligada, o kit segue sem fotos e sem ler a tela, e marca esses pontos como não conferidos. Ele não contorna a política.
+- Para mostrar o relatório, a página dessa janela recebe o acesso temporário da pessoa ao Power BI, só na memória. A primeira janela não o recebe.
+- As fotos do relatório e a versão em HTML, com números, ficam em `resultados`.
+- O kit não publica, não altera e não apaga nada no Power BI.
+- Exportar dados do visual depende da permissão que a empresa já deu. Sem ela, esse ponto fica como não conferido.
 
 ## Cuidados embutidos
 - A senha nunca passa pelo script. O código de acesso temporário fica só na memória e não é gravado.

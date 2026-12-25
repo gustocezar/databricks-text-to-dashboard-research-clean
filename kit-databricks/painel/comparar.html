@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Comparando a tela dos relatórios</title><style>
+body{margin:0;background:#fff;color:#1b1f24;font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+#palco{position:relative;overflow:hidden;background:#fff}#palco iframe{border:0;display:block}
+main{padding:20px 24px;max-width:900px}h1{font-size:20px;margin:0 0 4px}#passo{margin:0 0 12px}progress{width:100%;height:10px}
+#registro{list-style:none;padding:0;margin:12px 0;max-height:320px;overflow:auto;color:#4b5563}
+html.foto{scrollbar-width:none}
+</style></head><body>
+<div id="palco"></div>
+<main><h1>Comparando a tela dos relatórios</h1><p>Deixe esta janela aberta. Ela abre cada página, tira as fotos e fecha sozinha no fim.</p><p id="passo" role="status">Preparando…</p><progress id="barra" max="1" value="0" aria-label="Andamento"></progress><ul id="registro"></ul></main>
+<script src="powerbi.min.js"></script><script type="module" src="comparar.js"></script>
+</body></html>
