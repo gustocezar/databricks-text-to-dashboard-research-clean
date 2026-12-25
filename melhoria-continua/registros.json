@@ -39,7 +39,7 @@
     },
     "solution": "Ordenar modelos por intenção e palavras-chave auditáveis sem remover a escolha humana; centralizar limites e comunicar truncamento; somente acrescentar nota de preservação para campos fiscais até obter validação de domínio.",
     "prevention": ["Não tratar recomendação local como interpretação semântica dos dados", "Não apresentar KPIs ou gráficos truncados como total da fonte", "Não aceitar zero, negativo, fracionário ou NaN como limite operacional", "Não inventar ano, trimestre ou calendário fiscal a partir de nomes de meses", "Aguardar canvases e ausência de chart-loading antes de capturas"],
-    "evidence": ["powerbi-models/analysis/regressao-robustez-residual.json", "app/server/dashboard-recommendation.test.ts", "app/server/runtime-limits.test.ts", "app/server/genie-limits.test.ts", "app/server/genie-presentation.test.ts", "app/scripts/validate-variants-chrome.mjs", "artifacts/variant-validation-Pn4Jgp/", "artifacts/presentation-validation-16bjLa/"],
+    "evidence": ["app/server/dashboard-recommendation.test.ts", "app/server/runtime-limits.test.ts", "app/server/genie-limits.test.ts", "app/server/genie-presentation.test.ts", "app/scripts/validate-variants-chrome.mjs", "artifacts/variant-validation-Pn4Jgp/", "artifacts/presentation-validation-16bjLa/"],
     "regression": ["node --import tsx --test server/dashboard-recommendation.test.ts server/runtime-limits.test.ts server/genie-limits.test.ts server/genie-presentation.test.ts server/app.test.ts", "npm test && npm run lint && npm run build && npm audit", "npm run test:offline:chrome && npm run test:offline:real:chrome", "npm run test:variants:chrome e npm run test:presentations:chrome com servidor local temporário", "Aceite fiscal real permanece pendente e não é substituído pelos testes sintéticos"],
     "occurrences": 1,
     "history": [
@@ -157,7 +157,7 @@
     "solution": "Contorno atual: evidências manuais com mesma baseline, filtro, período, moeda e identidade. O ADR propõe adaptadores independentes e cobertura explícita, mas não autoriza nem comprova aquisição autônoma ou migração completa.",
     "prevention": ["Não copiar o valor original para mascarar divergência", "Não transformar null em zero", "Validar a fonte e o contexto de cada evidência", "Não tratar ADR ou matriz de suporte como evidência de aquisição real"],
     "evidence": ["docs/PLAYBOOK-USUARIO.md", "docs/ESPECIFICACAO-RECONSTRUCAO.md", "app/README.md#limitações-conhecidas", "docs/adr/PBI-005-aquisicao-reconciliacao.md", "app/shared/powerbi-evidence-v2.ts", "app/shared/independent-reconciliation.ts", "app/scripts/reconcile-independent-table.mjs"],
-    "regression": ["app/server/powerbi-validation.test.ts", "app/server/powerbi-evidence-v2.test.ts", "app/server/independent-reconciliation.test.ts: 8/8 em 2026-12-22", "npm run reconcile:table com fixture sintética: passed em 2026-12-22", "Contrato 501 POWERBI_ONLINE_NOT_CONFIGURED em app/server/app.test.ts", "python powerbi-models/validate-local-designs.py"],
+    "regression": ["app/server/powerbi-validation.test.ts", "app/server/powerbi-evidence-v2.test.ts", "app/server/independent-reconciliation.test.ts: 8/8 em 2026-12-22", "npm run reconcile:table com fixture sintética: passed em 2026-12-22", "Contrato 501 POWERBI_ONLINE_NOT_CONFIGURED em app/server/app.test.ts"],
     "occurrences": 1,
     "history": [
       {"date": "2026-12-17", "event": "Matriz estrutural e importação de evidências implementadas."},
@@ -304,7 +304,7 @@
     "solution": "Restringir claims ao piloto controlado até implementar store externo e executar a matriz multiusuário. Manter os hardenings de sessão/OAuth e propriedade das conversas como defesa em profundidade, sem tratá-los como persistência ou governança concluída.",
     "prevention": ["Não usar PAT ou service principal compartilhado como simplificação", "Não declarar governança multiusuário a partir de testes unitários", "Não persistir token encaminhado pelo Apps nem usar fallback silencioso para MemoryStore", "Salvar a sessão antes do redirect OAuth", "Deduplicar refresh concorrente e vincular conversa ao proprietário autenticado", "Não confundir hardening local com store distribuído ou aceite real"],
     "evidence": ["README.md", "docs/ESPECIFICACAO-RECONSTRUCAO.md#19-limitações-e-riscos-conhecidos", "docs/adr/GOV-001-sessoes-multiusuario.md", "app/server/session-policy.ts", "app/server/session-store.ts", "app/server/session-store.test.ts", "app/server/oauth.ts", "app/server/oauth.test.ts", "app/server/apps-auth.test.ts"],
-    "regression": ["app/server/apps-auth.test.ts", "app/server/session-policy.test.ts", "app/server/session-store.test.ts", "app/server/app.test.ts cobrem contratos, não substituem o aceite real pendente", "app/server/oauth.test.ts cobre save, refresh concorrente e falha tipada", "node --import tsx --test server/session-policy.test.ts server/session-store.test.ts server/runtime-limits.test.ts: 14/14 em 2026-12-22", "node --import tsx --test server/oauth.test.ts server/apps-auth.test.ts server/app.test.ts: 20/20 em 2026-12-21", "python powerbi-models/validate-local-designs.py"],
+    "regression": ["app/server/apps-auth.test.ts", "app/server/session-policy.test.ts", "app/server/session-store.test.ts", "app/server/app.test.ts cobrem contratos, não substituem o aceite real pendente", "app/server/oauth.test.ts cobre save, refresh concorrente e falha tipada", "node --import tsx --test server/session-policy.test.ts server/session-store.test.ts server/runtime-limits.test.ts: 14/14 em 2026-12-22", "node --import tsx --test server/oauth.test.ts server/apps-auth.test.ts server/app.test.ts: 20/20 em 2026-12-21"],
     "occurrences": 1,
     "history": [
       {"date": "2026-12-17", "event": "Limitação registrada após a validação com uma identidade."},
@@ -1321,6 +1321,81 @@
       {
         "date": "2026-12-24",
         "event": "Encontrado na Loja Fictícia e corrigido."
+      }
+    ]
+  },
+  {
+    "id": "KIT-001",
+    "title": "INICIAR.cmd aberto pelo PowerShell 7 ignorava a exigência de assinatura",
+    "status": "validated-local",
+    "areas": [
+      "powerbi",
+      "security"
+    ],
+    "symptoms": [
+      "Em um Windows que só aceita scripts assinados, o kit iniciou o script sem assinatura",
+      "O Windows PowerShell não reconhecia Get-ExecutionPolicy nem Get-FileHash"
+    ],
+    "root_cause": "O Windows PowerShell herdava o PSModulePath do PowerShell 7 e não carregava os próprios módulos. A leitura da regra falhava em silêncio e era tratada como regra não definida.",
+    "double_diamond": {
+      "discover": "O INICIAR.cmd foi aberto por um terminal do PowerShell 7 em um Windows com AllSigned.",
+      "define": "Falha ao ler a regra não era diferente de regra não definida.",
+      "develop": "O INICIAR.cmd limpa as variáveis herdadas e para quando não consegue ler a regra.",
+      "deliver": "Conferido no Windows a partir do PowerShell 7, do Windows PowerShell e do cmd."
+    },
+    "solution": "Voltar o PSModulePath e o PSExecutionPolicyPreference ao padrão e parar sem executar nada em caso de falha.",
+    "prevention": [
+      "Toda checagem de segurança que falha deve impedir a execução",
+      "Testar o INICIAR.cmd a partir do PowerShell 7"
+    ],
+    "evidence": [
+      "kit-databricks/INICIAR.cmd"
+    ],
+    "regression": [
+      ".github/workflows/kit-databricks.yml: conferir que o INICIAR.cmd para quando a assinatura é exigida"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2026-12-24",
+        "event": "Encontrado no teste em Windows e corrigido."
+      }
+    ]
+  },
+  {
+    "id": "GOV-002",
+    "title": "Análises de relatórios reais estavam versionadas",
+    "status": "validated-local",
+    "areas": [
+      "governance",
+      "powerbi"
+    ],
+    "symptoms": [
+      "powerbi-models/analysis trazia nomes de tabelas, medidas e páginas e fingerprints de relatórios reais"
+    ],
+    "root_cause": "O .gitignore barrava os arquivos do Power BI, mas não o que era gerado a partir deles. As conferências antes de cada envio olhavam só as linhas novas.",
+    "double_diamond": {
+      "discover": "Todos os arquivos e o histórico foram comparados com os nomes dos relatórios.",
+      "define": "O conteúdo entrou com a carga inicial do repositório e ficou fora das conferências.",
+      "develop": "As análises saíram da versão atual, e os documentos perderam nomes, contagens e fingerprints.",
+      "deliver": "A busca por nomes e fingerprints não encontra mais nada na versão atual."
+    },
+    "solution": "Retirar as análises e os scripts presos a elas. O histórico do Git ainda guarda as versões antigas; reescrevê-lo depende de decisão do proprietário.",
+    "prevention": [
+      "Análises de relatórios reais ficam fora do Git, com regra no .gitignore",
+      "Conferir o repositório inteiro, e não só as linhas novas"
+    ],
+    "evidence": [
+      "powerbi-models/.gitignore"
+    ],
+    "regression": [
+      "Busca por nomes e fingerprints na versão atual em 2026-12-24"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2026-12-24",
+        "event": "Encontrado e retirado da versão atual."
       }
     ]
   }

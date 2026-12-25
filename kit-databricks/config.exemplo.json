@@ -1,0 +1,16 @@
+{
+  "relatorios": {},
+  "databricks": {
+    "endereco": "",
+    "warehouse": "",
+    "catalogo": "",
+    "esquema": "",
+    "gruposPorPapel": {},
+    "grupoAcessoTotal": "",
+    "genie": "",
+    "criarVisoes": false,
+    "criarGenie": false,
+    "maximoDeConsultas": 400,
+    "maximoDePerguntas": 20
+  }
+}

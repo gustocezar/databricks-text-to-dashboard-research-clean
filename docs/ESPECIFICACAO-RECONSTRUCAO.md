@@ -1357,7 +1357,7 @@ Sete testes novos cobrem os seis modelos, imutabilidade, campos canônicos, top 
 
 Em 20 de dezembro de 2026, a primeira publicação falhou porque o build remoto não tinha `melhoria-continua/registros.json` fora de `app/`; o deployment anterior permaneceu ativo. DEPLOY-005 corrigiu o hook com validação estrita no repositório e ausência explícita no pacote autônomo. O deployment `01f1fca3fd961d048448c173fab4636f` foi concluído e verificado como `RUNNING`/`ACTIVE`/`SUCCEEDED`.
 
-A consulta das 15:38 respondeu HTTP 200 com cinco linhas e KPI 55.713. As seis variantes publicadas preservaram os campos canônicos e geraram somente um `POST /api/dashboards/generate`. O HTML analítico publicado passou offline, sem rede, sem `**` visíveis e com cinco elementos `strong`. O smoke Power BI com `RELATORIO-D.pbit` importou 8 páginas e 190 visuais e manteve a prévia sintética separada do fluxo de pergunta. Detalhes na seção 24 do aceite.
+A consulta das 15:38 respondeu HTTP 200 com cinco linhas e KPI 55.713. As seis variantes publicadas preservaram os campos canônicos e geraram somente um `POST /api/dashboards/generate`. O HTML analítico publicado passou offline, sem rede, sem `**` visíveis e com cinco elementos `strong`. O smoke de importação do Power BI manteve a prévia sintética separada do fluxo de pergunta. Detalhes na seção 24 do aceite.
 
 Não houve commit ou push, nem se declara integração com D3, Netdata, Grafana ou as demais plataformas avaliadas. Segunda identidade, permissões diferentes e reconciliação independente permanecem pendentes.
 

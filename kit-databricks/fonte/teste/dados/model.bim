@@ -1,0 +1,382 @@
+{
+  "name": "LojaFicticia",
+  "compatibilityLevel": 1600,
+  "model": {
+    "culture": "pt-BR",
+    "defaultPowerBIDataSourceVersion": "powerBI_V3",
+    "sourceQueryCulture": "pt-BR",
+    "tables": [
+      {
+        "name": "Calendario",
+        "columns": [
+          {
+            "name": "Data",
+            "dataType": "dateTime",
+            "isKey": true,
+            "sourceColumn": "Data",
+            "formatString": "dd/mm/yyyy",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Ano",
+            "dataType": "int64",
+            "sourceColumn": "Ano",
+            "formatString": "0",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Mês Número",
+            "dataType": "int64",
+            "isHidden": true,
+            "sourceColumn": "Mês Número",
+            "formatString": "0",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Mês",
+            "dataType": "string",
+            "sourceColumn": "Mês",
+            "sortByColumn": "Mês Número",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Calendario",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": "let\n\tFonte = DatabricksMultiCloud.Catalogs(\"exemplo.cloud.databricks.com\", \"/sql/1.0/warehouses/0000000000000000\", [Catalog = null, Database = null]),\n\tCatalogo = Fonte{[Name=\"loja_ficticia\",Kind=\"Database\"]}[Data],\n\tEsquema = Catalogo{[Name=\"vendas\",Kind=\"Schema\"]}[Data],\n\tTabela = Esquema{[Name=\"dim_calendario\",Kind=\"Table\"]}[Data],\n\tRenomeada = Table.RenameColumns(Tabela, {{\"dt_dia\", \"Data\"}, {\"nr_ano\", \"Ano\"}, {\"nr_mes\", \"Mês Número\"}, {\"sg_mes\", \"Mês\"}})\nin\n\tRenomeada"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Produtos",
+        "columns": [
+          {
+            "name": "Produto ID",
+            "dataType": "int64",
+            "isHidden": true,
+            "sourceColumn": "Produto ID",
+            "formatString": "0",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Produto",
+            "dataType": "string",
+            "sourceColumn": "Produto",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Categoria",
+            "dataType": "string",
+            "sourceColumn": "Categoria",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Preço",
+            "dataType": "double",
+            "sourceColumn": "Preço",
+            "formatString": "#,0.00",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Produtos",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": "let\n\tFonte = DatabricksMultiCloud.Catalogs(\"exemplo.cloud.databricks.com\", \"/sql/1.0/warehouses/0000000000000000\", [Catalog = null, Database = null]),\n\tCatalogo = Fonte{[Name=\"loja_ficticia\",Kind=\"Database\"]}[Data],\n\tEsquema = Catalogo{[Name=\"vendas\",Kind=\"Schema\"]}[Data],\n\tTabela = Esquema{[Name=\"dim_produto\",Kind=\"Table\"]}[Data],\n\tRenomeada = Table.RenameColumns(Tabela, {{\"id_produto\", \"Produto ID\"}, {\"nm_produto\", \"Produto\"}, {\"ds_categoria\", \"Categoria\"}, {\"vl_preco\", \"Preço\"}})\nin\n\tRenomeada"
+            }
+          }
+        ],
+        "hierarchies": [
+          {
+            "name": "Mix",
+            "levels": [
+              {
+                "name": "Categoria",
+                "ordinal": 0,
+                "column": "Categoria"
+              },
+              {
+                "name": "Produto",
+                "ordinal": 1,
+                "column": "Produto"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Lojas",
+        "columns": [
+          {
+            "name": "Loja ID",
+            "dataType": "int64",
+            "isHidden": true,
+            "sourceColumn": "Loja ID",
+            "formatString": "0",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Loja",
+            "dataType": "string",
+            "sourceColumn": "Loja",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Região",
+            "dataType": "string",
+            "sourceColumn": "Região",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Lojas",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": "let\n\tFonte = Value.NativeQuery(DatabricksMultiCloud.Catalogs(\"exemplo.cloud.databricks.com\", \"/sql/1.0/warehouses/0000000000000000\", [Catalog = null, Database = null]){[Name=\"loja_ficticia\",Kind=\"Database\"]}[Data], \"SELECT id_loja AS `Loja ID`, nm_loja AS Loja, ds_regiao AS `Região` FROM loja_ficticia.vendas.dim_loja\", null, [EnableFolding=true])\nin\n\tFonte"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Vendas",
+        "columns": [
+          {
+            "name": "Venda ID",
+            "dataType": "int64",
+            "isHidden": true,
+            "sourceColumn": "Venda ID",
+            "formatString": "0",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Data",
+            "dataType": "dateTime",
+            "sourceColumn": "Data",
+            "formatString": "dd/mm/yyyy",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Produto ID",
+            "dataType": "int64",
+            "isHidden": true,
+            "sourceColumn": "Produto ID",
+            "formatString": "0",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Loja ID",
+            "dataType": "int64",
+            "isHidden": true,
+            "sourceColumn": "Loja ID",
+            "formatString": "0",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Canal",
+            "dataType": "string",
+            "sourceColumn": "Canal",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Quantidade",
+            "dataType": "int64",
+            "sourceColumn": "Quantidade",
+            "formatString": "0",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Valor",
+            "dataType": "decimal",
+            "sourceColumn": "Valor",
+            "formatString": "#,0.00",
+            "summarizeBy": "none"
+          },
+          {
+            "type": "calculated",
+            "name": "Porte",
+            "dataType": "string",
+            "expression": "IF(Vendas[Valor] >= 100, \"Grande\", \"Pequeno\")",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Vendas",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": "let\n\tFonte = DatabricksMultiCloud.Catalogs(\"exemplo.cloud.databricks.com\", \"/sql/1.0/warehouses/0000000000000000\", [Catalog = null, Database = null]),\n\tCatalogo = Fonte{[Name=\"loja_ficticia\",Kind=\"Database\"]}[Data],\n\tEsquema = Catalogo{[Name=\"vendas\",Kind=\"Schema\"]}[Data],\n\tTabela = Esquema{[Name=\"fato_vendas\",Kind=\"Table\"]}[Data],\n\tValidas = Table.SelectRows(Tabela, each [fl_cancelada] <> \"S\"),\n\tTipos = Table.TransformColumnTypes(Validas, {{\"dt_venda\", type date}, {\"vl_venda\", Currency.Type}}),\n\tRenomeada = Table.RenameColumns(Tipos, {{\"id_venda\", \"Venda ID\"}, {\"dt_venda\", \"Data\"}, {\"id_produto\", \"Produto ID\"}, {\"id_loja\", \"Loja ID\"}, {\"ds_canal\", \"Canal\"}, {\"qt_item\", \"Quantidade\"}, {\"vl_venda\", \"Valor\"}})\nin\n\tRenomeada"
+            }
+          }
+        ],
+        "measures": [
+          {
+            "name": "Receita",
+            "description": "Soma do valor vendido.",
+            "expression": "SUM(Vendas[Valor])",
+            "formatString": "\"R$\" #,0.00",
+            "displayFolder": "Indicadores"
+          },
+          {
+            "name": "Pedidos",
+            "expression": "COUNTROWS(Vendas)",
+            "formatString": "#,0",
+            "displayFolder": "Indicadores"
+          },
+          {
+            "name": "Ticket Médio",
+            "expression": "DIVIDE([Receita], [Pedidos])",
+            "formatString": "\"R$\" #,0.00",
+            "displayFolder": "Indicadores"
+          },
+          {
+            "name": "Receita de Grandes",
+            "expression": "CALCULATE([Receita], Vendas[Porte] = \"Grande\")",
+            "displayFolder": "Indicadores"
+          },
+          {
+            "name": "Receita do Balcão",
+            "expression": "CALCULATE([Receita], KEEPFILTERS(Vendas[Canal] = \"balcão\"))",
+            "displayFolder": "Indicadores"
+          },
+          {
+            "name": "Preço Médio de Tabela",
+            "expression": "DIVIDE(SUMX(Vendas, Vendas[Quantidade] * RELATED(Produtos[Preço])), SUM(Vendas[Quantidade]))",
+            "displayFolder": "Indicadores"
+          },
+          {
+            "name": "Produtos Vendidos",
+            "expression": "DISTINCTCOUNT(Vendas[Produto ID])",
+            "displayFolder": "Indicadores"
+          },
+          {
+            "name": "Diferença Grandes e Balcão",
+            "expression": "CALCULATE([Receita], KEEPFILTERS(Vendas[Porte] = \"Grande\")) - [Receita do Balcão]",
+            "displayFolder": "Indicadores"
+          },
+          {
+            "name": "Situação",
+            "expression": "IF([Ticket Médio] >= 100, \"Alto\", \"Normal\")",
+            "displayFolder": "Indicadores"
+          },
+          {
+            "name": "Receita Acumulada no Ano",
+            "expression": "TOTALYTD([Receita], Calendario[Data])",
+            "displayFolder": "Indicadores"
+          },
+          {
+            "name": "Receita do Ano Anterior",
+            "expression": "CALCULATE([Receita], SAMEPERIODLASTYEAR(Calendario[Data]))",
+            "displayFolder": "Indicadores"
+          },
+          {
+            "name": "% do Total",
+            "expression": "DIVIDE([Receita], CALCULATE([Receita], ALL(Produtos)))",
+            "displayFolder": "Indicadores"
+          },
+          {
+            "name": "Posição da Loja",
+            "expression": "RANKX(ALL(Lojas[Loja]), [Receita])",
+            "displayFolder": "Indicadores"
+          },
+          {
+            "name": "% da Meta",
+            "expression": "VAR ReceitaAtual = [Receita]\nVAR Meta = SUM('Metas por Categoria'[Meta])\nRETURN\n\tDIVIDE(ReceitaAtual, Meta)",
+            "formatString": "0.0%",
+            "displayFolder": "Indicadores"
+          }
+        ]
+      },
+      {
+        "name": "Metas por Categoria",
+        "columns": [
+          {
+            "type": "calculatedTableColumn",
+            "name": "Categoria",
+            "dataType": "string",
+            "isNameInferred": true,
+            "isDataTypeInferred": true,
+            "sourceColumn": "[Categoria]",
+            "summarizeBy": "none"
+          },
+          {
+            "type": "calculatedTableColumn",
+            "name": "Meta",
+            "dataType": "double",
+            "isNameInferred": true,
+            "isDataTypeInferred": true,
+            "sourceColumn": "[Meta]",
+            "formatString": "#,0.00",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Metas por Categoria",
+            "mode": "import",
+            "source": {
+              "type": "calculated",
+              "expression": "DATATABLE(\"Categoria\", STRING, \"Meta\", DOUBLE, {{\"Bebidas\", 9000}, {\"Padaria\", 6000}, {\"Frios\", 12000}, {\"Mercearia\", 8000}})"
+            }
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "name": "VendasCalendario",
+        "fromTable": "Vendas",
+        "fromColumn": "Data",
+        "toTable": "Calendario",
+        "toColumn": "Data"
+      },
+      {
+        "name": "VendasProdutos",
+        "fromTable": "Vendas",
+        "fromColumn": "Produto ID",
+        "toTable": "Produtos",
+        "toColumn": "Produto ID"
+      },
+      {
+        "name": "VendasLojas",
+        "fromTable": "Vendas",
+        "fromColumn": "Loja ID",
+        "toTable": "Lojas",
+        "toColumn": "Loja ID"
+      }
+    ],
+    "roles": [
+      {
+        "name": "Regional Sul",
+        "modelPermission": "read",
+        "tablePermissions": [
+          {
+            "name": "Lojas",
+            "filterExpression": "Lojas[Região] = \"Sul\""
+          }
+        ]
+      }
+    ],
+    "expressions": [
+      {
+        "name": "AnoBase",
+        "kind": "m",
+        "expression": "2026 meta [IsParameterQuery=true, Type=\"Number\", IsParameterQueryRequired=true]"
+      }
+    ],
+    "annotations": [
+      {
+        "name": "__PBI_TimeIntelligenceEnabled",
+        "value": "0"
+      }
+    ]
+  }
+}

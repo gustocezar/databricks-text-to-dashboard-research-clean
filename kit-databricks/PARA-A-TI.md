@@ -1,0 +1,44 @@
+# Para a TI: revisar, assinar ou liberar
+
+O kit lê a definição de um modelo publicado no Power BI, converte as medidas para o Databricks e compara os números. Roda no computador da pessoa, com a conta dela e só com as permissões que ela já tem. Não instala serviço, não pede administrador e não muda a configuração do Windows.
+
+## As duas opções
+**Opção 1: a empresa aceita scripts sem assinatura.** Não há nada a fazer. `INICIAR.cmd` respeita a regra existente. Se nenhuma regra foi definida, usa `RemoteSigned` só naquela execução. Se não conseguir ler a regra, para sem executar nada. Se o Windows marcou o arquivo como baixado da internet, o `INICIAR.cmd` para e avisa; ele não remove essa marca sozinho.
+
+**Opção 2: a empresa exige assinatura (AllSigned) ou desliga scripts.** O `INICIAR.cmd` para sem executar nada. Para liberar:
+1. Revise `homologar.ps1` (o único script) e a pasta `painel` (a página local).
+   `painel/databricks.js` é gerado por `fonte/montar.mjs` a partir de `fonte/pagina.ts` e de `app/server`, neste mesmo repositório.
+2. Assine com o certificado de código da empresa:
+   `Set-AuthenticodeSignature .\homologar.ps1 -Certificate <certificado> -TimestampServer <servidor da empresa>`
+3. Confira: `(Get-AuthenticodeSignature .\homologar.ps1).Status` deve responder `Valid`.
+4. O fornecedor do certificado precisa ser confiável no computador da pessoa, pelo meio que a empresa já usa.
+
+Se scripts estiverem desligados (`Restricted`), a assinatura não basta: a TI precisa também permitir scripts assinados para essa pessoa.
+
+**Uma assinatura protege o kit inteiro.** O script guarda o SHA-256 de `INTEGRIDADE.json`, que lista o de cada arquivo da página. Se algum mudar, ele para antes do login. Ficam fora da lista: `config.json`, `entrada`, `fonte` e os textos de ajuda. Qualquer versão nova do kit precisa ser assinada de novo.
+
+## O que ele acessa
+| Endereço | Para quê |
+|---|---|
+| Login da Microsoft (`login.microsoftonline.com`) | Entrar, pelo módulo oficial `MicrosoftPowerBIMgmt.Profile` |
+| `api.powerbi.com` | Achar a área e o modelo, ver a data da última atualização e executar consultas DAX de leitura |
+| `www.powershellgallery.com` | Só na primeira vez, se o módulo não estiver instalado. A TI pode instalá-lo antes. |
+| `api.fabric.microsoft.com` | Ler a definição do modelo ("Get Semantic Model Definition") |
+| O endereço do Databricks escrito em `config.json` | Login da pessoa, consultas de leitura e perguntas à Genie |
+
+## Permissões
+- Leitura e Build no modelo, e leitura no relatório.
+- Opção do locatário "Dataset Execute Queries REST API".
+- Leitura **e gravação** no modelo, que a Microsoft exige para entregar a definição, mesmo só para ler. Quem não quiser dar essa permissão pode entregar o arquivo do modelo, sem dados, para a pasta `entrada`.
+- Se o rótulo de confidencialidade tiver criptografia, o direito de uso que permite removê-lo (Microsoft Purview).
+- No Databricks: acesso ao SQL, "Can use" em um SQL warehouse, `SELECT` nas tabelas de origem e, para a Genie, "Can view" no espaço. O login usa o aplicativo oficial `databricks-cli` (OAuth com PKCE), que volta em `http://localhost:8020`.
+
+## Cuidados embutidos
+- A senha nunca passa pelo script. O código de acesso temporário fica só na memória e não é gravado.
+- No Power BI só aceita consultas que começam com `DEFINE` ou `EVALUATE`. No Databricks, só um `SELECT` por vez; comandos que gravam são recusados.
+- Tudo o que grava fora da pasta vem desligado em `config.json`: `criarVisoes` e `criarGenie`. Ao criar visões, o kit nunca troca uma que já exista e só usa o esquema indicado.
+- Perguntas à Genie só acontecem com o código do espaço preenchido. As conversas ficam no histórico dela, com o nome da pessoa.
+- O acesso do Power BI só vai para a Microsoft e o do Databricks só para o endereço do Databricks.
+- A página local atende só em `localhost`, em um endereço sorteado a cada execução, e o navegador a impede de enviar dados para outros sites.
+- O Edge abre com perfil temporário, apagado no fim.
+- Os resultados têm números e as fórmulas do modelo. Ficam em `resultados`, sem criptografia própria: use uma pasta protegida e apague quando não precisar mais.

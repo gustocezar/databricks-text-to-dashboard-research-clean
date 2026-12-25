@@ -1,0 +1,3 @@
+Copie para esta pasta o PBIX do relatorio (ou o projeto PBIP em .zip).
+Um arquivo solto e um relatorio. Se tambem houver o arquivo do modelo, crie uma pasta com os dois.
+Nada do que voce puser aqui vai para o Git.
