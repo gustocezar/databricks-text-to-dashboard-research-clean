@@ -1,0 +1,61 @@
+name: Validar kit do Power BI ao Databricks
+
+on:
+  pull_request:
+    paths:
+      - ".gitattributes"
+      - ".github/workflows/kit-databricks.yml"
+      - "app/fixtures/powerbi-pbix/**"
+      - "app/package-lock.json"
+      - "app/server/**"
+      - "app/shared/**"
+      - "kit-databricks/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  montagem:
+    name: Kit montado a partir do código atual
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+        working-directory: app
+      - name: Montar e selar de novo
+        run: node kit-databricks/fonte/montar.mjs
+      - name: Conferir que nada mudou
+        run: git diff --exit-code --stat -- kit-databricks
+
+  windows:
+    name: Windows PowerShell 5.1 e Edge
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+        working-directory: app
+      - name: Rodar com a Loja Fictícia e serviços simulados
+        run: node kit-databricks/fonte/teste/testar.mjs
+      # Aberto pelo PowerShell 7, o INICIAR.cmd já deixou de respeitar esta regra uma vez.
+      - name: Conferir que o INICIAR.cmd para quando a assinatura é exigida
+        shell: pwsh
+        run: |
+          powershell.exe -NoProfile -Command "Set-ExecutionPolicy AllSigned -Scope LocalMachine -Force -ErrorAction SilentlyContinue; exit 0"
+          $texto = ('' | & cmd.exe /c kit-databricks\INICIAR.cmd 2>&1 | Out-String)
+          $texto
+          if ($texto -notmatch 'so aceita scripts assinados' -or $texto -notmatch 'Nada foi executado') { throw 'O INICIAR.cmd não parou.' }
+          if (Test-Path kit-databricks\config.json) { throw 'O script foi executado.' }
+          exit 0

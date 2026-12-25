@@ -7,3 +7,13 @@
 .sandboxes/
 raw/
 exports/
+
+# Análises de relatórios reais ficam só no computador de quem as gera.
+analysis/manifest.json
+analysis/comparacao-*
+analysis/matriz-equivalencia-*
+analysis/matriz-semantica*
+analysis/linhagem-*
+analysis/recorte-*
+analysis/direcoes-*
+analysis/fila-*

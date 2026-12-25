@@ -964,7 +964,7 @@ Evidência consolidada: `artifacts/acceptance/deploy-2026-12-20/apps-variant-acc
 
 O HTML analítico exportado pelo deployment ativo tem SHA-256 `26388e9de536f3410da763c1d170335615d705f81ba84eeeacda0314c9e8ebf5`. O Chrome headless aprovou um canvas, cinco linhas, ranking decrescente, soma **55.713**, pesquisa e filtro. Não houve requisições ou recursos HTTP/HTTPS, erros de console ou padrões de credencial. A narrativa não apresenta `**` visíveis e contém **cinco elementos `strong`**, confirmando UX-001 publicado. Desktop e mobile não apresentaram overflow. Evidência: `artifacts/acceptance/deploy-2026-12-20/published-html/html-validation.json`.
 
-O smoke publicado usou o fixture `RELATORIO-D.pbit`, SHA-256 `hash-removido`. A importação `79230.23` respondeu HTTP 200 e gerou a baseline `hash-removido`, com 8 páginas, 190 visuais, 27 tabelas, 154 colunas, 27 medidas, 31 relacionamentos e zero papéis RLS. A prévia explicitamente sintética gerou dois canvas e 40 linhas. O seletor de variantes não apareceu nesse fluxo, como previsto, pois pertence à pergunta em texto. Não houve aquisição de dados reais nem migração de permissões. Evidência: `artifacts/acceptance/deploy-2026-12-20/powerbi-smoke.json`.
+O smoke publicado importou um relatório local, que não é versionado, e respondeu HTTP 200. A prévia explicitamente sintética gerou dois canvas e 40 linhas. O seletor de variantes não apareceu nesse fluxo, como previsto, pois pertence à pergunta em texto. Não houve aquisição de dados reais nem migração de permissões. Evidência: `artifacts/acceptance/deploy-2026-12-20/powerbi-smoke.json`.
 
 ### 24.5 Conclusão e fronteira
 
