@@ -4103,8 +4103,8 @@ var sha256 = /* @__PURE__ */ createHasher(() => new SHA256());
 
 // kit-databricks/fonte/resumo.ts
 function createHash(nome) {
-  const conta = { md5, sha256 }[nome];
-  if (!conta) throw new Error(`Resumo não previsto: ${nome}`);
+  const conta2 = { md5, sha256 }[nome];
+  if (!conta2) throw new Error(`Resumo não previsto: ${nome}`);
   const partes = [];
   const api2 = {
     update(valor) {
@@ -4118,7 +4118,7 @@ function createHash(nome) {
         tudo.set(p, posicao);
         posicao += p.length;
       }
-      return bytesToHex(conta(tudo));
+      return bytesToHex(conta2(tudo));
     }
   };
   return api2;
@@ -5503,7 +5503,7 @@ function issue(...args) {
 function cleanEnum(obj) {
   return Object.entries(obj).filter(([k, _]) => {
     return Number.isNaN(Number.parseInt(k, 10));
-  }).map((el) => el[1]);
+  }).map((el2) => el2[1]);
 }
 function base64ToUint8Array(base643) {
   const binaryString = atob(base643);
@@ -5866,23 +5866,23 @@ function formatError(error62, mapper = (issue2) => issue2.message) {
           let curr = fieldErrors;
           let i = 0;
           while (i < fullpath.length) {
-            const el = fullpath[i];
+            const el2 = fullpath[i];
             const terminal = i === fullpath.length - 1;
-            if (el === "_errors") {
+            if (el2 === "_errors") {
               if (terminal)
                 curr._errors.push(mapper(issue2));
               i++;
               continue;
             }
-            if (!Object.prototype.hasOwnProperty.call(curr, el)) {
-              Object.defineProperty(curr, el, {
+            if (!Object.prototype.hasOwnProperty.call(curr, el2)) {
+              Object.defineProperty(curr, el2, {
                 value: { _errors: [] },
                 enumerable: true,
                 writable: true,
                 configurable: true
               });
             }
-            const node2 = curr[el];
+            const node2 = curr[el2];
             if (terminal) {
               node2._errors.push(mapper(issue2));
             }
@@ -5916,23 +5916,23 @@ function treeifyError(error62, mapper = (issue2) => issue2.message) {
         let curr = result;
         let i = 0;
         while (i < fullpath.length) {
-          const el = fullpath[i];
+          const el2 = fullpath[i];
           const terminal = i === fullpath.length - 1;
-          if (typeof el === "string") {
+          if (typeof el2 === "string") {
             curr.properties ?? (curr.properties = {});
-            if (!Object.prototype.hasOwnProperty.call(curr.properties, el)) {
-              Object.defineProperty(curr.properties, el, {
+            if (!Object.prototype.hasOwnProperty.call(curr.properties, el2)) {
+              Object.defineProperty(curr.properties, el2, {
                 value: { errors: [] },
                 enumerable: true,
                 writable: true,
                 configurable: true
               });
             }
-            curr = curr.properties[el];
+            curr = curr.properties[el2];
           } else {
             curr.items ?? (curr.items = []);
-            (_a4 = curr.items)[el] ?? (_a4[el] = { errors: [] });
-            curr = curr.items[el];
+            (_a4 = curr.items)[el2] ?? (_a4[el2] = { errors: [] });
+            curr = curr.items[el2];
           }
           if (terminal) {
             curr.errors.push(mapper(issue2));
@@ -7816,10 +7816,10 @@ var $ZodObject = /* @__PURE__ */ $constructor("$ZodObject", (inst, def) => {
       }
       if (key2 === "__proto__")
         continue;
-      const el = shape[key2];
-      const optin = el._zod.optin;
-      const optout = el._zod.optout;
-      const r = el._zod.run({ value: input2[key2], issues: [] }, ctx);
+      const el2 = shape[key2];
+      const optin = el2._zod.optin;
+      const optout = el2._zod.optout;
+      const r = el2._zod.run({ value: input2[key2], issues: [] }, ctx);
       if (r instanceof Promise) {
         proms.push(r.then((r2) => handlePropertyResult(r2, payload, key2, input2, optin, optout)));
       } else {
@@ -8353,14 +8353,14 @@ var $ZodTuple = /* @__PURE__ */ $constructor("$ZodTuple", (inst, def) => {
       let i = items.length - 1;
       const rest = input2.slice(items.length);
       let seen = payload.issues.length;
-      for (const el of rest) {
+      for (const el2 of rest) {
         if (abortEarly && payload.issues.length !== seen) {
           if (aborted(payload, seen))
             break;
           seen = payload.issues.length;
         }
         i++;
-        const result = def.rest._zod.run({ value: el, issues: [] }, ctx);
+        const result = def.rest._zod.run({ value: el2, issues: [] }, ctx);
         if (result instanceof Promise) {
           proms.push(result.then((r) => handleTupleResult(r, payload, i)));
         } else {
@@ -9335,8 +9335,8 @@ function isRecursive(inst, stack, resolve) {
       check2(def.element);
       break;
     case "tuple":
-      for (const el of def.items)
-        check2(el);
+      for (const el2 of def.items)
+        check2(el2);
       check2(def.rest);
       break;
     case "record":
@@ -9348,8 +9348,8 @@ function isRecursive(inst, stack, resolve) {
       check2(def.valueType);
       break;
     case "union":
-      for (const el of def.options)
-        check2(el);
+      for (const el2 of def.options)
+        check2(el2);
       break;
     case "intersection":
       check2(def.left);
@@ -9415,8 +9415,8 @@ function isRecursive(inst, stack, resolve) {
         if (value._zod)
           check2(value);
         else if (Array.isArray(value))
-          for (const el of value)
-            check2(el);
+          for (const el2 of value)
+            check2(el2);
       }
     }
   }
@@ -29680,8 +29680,125 @@ ORDER BY ${[...keys.keys()].join(", ")}` : ""}`
   return plan;
 }
 
+// kit-databricks/fonte/telas.ts
+var lugar = () => document.getElementById("tela");
+var conta = 0;
+function el(tipo, atributos = {}, ...filhos) {
+  const e = document.createElement(tipo);
+  for (const [k, v] of Object.entries(atributos)) e.setAttribute(k, v);
+  e.append(...filhos.filter((f) => !!f));
+  return e;
+}
+function comRotulo(rotulo, ajuda, entrada, ...mais) {
+  const id2 = `campo${++conta}`;
+  entrada.id = id2;
+  if (ajuda) entrada.setAttribute("aria-describedby", `${id2}-ajuda`);
+  return el("div", { class: "campo" }, el("label", { for: id2 }, rotulo), entrada, ...mais, ajuda && el("small", { id: `${id2}-ajuda` }, ajuda));
+}
+function texto(rotulo, valor = "", ajuda = "", sugestoes = []) {
+  const entrada = el("input", { type: "text", autocomplete: "off", spellcheck: "false" });
+  entrada.value = valor;
+  const lista2 = sugestoes.length ? el("datalist", { id: `lista${++conta}` }, ...sugestoes.map((s) => el("option", { value: s }))) : void 0;
+  if (lista2) entrada.setAttribute("list", lista2.id);
+  return { no: comRotulo(rotulo, ajuda, entrada, lista2), valor: () => entrada.value.trim() };
+}
+function numero(rotulo, valor, maximo) {
+  const entrada = el("input", { type: "number", min: "1", max: String(maximo), value: String(valor) });
+  return { no: comRotulo(rotulo, "", entrada), valor: () => Number(entrada.value) };
+}
+function marcar(rotulo, ligado, ajuda = "") {
+  const entrada = el("input", { type: "checkbox" });
+  entrada.checked = ligado;
+  return { no: el("div", { class: "campo" }, el("label", { class: "marcar" }, entrada, el("span", {}, rotulo)), ajuda && el("small", {}, ajuda)), valor: () => entrada.checked };
+}
+var OUTRO = "\0outro";
+function lista(rotulo, itens, valor, o) {
+  const conhecido = !valor || [...o.fixos, ...itens].some((i) => i.id === valor);
+  const opcao = (i) => el("option", { value: i.id }, i.detalhe ? `${i.nome} (${i.detalhe})` : i.nome);
+  const selecao = el("select", {}, ...[...o.fixos, ...itens, { id: OUTRO, nome: "Outro: digitar" }].map(opcao));
+  const outro = texto(o.digitar, conhecido ? "" : valor);
+  selecao.value = conhecido ? valor : OUTRO;
+  const atual = () => selecao.value === OUTRO ? outro.valor() : selecao.value;
+  const ajustar = () => {
+    outro.no.hidden = selecao.value !== OUTRO;
+  };
+  ajustar();
+  const no = el("div", {}, comRotulo(rotulo, o.ajuda ?? "", selecao), outro.no);
+  no.addEventListener("change", () => {
+    ajustar();
+    o.mudou?.(atual());
+  });
+  return { no, valor: atual };
+}
+function arquivos(rotulo, aceita, varios, receber) {
+  const entrada = el("input", { type: "file", accept: aceita, ...varios ? { multiple: "" } : {} });
+  const no = comRotulo(rotulo, "", entrada);
+  entrada.addEventListener("change", () => {
+    void ocupado(async () => {
+      try {
+        await receber([...entrada.files ?? []]);
+      } finally {
+        entrada.value = "";
+      }
+    });
+  });
+  return no;
+}
+function avisar(mensagem2) {
+  const a = lugar().querySelector("[role=alert]");
+  if (a) {
+    a.textContent = mensagem2;
+    a.scrollIntoView({ block: "nearest" });
+  }
+}
+async function ocupado(fazer) {
+  const f = lugar().querySelector("fieldset");
+  if (!f || f.disabled) return;
+  avisar("");
+  f.disabled = true;
+  try {
+    await fazer();
+  } catch (e) {
+    avisar(e instanceof Error ? e.message : String(e));
+  } finally {
+    f.disabled = false;
+  }
+}
+function tela(titulo, corpo, botoes) {
+  return new Promise((pronto) => {
+    const espera = el("p", { role: "status" });
+    const nos = botoes.map((b, i) => {
+      const n = el("button", { type: i ? "button" : "submit", class: i ? "segundo" : "primeiro" }, b.nome);
+      const agir = () => ocupado(async () => {
+        espera.textContent = b.enquanto ?? "";
+        try {
+          const r = await b.fazer();
+          lugar().replaceChildren();
+          pronto(r);
+        } finally {
+          espera.textContent = "";
+        }
+      });
+      if (i) n.addEventListener("click", () => {
+        void agir();
+      });
+      return { n, agir };
+    });
+    const h = el("h2", { tabindex: "-1" }, titulo);
+    const form = el("form", { novalidate: "" }, el("fieldset", {}, h, ...corpo, el("p", { role: "alert" }), el("div", { class: "botoes" }, ...nos.map((x) => x.n))), espera);
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      void nos[0].agir();
+    });
+    lugar().replaceChildren(form);
+    h.focus();
+  });
+}
+
 // kit-databricks/fonte/pagina.ts
 var Parada = class extends Error {
+};
+var SemModelo = class extends Parada {
 };
 var $ = (id2) => document.getElementById(id2);
 var html2 = (valor) => String(valor ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -29699,16 +29816,16 @@ var salvar = async (arquivo, conteudo) => {
 ` });
   if (!r.ok) throw new Error(`não consegui gravar ${arquivo}`);
 };
-var passo = (texto, fracao) => {
-  $("passo").textContent = texto;
+var passo = (texto2, fracao) => {
+  $("passo").textContent = texto2;
   if (fracao !== void 0) $("barra").value = fracao;
 };
 var fila = Promise.resolve();
-var registrar = (texto) => {
+var registrar = (texto2) => {
   const li = document.createElement("li");
-  li.textContent = texto;
+  li.textContent = texto2;
   $("registro").prepend(li);
-  fila = fila.then(() => api("passo", { texto })).catch(() => {
+  fila = fila.then(() => api("passo", { texto: texto2 })).catch(() => {
   });
 };
 setInterval(() => {
@@ -29757,11 +29874,11 @@ async function lerEntrada(r) {
   saida.publicado = escolhidos[0].publicado;
   return saida;
 }
-async function localizar(r, entrada) {
-  const { json: json3 } = await api("localizar", { id: r.id, modelo: entrada.publicado?.id ?? "", area: entrada.publicado?.workspace ?? "" });
+async function localizar(r, entrada, endereco) {
+  const { json: json3 } = await api("localizar", { id: r.id, modelo: entrada.publicado?.id ?? "", area: entrada.publicado?.workspace ?? "", endereco });
   if (json3.falta) return { relatorio: { ...r, semEndereco: json3.falta }, avisos: [] };
   const outro = entrada.publicado?.id && entrada.publicado.id.toLowerCase() !== String(json3.modelo).toLowerCase();
-  return { relatorio: { ...r, area: json3.area, modelo: json3.modelo, nomeModelo: entrada.publicado?.name }, avisos: outro ? ["O endereço em config.json aponta para um modelo diferente do que o PBIX usa. Confira se os dois são do mesmo relatório."] : [] };
+  return { relatorio: { ...r, area: json3.area, modelo: json3.modelo, nomeModelo: entrada.publicado?.name }, avisos: outro ? ["O endereço informado aponta para um modelo diferente do que o PBIX usa. Confira se os dois são do mesmo relatório."] : [] };
 }
 async function obterModelo(r, entrada) {
   if (Object.keys(entrada.modelo).length) return { origem: `arquivo da pasta entrada: ${entrada.nomes.join(", ")}`, principal: entrada.modelo, avisos: ["O modelo veio de um arquivo, e não do serviço. Confirme que é a versão publicada hoje."] };
@@ -29774,14 +29891,14 @@ async function obterModelo(r, entrada) {
   if (Object.keys(a).length || Object.keys(b).length) return { origem: `serviço do Fabric, só no formato ${Object.keys(a).length ? "TMSL" : "TMDL"}`, principal: Object.keys(a).length ? a : b, avisos: ["O serviço entregou o modelo em um formato só. Falta a segunda leitura independente das fórmulas."] };
   const recusa = tmdl.recusa ?? tmsl.recusa ?? { codigo: 0, texto: "a resposta veio sem o modelo" };
   await salvar(`${r.id}/pedido-ao-administrador.md`, textoDoPedido(r, recusa));
-  throw new Parada(`O Fabric não entregou a definição do modelo (${recusa.codigo || "sem código"}). ${motivo(recusa)} O pedido pronto para enviar está em ${r.id}/pedido-ao-administrador.md.`);
+  throw new SemModelo(`O Fabric não entregou a definição do modelo (${recusa.codigo || "sem código"}). ${motivo(recusa)} O pedido pronto para enviar está em ${r.id}/pedido-ao-administrador.md.`);
 }
-function motivo({ codigo, texto }) {
-  if (/label|protect|encrypt|MIP/i.test(texto)) return "O rótulo de confidencialidade do modelo impede a leitura pela sua conta.";
-  if (/InsufficientScopes/i.test(texto)) return "O aplicativo de login usado não tem autorização para ler definições no Fabric.";
+function motivo({ codigo, texto: texto2 }) {
+  if (/label|protect|encrypt|MIP/i.test(texto2)) return "O rótulo de confidencialidade do modelo impede a leitura pela sua conta.";
+  if (/InsufficientScopes/i.test(texto2)) return "O aplicativo de login usado não tem autorização para ler definições no Fabric.";
   if (codigo === 401 || codigo === 403) return "Sua conta pode ver o relatório, mas não tem permissão de leitura e gravação no modelo.";
   if (codigo === 404) return "O modelo não foi encontrado na área indicada ou não está visível para a sua conta.";
-  if (/NotSupported/i.test(texto)) return "O Fabric não exporta a definição deste tipo de modelo.";
+  if (/NotSupported/i.test(texto2)) return "O Fabric não exporta a definição deste tipo de modelo.";
   return "Veja o detalhe no pedido.";
 }
 var textoDoPedido = (r, recusa) => `# Pedido ao administrador do Fabric
@@ -29795,7 +29912,7 @@ Preciso da definição do modelo semântico usado pelo relatório **${r.nome}**,
 ${motivo(recusa).replace("Sua conta", "Minha conta").replace("pela sua conta", "pela minha conta").replace("para a sua conta", "para a minha conta")}
 
 ## Qualquer uma destas opções resolve
-1. **Entregar só o arquivo.** Quem administra o modelo exporta a definição (TMDL, model.bim ou PBIT, sem dados) e me entrega por um meio interno. Não muda nenhuma permissão minha. Eu coloco o arquivo em \`entrada\\${r.id}\`, junto com o PBIX do relatório, e rodo de novo.
+1. **Entregar só o arquivo.** Quem administra o modelo exporta a definição (TMDL, model.bim ou PBIT, sem dados) e me entrega por um meio interno. Não muda nenhuma permissão minha. Eu escolho esse arquivo na tela do kit e sigo.
 2. **Dar permissão de leitura e gravação só neste modelo.** É a exigência da Microsoft para a chamada "Get Semantic Model Definition". O papel de Colaborador na área também serve, mas alcança mais itens.
 3. **Copiar o modelo para uma área de testes** onde eu tenha essa permissão, e me passar os códigos da área e do modelo novos.
 
@@ -29821,8 +29938,9 @@ function diferencas(a, b) {
   const x = itens(a), y = itens(b);
   return [.../* @__PURE__ */ new Set([...x.keys(), ...y.keys()])].filter((k) => x.get(k) !== y.get(k));
 }
+var abrirModelo = (r, entrada, partes) => loadPowerBISource(zipSync({ ...entrada.relatorio, ...partes }, { level: 0 }), `${r.nome}.zip`, 1024 ** 3);
 async function converter(r, entrada, modelo, c) {
-  const ler = (partes) => loadPowerBISource(zipSync({ ...entrada.relatorio, ...partes }, { level: 0 }), `${r.nome}.zip`, 1024 ** 3);
+  const ler = (partes) => abrirModelo(r, entrada, partes);
   const fonte = ler(modelo.principal), avisos = [...modelo.avisos];
   if (modelo.conferencia) {
     const nomes = diferencas(fonte.spec.model, ler(modelo.conferencia).spec.model);
@@ -29891,7 +30009,7 @@ async function lerPowerBI(r, plano, limite) {
   for (const [i, check2] of plano.checks.entries()) {
     if (!check2.sql) continue;
     if (c.results.length + c.faltas.size >= limite) {
-      c.faltas.set(check2.id, `passa do limite de ${limite} consultas em config.json`);
+      c.faltas.set(check2.id, `passa do limite de ${limite} consultas escolhido na tela`);
       continue;
     }
     passo(`${r.nome}: consultando o Power BI (${i + 1} de ${plano.checks.length})`);
@@ -29917,8 +30035,8 @@ function tabelaDe(manifesto, dados) {
   return { columns: colunas.map((c) => c.name), rows: dados.map((l) => l.map((v, i) => v === null ? null : NUMERO.test(colunas[i]?.type_name) ? Number(v) : colunas[i]?.type_name === "BOOLEAN" ? v === "true" : v)) };
 }
 var ErroSql = class extends Error {
-  constructor(texto, codigo) {
-    super(texto);
+  constructor(texto2, codigo) {
+    super(texto2);
     this.codigo = codigo;
   }
 };
@@ -29943,11 +30061,11 @@ async function executar(sql, rota = "databricks/consulta") {
 var SEM_ACESSO = /PERMISSION|INSUFFICIENT_PRIV|does not have|not authorized|UNAUTHORIZED/i;
 var NAO_EXISTE = /TABLE_OR_VIEW_NOT_FOUND|SCHEMA_NOT_FOUND|CATALOG_NOT_FOUND/;
 function semVisoes(plano, sql) {
-  return plano.baseViews.reduce((texto, v) => {
+  return plano.baseViews.reduce((texto2, v) => {
     const nome = `\`${plano.target.catalog}\`.\`${plano.target.schema}\`.\`${v.name}\``;
-    return v.sql && texto.includes(nome) ? texto.replaceAll(nome, () => `(
+    return v.sql && texto2.includes(nome) ? texto2.replaceAll(nome, () => `(
 ${v.sql.replace(/^CREATE OR REPLACE VIEW [^\n]+ AS\n/, "")}
-)`) : texto;
+)`) : texto2;
   }, sql);
 }
 async function lerDatabricks(r, plano, referencia, caminho, config2) {
@@ -29965,14 +30083,14 @@ async function lerDatabricks(r, plano, referencia, caminho, config2) {
         c.faltas.set(check2.id, mensagem(e));
         continue;
       }
-      const texto = `${e.codigo} ${e.message}`;
-      if (NAO_EXISTE.test(texto) && caminho === "metricView") {
+      const texto2 = `${e.codigo} ${e.message}`;
+      if (NAO_EXISTE.test(texto2) && caminho === "metricView") {
         c.faltas.set("*", `as metric views ainda não existem em ${config2.catalogo}.${config2.esquema}`);
         return c;
       }
-      if (NAO_EXISTE.test(texto)) c.faltas.set(check2.id, `tabela de origem não encontrada: ${e.message}`);
-      else if (SEM_ACESSO.test(texto)) c.faltas.set(check2.id, `sem permissão no Unity Catalog: ${e.message}`);
-      else if (/too large|exceed|limit/i.test(texto)) c.faltas.set(check2.id, `o resultado é grande demais: ${e.message}`);
+      if (NAO_EXISTE.test(texto2)) c.faltas.set(check2.id, `tabela de origem não encontrada: ${e.message}`);
+      else if (SEM_ACESSO.test(texto2)) c.faltas.set(check2.id, `sem permissão no Unity Catalog: ${e.message}`);
+      else if (/too large|exceed|limit/i.test(texto2)) c.faltas.set(check2.id, `o resultado é grande demais: ${e.message}`);
       else c.results.push({ id: check2.id, rows: [], error: e.message, sql });
     }
   }
@@ -29984,7 +30102,7 @@ async function perguntarGenie(r, plano, certificadas, espaco, limite) {
   const ordem = [...visuais.filter((_, i) => i % 2), ...certificadas.filter((x) => x.kind !== "visual"), ...visuais.filter((_, i) => i % 2 === 0)];
   for (const [i, check2] of ordem.entries()) {
     if (i >= limite) {
-      c.faltas.set(check2.id, `passa do limite de ${limite} perguntas em config.json`);
+      c.faltas.set(check2.id, `passa do limite de ${limite} perguntas escolhido na tela`);
       continue;
     }
     passo(`${r.nome}: perguntando à Genie (${i + 1} de ${Math.min(limite, ordem.length)})`);
@@ -30081,18 +30199,13 @@ ${origem.length ? `<h2>Dados de origem no Databricks</h2><div class="scroll"><ta
 `;
   return renderDatabricksReport(plano, resultado, { engines: motores, generatedAt: agora() }).replace("<h2>Onde cada caminho rodou</h2>", (t) => `${extra}${t}`);
 }
-async function tratar(pedido, c) {
-  passo(`${pedido.nome}: lendo a definição do modelo`);
-  const entrada = await lerEntrada(pedido);
-  const { relatorio: r, avisos: doEndereco } = await localizar(pedido, entrada);
-  const modelo = await obterModelo(r, entrada);
-  registrar(`${r.nome}: modelo obtido (${modelo.origem})`);
+async function tratar({ r, entrada, modelo, avisos: doEndereco }, c) {
   passo(`${r.nome}: convertendo as medidas`);
   const { entregue, comparado, filtros, avisos } = await converter(r, entrada, modelo, c);
   avisos.unshift(...doEndereco);
   await gravarConversao(r.id, entregue);
-  const conta = (s) => entregue.measures.filter((m) => m.status === s).length;
-  registrar(`${r.nome}: ${conta("converted")} medida(s) convertida(s), ${conta("sql-only")} só em SQL, ${conta("not-converted")} não convertida(s)`);
+  const conta2 = (s) => entregue.measures.filter((m) => m.status === s).length;
+  registrar(`${r.nome}: ${conta2("converted")} medida(s) convertida(s), ${conta2("sql-only")} só em SQL, ${conta2("not-converted")} não convertida(s)`);
   const corridas = {};
   let origem = [];
   const motores = () => Object.fromEntries(Object.entries(corridas).filter(([, x]) => x.results.length).map(([k, x]) => [k, x.engine]));
@@ -30115,31 +30228,35 @@ async function tratar(pedido, c) {
     avisos.push(...pbi.avisos);
     if (!pbi.corrida.results.length) throw new Parada("O Power BI não devolveu nenhum valor para comparar.");
     await gravar();
-    if (!c.endereco || !c.warehouse) throw new Parada('A comparação com o Databricks não rodou: preencha "endereco" e "warehouse" em config.json.');
+    if (!c.endereco || !c.warehouse) throw new Parada("Só o Power BI foi lido. A comparação com o Databricks ficou de fora, como você escolheu na tela.");
     avisos.push("O Databricks foi lido agora. Se o modelo do Power BI for importado, os dados dele são os da última atualização. Uma diferença só nos dias mais recentes costuma vir daí.");
     corridas.sql = await lerDatabricks(r, comparado, corridas.powerbi, "sql", c);
     ({ itens: origem } = await conferirOrigem(r, comparado).then(async (x) => {
       await salvar(`${r.id}/origem-no-unity-catalog.json`, x.bruto);
       return x;
     }));
-    if (!c.catalogo || !c.esquema) throw new Parada('O SQL foi comparado. A metric view e a Genie ficaram de fora: preencha "catalogo" e "esquema" em config.json com o lugar onde as visões estão ou serão criadas.');
+    if (!c.catalogo || !c.esquema) throw new Parada("O SQL foi comparado. A metric view e a Genie ficaram de fora: na tela, escolha o catálogo e o esquema onde as visões estão ou serão criadas.");
     if (c.criarVisoes) await criarVisoes(entregue, avisos);
     corridas.metricView = await lerDatabricks(r, comparado, corridas.powerbi, "metricView", c);
     const { certificadas } = await gravar();
     if (!corridas.metricView.results.length) avisos.push("A metric view e a Genie não foram comparadas, porque as visões ainda não existem no Unity Catalog. Quem administra o esquema pode criá-las com 1-visoes-base.sql e 2-metric-views.sql.");
     else {
-      let espaco = c.genie;
-      if (!espaco && c.criarGenie && certificadas.length) {
+      const criar = c.genies[r.id] === CRIAR;
+      let espaco = criar ? "" : c.genies[r.id] ?? "";
+      if (criar && certificadas.length) {
         const { codigo, json: json3 } = await api("genie/criar", buildGenieSpace(comparado, certificadas, filtros));
         if (codigo >= 400 || !json3.space_id) avisos.push(`A Genie não foi criada (${codigo}): ${erroDe(json3)}`);
         else {
           espaco = json3.space_id;
-          avisos.push(`Genie criada: ${espaco}. Ponha esse código em "genie", no config.json, e volte "criarGenie" para false.`);
+          c.genies[r.id] = espaco;
+          await api("genie/lembrar", { id: r.id, espaco });
+          avisos.push(`Genie criada: ${espaco}. Ela já vem escolhida na próxima vez.`);
         }
       }
-      if (!espaco) avisos.push('A Genie não foi comparada: falta o código dela em "genie", no config.json.');
-      else if (!certificadas.length) avisos.push("A Genie não foi perguntada, porque nenhuma consulta da metric view bateu com o Power BI ainda.");
-      else corridas.genie = await perguntarGenie(r, comparado, certificadas, espaco, c.maximoDePerguntas);
+      if (!certificadas.length) avisos.push("A Genie não foi perguntada, porque nenhuma consulta da metric view bateu com o Power BI ainda.");
+      else if (!espaco) {
+        if (!criar) avisos.push("A Genie não foi comparada, porque nenhum espaço foi escolhido na tela.");
+      } else corridas.genie = await perguntarGenie(r, comparado, certificadas, espaco, c.maximoDePerguntas);
     }
   } catch (e) {
     parada = mensagem(e);
@@ -30158,22 +30275,207 @@ var indice = (itens) => `<!doctype html><html lang="pt-BR"><head><meta charset="
 :root{color-scheme:light dark}body{font:16px/1.55 "Segoe UI",system-ui,sans-serif;max-width:880px;margin:auto;padding:40px 20px}h1{font-size:1.8rem;margin:0 0 8px}article{border-top:1px solid #8886;padding:18px 0}h2{font-size:1.15rem;margin:0}p{margin:4px 0;max-width:72ch}</style></head><body>
 <h1>Do Power BI ao Databricks</h1><p>Rodado em ${agora()}. O Power BI é a referência. Estes arquivos têm dados internos e ficam só nesta pasta.</p>
 ${itens.map((i) => `<article><h2>${html2(i.nome)}</h2><p><strong>${html2(i.estado)}</strong></p><p>${html2(i.detalhe)}</p>${i.pasta ? `<p><a href="${i.id}/relatorio.html">Abrir a comparação</a> · <a href="${i.id}/nao-converte.md">O que não converte</a></p>` : ""}</article>`).join("")}</body></html>`;
+var CRIAR = "criar";
+async function adicionar(arquivo, relatorio = "") {
+  const r = await fetch(`../api/adicionar?${new URLSearchParams({ nome: arquivo.name, relatorio })}`, { method: "POST", body: arquivo });
+  const json3 = await r.json().catch(() => ({ erro: `não consegui gravar ${arquivo.name}` }));
+  if (json3.erro) throw new Error(json3.erro);
+  return json3.id;
+}
+async function telaRelatorios(disponiveis, marcados) {
+  for (; ; ) {
+    const campos = disponiveis.map((r) => [r, marcar(r.nome, marcados.has(r.id))]);
+    const escolhidos = await new Promise((ok) => {
+      const adicionarVarios = async (novos) => {
+        for (const [r, c] of campos) if (c.valor()) marcados.add(r.id);
+        else marcados.delete(r.id);
+        try {
+          for (const f of novos) marcados.add(await adicionar(f));
+        } finally {
+          disponiveis = (await api("relatorios")).json.relatorios;
+        }
+        ok(void 0);
+      };
+      void tela("Quais relatórios?", [
+        el("p", {}, disponiveis.length ? "Marque os que quer converter e comparar, ou adicione outros." : "Escolha o PBIX do relatório. Ele é copiado só para a pasta do kit, neste computador."),
+        ...campos.map(([, c]) => c.no),
+        arquivos("Adicionar relatório (PBIX, PBIT ou projeto PBIP em .zip)", ".pbix,.pbit,.zip", true, adicionarVarios)
+      ], [{ nome: "Continuar", fazer: () => {
+        const x = campos.filter(([, c]) => c.valor()).map(([r]) => r);
+        if (!x.length) throw new Error("Escolha pelo menos um relatório.");
+        return x;
+      } }]).then(ok);
+    });
+    if (escolhidos) return escolhidos;
+  }
+}
+async function preparar(pedido, enderecos) {
+  passo(`${pedido.nome}: lendo o relatório`);
+  let entrada = await lerEntrada(pedido);
+  let achado = await localizar(pedido, entrada, enderecos[pedido.id] ?? "");
+  if (achado.relatorio.semEndereco) {
+    const temModelo = Object.keys(entrada.modelo).length > 0;
+    const campo = texto("Endereço do relatório no Power BI", enderecos[pedido.id], "Abra o relatório no Power BI, no navegador, dentro da área de trabalho, e copie o endereço inteiro.");
+    achado = await tela(`Onde está publicado ${pedido.nome}?`, [el("p", {}, achado.relatorio.semEndereco), campo.no], [
+      { nome: "Continuar", enquanto: "Procurando no Power BI…", fazer: async () => {
+        if (!campo.valor()) throw new Error("Cole o endereço do relatório.");
+        const x = await localizar(pedido, entrada, campo.valor());
+        if (x.relatorio.semEndereco) throw new Error(x.relatorio.semEndereco);
+        return x;
+      } },
+      temModelo ? { nome: "Seguir sem comparar os números", fazer: () => achado } : { nome: "Pular este relatório", fazer: () => ({ ...achado, pular: true }) }
+    ]);
+    if ("pular" in achado) throw new Parada(achado.relatorio.semEndereco);
+  }
+  const r = achado.relatorio;
+  passo(`${r.nome}: lendo a definição do modelo`);
+  let modelo;
+  try {
+    modelo = await obterModelo(r, entrada);
+  } catch (e) {
+    if (!(e instanceof SemModelo)) throw e;
+    await new Promise((ok, falhou) => {
+      void tela(`O modelo de ${r.nome} não foi entregue`, [
+        el("p", {}, e.message),
+        el("p", {}, "Se você já tem o arquivo do modelo, escolha aqui e o kit continua. Se não, envie o pedido e volte quando ele chegar."),
+        arquivos("Arquivo do modelo (.bim, .pbit, .pbix ou projeto em .zip)", ".bim,.pbit,.pbix,.zip", false, async ([f]) => {
+          if (!f) return;
+          await adicionar(f, r.id);
+          entrada = await lerEntrada(r);
+          if (!Object.keys(entrada.modelo).length) throw new Error(`${f.name} não traz o modelo. Peça a definição em .bim, .pbit ou .zip.`);
+          ok();
+        })
+      ], [{ nome: "Pular este relatório", fazer: () => {
+      } }]).then(() => falhou(e));
+    });
+    modelo = await obterModelo(r, entrada);
+  }
+  registrar(`${r.nome}: modelo obtido (${modelo.origem})`);
+  return { r, entrada, modelo, avisos: achado.avisos, papeis: abrirModelo(r, entrada, modelo.principal).spec.model.roles.map((x) => x.name) };
+}
+var buscar = async (tipo, catalogo = "") => {
+  try {
+    const { json: json3 } = await api("databricks/listar", { tipo, catalogo });
+    return { itens: json3.itens ?? [], falta: json3.falta ?? "" };
+  } catch (e) {
+    return { itens: [], falta: mensagem(e) };
+  }
+};
+async function telaEntrar(c) {
+  const campo = texto("Endereço do Databricks", c.endereco, "Abra o Databricks no navegador e copie o endereço, como https://adb-123.4.azuredatabricks.net. Pode colar o endereço inteiro de qualquer página dele.");
+  return tela("Comparar com o Databricks?", [el("p", {}, "O login abre no navegador, com a sua conta. O kit não pede nem guarda a senha."), campo.no], [
+    { nome: "Entrar no Databricks", enquanto: "Termine o login na aba do navegador que abriu. O kit espera até 5 minutos.", fazer: async () => {
+      if (!campo.valor()) throw new Error("Informe o endereço do Databricks.");
+      c.endereco = (await api("databricks/entrar", { endereco: campo.valor() })).json.endereco;
+      return true;
+    } },
+    { nome: "Seguir sem o Databricks", fazer: () => false }
+  ]);
+}
+async function telaEscolhas(c, prontos) {
+  passo("Buscando o que a sua conta vê no Databricks");
+  const papeis = [...new Set(prontos.flatMap((p) => p.papeis))];
+  const [warehouses, catalogos, genies, grupos] = [await buscar("warehouses"), await buscar("catalogos"), await buscar("genies"), papeis.length ? await buscar("grupos") : { itens: [], falta: "" }];
+  passo("Escolha como comparar");
+  const sem = (x, ajuda) => x.falta ? `A lista não veio: ${x.falta} Escolha "Outro: digitar". ${ajuda}` : ajuda;
+  const warehouse = lista("SQL warehouse", warehouses.itens, c.warehouse, { fixos: [{ id: "", nome: "Escolha" }], digitar: "Código do SQL warehouse", ajuda: sem(warehouses, "As consultas ligam este warehouse, e isso tem custo.") });
+  const lugarEsquema = el("div");
+  let esquema, vez = 0;
+  const mostrarEsquemas = async (nome, valor) => {
+    const minha = ++vez, x = nome ? await buscar("esquemas", nome) : { itens: [], falta: "" };
+    if (minha !== vez) return;
+    esquema = lista("Esquema das visões", x.itens, valor, { fixos: [{ id: "", nome: nome ? "Escolha" : "Escolha antes o catálogo" }], digitar: "Nome do esquema", ajuda: sem(x, "") });
+    lugarEsquema.replaceChildren(esquema.no);
+  };
+  const catalogo = lista("Catálogo das visões", catalogos.itens, c.catalogo, { fixos: [{ id: "", nome: "Nenhum: comparar só o SQL" }], digitar: "Nome do catálogo", ajuda: sem(catalogos, "Onde as visões estão ou serão criadas."), mudou: (v) => {
+    void mostrarEsquemas(v, "");
+  } });
+  await mostrarEsquemas(c.catalogo, c.esquema);
+  const visoes = marcar("Criar as visões que faltarem nesse esquema", false, "Grava no Unity Catalog. Uma visão que já existe nunca é trocada. Esta escolha não fica guardada.");
+  const espacos = prontos.map(({ r }) => [r.id, lista(prontos.length > 1 ? `Genie para ${r.nome}` : "Genie", genies.itens, c.genies[r.id] ?? "", {
+    fixos: [{ id: "", nome: "Não perguntar à Genie" }, { id: CRIAR, nome: "Criar um espaço novo com as perguntas que baterem" }],
+    digitar: "Código do espaço da Genie",
+    ajuda: sem(genies, "Precisa das visões. As perguntas ficam no histórico da Genie, com o seu nome.")
+  })]);
+  const nomes = grupos.itens.map((g) => g.nome);
+  const porPapel = papeis.map((p) => [p, texto(`Grupo do papel ${p}`, c.gruposPorPapel[p], "", nomes)]);
+  const total = texto("Grupo que vê todas as linhas", c.grupoAcessoTotal, "Se ficar vazio, o SQL sai com um nome começado por pbi_, para trocar depois.", nomes);
+  const consultas = numero("Máximo de consultas por relatório", c.maximoDeConsultas, 5e3), perguntas = numero("Máximo de perguntas à Genie por relatório", c.maximoDePerguntas, 500);
+  const guardar = async () => {
+    const x = {
+      ...c,
+      warehouse: warehouse.valor(),
+      catalogo: catalogo.valor(),
+      esquema: catalogo.valor() ? esquema.valor() : "",
+      criarVisoes: visoes.valor(),
+      grupoAcessoTotal: papeis.length ? total.valor() : c.grupoAcessoTotal,
+      gruposPorPapel: { ...c.gruposPorPapel, ...Object.fromEntries(porPapel.map(([p, f]) => [p, f.valor()])) },
+      genies: { ...c.genies, ...Object.fromEntries(espacos.map(([id2, f]) => [id2, f.valor()])) },
+      maximoDeConsultas: consultas.valor(),
+      maximoDePerguntas: perguntas.valor()
+    };
+    if (!x.warehouse) throw new Error("Escolha o SQL warehouse.");
+    if (x.catalogo && !x.esquema) throw new Error('Escolha o esquema das visões, ou deixe o catálogo em "Nenhum".');
+    if (!x.catalogo && (x.criarVisoes || espacos.some(([, f]) => f.valor()))) throw new Error("Para criar visões ou usar a Genie, escolha o catálogo e o esquema.");
+    await api("escolhas", x);
+    Object.assign(c, x, { gruposPorPapel: Object.fromEntries(Object.entries(x.gruposPorPapel).filter(([, g]) => g)) });
+  };
+  await tela("Como comparar no Databricks?", [
+    warehouse.no,
+    catalogo.no,
+    lugarEsquema,
+    visoes.no,
+    ...espacos.map(([, f]) => f.no),
+    papeis.length ? el("div", {}, el("h3", {}, "Quem vê o quê"), el("p", {}, "O modelo tem regras de acesso por linha. Diga qual grupo do Databricks corresponde a cada papel."), ...porPapel.map(([, f]) => f.no), total.no) : false,
+    el("h3", {}, "Limites"),
+    consultas.no,
+    perguntas.no
+  ], [{ nome: "Continuar", fazer: guardar }]);
+  const nomeDe = (itens, id2) => itens.find((i) => i.id === id2)?.nome ?? id2;
+  const linhas = [
+    ["Relatórios", prontos.map((p) => p.r.nome).join(", ")],
+    ["Databricks", c.endereco],
+    ["SQL warehouse, com custo", nomeDe(warehouses.itens, c.warehouse)],
+    ["O que será gravado no Databricks", [c.criarVisoes && `visões novas em ${c.catalogo}.${c.esquema}`, ...prontos.map((p) => c.genies[p.r.id] === CRIAR && `um espaço da Genie para ${p.r.nome}`)].filter(Boolean).join("; ") || "Nada. Só leitura."],
+    ["Genie", prontos.map((p) => {
+      const g = c.genies[p.r.id];
+      return `${p.r.nome}: ${!g ? "sem perguntas" : `até ${c.maximoDePerguntas} perguntas em ${g === CRIAR ? "um espaço novo" : nomeDe(genies.itens, g)}`}`;
+    }).join("; ")]
+  ];
+  const comecar = await tela("Tudo certo?", [el("dl", {}, ...linhas.flatMap(([a, b]) => [el("dt", {}, a), el("dd", {}, b)]))], [{ nome: "Começar", fazer: () => true }, { nome: "Voltar", fazer: () => false }]);
+  if (!comecar) await telaEscolhas(c, prontos);
+}
 async function principal() {
   const { json: json3 } = await api("config");
-  const padrao = { endereco: "", warehouse: "", catalogo: "", esquema: "", gruposPorPapel: {}, grupoAcessoTotal: "", genie: "", criarVisoes: false, criarGenie: false, maximoDeConsultas: 400, maximoDePerguntas: 20 };
-  const c = { ...padrao, ...json3.config.databricks };
-  const pedidos = json3.relatorios.map((x) => ({ id: x.id, nome: x.nome, area: "", modelo: "" }));
-  const resumos = [];
-  for (const [i, r] of pedidos.entries()) {
-    passo("Preparando…", i / pedidos.length);
+  const { relatorios: enderecos = {}, databricks = {} } = json3.escolhas;
+  const padrao = { endereco: "", warehouse: "", catalogo: "", esquema: "", gruposPorPapel: {}, grupoAcessoTotal: "", genies: {}, criarVisoes: false, maximoDeConsultas: 400, maximoDePerguntas: 20 };
+  const c = { ...padrao, ...databricks, criarVisoes: false };
+  passo("Responda às telas abaixo. As escolhas ficam guardadas para a próxima vez, só neste computador.");
+  const pedidos = await telaRelatorios(json3.relatorios, new Set(json3.pedidos));
+  const resumos = [], prontos = [];
+  const tentar = async (r, fazer) => {
     try {
-      resumos.push(await tratar(r, c));
+      await fazer();
     } catch (e) {
       const esperado = e instanceof Parada || e instanceof PowerBIImportError || e instanceof DatabricksPlanError;
       registrar(`${r.nome}: ${mensagem(e)}`);
       resumos.push({ id: r.id, nome: r.nome, estado: esperado ? "Parou antes do fim" : "Falhou", detalhe: mensagem(e), pasta: false });
     }
-    await salvar("relatorio.html", indice(resumos));
+    if (resumos.length) await salvar("relatorio.html", indice(resumos));
+  };
+  for (const r of pedidos) await tentar(r, async () => {
+    prontos.push(await preparar(r, enderecos));
+  });
+  if (prontos.some((p) => !p.r.semEndereco)) {
+    passo("Falta dizer onde comparar");
+    if (await telaEntrar(c)) await telaEscolhas(c, prontos.filter((p) => !p.r.semEndereco));
+    else c.endereco = "";
+  }
+  for (const [i, p] of prontos.entries()) {
+    passo("Começando…", i / prontos.length);
+    await tentar(p.r, async () => {
+      resumos.push(await tratar(p, c));
+    });
   }
   passo("Pronto. O relatório abre em seguida.", 1);
   await fila;

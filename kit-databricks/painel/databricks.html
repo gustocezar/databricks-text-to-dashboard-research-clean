@@ -1,8 +1,16 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><title>Do Power BI ao Databricks</title><style>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Do Power BI ao Databricks</title><style>
 body{margin:0;background:#fff;color:#1b1f24;font:15px/1.5 "Segoe UI",system-ui,sans-serif}
-main{padding:20px 24px;max-width:900px}h1{font-size:20px;margin:0 0 4px}#passo{margin:0 0 12px}progress{width:100%;height:10px}
+main{padding:20px 24px;max-width:720px}h1{font-size:20px;margin:0 0 4px}h2{font-size:17px;margin:20px 0 8px}h2:focus{outline:0}h3{font-size:15px;margin:20px 0 4px}#passo{margin:0 0 12px}progress{width:100%;height:10px}
 #registro{list-style:none;padding:0;margin:12px 0;color:#4b5563}
+fieldset{border:0;margin:0;padding:0;min-width:0}.campo{margin:14px 0}[hidden]{display:none}
+label{display:block;font-weight:600}label.marcar{display:flex;gap:8px;align-items:baseline;font-weight:400}small{display:block;color:#4b5563;font-size:13px;margin-top:3px}
+input[type=text],input[type=number],select{box-sizing:border-box;width:100%;font:inherit;color:inherit;background:#fff;border:1px solid #7a828c;border-radius:4px;padding:7px 9px;margin-top:4px}
+input[type=number]{width:120px}input[type=file]{font:inherit;margin-top:4px;max-width:100%}
+.botoes{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0}button{font:inherit;border-radius:4px;padding:8px 16px;cursor:pointer;border:1px solid #0b5cad}
+.primeiro{background:#0b5cad;color:#fff}.segundo{background:#fff;color:#0b5cad}fieldset:disabled button{opacity:.55;cursor:default}
+:focus-visible{outline:2px solid #0b5cad;outline-offset:2px}[role=alert]{color:#a32116;font-weight:600;margin:12px 0}[role=alert]:empty,[role=status]:empty{display:none}
+dl{margin:0}dt{font-weight:600;margin-top:10px}dd{margin:0;overflow-wrap:anywhere}
 </style></head><body>
-<main><h1>Do Power BI ao Databricks</h1><p id="passo" role="status">Preparando…</p><progress id="barra" max="1" value="0" aria-label="Andamento"></progress><ul id="registro"></ul></main>
+<main><h1>Do Power BI ao Databricks</h1><p id="passo" role="status">Preparando…</p><progress id="barra" max="1" value="0" aria-label="Andamento"></progress><div id="tela"></div><ul id="registro"></ul></main>
 <script type="module" src="databricks.js"></script></body></html>

@@ -1,10 +1,10 @@
 [
  {
   "arquivo": "painel/databricks.html",
-  "sha256": "77337e94df3ad28c4cc7b13c737204e61d4d80d959703c04517eac21e9979a42"
+  "sha256": "0bb06f9d367abbf5d2844d9b289a69fdbf536bb642c21c3018857ec2c9af1a5f"
  },
  {
   "arquivo": "painel/databricks.js",
-  "sha256": "ad1d8b0da54da4f29f0633fb7164ac9dd9f4c47e3ceef1181ebe2b05d2680739"
+  "sha256": "5431b4b81425c80f4cd667426493c3b7adbdd293c98d3d5257b47c9a788edfbb"
  }
 ]
