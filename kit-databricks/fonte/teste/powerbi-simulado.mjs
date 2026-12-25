@@ -1,0 +1,62 @@
+// Relatório publicado de mentira, para testar a comparação da tela: responde às consultas com números inventados e desenha o "original" e a "réplica".
+// Quem desenha é a própria versão em HTML do kit, em outra origem, e depois recebe o erro plantado. Isso prova que os erros são achados, não que o desenho é igual ao do Power BI.
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { canonico } from '../visual/dax-canonico.js'
+import { montarHtml } from '../visual/pagina-html.js'
+
+const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov'].map((m) => `${m}/26`)
+const DOMINIOS = {
+  "'Calendario'[Mês]": MESES, "'Lojas'[Região]": ['Norte', 'Sul', 'Leste'], "'Lojas'[Loja]": ['Loja A', 'Loja B', 'Loja C', 'Loja D'], "'Produtos'[Categoria]": ['Livros', 'Casa', 'Moda', 'Esporte'],
+  "'Produtos'[Produto]": ['Produto 1', 'Produto 2'], "'Vendas'[Canal]": ['Loja', 'Site', 'Aplicativo', 'Teste'], "'Vendas'[Porte]": ['Pequeno', 'Grande'],
+}
+const FORMATOS = { Receita: '"R$" #,##0.00', Pedidos: '#,##0', 'Ticket Médio': '"R$" #,##0.00', '% da Meta': '0.0%' }
+const soma = (t) => { let h = 2166136261; for (const c of t) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0; return h }
+const valor = (expr, chaves, filtros) => {
+  const h = soma(expr + JSON.stringify(chaves) + JSON.stringify(filtros))
+  return /%/.test(expr) ? (h % 9000) / 10000 + 0.05 : /Pedidos/.test(expr) ? 100 + h % 900 : 10000 + h % 900000 + (h % 97) / 100
+}
+const linhas = (rows) => ({ results: [{ tables: [{ rows }] }] })
+
+/** O mesmo pedido, escrito de qualquer jeito, recebe sempre o mesmo número. */
+export function responder(dax, erro = '') {
+  if (erro === 'sem-info' && /INFO\./.test(dax)) return { error: { code: 'DatasetExecuteQueriesError', message: 'INFO não é aceita aqui' } }
+  if (/INFO\.VIEW\.MEASURES/.test(dax)) return linhas(Object.entries(FORMATOS).map(([m, f]) => ({ '[medida]': m, '[formato]': f })))
+  if (/INFO\.VIEW\.COLUMNS/.test(dax)) return linhas([{ '[tabela]': 'Calendario', '[coluna]': 'Mês', '[formato]': null, '[ordem]': 'Mês Ordem' }])
+  if (/"valor"/.test(dax)) return linhas(MESES.map((v, i) => ({ '[valor]': v, '[ordem]': i + 1 })))
+  if (/ROW\("min"/.test(dax)) return linhas([{ '[min]': '2026-01-01T00:00:00', '[max]': '2026-12-31T00:00:00' }])
+  const q = canonico(dax)
+  if (!q) return { error: { code: 'consulta não suportada pelo simulador' } }
+  let combinacoes = [[]]
+  for (const c of q.chaves) {
+    const lista = DOMINIOS[c].filter((x) => q.filtros.every((f) => f.colunas[0] !== c || !/IN\{/.test(f.condicao) || f.condicao.includes(`"${x}"`) !== f.condicao.startsWith('NOT(')))
+    combinacoes = combinacoes.flatMap((p) => lista.map((x) => [...p, x]))
+  }
+  const filtros = q.filtros.map((f) => f.condicao).sort(), ordem = q.chaves.map((c, i) => [c, i]).sort()
+  const nome = (c) => { const m = c.match(/^'(.+)'\[(.+)\]$/); return `${m[1]}[${m[2]}]` }
+  const r = linhas(combinacoes.map((k) => ({ ...Object.fromEntries(q.chaves.map((c, i) => [nome(c), k[i]])), ...Object.fromEntries(q.medidas.map((m) => [`[${m.nome}]`, valor(m.expr, ordem.map(([, i]) => k[i]), filtros)])) })))
+  // Duas consultas para o mesmo visual que discordam: só a segunda escrita recebe o erro.
+  if (erro === 'consulta' && /DEFINE/.test(dax) && !q.chaves.length && /\[Ticket Médio\]/.test(dax)) r.results[0].tables[0].rows[0]['[m0]'] += 1
+  return r
+}
+
+const NO_ORIGINAL = {
+  valor: `[...document.querySelectorAll('[data-visual="pedidos"] *')].find(e=>!e.children.length&&/^\\d+$/.test(e.textContent)).textContent='999999'`,
+  cor: `document.querySelector('[data-visual="receita"]').style.background='#ffe08a'`,
+  tabela: `[...document.querySelectorAll('[data-visual="lojas"] td')].find(e=>/^\\d+$/.test(e.textContent)).textContent='1'`,
+  formato: `for(const x of document.querySelectorAll('[data-visual="lojas"] td'))if(/R\\$/.test(x.textContent))x.textContent=x.textContent.replace(/,\\d+$/,'')`,
+}
+const NA_REPLICA = { replica: `document.querySelector('[data-visual="titulo"]').style.background='#ffd0d0'` }
+
+/** A página publicada, na situação pedida. */
+export function desenhar(resultados, modelo, { pagina: paginaId, cenario, papel }, erro) {
+  const ler = (nome) => JSON.parse(readFileSync(join(resultados, nome), 'utf8'))
+  const plano = ler('plano-visual.json'), rel = ler('relatorio.json'), pagina = plano.paginas.find((p) => p.id === paginaId), c = pagina.cenarios.find((x) => x.id === cenario)
+  rel.paginaInicial = paginaId
+  if (c.selecoes) rel.selecoes = c.selecoes
+  if (c.marcador) for (const v of rel.paginas.find((p) => p.id === paginaId).visuais) if (v.id in c.visivel) v.oculto = !c.visivel[v.id]
+  const respostas = Object.fromEntries([...pagina.html[c.dados].map((id) => [id, plano.consultas[id]]), ...plano.consultasModelo.map((x) => [x.id, x.dax]), ['ordem:Calendario|Mês', '"valor"']].map(([id, dax]) => [id, responder(dax)]))
+  const mudanca = (papel === 'original' ? NO_ORIGINAL : NA_REPLICA)[erro] ?? ''
+  return montarHtml(modelo, rel, respostas).replace('</head>', () => '<style>.barra{display:none!important}</style></head>')
+    .replace('</body>', () => `<script>const pronto=()=>document.querySelector('.pagina')?setTimeout(()=>{try{${mudanca}}catch(e){}parent.postMessage('desenhado','*')},900):setTimeout(pronto,50);pronto()</script></body>`)
+}

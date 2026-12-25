@@ -4136,7 +4136,7 @@ function certifiedChecks(plan, outcomes) {
   return plan.checks.filter((check2) => check2.metricView && passed.has(check2.id));
 }
 function buildGenieSpace(plan, certified, reportFilters) {
-  const sorted = (items) => items.sort((a, b) => a.id < b.id ? -1 : 1);
+  const sorted2 = (items) => items.sort((a, b) => a.id < b.id ? -1 : 1);
   const identifier2 = (name) => `${plan.target.catalog}.${plan.target.schema}.${name}`;
   const left = plan.measures.filter((measure) => measure.status !== "converted");
   const visuals = certified.filter((check2) => check2.kind === "visual");
@@ -4156,14 +4156,14 @@ function buildGenieSpace(plan, certified, reportFilters) {
     warehouse_id: "PREENCHER",
     serialized_space: JSON.stringify({
       version: 2,
-      config: { sample_questions: sorted(visuals.slice(0, 5).map((check2) => ({ id: id(`amostra:${check2.id}`), question: [genieQuestion(check2)] }))) },
+      config: { sample_questions: sorted2(visuals.slice(0, 5).map((check2) => ({ id: id(`amostra:${check2.id}`), question: [genieQuestion(check2)] }))) },
       data_sources: { metric_views: plan.metricViews.map((view) => ({ identifier: identifier2(view.name), description: [`Medidas convertidas do Power BI, a partir de ${view.base}.`] })).sort((a, b) => a.identifier < b.identifier ? -1 : 1) },
       instructions: {
         text_instructions: [{ id: id("instrucoes"), content: instructions.map((line) => `${line}
 `) }],
-        example_question_sqls: sorted(examples.map((check2) => ({ id: id(`exemplo:${check2.id}`), question: [genieQuestion(check2)], sql: [naturalSql(check2)] })))
+        example_question_sqls: sorted2(examples.map((check2) => ({ id: id(`exemplo:${check2.id}`), question: [genieQuestion(check2)], sql: [naturalSql(check2)] })))
       },
-      benchmarks: { questions: sorted(benchmarks.map((check2) => ({ id: id(`prova:${check2.id}`), question: [genieQuestion(check2)], answer: [{ format: "SQL", content: [naturalSql(check2)] }] }))) }
+      benchmarks: { questions: sorted2(benchmarks.map((check2) => ({ id: id(`prova:${check2.id}`), question: [genieQuestion(check2)], answer: [{ format: "SQL", content: [naturalSql(check2)] }] }))) }
     })
   };
 }
@@ -4210,14 +4210,14 @@ function labelGenieAnswer(plan, certified, sql) {
   const passed = new Set(certified.flatMap((check2) => check2.values.map((item) => item.id)));
   let measures = 0;
   for (const item of shape[1].split(",")) {
-    const expression = item.trim().replace(new RegExp(` AS ${ident}$`, "i"), "");
-    const measure = new RegExp(`^MEASURE ?\\( ?((?:${ident}\\.)?${ident}) ?\\)$`, "i").exec(expression);
+    const expression2 = item.trim().replace(new RegExp(` AS ${ident}$`, "i"), "");
+    const measure = new RegExp(`^MEASURE ?\\( ?((?:${ident}\\.)?${ident}) ?\\)$`, "i").exec(expression2);
     if (measure) {
       if (!passed.has(bare(measure[1]))) return result("outside", `a medida ${bare(measure[1])} não foi homologada`);
       measures += 1;
       continue;
     }
-    if (!dimensions.has(bare(expression))) return result("outside", `calcula "${expression.slice(0, 80)}", que não é uma medida nem uma dimensão homologada`);
+    if (!dimensions.has(bare(expression2))) return result("outside", `calcula "${expression2.slice(0, 80)}", que não é uma medida nem uma dimensão homologada`);
   }
   if (!measures) return result("outside", "não usa nenhuma medida homologada");
   if (/\b(?:SUM|AVG|COUNT|MIN|MAX|MEDIAN|RAND|CURRENT_\w+|NOW)\b ?\(/i.test(`${shape[4] || ""} ${shape[5] || ""} ${shape[6] || ""}`)) return result("outside", "filtra ou agrupa por um cálculo próprio");
@@ -7773,14 +7773,14 @@ var $ZodObject = /* @__PURE__ */ $constructor("$ZodObject", (inst, def) => {
     const shape = zod.def.shape;
     const propValues = {};
     for (const key2 in shape) {
-      const field = shape[key2]._zod;
-      if (field.values) {
+      const field2 = shape[key2]._zod;
+      if (field2.values) {
         if (!Object.prototype.hasOwnProperty.call(propValues, key2)) {
           assignProp(propValues, key2, /* @__PURE__ */ new Set());
         }
-        for (const v of field.values)
+        for (const v of field2.values)
           propValues[key2].add(v);
-        if (field.optin !== void 0)
+        if (field2.optin !== void 0)
           propValues[key2].add(void 0);
       }
     }
@@ -19871,13 +19871,13 @@ function initializeContext(params) {
     external: params?.external ?? void 0
   };
 }
-function handleUnrepresentable(schema, ctx, json3, params, message) {
+function handleUnrepresentable(schema, ctx, json4, params, message) {
   const result = typeof ctx.unrepresentable === "function" ? ctx.unrepresentable({ zodSchema: schema, path: params.path, message }) : ctx.unrepresentable;
   if (result === "any")
     return false;
   if (result === void 0 || result === "throw")
     throw new Error(message);
-  Object.assign(json3, result);
+  Object.assign(json4, result);
   return true;
 }
 function processSchema(schema, ctx, _params = { path: [], schemaPath: [] }) {
@@ -20113,12 +20113,12 @@ function foldObjects(members2) {
   }
   return folded;
 }
-function foldIntersection(json3) {
-  const allOf = json3.allOf;
+function foldIntersection(json4) {
+  const allOf = json4.allOf;
   if (!Array.isArray(allOf) || allOf.length < 2)
     return;
   for (const key2 of FOLDABLE_KEYS)
-    if (key2 in json3)
+    if (key2 in json4)
       return;
   const unions = allOf.filter((m) => UNION_KEYS.some((k) => Array.isArray(m[k])));
   let folded = null;
@@ -20137,8 +20137,8 @@ function foldIntersection(json3) {
   }
   if (!folded)
     return;
-  delete json3.allOf;
-  assignProps(json3, folded);
+  delete json4.allOf;
+  assignProps(json4, folded);
 }
 function finalize(ctx, schema) {
   const root = ctx.seen.get(schema);
@@ -20220,20 +20220,20 @@ function finalize(ctx, schema) {
     if (ctx.intersections.length) {
       const carriers = /* @__PURE__ */ new Map();
       for (const seen of ctx.seen.values()) {
-        for (const json3 of [seen.schema, seen.def]) {
-          const allOf = json3?.allOf;
+        for (const json4 of [seen.schema, seen.def]) {
+          const allOf = json4?.allOf;
           if (!Array.isArray(allOf))
             continue;
           const existing = carriers.get(allOf);
           if (existing)
-            existing.push(json3);
+            existing.push(json4);
           else
-            carriers.set(allOf, [json3]);
+            carriers.set(allOf, [json4]);
         }
       }
       for (const allOf of ctx.intersections) {
-        for (const json3 of carriers.get(allOf) ?? [])
-          foldIntersection(json3);
+        for (const json4 of carriers.get(allOf) ?? [])
+          foldIntersection(json4);
       }
     }
   }
@@ -20429,8 +20429,8 @@ var contributors = {
 function aggregateChecks(schema) {
   const agg = {};
   const def = schema._zod.def;
-  const list2 = schema._zod.traits.has("$ZodCheck") ? [schema, ...def.checks ?? []] : def.checks ?? [];
-  for (const ch of list2)
+  const list3 = schema._zod.traits.has("$ZodCheck") ? [schema, ...def.checks ?? []] : def.checks ?? [];
+  for (const ch of list3)
     contributors[ch._zod.def.check]?.(agg, ch._zod.def);
   const bag = schema._zod.bag;
   if (bag.minimum !== void 0)
@@ -20468,29 +20468,29 @@ var exactPatterns = /* @__PURE__ */ new Map([
 ]);
 var exactPattern = (p) => exactPatterns.get(p) ?? p;
 var stringProcessor = (schema, ctx, _json, _params) => {
-  const json3 = _json;
-  json3.type = "string";
+  const json4 = _json;
+  json4.type = "string";
   const { minimum, maximum, format, patterns, contentEncoding, laxFormat } = aggregateChecks(schema);
   if (typeof minimum === "number")
-    json3.minLength = minimum;
+    json4.minLength = minimum;
   if (typeof maximum === "number")
-    json3.maxLength = maximum;
+    json4.maxLength = maximum;
   if (format) {
-    json3.format = formatMap[format] ?? format;
-    if (json3.format === "")
-      delete json3.format;
+    json4.format = formatMap[format] ?? format;
+    if (json4.format === "")
+      delete json4.format;
     if (format === "time" || laxFormat) {
-      delete json3.format;
+      delete json4.format;
     }
   }
   if (contentEncoding)
-    json3.contentEncoding = contentEncoding;
+    json4.contentEncoding = contentEncoding;
   if (patterns && patterns.size > 0) {
     const patternList = [...patterns].map(exactPattern);
     if (patternList.length === 1)
-      json3.pattern = patternList[0].source;
+      json4.pattern = patternList[0].source;
     else if (patternList.length > 1) {
-      json3.allOf = [
+      json4.allOf = [
         ...patternList.map((regex) => ({
           ...ctx.target === "draft-07" || ctx.target === "draft-04" || ctx.target === "openapi-3.0" ? { type: "string" } : {},
           pattern: regex.source
@@ -20500,31 +20500,31 @@ var stringProcessor = (schema, ctx, _json, _params) => {
   }
 };
 var numberProcessor = (schema, ctx, _json, params) => {
-  const json3 = _json;
+  const json4 = _json;
   const { minimum, maximum, multipleOf, exclusiveMaximum, exclusiveMinimum, isInt } = aggregateChecks(schema);
-  json3.type = isInt ? "integer" : "number";
+  json4.type = isInt ? "integer" : "number";
   const exMin = typeof exclusiveMinimum === "number" && exclusiveMinimum >= (minimum ?? Number.NEGATIVE_INFINITY);
   const exMax = typeof exclusiveMaximum === "number" && exclusiveMaximum <= (maximum ?? Number.POSITIVE_INFINITY);
   const legacy = ctx.target === "draft-04" || ctx.target === "openapi-3.0";
   if (exMin) {
     if (legacy) {
-      json3.minimum = exclusiveMinimum;
-      json3.exclusiveMinimum = true;
+      json4.minimum = exclusiveMinimum;
+      json4.exclusiveMinimum = true;
     } else {
-      json3.exclusiveMinimum = exclusiveMinimum;
+      json4.exclusiveMinimum = exclusiveMinimum;
     }
   } else if (typeof minimum === "number") {
-    json3.minimum = minimum;
+    json4.minimum = minimum;
   }
   if (exMax) {
     if (legacy) {
-      json3.maximum = exclusiveMaximum;
-      json3.exclusiveMaximum = true;
+      json4.maximum = exclusiveMaximum;
+      json4.exclusiveMaximum = true;
     } else {
-      json3.exclusiveMaximum = exclusiveMaximum;
+      json4.exclusiveMaximum = exclusiveMaximum;
     }
   } else if (typeof maximum === "number") {
-    json3.maximum = maximum;
+    json4.maximum = maximum;
   }
   if (multipleOf) {
     const divisors = /* @__PURE__ */ new Set();
@@ -20532,75 +20532,75 @@ var numberProcessor = (schema, ctx, _json, params) => {
       if (Number.isFinite(divisor) && divisor !== 0)
         divisors.add(Math.abs(divisor));
       else
-        handleUnrepresentable(schema, ctx, json3, params, `A multipleOf divisor of ${divisor} cannot be represented in JSON Schema`);
+        handleUnrepresentable(schema, ctx, json4, params, `A multipleOf divisor of ${divisor} cannot be represented in JSON Schema`);
     }
     const [first, ...rest] = divisors;
     if (first !== void 0)
-      json3.multipleOf = first;
+      json4.multipleOf = first;
     if (rest.length)
-      json3.allOf = [...json3.allOf ?? [], ...rest.map((m) => ({ multipleOf: m }))];
+      json4.allOf = [...json4.allOf ?? [], ...rest.map((m) => ({ multipleOf: m }))];
   }
 };
-var booleanProcessor = (_schema, _ctx, json3, _params) => {
-  json3.type = "boolean";
+var booleanProcessor = (_schema, _ctx, json4, _params) => {
+  json4.type = "boolean";
 };
-var bigintProcessor = (schema, ctx, json3, params) => {
-  handleUnrepresentable(schema, ctx, json3, params, "BigInt cannot be represented in JSON Schema");
+var bigintProcessor = (schema, ctx, json4, params) => {
+  handleUnrepresentable(schema, ctx, json4, params, "BigInt cannot be represented in JSON Schema");
 };
-var symbolProcessor = (schema, ctx, json3, params) => {
-  handleUnrepresentable(schema, ctx, json3, params, "Symbols cannot be represented in JSON Schema");
+var symbolProcessor = (schema, ctx, json4, params) => {
+  handleUnrepresentable(schema, ctx, json4, params, "Symbols cannot be represented in JSON Schema");
 };
-var nullProcessor = (_schema, ctx, json3, _params) => {
+var nullProcessor = (_schema, ctx, json4, _params) => {
   if (ctx.target === "openapi-3.0") {
-    json3.type = "string";
-    json3.nullable = true;
-    json3.enum = [null];
+    json4.type = "string";
+    json4.nullable = true;
+    json4.enum = [null];
   } else {
-    json3.type = "null";
+    json4.type = "null";
   }
 };
-var undefinedProcessor = (schema, ctx, json3, params) => {
-  handleUnrepresentable(schema, ctx, json3, params, "Undefined cannot be represented in JSON Schema");
+var undefinedProcessor = (schema, ctx, json4, params) => {
+  handleUnrepresentable(schema, ctx, json4, params, "Undefined cannot be represented in JSON Schema");
 };
-var voidProcessor = (schema, ctx, json3, params) => {
-  handleUnrepresentable(schema, ctx, json3, params, "Void cannot be represented in JSON Schema");
+var voidProcessor = (schema, ctx, json4, params) => {
+  handleUnrepresentable(schema, ctx, json4, params, "Void cannot be represented in JSON Schema");
 };
-var neverProcessor = (_schema, _ctx, json3, _params) => {
-  json3.not = {};
+var neverProcessor = (_schema, _ctx, json4, _params) => {
+  json4.not = {};
 };
 var anyProcessor = (_schema, _ctx, _json, _params) => {
 };
 var unknownProcessor = (_schema, _ctx, _json, _params) => {
 };
-var dateProcessor = (schema, ctx, json3, params) => {
-  handleUnrepresentable(schema, ctx, json3, params, "Date cannot be represented in JSON Schema");
+var dateProcessor = (schema, ctx, json4, params) => {
+  handleUnrepresentable(schema, ctx, json4, params, "Date cannot be represented in JSON Schema");
 };
-var enumProcessor = (schema, _ctx, json3, _params) => {
+var enumProcessor = (schema, _ctx, json4, _params) => {
   const def = schema._zod.def;
   const values = getEnumValues(def.entries);
   if (values.length === 0) {
-    json3.not = {};
+    json4.not = {};
     return;
   }
   if (values.every((v) => typeof v === "number"))
-    json3.type = "number";
+    json4.type = "number";
   if (values.every((v) => typeof v === "string"))
-    json3.type = "string";
-  json3.enum = values;
+    json4.type = "string";
+  json4.enum = values;
 };
-var literalProcessor = (schema, ctx, json3, params) => {
+var literalProcessor = (schema, ctx, json4, params) => {
   const def = schema._zod.def;
   if (def.values.length === 0) {
-    json3.not = {};
+    json4.not = {};
     return;
   }
   const vals = [];
   for (const val of def.values) {
     if (val === void 0) {
-      if (handleUnrepresentable(schema, ctx, json3, params, "Literal `undefined` cannot be represented in JSON Schema"))
+      if (handleUnrepresentable(schema, ctx, json4, params, "Literal `undefined` cannot be represented in JSON Schema"))
         return;
     } else if (typeof val === "bigint") {
-      if (handleUnrepresentable(schema, ctx, json3, params, "BigInt literals cannot be represented in JSON Schema"))
+      if (handleUnrepresentable(schema, ctx, json4, params, "BigInt literals cannot be represented in JSON Schema"))
         return;
       vals.push(Number(val));
     } else {
@@ -20610,37 +20610,37 @@ var literalProcessor = (schema, ctx, json3, params) => {
   if (vals.length === 0) {
   } else if (vals.length === 1) {
     const val = vals[0];
-    json3.type = val === null ? "null" : typeof val;
+    json4.type = val === null ? "null" : typeof val;
     if (ctx.target === "draft-04" || ctx.target === "openapi-3.0") {
-      json3.enum = [val];
+      json4.enum = [val];
     } else {
-      json3.const = val;
+      json4.const = val;
     }
   } else {
     if (vals.every((v) => typeof v === "number"))
-      json3.type = "number";
+      json4.type = "number";
     if (vals.every((v) => typeof v === "string"))
-      json3.type = "string";
+      json4.type = "string";
     if (vals.every((v) => typeof v === "boolean"))
-      json3.type = "boolean";
+      json4.type = "boolean";
     if (vals.every((v) => v === null))
-      json3.type = "null";
-    json3.enum = vals;
+      json4.type = "null";
+    json4.enum = vals;
   }
 };
-var nanProcessor = (schema, ctx, json3, params) => {
-  handleUnrepresentable(schema, ctx, json3, params, "NaN cannot be represented in JSON Schema");
+var nanProcessor = (schema, ctx, json4, params) => {
+  handleUnrepresentable(schema, ctx, json4, params, "NaN cannot be represented in JSON Schema");
 };
-var templateLiteralProcessor = (schema, _ctx, json3, _params) => {
-  const _json = json3;
+var templateLiteralProcessor = (schema, _ctx, json4, _params) => {
+  const _json = json4;
   const pattern = schema._zod.pattern;
   if (!pattern)
     throw new Error("Pattern not found in template literal");
   _json.type = "string";
   _json.pattern = pattern.source;
 };
-var fileProcessor = (schema, _ctx, json3, _params) => {
-  const _json = json3;
+var fileProcessor = (schema, _ctx, json4, _params) => {
+  const _json = json4;
   _json.type = "string";
   _json.format = "binary";
   _json.contentEncoding = "binary";
@@ -20658,34 +20658,34 @@ var fileProcessor = (schema, _ctx, json3, _params) => {
   else
     _json.anyOf = mime.map((m) => ({ contentMediaType: m }));
 };
-var successProcessor = (_schema, _ctx, json3, _params) => {
-  json3.type = "boolean";
+var successProcessor = (_schema, _ctx, json4, _params) => {
+  json4.type = "boolean";
 };
-var customProcessor = (schema, ctx, json3, params) => {
-  handleUnrepresentable(schema, ctx, json3, params, "Custom types cannot be represented in JSON Schema");
+var customProcessor = (schema, ctx, json4, params) => {
+  handleUnrepresentable(schema, ctx, json4, params, "Custom types cannot be represented in JSON Schema");
 };
-var functionProcessor = (schema, ctx, json3, params) => {
-  handleUnrepresentable(schema, ctx, json3, params, "Function types cannot be represented in JSON Schema");
+var functionProcessor = (schema, ctx, json4, params) => {
+  handleUnrepresentable(schema, ctx, json4, params, "Function types cannot be represented in JSON Schema");
 };
-var transformProcessor = (schema, ctx, json3, params) => {
-  handleUnrepresentable(schema, ctx, json3, params, "Transforms cannot be represented in JSON Schema");
+var transformProcessor = (schema, ctx, json4, params) => {
+  handleUnrepresentable(schema, ctx, json4, params, "Transforms cannot be represented in JSON Schema");
 };
-var mapProcessor = (schema, ctx, json3, params) => {
-  handleUnrepresentable(schema, ctx, json3, params, "Map cannot be represented in JSON Schema");
+var mapProcessor = (schema, ctx, json4, params) => {
+  handleUnrepresentable(schema, ctx, json4, params, "Map cannot be represented in JSON Schema");
 };
-var setProcessor = (schema, ctx, json3, params) => {
-  handleUnrepresentable(schema, ctx, json3, params, "Set cannot be represented in JSON Schema");
+var setProcessor = (schema, ctx, json4, params) => {
+  handleUnrepresentable(schema, ctx, json4, params, "Set cannot be represented in JSON Schema");
 };
 var arrayProcessor = (schema, ctx, _json, params) => {
-  const json3 = _json;
+  const json4 = _json;
   const def = schema._zod.def;
   const { minimum, maximum } = aggregateChecks(schema);
   if (typeof minimum === "number")
-    json3.minItems = minimum;
+    json4.minItems = minimum;
   if (typeof maximum === "number")
-    json3.maxItems = maximum;
-  json3.type = "array";
-  json3.items = processSchema(def.element, ctx, {
+    json4.maxItems = maximum;
+  json4.type = "array";
+  json4.items = processSchema(def.element, ctx, {
     ...params,
     path: [...params.path, "items"]
   });
@@ -20701,44 +20701,44 @@ function inputOptin(schema) {
   return schema._zod.optin;
 }
 var objectProcessor = (schema, ctx, _json, params) => {
-  const json3 = _json;
+  const json4 = _json;
   const def = schema._zod.def;
   const shape = def.shape;
   const symbolKeys = Object.getOwnPropertySymbols(shape);
-  if (symbolKeys.length && handleUnrepresentable(schema, ctx, json3, params, "Symbol keys cannot be represented in JSON Schema")) {
+  if (symbolKeys.length && handleUnrepresentable(schema, ctx, json4, params, "Symbol keys cannot be represented in JSON Schema")) {
     return;
   }
-  json3.type = "object";
-  json3.properties = {};
+  json4.type = "object";
+  json4.properties = {};
   for (const key2 in shape) {
-    assignProp(json3.properties, key2, processSchema(shape[key2], ctx, {
+    assignProp(json4.properties, key2, processSchema(shape[key2], ctx, {
       ...params,
       path: [...params.path, "properties", key2]
     }));
   }
   const requiredKeys = [];
   for (const key2 of Object.keys(shape)) {
-    const field = def.shape[key2];
-    if (ctx.io === "input" ? inputOptin(field) === void 0 : field._zod.optout === void 0) {
+    const field2 = def.shape[key2];
+    if (ctx.io === "input" ? inputOptin(field2) === void 0 : field2._zod.optout === void 0) {
       requiredKeys.push(key2);
     }
   }
   if (requiredKeys.length > 0) {
-    json3.required = requiredKeys;
+    json4.required = requiredKeys;
   }
   if (def.catchall?._zod.def.type === "never") {
-    json3.additionalProperties = false;
+    json4.additionalProperties = false;
   } else if (!def.catchall) {
     if (ctx.io === "output")
-      json3.additionalProperties = false;
+      json4.additionalProperties = false;
   } else if (def.catchall) {
-    json3.additionalProperties = processSchema(def.catchall, ctx, {
+    json4.additionalProperties = processSchema(def.catchall, ctx, {
       ...params,
       path: [...params.path, "additionalProperties"]
     });
   }
 };
-var unionProcessor = (schema, ctx, json3, params) => {
+var unionProcessor = (schema, ctx, json4, params) => {
   const def = schema._zod.def;
   const isExclusive = def.inclusive === false;
   const options = def.options.map((x, i) => processSchema(x, ctx, {
@@ -20746,12 +20746,12 @@ var unionProcessor = (schema, ctx, json3, params) => {
     path: [...params.path, isExclusive ? "oneOf" : "anyOf", i]
   }));
   if (isExclusive) {
-    json3.oneOf = options;
+    json4.oneOf = options;
   } else {
-    json3.anyOf = options;
+    json4.anyOf = options;
   }
 };
-var intersectionProcessor = (schema, ctx, json3, params) => {
+var intersectionProcessor = (schema, ctx, json4, params) => {
   const def = schema._zod.def;
   const a = processSchema(def.left, ctx, {
     ...params,
@@ -20766,13 +20766,13 @@ var intersectionProcessor = (schema, ctx, json3, params) => {
     ...isSimpleIntersection(a) ? a.allOf : [a],
     ...isSimpleIntersection(b) ? b.allOf : [b]
   ];
-  json3.allOf = allOf;
+  json4.allOf = allOf;
   ctx.intersections.push(allOf);
 };
 var tupleProcessor = (schema, ctx, _json, params) => {
-  const json3 = _json;
+  const json4 = _json;
   const def = schema._zod.def;
-  json3.type = "array";
+  json4.type = "array";
   const prefixPath = ctx.target === "draft-2020-12" ? "prefixItems" : "items";
   const restPath = ctx.target === "draft-2020-12" ? "items" : ctx.target === "openapi-3.0" ? "items" : "additionalItems";
   const prefixItems = def.items.map((x, i) => processSchema(x, ctx, {
@@ -20794,70 +20794,70 @@ var tupleProcessor = (schema, ctx, _json, params) => {
   const maxItems = def.items.length;
   const isClosed = !def.rest;
   if (ctx.target === "draft-2020-12") {
-    json3.prefixItems = prefixItems;
+    json4.prefixItems = prefixItems;
     if (isClosed) {
-      json3.items = false;
+      json4.items = false;
     } else if (rest) {
-      json3.items = rest;
+      json4.items = rest;
     }
     if (minItems > 0)
-      json3.minItems = minItems;
+      json4.minItems = minItems;
     if (isClosed)
-      json3.maxItems = maxItems;
+      json4.maxItems = maxItems;
   } else if (ctx.target === "openapi-3.0") {
-    json3.items = {
+    json4.items = {
       anyOf: prefixItems
     };
     if (rest) {
-      json3.items.anyOf.push(rest);
+      json4.items.anyOf.push(rest);
     }
     if (minItems > 0)
-      json3.minItems = minItems;
+      json4.minItems = minItems;
     if (isClosed)
-      json3.maxItems = maxItems;
+      json4.maxItems = maxItems;
   } else {
-    json3.items = prefixItems;
+    json4.items = prefixItems;
     if (isClosed) {
-      json3.additionalItems = false;
+      json4.additionalItems = false;
     } else if (rest) {
-      json3.additionalItems = rest;
+      json4.additionalItems = rest;
     }
     if (minItems > 0)
-      json3.minItems = minItems;
+      json4.minItems = minItems;
     if (isClosed)
-      json3.maxItems = maxItems;
+      json4.maxItems = maxItems;
   }
   const { minimum, maximum } = aggregateChecks(schema);
   if (typeof minimum === "number")
-    json3.minItems = minimum;
+    json4.minItems = minimum;
   if (typeof maximum === "number")
-    json3.maxItems = maximum;
+    json4.maxItems = maximum;
 };
-function stringifyKeyNames(bySchema, json3, visited) {
-  if (json3.$ref) {
-    if (visited.has(json3))
-      return json3;
-    visited.add(json3);
-    const def = bySchema.get(json3)?.def;
+function stringifyKeyNames(bySchema, json4, visited) {
+  if (json4.$ref) {
+    if (visited.has(json4))
+      return json4;
+    visited.add(json4);
+    const def = bySchema.get(json4)?.def;
     if (!def)
-      return json3;
+      return json4;
     const inlined = stringifyKeyNames(bySchema, def, visited);
-    return inlined === def ? json3 : inlined;
+    return inlined === def ? json4 : inlined;
   }
   for (const keyword of ["anyOf", "oneOf"]) {
-    const branches = json3[keyword];
+    const branches = json4[keyword];
     if (!Array.isArray(branches))
       continue;
     const mapped = branches.map((branch) => stringifyKeyNames(bySchema, branch, visited));
     if (mapped.some((branch, i) => branch !== branches[i]))
-      json3 = { ...json3, [keyword]: mapped };
+      json4 = { ...json4, [keyword]: mapped };
   }
-  const types = Array.isArray(json3.type) ? json3.type : [json3.type];
+  const types = Array.isArray(json4.type) ? json4.type : [json4.type];
   const numericType = !types.includes("string") && types.some((t) => t === "number" || t === "integer");
-  const values = json3.enum ?? (json3.const !== void 0 ? [json3.const] : void 0);
+  const values = json4.enum ?? (json4.const !== void 0 ? [json4.const] : void 0);
   if (!numericType && !values?.some((v) => typeof v === "number"))
-    return json3;
-  const { minimum, maximum, exclusiveMinimum, exclusiveMaximum, multipleOf, format, id: id2, ...rest } = json3;
+    return json4;
+  const { minimum, maximum, exclusiveMinimum, exclusiveMaximum, multipleOf, format, id: id2, ...rest } = json4;
   if (rest.enum)
     rest.enum = rest.enum.map((v) => typeof v === "number" ? String(v) : v);
   else if (typeof rest.const === "number")
@@ -20897,9 +20897,9 @@ function rewriteKeyNames(ctx) {
   }
 }
 var recordProcessor = (schema, ctx, _json, params) => {
-  const json3 = _json;
+  const json4 = _json;
   const def = schema._zod.def;
-  json3.type = "object";
+  json4.type = "object";
   const keyType = def.keyType;
   const patterns = aggregateChecks(keyType).patterns;
   if (def.mode === "loose" && patterns && patterns.size > 0) {
@@ -20907,13 +20907,13 @@ var recordProcessor = (schema, ctx, _json, params) => {
       ...params,
       path: [...params.path, "patternProperties", "*"]
     });
-    json3.patternProperties = {};
+    json4.patternProperties = {};
     for (const pattern of patterns) {
-      assignProp(json3.patternProperties, exactPattern(pattern).source, valueSchema);
+      assignProp(json4.patternProperties, exactPattern(pattern).source, valueSchema);
     }
   } else {
     if (ctx.target === "draft-07" || ctx.target === "draft-2020-12") {
-      json3.propertyNames = processSchema(def.keyType, ctx, {
+      json4.propertyNames = processSchema(def.keyType, ctx, {
         ...params,
         path: [...params.path, "propertyNames"]
       });
@@ -20925,7 +20925,7 @@ var recordProcessor = (schema, ctx, _json, params) => {
       }
       pending.push(schema);
     }
-    json3.additionalProperties = processSchema(def.valueType, ctx, {
+    json4.additionalProperties = processSchema(def.valueType, ctx, {
       ...params,
       path: [...params.path, "additionalProperties"]
     });
@@ -20935,19 +20935,19 @@ var recordProcessor = (schema, ctx, _json, params) => {
   if (keyValues && !def.partial && !omittableOnInput) {
     const validKeyValues = [...keyValues].filter((v) => typeof v === "string" || typeof v === "number");
     if (validKeyValues.length > 0) {
-      json3.required = validKeyValues.map(String);
+      json4.required = validKeyValues.map(String);
     }
   }
 };
-var nullableProcessor = (schema, ctx, json3, params) => {
+var nullableProcessor = (schema, ctx, json4, params) => {
   const def = schema._zod.def;
   const inner = processSchema(def.innerType, ctx, params);
   const seen = ctx.seen.get(schema);
   if (ctx.target === "openapi-3.0") {
     seen.ref = def.innerType;
-    json3.nullable = true;
+    json4.nullable = true;
   } else {
-    json3.anyOf = [inner, { type: "null" }];
+    json4.anyOf = [inner, { type: "null" }];
   }
 };
 var nonoptionalProcessor = (schema, ctx, _json, params) => {
@@ -20957,7 +20957,7 @@ var nonoptionalProcessor = (schema, ctx, _json, params) => {
   seen.ref = def.innerType;
 };
 var UNREPRESENTABLE_DEFAULT = /* @__PURE__ */ Symbol();
-function serializeDefaultValue(value, schema, ctx, json3, params) {
+function serializeDefaultValue(value, schema, ctx, json4, params) {
   let unrepresentable = false;
   const serialized = JSON.stringify(value, (_, val) => {
     if (typeof val !== "bigint")
@@ -20967,30 +20967,30 @@ function serializeDefaultValue(value, schema, ctx, json3, params) {
   });
   if (!unrepresentable)
     return JSON.parse(serialized);
-  handleUnrepresentable(schema, ctx, json3, params, "BigInt defaults cannot be represented in JSON Schema");
+  handleUnrepresentable(schema, ctx, json4, params, "BigInt defaults cannot be represented in JSON Schema");
   return UNREPRESENTABLE_DEFAULT;
 }
-var defaultProcessor = (schema, ctx, json3, params) => {
+var defaultProcessor = (schema, ctx, json4, params) => {
   const def = schema._zod.def;
   processSchema(def.innerType, ctx, params);
   const seen = ctx.seen.get(schema);
   seen.ref = def.innerType;
-  const value = serializeDefaultValue(def.defaultValue, schema, ctx, json3, params);
+  const value = serializeDefaultValue(def.defaultValue, schema, ctx, json4, params);
   if (value !== UNREPRESENTABLE_DEFAULT)
-    json3.default = value;
+    json4.default = value;
 };
-var prefaultProcessor = (schema, ctx, json3, params) => {
+var prefaultProcessor = (schema, ctx, json4, params) => {
   const def = schema._zod.def;
   processSchema(def.innerType, ctx, params);
   const seen = ctx.seen.get(schema);
   seen.ref = def.innerType;
   if (ctx.io !== "input")
     return;
-  const value = serializeDefaultValue(def.defaultValue, schema, ctx, json3, params);
+  const value = serializeDefaultValue(def.defaultValue, schema, ctx, json4, params);
   if (value !== UNREPRESENTABLE_DEFAULT)
-    json3._prefault = value;
+    json4._prefault = value;
 };
-var catchProcessor = (schema, ctx, json3, params) => {
+var catchProcessor = (schema, ctx, json4, params) => {
   const def = schema._zod.def;
   processSchema(def.innerType, ctx, params);
   const seen = ctx.seen.get(schema);
@@ -20999,10 +20999,10 @@ var catchProcessor = (schema, ctx, json3, params) => {
   try {
     catchValue = def.catchValue(void 0);
   } catch {
-    handleUnrepresentable(schema, ctx, json3, params, "Dynamic catch values are not supported in JSON Schema");
+    handleUnrepresentable(schema, ctx, json4, params, "Dynamic catch values are not supported in JSON Schema");
     return;
   }
-  json3.default = catchValue;
+  json4.default = catchValue;
 };
 var pipeProcessor = (schema, ctx, _json, params) => {
   const def = schema._zod.def;
@@ -21012,12 +21012,12 @@ var pipeProcessor = (schema, ctx, _json, params) => {
   const seen = ctx.seen.get(schema);
   seen.ref = innerType;
 };
-var readonlyProcessor = (schema, ctx, json3, params) => {
+var readonlyProcessor = (schema, ctx, json4, params) => {
   const def = schema._zod.def;
   processSchema(def.innerType, ctx, params);
   const seen = ctx.seen.get(schema);
   seen.ref = def.innerType;
-  json3.readOnly = true;
+  json4.readOnly = true;
 };
 var promiseProcessor = (schema, ctx, _json, params) => {
   const def = schema._zod.def;
@@ -21659,7 +21659,7 @@ var _ZodString = /* @__PURE__ */ $constructor(
   (inst, def) => {
     $ZodString.init(inst, def);
     ZodType.init(inst, def);
-    inst._zod.processJSONSchema = (ctx, json3, params) => stringProcessor(inst, ctx, json3, params);
+    inst._zod.processJSONSchema = (ctx, json4, params) => stringProcessor(inst, ctx, json4, params);
   },
   /* @__PURE__ */ util_exports.derived({
     format: (inst) => aggregateChecks(inst).format ?? null,
@@ -22018,7 +22018,7 @@ var ZodNumber = /* @__PURE__ */ $constructor(
   (inst, def) => {
     $ZodNumber.init(inst, def);
     ZodType.init(inst, def);
-    inst._zod.processJSONSchema = (ctx, json3, params) => numberProcessor(inst, ctx, json3, params);
+    inst._zod.processJSONSchema = (ctx, json4, params) => numberProcessor(inst, ctx, json4, params);
     inst.isFinite = true;
   },
   /* @__PURE__ */ util_exports.derived({
@@ -22108,7 +22108,7 @@ function uint32(params) {
 var ZodBoolean = /* @__PURE__ */ $constructor("ZodBoolean", (inst, def) => {
   $ZodBoolean.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json3, params) => booleanProcessor(inst, ctx, json3, params);
+  inst._zod.processJSONSchema = (ctx, json4, params) => booleanProcessor(inst, ctx, json4, params);
 });
 function boolean2(params) {
   return _boolean(ZodBoolean, params);
@@ -22118,7 +22118,7 @@ var ZodBigInt = /* @__PURE__ */ $constructor(
   (inst, def) => {
     $ZodBigInt.init(inst, def);
     ZodType.init(inst, def);
-    inst._zod.processJSONSchema = (ctx, json3, params) => bigintProcessor(inst, ctx, json3, params);
+    inst._zod.processJSONSchema = (ctx, json4, params) => bigintProcessor(inst, ctx, json4, params);
   },
   /* @__PURE__ */ util_exports.derived({
     minValue: (inst) => aggregateChecks(inst).minimum ?? null,
@@ -22176,7 +22176,7 @@ function uint64(params) {
 var ZodSymbol = /* @__PURE__ */ $constructor("ZodSymbol", (inst, def) => {
   $ZodSymbol.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json3, params) => symbolProcessor(inst, ctx, json3, params);
+  inst._zod.processJSONSchema = (ctx, json4, params) => symbolProcessor(inst, ctx, json4, params);
 });
 function symbol(params) {
   return _symbol(ZodSymbol, params);
@@ -22184,7 +22184,7 @@ function symbol(params) {
 var ZodUndefined = /* @__PURE__ */ $constructor("ZodUndefined", (inst, def) => {
   $ZodUndefined.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json3, params) => undefinedProcessor(inst, ctx, json3, params);
+  inst._zod.processJSONSchema = (ctx, json4, params) => undefinedProcessor(inst, ctx, json4, params);
 });
 function _undefined3(params) {
   return _undefined2(ZodUndefined, params);
@@ -22192,7 +22192,7 @@ function _undefined3(params) {
 var ZodNull = /* @__PURE__ */ $constructor("ZodNull", (inst, def) => {
   $ZodNull.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json3, params) => nullProcessor(inst, ctx, json3, params);
+  inst._zod.processJSONSchema = (ctx, json4, params) => nullProcessor(inst, ctx, json4, params);
 });
 function _null3(params) {
   return _null2(ZodNull, params);
@@ -22200,7 +22200,7 @@ function _null3(params) {
 var ZodAny = /* @__PURE__ */ $constructor("ZodAny", (inst, def) => {
   $ZodAny.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json3, params) => anyProcessor(inst, ctx, json3, params);
+  inst._zod.processJSONSchema = (ctx, json4, params) => anyProcessor(inst, ctx, json4, params);
 });
 function any() {
   return _any(ZodAny);
@@ -22208,7 +22208,7 @@ function any() {
 var ZodUnknown = /* @__PURE__ */ $constructor("ZodUnknown", (inst, def) => {
   $ZodUnknown.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json3, params) => unknownProcessor(inst, ctx, json3, params);
+  inst._zod.processJSONSchema = (ctx, json4, params) => unknownProcessor(inst, ctx, json4, params);
 });
 function unknown() {
   return _unknown(ZodUnknown);
@@ -22216,7 +22216,7 @@ function unknown() {
 var ZodNever = /* @__PURE__ */ $constructor("ZodNever", (inst, def) => {
   $ZodNever.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json3, params) => neverProcessor(inst, ctx, json3, params);
+  inst._zod.processJSONSchema = (ctx, json4, params) => neverProcessor(inst, ctx, json4, params);
 });
 function never(params) {
   return _never(ZodNever, params);
@@ -22224,7 +22224,7 @@ function never(params) {
 var ZodVoid = /* @__PURE__ */ $constructor("ZodVoid", (inst, def) => {
   $ZodVoid.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json3, params) => voidProcessor(inst, ctx, json3, params);
+  inst._zod.processJSONSchema = (ctx, json4, params) => voidProcessor(inst, ctx, json4, params);
 });
 function _void2(params) {
   return _void(ZodVoid, params);
@@ -22234,7 +22234,7 @@ var ZodDate = /* @__PURE__ */ $constructor(
   (inst, def) => {
     $ZodDate.init(inst, def);
     ZodType.init(inst, def);
-    inst._zod.processJSONSchema = (ctx, json3, params) => dateProcessor(inst, ctx, json3, params);
+    inst._zod.processJSONSchema = (ctx, json4, params) => dateProcessor(inst, ctx, json4, params);
     inst.min = (value, params) => inst.check(_gte(value, params));
     inst.max = (value, params) => inst.check(_lte(value, params));
   },
@@ -22256,7 +22256,7 @@ var ZodArray = /* @__PURE__ */ $constructor("ZodArray", (inst, def) => {
   _ensureDefaultMemoizer();
   $ZodArray.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json3, params) => arrayProcessor(inst, ctx, json3, params);
+  inst._zod.processJSONSchema = (ctx, json4, params) => arrayProcessor(inst, ctx, json4, params);
   inst.element = def.element;
 }, {
   min(n, params) {
@@ -22286,7 +22286,7 @@ var ZodObject = /* @__PURE__ */ $constructor("ZodObject", (inst, def) => {
   _ensureDefaultMemoizer();
   $ZodObjectJIT.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json3, params) => objectProcessor(inst, ctx, json3, params);
+  inst._zod.processJSONSchema = (ctx, json4, params) => objectProcessor(inst, ctx, json4, params);
   util_exports.installLazyProp(inst, "shape", (self2) => self2._zod.def.shape, false);
 }, {
   keyof() {
@@ -22359,7 +22359,7 @@ function looseObject(shape, params) {
 var ZodUnion = /* @__PURE__ */ $constructor("ZodUnion", (inst, def) => {
   $ZodUnion.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json3, params) => unionProcessor(inst, ctx, json3, params);
+  inst._zod.processJSONSchema = (ctx, json4, params) => unionProcessor(inst, ctx, json4, params);
   inst.options = def.options;
 });
 function union(options, params) {
@@ -22372,7 +22372,7 @@ function union(options, params) {
 var ZodXor = /* @__PURE__ */ $constructor("ZodXor", (inst, def) => {
   ZodUnion.init(inst, def);
   $ZodXor.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json3, params) => unionProcessor(inst, ctx, json3, params);
+  inst._zod.processJSONSchema = (ctx, json4, params) => unionProcessor(inst, ctx, json4, params);
   inst.options = def.options;
 });
 function xor(options, params) {
@@ -22398,7 +22398,7 @@ function discriminatedUnion(discriminator, options, params) {
 var ZodIntersection = /* @__PURE__ */ $constructor("ZodIntersection", (inst, def) => {
   $ZodIntersection.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json3, params) => intersectionProcessor(inst, ctx, json3, params);
+  inst._zod.processJSONSchema = (ctx, json4, params) => intersectionProcessor(inst, ctx, json4, params);
 });
 function intersection(left, right) {
   return new ZodIntersection({
@@ -22411,7 +22411,7 @@ var ZodTuple = /* @__PURE__ */ $constructor("ZodTuple", (inst, def) => {
   _ensureDefaultMemoizer();
   $ZodTuple.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json3, params) => tupleProcessor(inst, ctx, json3, params);
+  inst._zod.processJSONSchema = (ctx, json4, params) => tupleProcessor(inst, ctx, json4, params);
 }, {
   rest(rest) {
     return this.clone({
@@ -22444,7 +22444,7 @@ var ZodRecord = /* @__PURE__ */ $constructor("ZodRecord", (inst, def) => {
   _ensureDefaultMemoizer();
   $ZodRecord.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json3, params) => recordProcessor(inst, ctx, json3, params);
+  inst._zod.processJSONSchema = (ctx, json4, params) => recordProcessor(inst, ctx, json4, params);
   inst.keyType = def.keyType;
   inst.valueType = def.valueType;
 });
@@ -22486,7 +22486,7 @@ var ZodMap = /* @__PURE__ */ $constructor("ZodMap", (inst, def) => {
   _ensureDefaultMemoizer();
   $ZodMap.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json3, params) => mapProcessor(inst, ctx, json3, params);
+  inst._zod.processJSONSchema = (ctx, json4, params) => mapProcessor(inst, ctx, json4, params);
   inst.keyType = def.keyType;
   inst.valueType = def.valueType;
   inst.min = (...args) => inst.check(_minSize(...args));
@@ -22506,7 +22506,7 @@ var ZodSet = /* @__PURE__ */ $constructor("ZodSet", (inst, def) => {
   _ensureDefaultMemoizer();
   $ZodSet.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json3, params) => setProcessor(inst, ctx, json3, params);
+  inst._zod.processJSONSchema = (ctx, json4, params) => setProcessor(inst, ctx, json4, params);
   inst.min = (...args) => inst.check(_minSize(...args));
   inst.nonempty = (params) => inst.check(_minSize(1, params));
   inst.max = (...args) => inst.check(_maxSize(...args));
@@ -22522,7 +22522,7 @@ function set(valueType, params) {
 var ZodEnum = /* @__PURE__ */ $constructor("ZodEnum", (inst, def) => {
   $ZodEnum.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json3, params) => enumProcessor(inst, ctx, json3, params);
+  inst._zod.processJSONSchema = (ctx, json4, params) => enumProcessor(inst, ctx, json4, params);
   inst.enum = def.entries;
   inst.options = [...inst._zod.values];
   const keys = new Set(Object.keys(def.entries));
@@ -22575,7 +22575,7 @@ function nativeEnum(entries, params) {
 var ZodLiteral = /* @__PURE__ */ $constructor("ZodLiteral", (inst, def) => {
   $ZodLiteral.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json3, params) => literalProcessor(inst, ctx, json3, params);
+  inst._zod.processJSONSchema = (ctx, json4, params) => literalProcessor(inst, ctx, json4, params);
   inst.values = new Set(def.values);
   Object.defineProperty(inst, "value", {
     get() {
@@ -22596,7 +22596,7 @@ function literal(value, params) {
 var ZodFile = /* @__PURE__ */ $constructor("ZodFile", (inst, def) => {
   $ZodFile.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json3, params) => fileProcessor(inst, ctx, json3, params);
+  inst._zod.processJSONSchema = (ctx, json4, params) => fileProcessor(inst, ctx, json4, params);
   inst.min = (size, params) => inst.check(_minSize(size, params));
   inst.max = (size, params) => inst.check(_maxSize(size, params));
   inst.mime = (types, params) => inst.check(_mime(Array.isArray(types) ? types : [types], params));
@@ -22608,7 +22608,7 @@ var ZodTransform = /* @__PURE__ */ $constructor("ZodTransform", (inst, def) => {
   _ensureDefaultMemoizer();
   $ZodTransform.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json3, params) => transformProcessor(inst, ctx, json3, params);
+  inst._zod.processJSONSchema = (ctx, json4, params) => transformProcessor(inst, ctx, json4, params);
   inst._zod.parse = (payload, _ctx) => {
     if (_ctx.direction === "backward") {
       throw new $ZodEncodeError(inst.constructor.name);
@@ -22647,7 +22647,7 @@ function transform(fn) {
 var ZodOptional = /* @__PURE__ */ $constructor("ZodOptional", (inst, def) => {
   $ZodOptional.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json3, params) => optionalProcessor(inst, ctx, json3, params);
+  inst._zod.processJSONSchema = (ctx, json4, params) => optionalProcessor(inst, ctx, json4, params);
   inst.unwrap = () => inst._zod.def.innerType;
 });
 function optional(innerType) {
@@ -22659,7 +22659,7 @@ function optional(innerType) {
 var ZodExactOptional = /* @__PURE__ */ $constructor("ZodExactOptional", (inst, def) => {
   $ZodExactOptional.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json3, params) => optionalProcessor(inst, ctx, json3, params);
+  inst._zod.processJSONSchema = (ctx, json4, params) => optionalProcessor(inst, ctx, json4, params);
   inst.unwrap = () => inst._zod.def.innerType;
 });
 function exactOptional(innerType) {
@@ -22671,7 +22671,7 @@ function exactOptional(innerType) {
 var ZodNullable = /* @__PURE__ */ $constructor("ZodNullable", (inst, def) => {
   $ZodNullable.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json3, params) => nullableProcessor(inst, ctx, json3, params);
+  inst._zod.processJSONSchema = (ctx, json4, params) => nullableProcessor(inst, ctx, json4, params);
   inst.unwrap = () => inst._zod.def.innerType;
 });
 function nullable(innerType) {
@@ -22686,7 +22686,7 @@ function nullish2(innerType) {
 var ZodDefault = /* @__PURE__ */ $constructor("ZodDefault", (inst, def) => {
   $ZodDefault.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json3, params) => defaultProcessor(inst, ctx, json3, params);
+  inst._zod.processJSONSchema = (ctx, json4, params) => defaultProcessor(inst, ctx, json4, params);
   inst.unwrap = () => inst._zod.def.innerType;
   inst.removeDefault = inst.unwrap;
 });
@@ -22702,7 +22702,7 @@ function _default2(innerType, defaultValue) {
 var ZodPrefault = /* @__PURE__ */ $constructor("ZodPrefault", (inst, def) => {
   $ZodPrefault.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json3, params) => prefaultProcessor(inst, ctx, json3, params);
+  inst._zod.processJSONSchema = (ctx, json4, params) => prefaultProcessor(inst, ctx, json4, params);
   inst.unwrap = () => inst._zod.def.innerType;
 });
 function prefault(innerType, defaultValue) {
@@ -22717,7 +22717,7 @@ function prefault(innerType, defaultValue) {
 var ZodNonOptional = /* @__PURE__ */ $constructor("ZodNonOptional", (inst, def) => {
   $ZodNonOptional.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json3, params) => nonoptionalProcessor(inst, ctx, json3, params);
+  inst._zod.processJSONSchema = (ctx, json4, params) => nonoptionalProcessor(inst, ctx, json4, params);
   inst.unwrap = () => inst._zod.def.innerType;
 });
 function nonoptional(innerType, params) {
@@ -22730,7 +22730,7 @@ function nonoptional(innerType, params) {
 var ZodSuccess = /* @__PURE__ */ $constructor("ZodSuccess", (inst, def) => {
   $ZodSuccess.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json3, params) => successProcessor(inst, ctx, json3, params);
+  inst._zod.processJSONSchema = (ctx, json4, params) => successProcessor(inst, ctx, json4, params);
   inst.unwrap = () => inst._zod.def.innerType;
 });
 function success(innerType) {
@@ -22742,7 +22742,7 @@ function success(innerType) {
 var ZodCatch = /* @__PURE__ */ $constructor("ZodCatch", (inst, def) => {
   $ZodCatch.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json3, params) => catchProcessor(inst, ctx, json3, params);
+  inst._zod.processJSONSchema = (ctx, json4, params) => catchProcessor(inst, ctx, json4, params);
   inst.unwrap = () => inst._zod.def.innerType;
   inst.removeCatch = inst.unwrap;
 });
@@ -22756,7 +22756,7 @@ function _catch2(innerType, catchValue) {
 var ZodNaN = /* @__PURE__ */ $constructor("ZodNaN", (inst, def) => {
   $ZodNaN.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json3, params) => nanProcessor(inst, ctx, json3, params);
+  inst._zod.processJSONSchema = (ctx, json4, params) => nanProcessor(inst, ctx, json4, params);
 });
 function nan(params) {
   return _nan(ZodNaN, params);
@@ -22764,7 +22764,7 @@ function nan(params) {
 var ZodPipe = /* @__PURE__ */ $constructor("ZodPipe", (inst, def) => {
   $ZodPipe.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json3, params) => pipeProcessor(inst, ctx, json3, params);
+  inst._zod.processJSONSchema = (ctx, json4, params) => pipeProcessor(inst, ctx, json4, params);
   inst.in = def.in;
   inst.out = def.out;
 });
@@ -22806,7 +22806,7 @@ var ZodPreprocess = /* @__PURE__ */ $constructor("ZodPreprocess", (inst, def) =>
 var ZodReadonly = /* @__PURE__ */ $constructor("ZodReadonly", (inst, def) => {
   $ZodReadonly.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json3, params) => readonlyProcessor(inst, ctx, json3, params);
+  inst._zod.processJSONSchema = (ctx, json4, params) => readonlyProcessor(inst, ctx, json4, params);
   inst.unwrap = () => inst._zod.def.innerType;
 });
 function readonly(innerType) {
@@ -22818,7 +22818,7 @@ function readonly(innerType) {
 var ZodTemplateLiteral = /* @__PURE__ */ $constructor("ZodTemplateLiteral", (inst, def) => {
   $ZodTemplateLiteral.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json3, params) => templateLiteralProcessor(inst, ctx, json3, params);
+  inst._zod.processJSONSchema = (ctx, json4, params) => templateLiteralProcessor(inst, ctx, json4, params);
 });
 function templateLiteral(parts, params) {
   return new ZodTemplateLiteral({
@@ -22830,7 +22830,7 @@ function templateLiteral(parts, params) {
 var ZodLazy = /* @__PURE__ */ $constructor("ZodLazy", (inst, def) => {
   $ZodLazy.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json3, params) => lazyProcessor(inst, ctx, json3, params);
+  inst._zod.processJSONSchema = (ctx, json4, params) => lazyProcessor(inst, ctx, json4, params);
   inst.unwrap = () => inst._zod.def.getter();
 });
 function lazy(getter) {
@@ -22842,7 +22842,7 @@ function lazy(getter) {
 var ZodPromise = /* @__PURE__ */ $constructor("ZodPromise", (inst, def) => {
   $ZodPromise.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json3, params) => promiseProcessor(inst, ctx, json3, params);
+  inst._zod.processJSONSchema = (ctx, json4, params) => promiseProcessor(inst, ctx, json4, params);
   inst.unwrap = () => inst._zod.def.innerType;
 });
 function promise(innerType) {
@@ -22854,7 +22854,7 @@ function promise(innerType) {
 var ZodFunction = /* @__PURE__ */ $constructor("ZodFunction", (inst, def) => {
   $ZodFunction.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json3, params) => functionProcessor(inst, ctx, json3, params);
+  inst._zod.processJSONSchema = (ctx, json4, params) => functionProcessor(inst, ctx, json4, params);
 });
 function _function(params) {
   return new ZodFunction({
@@ -22866,7 +22866,7 @@ function _function(params) {
 var ZodCustom = /* @__PURE__ */ $constructor("ZodCustom", (inst, def) => {
   $ZodCustom.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json3, params) => customProcessor(inst, ctx, json3, params);
+  inst._zod.processJSONSchema = (ctx, json4, params) => customProcessor(inst, ctx, json4, params);
 });
 function check(fn) {
   const ch = new $ZodCheck({
@@ -23972,8 +23972,8 @@ var independentTableEvidenceSchema = external_exports.object({
     side.rows.forEach((row, index) => {
       if (row.length !== side.columns.length) context.addIssue({ code: "custom", message: `${sideName}: linha ${index} não corresponde ao número de colunas.` });
     });
-    for (const field of [...evidence.keyFields, ...evidence.numericColumns]) {
-      if (!side.columns.includes(field)) context.addIssue({ code: "custom", message: `${sideName}: campo de comparação ausente: ${field}` });
+    for (const field2 of [...evidence.keyFields, ...evidence.numericColumns]) {
+      if (!side.columns.includes(field2)) context.addIssue({ code: "custom", message: `${sideName}: campo de comparação ausente: ${field2}` });
     }
   }
   if (new Set(evidence.keyFields).size !== evidence.keyFields.length) context.addIssue({ code: "custom", message: "keyFields duplicados." });
@@ -24001,7 +24001,7 @@ function normalizedRows(side, evidence) {
 }
 function uniqueKeys(side, keyFields) {
   if (!keyFields.length) return true;
-  const indexes = keyFields.map((field) => side.columns.indexOf(field));
+  const indexes = keyFields.map((field2) => side.columns.indexOf(field2));
   const keys = side.rows.map((row) => canonical2(indexes.map((index) => row[index])));
   return new Set(keys).size === keys.length;
 }
@@ -24092,20 +24092,20 @@ var PATTERNS = [
 ];
 function tokenize(source) {
   const tokens = [];
-  let position = 0;
-  while (position < source.length) {
-    const start = position;
+  let position2 = 0;
+  while (position2 < source.length) {
+    const start = position2;
     for (const [type, pattern] of PATTERNS) {
       pattern.lastIndex = start;
       const match = pattern.exec(source);
       if (!match) continue;
-      position = pattern.lastIndex;
-      if (type !== "skip") tokens.push({ type, value: match[0], start, end: position });
+      position2 = pattern.lastIndex;
+      if (type !== "skip") tokens.push({ type, value: match[0], start, end: position2 });
       break;
     }
-    if (position === start) throw new DaxSyntaxError(`caractere não reconhecido na posição ${start + 1}: ${source[start]}`);
+    if (position2 === start) throw new DaxSyntaxError(`caractere não reconhecido na posição ${start + 1}: ${source[start]}`);
   }
-  tokens.push({ type: "end", value: "", start: position, end: position });
+  tokens.push({ type: "end", value: "", start: position2, end: position2 });
   return tokens;
 }
 var COMPARISONS = /* @__PURE__ */ new Set(["=", "==", "<>", "<", "<=", ">", ">="]);
@@ -24122,7 +24122,7 @@ function parseDax(source) {
     if (!symbol2(value)) throw new DaxSyntaxError(`esperava "${value}" e encontrei "${peek().value || "o fim"}"`);
     index += 1;
   };
-  function expression() {
+  function expression2() {
     if (++depth > MAX_DEPTH) throw new DaxSyntaxError("fórmula aninhada demais");
     try {
       if (!word("VAR")) return logical(0);
@@ -24133,11 +24133,11 @@ function parseDax(source) {
         if (name.type !== "word") throw new DaxSyntaxError("VAR sem nome");
         index += 1;
         take("=");
-        variables.push({ name: name.value, value: expression() });
+        variables.push({ name: name.value, value: expression2() });
       }
       if (!word("RETURN")) throw new DaxSyntaxError("VAR sem RETURN");
       index += 1;
-      return { kind: "block", variables, result: expression() };
+      return { kind: "block", variables, result: expression2() };
     } finally {
       depth -= 1;
     }
@@ -24186,14 +24186,14 @@ function parseDax(source) {
     index += 1;
     return { kind: "binary", operator: "^", left: base, right: sign() };
   }
-  function list2(close) {
+  function list3(close) {
     const items = [];
     if (symbol2(close)) {
       index += 1;
       return items;
     }
     for (; ; ) {
-      items.push(expression());
+      items.push(expression2());
       if (symbol2(close)) {
         index += 1;
         return items;
@@ -24213,19 +24213,19 @@ function parseDax(source) {
       if (peek().type === "bracket") return { kind: "column", table: name, name: bracketName(tokens[index++].value) };
       if (token.type === "word" && symbol2("(")) {
         index += 1;
-        return { kind: "call", name: name.toUpperCase(), args: list2(")") };
+        return { kind: "call", name: name.toUpperCase(), args: list3(")") };
       }
       return { kind: "table", name };
     }
     if (token.type === "symbol" && token.value === "(") {
-      const items = list2(")");
+      const items = list3(")");
       if (items.length === 1) return items[0];
       return { kind: "list", rows: [items] };
     }
-    if (token.type === "symbol" && token.value === "{") return { kind: "list", rows: list2("}").map((item) => item.kind === "list" && item.rows.length === 1 ? item.rows[0] : [item]) };
+    if (token.type === "symbol" && token.value === "{") return { kind: "list", rows: list3("}").map((item) => item.kind === "list" && item.rows.length === 1 ? item.rows[0] : [item]) };
     throw new DaxSyntaxError(`não esperava "${token.value || "o fim da fórmula"}"`);
   }
-  const result = expression();
+  const result = expression2();
   if (peek().type !== "end") throw new DaxSyntaxError(`sobrou texto depois da fórmula: "${source.slice(peek().start, peek().start + 40)}"`);
   return result;
 }
@@ -24269,8 +24269,8 @@ var CASTS = {
   "type text": { sql: (value) => `CAST(${value} AS STRING)`, note: "o texto de números e datas pode ter outro formato" },
   "type logical": { sql: (value) => `CAST(${value} AS BOOLEAN)` }
 };
-function rowFilter(expression, column2) {
-  const body = expression.replace(/^each\s+/, "").trim();
+function rowFilter(expression2, column2) {
+  const body = expression2.replace(/^each\s+/, "").trim();
   const either = body.split(/\s+or\s+/), every = body.split(/\s+and\s+/);
   if (either.length > 1 && every.length > 1) throw new Unresolved('filtro de linhas com "and" e "or" juntos');
   const parts = (either.length > 1 ? either : every).map((part) => {
@@ -24316,8 +24316,8 @@ function nativeQuery(sql, defaultCatalog) {
 ${text3}
 )`, path: [], columns: null, where: [], notes: ["a origem é uma consulta SQL escrita dentro do Power BI", ...traced ? [] : ["a consulta tem cálculos ou junções; a coluna física precisa ser conferida"]], ...columns.size ? { traced: columns } : {} };
 }
-function readM(expression) {
-  const source = stripComments(expression).trim();
+function readM(expression2) {
+  const source = stripComments(expression2).trim();
   const body = /^let\b([\s\S]*)\bin\b([\s\S]*)$/.exec(source);
   const steps = /* @__PURE__ */ new Map();
   const lists = (value) => [...value.matchAll(/\{\s*("(?:[^"]|"")*")\s*,\s*("(?:[^"]|"")*"|[^{}"]+?)\s*\}/g)].map((match) => [mText(match[1]), match[2].trim()]);
@@ -24382,8 +24382,8 @@ function readM(expression) {
 function physical(relation, column2) {
   return relation.traced?.get(column2) ?? { sql: sqlName(column2), source: relation.traced || relation.from?.startsWith("(") ? null : `${relation.objects[0]}.${column2}` };
 }
-function calculatedTable(expression) {
-  const node2 = parseDax(expression);
+function calculatedTable(expression2) {
+  const node2 = parseDax(expression2);
   if (node2.kind !== "call" || node2.name !== "DATATABLE") throw new Unresolved("tabela calculada por fórmula DAX");
   const pairs = node2.args.slice(0, -1), data = node2.args.at(-1);
   const types = { STRING: "STRING", DOUBLE: "DOUBLE", INTEGER: "BIGINT", CURRENCY: "DECIMAL(19,4)", BOOLEAN: "BOOLEAN" };
@@ -24415,10 +24415,10 @@ function traceTable(table2) {
   if (!table2.partitions.length) return fail("o arquivo não traz a origem desta tabela");
   if (table2.partitions.length > 1) return fail("a tabela tem mais de uma partição");
   const partition = table2.partitions[0];
-  const expression = partition.expression || "";
+  const expression2 = partition.expression || "";
   try {
-    if (partition.sourceType === "calculated" || /^\s*DATATABLE\s*\(/i.test(expression)) {
-      const { from, names } = calculatedTable(expression);
+    if (partition.sourceType === "calculated" || /^\s*DATATABLE\s*\(/i.test(expression2)) {
+      const { from, names } = calculatedTable(expression2);
       const columns2 = Object.fromEntries(table2.columns.filter((column2) => !column2.expression).map((column2) => {
         const name = (column2.sourceColumn || column2.name).replace(/^\[|\]$/g, "");
         if (!names.includes(name)) throw new Unresolved(`coluna ${column2.name} não encontrada na tabela digitada`);
@@ -24426,7 +24426,7 @@ function traceTable(table2) {
       }));
       return { ...base, status: "power-bi-only", from, columns: columns2, notes: ["os valores foram digitados no Power BI e não existem no Databricks"] };
     }
-    const relation = readM(expression);
+    const relation = readM(expression2);
     if (!relation.from) return fail("a origem não chega a uma tabela do Databricks");
     const columns = Object.fromEntries(table2.columns.filter((column2) => !column2.expression).map((column2) => {
       const name = column2.sourceColumn || column2.name;
@@ -24444,10 +24444,10 @@ function traceDatabricksLineage(model) {
   const byName = new Map(model.tables.map((table2) => [table2.name.toLowerCase(), table2]));
   const sources = new Map(tables.map((table2) => [table2.table.toLowerCase(), table2]));
   const measures = new Map(model.tables.flatMap((table2) => table2.measures.map((measure) => [measure.name.toLowerCase(), { table: table2, measure }])));
-  const field = (tableName, name) => {
+  const field2 = (tableName, name) => {
     const columns = /* @__PURE__ */ new Set(), used = /* @__PURE__ */ new Set(), physicalColumns = /* @__PURE__ */ new Set();
     let complete = true;
-    const expression = (text3, home, inColumn) => {
+    const expression2 = (text3, home, inColumn) => {
       let node2;
       try {
         node2 = parseDax(text3);
@@ -24477,7 +24477,7 @@ function traceDatabricksLineage(model) {
       const found = measures.get(measureName.toLowerCase());
       if (!found || used.has(found.measure.name)) return;
       used.add(found.measure.name);
-      expression(found.measure.expression, found.table, false);
+      expression2(found.measure.expression, found.table, false);
     };
     const column2 = (owner, columnName) => {
       const table2 = byName.get(owner.toLowerCase());
@@ -24490,7 +24490,7 @@ function traceDatabricksLineage(model) {
       if (columns.has(label2)) return;
       columns.add(label2);
       if (found.expression) {
-        expression(found.expression, table2, true);
+        expression2(found.expression, table2, true);
         return;
       }
       const source = sources.get(table2.name.toLowerCase());
@@ -24505,7 +24505,7 @@ function traceDatabricksLineage(model) {
     used.delete(name);
     return { columns: [...columns].sort(), measures: [...used].sort(), sources: [...physicalColumns].sort(), complete };
   };
-  return { tables, field };
+  return { tables, field: field2 };
 }
 
 // app/server/databricks-sql.ts
@@ -25269,10 +25269,10 @@ $$`;
         return `b${[...blocks.keys()].indexOf(place.id) + 1}.a${place.column + 1}`;
       });
     });
-    const list2 = [...blocks.values()];
+    const list3 = [...blocks.values()];
     const ids = keys.map((item) => sqlName(this.columnId(item)));
-    const complete = list2.map((block, index) => ({ block, alias: `b${index + 1}` })).sort((a, b) => b.block.keys.length - a.block.keys.length);
-    const ctes = list2.map((block, index) => {
+    const complete = list3.map((block, index) => ({ block, alias: `b${index + 1}` })).sort((a, b) => b.block.keys.length - a.block.keys.length);
+    const ctes = list3.map((block, index) => {
       return `b${index + 1} AS (
   ${block.body(block.select).replaceAll("\n", "\n  ")}
 )`;
@@ -25567,13 +25567,13 @@ function fullDays(and) {
 }
 function condition(value, sources, columns) {
   const node2 = asRecord(value);
-  const column2 = (expression) => {
-    const field = fieldReference(expression, sources);
-    if (!field) throw new Untranslated("usa uma expressão não suportada");
-    if (field.kind !== "column") throw new Untranslated(field.kind === "hierarchy" ? "usa um nível de hierarquia de datas" : "filtra pelo resultado de uma medida");
-    const dax = daxColumn(field.table, field.name);
-    columns.set(dax, field);
-    return { dax, label: readable(field.table, field.name) };
+  const column2 = (expression2) => {
+    const field2 = fieldReference(expression2, sources);
+    if (!field2) throw new Untranslated("usa uma expressão não suportada");
+    if (field2.kind !== "column") throw new Untranslated(field2.kind === "hierarchy" ? "usa um nível de hierarquia de datas" : "filtra pelo resultado de uma medida");
+    const dax = daxColumn(field2.table, field2.name);
+    columns.set(dax, field2);
+    return { dax, label: readable(field2.table, field2.name) };
   };
   const pair = (item, operator, word) => {
     const left = condition(asRecord(item).Left, sources, columns), right = condition(asRecord(item).Right, sources, columns);
@@ -25586,9 +25586,9 @@ function condition(value, sources, columns) {
   }
   if (node2.Or) return pair(node2.Or, "||", "ou");
   if (node2.Not) {
-    const expression = asRecord(asRecord(node2.Not).Expression);
-    const inner = condition(expression, sources, columns);
-    return { dax: `NOT (${inner.dax})`, label: expression.In ? inner.label.replace(" é ", " não é ") : `não (${inner.label})` };
+    const expression2 = asRecord(asRecord(node2.Not).Expression);
+    const inner = condition(expression2, sources, columns);
+    return { dax: `NOT (${inner.dax})`, label: expression2.In ? inner.label.replace(" é ", " não é ") : `não (${inner.label})` };
   }
   if (node2.In) {
     const inside = asRecord(node2.In);
@@ -25634,28 +25634,28 @@ function translate(filter) {
     const columns = /* @__PURE__ */ new Map();
     const result = condition(asRecord(item).Condition, sources, columns);
     const fields = [...columns.values()];
-    if (!fields.length || new Set(fields.map((field) => field.table)).size !== 1) throw new Untranslated("combina campos de tabelas diferentes");
+    if (!fields.length || new Set(fields.map((field2) => field2.table)).size !== 1) throw new Untranslated("combina campos de tabelas diferentes");
     const values = fields.length === 1 ? `VALUES(${daxColumn(fields[0].table, fields[0].name)})` : `SUMMARIZE('${fields[0].table.replaceAll("'", "''")}', ${[...columns.keys()].join(", ")})`;
-    return { dax: `FILTER(KEEPFILTERS(${values}), ${result.dax})`, label: result.label, fields: fields.map((field) => readable(field.table, field.name)) };
+    return { dax: `FILTER(KEEPFILTERS(${values}), ${result.dax})`, label: result.label, fields: fields.map((field2) => readable(field2.table, field2.name)) };
   });
   return { dax: parts.map((part) => part.dax), label: parts.map((part) => part.label).join(" e "), fields: [...new Set(parts.flatMap((part) => part.fields))] };
 }
 function describeField(container, definition) {
-  const field = fieldReference(container.field || container.expression, querySources(definition.From));
-  if (!field) return "campo não identificado";
-  return field.kind === "aggregation" ? `${AGGREGATIONS[field.aggregation ?? -1] || "Agregação"} de ${readable(field.table, field.name)}` : readable(field.table, field.name);
+  const field2 = fieldReference(container.field || container.expression, querySources(definition.From));
+  if (!field2) return "campo não identificado";
+  return field2.kind === "aggregation" ? `${AGGREGATIONS[field2.aggregation ?? -1] || "Agregação"} de ${readable(field2.table, field2.name)}` : readable(field2.table, field2.name);
 }
 function readFilter(value, scope, location) {
   const container = asRecord(value);
   const definition = asRecord(container.filter);
   if (!asArray(definition.Where).length) return null;
-  const field = describeField(container, definition);
+  const field2 = describeField(container, definition);
   try {
     const { dax, label: label2, fields } = translate(definition);
-    return { scope, ...location, field: container.field || container.expression ? field : fields.join(" e "), description: label2, dax, translated: true };
+    return { scope, ...location, field: container.field || container.expression ? field2 : fields.join(" e "), description: label2, dax, translated: true };
   } catch (error62) {
     if (!(error62 instanceof Untranslated)) throw error62;
-    return { scope, ...location, field, description: `${field}: ${error62.message}`, dax: [], translated: false };
+    return { scope, ...location, field: field2, description: `${field2}: ${error62.message}`, dax: [], translated: false };
   }
 }
 function filterContainers(owner) {
@@ -25663,8 +25663,8 @@ function filterContainers(owner) {
   const value = parseEmbeddedJson(configured ?? owner.filters);
   return asArray(value);
 }
-function slicerSelection(visual) {
-  const properties2 = asRecord(asRecord(asArray(asRecord(visual.objects).general)[0]).properties);
+function slicerSelection(visual2) {
+  const properties2 = asRecord(asRecord(asArray(asRecord(visual2.objects).general)[0]).properties);
   return asRecord(properties2.filter);
 }
 
@@ -25755,8 +25755,8 @@ ORDER BY ${group}` : ""}`;
     visuals: [
       ...visuals.checks.map((check2) => {
         const fields = [...check2.keys, ...check2.values];
-        const traced = fields.map((field) => {
-          const [, table2, name] = label(field);
+        const traced = fields.map((field2) => {
+          const [, table2, name] = label(field2);
           return lineage.field(table2, name);
         });
         return { id: check2.id, title: check2.title, fields, sources: [...new Set(traced.flatMap((item) => item.sources))].sort(), complete: traced.every((item) => item.complete) };
@@ -25790,19 +25790,19 @@ function align(check2, result) {
 }
 function compareWithPowerBI(plan, runs) {
   return plan.checks.map((check2) => {
-    const reference = runs.powerbi?.results.find((item) => item.id === check2.id);
+    const reference2 = runs.powerbi?.results.find((item) => item.id === check2.id);
     const compare = (route) => {
       if (route === "sql" && !check2.sql) return { status: "not-converted", reason: check2.reason };
       if (route !== "sql" && !check2.metricView) return { status: "not-converted", reason: check2.reason ?? check2.metricViewReason };
       const run = runs[route];
       if (!run) return { status: "pending", reason: "não executado" };
-      if (!reference) return { status: "pending", reason: "sem o valor do Power BI" };
-      if (reference.error) return { status: "pending", reason: `erro no Power BI: ${reference.error}` };
+      if (!reference2) return { status: "pending", reason: "sem o valor do Power BI" };
+      if (reference2.error) return { status: "pending", reason: `erro no Power BI: ${reference2.error}` };
       const result = run.results.find((item) => item.id === check2.id);
       if (!result) return { status: "pending", reason: "não executado" };
       if (result.error) return { status: "divergent", reason: `erro: ${result.error}` };
-      if (reference.truncated || result.truncated) return { status: "pending", reason: "o resultado passa do limite de linhas" };
-      const left = align(check2, { ...reference, columns: void 0 }), right = align(check2, result);
+      if (reference2.truncated || result.truncated) return { status: "pending", reason: "o resultado passa do limite de linhas" };
+      const left = align(check2, { ...reference2, columns: void 0 }), right = align(check2, result);
       if (!left) return { status: "pending", reason: "o resultado do Power BI tem colunas inesperadas" };
       if (!right) return { status: "pending", reason: "a resposta tem colunas com outros nomes" };
       if (!left.length && !right.length) return { status: "passed", reason: "sem linhas nos dois lados" };
@@ -25826,7 +25826,7 @@ function compareWithPowerBI(plan, runs) {
       if (outcome.status === "passed") return { status: "passed" };
       return { status: "divergent", reason: outcome.checks.rowCountMatch ? `${new Set(outcome.differences.map((item) => item.row)).size} linha(s) com valor diferente` : `${left.length} linha(s) no Power BI e ${right.length} aqui` };
     };
-    return { id: check2.id, title: check2.title, reference: reference ? { rows: reference.rows.length, error: reference.error } : null, routes: { sql: compare("sql"), metricView: compare("metricView"), genie: compare("genie") } };
+    return { id: check2.id, title: check2.title, reference: reference2 ? { rows: reference2.rows.length, error: reference2.error } : null, routes: { sql: compare("sql"), metricView: compare("metricView"), genie: compare("genie") } };
   });
 }
 
@@ -26698,16 +26698,16 @@ function parseMeasure(tokens, startIndex, docComment, _warnings) {
       }
     }
   }
-  let expression;
+  let expression2;
   if (isBacktickBlock || inlineExpression === "") {
-    expression = normalizeExpression(expressionLines);
+    expression2 = normalizeExpression(expressionLines);
   } else {
-    expression = inlineExpression;
+    expression2 = inlineExpression;
   }
   const node2 = {
     kind: "measure",
     name: measureToken.name ?? "",
-    expression,
+    expression: expression2,
     docComment,
     range: {
       start: { line: measureToken.line, column: 0 },
@@ -26835,11 +26835,11 @@ function parsePartition(tokens, startIndex, _warnings) {
     i++;
   }
   if (sourceLines.length > 0) {
-    const expression = normalizeExpression(sourceLines);
+    const expression2 = normalizeExpression(sourceLines);
     if (source.type === "mCode") {
-      source.expression = expression;
+      source.expression = expression2;
     } else if (source.type === "calculated") {
-      source.expression = expression;
+      source.expression = expression2;
     }
   }
   if (annotations.length > 0)
@@ -27469,8 +27469,8 @@ function parseExpression(tokens, startIndex, _warnings) {
   };
   return { node: node2, endIndex: i };
 }
-function extractMeta(expression) {
-  const metaMatch = expression.match(/meta\s*\[([^\]]+)\]\s*$/);
+function extractMeta(expression2) {
+  const metaMatch = expression2.match(/meta\s*\[([^\]]+)\]\s*$/);
   if (!metaMatch)
     return void 0;
   const meta3 = {};
@@ -27920,7 +27920,7 @@ function parseMeasures(value) {
     };
   }).filter((measure) => measure.name);
 }
-function connectorFromExpression(expression) {
+function connectorFromExpression(expression2) {
   const connectors = [
     [/Databricks(?:MultiCloud)?\s*\./i, "Databricks"],
     [/Sql\.(?:Database|Databases)\s*\(/i, "SQL Server"],
@@ -27934,16 +27934,16 @@ function connectorFromExpression(expression) {
     [/Web\.(?:Contents|Page)\s*\(/i, "Web/API"],
     [/OData\.Feed\s*\(/i, "OData"]
   ];
-  return connectors.find(([pattern]) => pattern.test(expression))?.[1] || "Fonte não identificada";
+  return connectors.find(([pattern]) => pattern.test(expression2))?.[1] || "Fonte não identificada";
 }
-function sourcesFromExpression(expression) {
-  if (!expression.trim()) return [];
-  const connector = connectorFromExpression(expression);
+function sourcesFromExpression(expression2) {
+  if (!expression2.trim()) return [];
+  const connector = connectorFromExpression(expression2);
   const sources = [];
   const pathPattern = /\[\s*Name\s*=\s*"((?:[^"]|"")*)"\s*,\s*Kind\s*=\s*"(Database|Schema|Table)"/gi;
   let current = { connector };
   let foundPath = false;
-  for (const match of expression.matchAll(pathPattern)) {
+  for (const match of expression2.matchAll(pathPattern)) {
     foundPath = true;
     const name = (match[1] || "").replace(/""/g, '"');
     const kind = match[2]?.toLowerCase();
@@ -27958,7 +27958,7 @@ function sourcesFromExpression(expression) {
     }
   }
   if (!foundPath) {
-    const sqlTables = uniqueStrings([...expression.matchAll(/\b(?:from|join)\s+((?:`[^`]+`|\[[^\]]+\]|[\w-]+)(?:\.(?:`[^`]+`|\[[^\]]+\]|[\w-]+)){1,2})/gi)].map((match) => (match[1] || "").replace(/[`[\]]/g, "")), 20);
+    const sqlTables = uniqueStrings([...expression2.matchAll(/\b(?:from|join)\s+((?:`[^`]+`|\[[^\]]+\]|[\w-]+)(?:\.(?:`[^`]+`|\[[^\]]+\]|[\w-]+)){1,2})/gi)].map((match) => (match[1] || "").replace(/[`[\]]/g, "")), 20);
     for (const qualifiedName of sqlTables) {
       const parts = qualifiedName.split(".");
       sources.push(parts.length === 3 ? { connector, catalog: parts[0], schema: parts[1], table: parts[2] } : { connector, schema: parts[0], table: parts[1] });
@@ -27972,12 +27972,12 @@ function parsePartitions(value) {
     const partition = asRecord(item);
     const source = asRecord(partition.source);
     const sourceType = text(source.type, text(partition.type, "unknown"));
-    const expression = expressionText(source.expression || partition.expression || partition.source);
+    const expression2 = expressionText(source.expression || partition.expression || partition.source);
     return {
       name: text(partition.name, "Partição"),
       mode: text(partition.mode, "não informado"),
       sourceType,
-      expression: expression || void 0
+      expression: expression2 || void 0
     };
   });
 }
@@ -28146,9 +28146,9 @@ function readFilters(owner, scope, location, context) {
     return filter ? [filter.description] : [];
   });
 }
-function readSlicer(type, visual, location, context) {
+function readSlicer(type, visual2, location, context) {
   if (mapPowerBIVisualKind(type) !== "filter") return [];
-  const filter = readFilter(slicerSelection(visual), "slicer", location);
+  const filter = readFilter(slicerSelection(visual2), "slicer", location);
   if (filter) context.push(filter);
   return filter ? [filter.description] : [];
 }
@@ -28157,34 +28157,34 @@ function fieldFromProjection(value) {
   const queryRef = text(projection.queryRef);
   const nativeQueryRef = text(projection.nativeQueryRef);
   const displayName = text(projection.displayName);
-  const reference = nativeQueryRef || queryRef;
-  const direct = reference.match(/^(?:'([^']+)'|([\w ]+))\.([\w ]+)$/);
-  const nested = reference.match(/(?:\(|^)(?:'([^']+)'|([\w ]+))\.([\w ]+)\)?$/);
+  const reference2 = nativeQueryRef || queryRef;
+  const direct = reference2.match(/^(?:'([^']+)'|([\w ]+))\.([\w ]+)$/);
+  const nested = reference2.match(/(?:\(|^)(?:'([^']+)'|([\w ]+))\.([\w ]+)\)?$/);
   const match = direct || nested;
   const table2 = match?.[1] || match?.[2];
   const property = match?.[3];
-  const name = displayName || property || reference;
+  const name = displayName || property || reference2;
   if (!name) return null;
   return { name, table: table2?.trim() || void 0, role: text(projection.role) || void 0 };
 }
-function pbirFields(visual) {
-  const query = asRecord(visual.query);
+function pbirFields(visual2) {
+  const query = asRecord(visual2.query);
   const queryState = asRecord(query.queryState);
   const fields = [];
   for (const [role, value] of Object.entries(queryState)) {
     for (const projection of asArray(asRecord(value).projections)) {
-      const field = fieldFromProjection(projection);
-      if (field) fields.push({ ...field, role: field.role || role });
+      const field2 = fieldFromProjection(projection);
+      if (field2) fields.push({ ...field2, role: field2.role || role });
     }
   }
-  for (const projection of asArray(asRecord(visual.prototypeQuery).Select)) {
-    const field = fieldFromProjection(projection);
-    if (field) fields.push(field);
+  for (const projection of asArray(asRecord(visual2.prototypeQuery).Select)) {
+    const field2 = fieldFromProjection(projection);
+    if (field2) fields.push(field2);
   }
   return uniqueFields(fields);
 }
 function uniqueFields(fields) {
-  return fields.filter((field, index) => fields.findIndex((candidate) => candidate.name === field.name && candidate.table === field.table && candidate.role === field.role) === index).slice(0, 80);
+  return fields.filter((field2, index) => fields.findIndex((candidate) => candidate.name === field2.name && candidate.table === field2.table && candidate.role === field2.role) === index).slice(0, 80);
 }
 function literalText(value) {
   if (typeof value === "string") return value.replace(/^'(.*)'$/s, "$1");
@@ -28192,27 +28192,27 @@ function literalText(value) {
   const literal3 = asRecord(asRecord(record2.expr).Literal);
   return text(literal3.Value).replace(/^'(.*)'$/s, "$1");
 }
-function pbirTitle(visual) {
-  const objects = asRecord(visual.visualContainerObjects);
+function pbirTitle(visual2) {
+  const objects = asRecord(visual2.visualContainerObjects);
   const title = asArray(objects.title)[0];
   return literalText(asRecord(asRecord(title).properties).text);
 }
 function pbirPosition(value) {
-  const position = asRecord(value);
+  const position2 = asRecord(value);
   return {
-    x: number4(position.x),
-    y: number4(position.y),
-    z: number4(position.z),
-    width: Math.max(1, number4(position.width, 120)),
-    height: Math.max(1, number4(position.height, 90))
+    x: number4(position2.x),
+    y: number4(position2.y),
+    z: number4(position2.z),
+    width: Math.max(1, number4(position2.width, 120)),
+    height: Math.max(1, number4(position2.height, 90))
   };
 }
 function parsePbirVisual(bytes2, fallbackId, page, context) {
   const root = asRecord(parsePowerBIJson(bytes2));
-  const visual = asRecord(root.visual);
-  const type = text(visual.visualType, "unknown");
-  const position = pbirPosition(root.position);
-  const title = pbirTitle(visual);
+  const visual2 = asRecord(root.visual);
+  const type = text(visual2.visualType, "unknown");
+  const position2 = pbirPosition(root.position);
+  const title = pbirTitle(visual2);
   const id2 = text(root.name, fallbackId);
   const location = { page, visual: id2 };
   return {
@@ -28222,24 +28222,24 @@ function parsePbirVisual(bytes2, fallbackId, page, context) {
       id: id2,
       type,
       title: title || void 0,
-      position,
-      fields: pbirFields(visual),
-      filters: [...readFilters(root.filterConfig || root.filters ? root : visual, "visual", location, context), ...readSlicer(type, visual, location, context)],
+      position: position2,
+      fields: pbirFields(visual2),
+      filters: [...readFilters(root.filterConfig || root.filters ? root : visual2, "visual", location, context), ...readSlicer(type, visual2, location, context)],
       mappedKind: mapPowerBIVisualKind(type)
     }
   };
 }
 function flattenGroups(items) {
   const groups = new Map(items.filter((item) => item.group).map((item) => [item.visual.id, item]));
-  return items.filter((item) => !item.group).map(({ visual, parent }) => {
-    const position = { ...visual.position };
+  return items.filter((item) => !item.group).map(({ visual: visual2, parent }) => {
+    const position2 = { ...visual2.position };
     const visited = /* @__PURE__ */ new Set();
     for (let current = parent && groups.get(parent); current && !visited.has(current.visual.id); current = current.parent ? groups.get(current.parent) : void 0) {
       visited.add(current.visual.id);
-      position.x += current.visual.position.x;
-      position.y += current.visual.position.y;
+      position2.x += current.visual.position.x;
+      position2.y += current.visual.position.y;
     }
-    return { ...visual, position };
+    return { ...visual2, position: position2 };
   });
 }
 function legacySources(query) {
@@ -28257,11 +28257,11 @@ function sourceEntity(value, sources) {
 }
 function legacySelectField(value, sources) {
   const select = asRecord(value);
-  const expression = asRecord(select.Expression);
-  const aggregation = asRecord(expression.Aggregation);
+  const expression2 = asRecord(select.Expression);
+  const aggregation = asRecord(expression2.Aggregation);
   const aggregationExpression = asRecord(aggregation.Expression);
-  const column2 = asRecord(expression.Column || aggregationExpression.Column);
-  const measure = asRecord(expression.Measure);
+  const column2 = asRecord(expression2.Column || aggregationExpression.Column);
+  const measure = asRecord(expression2.Measure);
   const directProperty = text(select.Property);
   const property = text(column2.Property || measure.Property, directProperty);
   const columnSource = asRecord(asRecord(column2.Expression).SourceRef || column2.SourceRef);
@@ -28273,11 +28273,11 @@ function legacySelectField(value, sources) {
 function legacyFields(config2, queryValue) {
   const query = asRecord(parseEmbeddedJson(queryValue));
   const sources = legacySources(query);
-  const fields = asArray(query.Select).map((select) => legacySelectField(select, sources)).filter((field) => Boolean(field));
+  const fields = asArray(query.Select).map((select) => legacySelectField(select, sources)).filter((field2) => Boolean(field2));
   const singleVisual = asRecord(config2.singleVisual);
   for (const projection of asArray(asRecord(singleVisual.prototypeQuery).Select)) {
-    const field = legacySelectField(projection, sources);
-    if (field) fields.push(field);
+    const field2 = legacySelectField(projection, sources);
+    if (field2) fields.push(field2);
   }
   return uniqueFields(fields);
 }
@@ -28429,14 +28429,14 @@ function parsePowerBIReport(parts) {
 function filterCount(spec) {
   return uniqueStrings([
     ...spec.report.filters,
-    ...spec.report.pages.flatMap((page) => [...page.filters, ...page.visuals.flatMap((visual) => visual.filters)])
+    ...spec.report.pages.flatMap((page) => [...page.filters, ...page.visuals.flatMap((visual2) => visual2.filters)])
   ], 1e4).length;
 }
 
 // app/server/powerbi-plans.ts
 function buildPowerBITargetPlans(spec) {
   const visuals = spec.report.pages.flatMap((page) => page.visuals);
-  const supportedVisuals = visuals.filter((visual) => Boolean(visual.mappedKind)).length;
+  const supportedVisuals = visuals.filter((visual2) => Boolean(visual2.mappedKind)).length;
   const reviewVisuals = visuals.length - supportedVisuals;
   const visualCoveragePct = visuals.length ? Math.round(supportedVisuals / visuals.length * 100) : 0;
   const nativeReady = spec.source.inputKind === "pbit" && spec.source.hasReadableModel;
@@ -28743,8 +28743,8 @@ function buildPowerBIRecommendations(spec, lineage) {
 }
 
 // app/server/powerbi-assessment.ts
-function visualKey(pageId, visual) {
-  return `${pageId}/${visual.id}`;
+function visualKey(pageId, visual2) {
+  return `${pageId}/${visual2.id}`;
 }
 function fieldMatchesMeasure(fieldName, table2, measure) {
   const normalized = fieldName.trim().toLocaleLowerCase();
@@ -28753,7 +28753,7 @@ function fieldMatchesMeasure(fieldName, table2, measure) {
   return normalized === expectedMeasure || normalized === `${expectedTable}.${expectedMeasure}` || normalized.endsWith(`.${expectedMeasure}`);
 }
 function buildPowerBIAssessment(spec) {
-  const visuals = spec.report.pages.flatMap((page) => page.visuals.map((visual) => ({ page, visual })));
+  const visuals = spec.report.pages.flatMap((page) => page.visuals.map((visual2) => ({ page, visual: visual2 })));
   const tables = spec.model.tables;
   const measures = tables.flatMap((table2) => table2.measures.map((measure) => ({ table: table2, measure })));
   const indicators = measures.map(({ table: table2, measure }) => ({
@@ -28763,16 +28763,16 @@ function buildPowerBIAssessment(spec) {
     kind: "measure",
     expression: measure.expression,
     formatString: measure.formatString,
-    visuals: visuals.filter(({ visual }) => visual.fields.some((field) => fieldMatchesMeasure(field.name, table2.name, measure.name))).map(({ page, visual }) => visualKey(page.id, visual))
+    visuals: visuals.filter(({ visual: visual2 }) => visual2.fields.some((field2) => fieldMatchesMeasure(field2.name, table2.name, measure.name))).map(({ page, visual: visual2 }) => visualKey(page.id, visual2))
   }));
-  const bigNumberVisuals = visuals.filter(({ visual }) => visual.mappedKind === "kpi");
-  for (const { page, visual } of bigNumberVisuals) {
-    const key2 = visualKey(page.id, visual);
+  const bigNumberVisuals = visuals.filter(({ visual: visual2 }) => visual2.mappedKind === "kpi");
+  for (const { page, visual: visual2 } of bigNumberVisuals) {
+    const key2 = visualKey(page.id, visual2);
     if (indicators.some((indicator) => indicator.visuals.includes(key2))) continue;
     indicators.push({
       id: `visual:${key2}`,
-      name: visual.title || visual.fields[0]?.name || "Big number sem título",
-      table: visual.fields[0]?.table,
+      name: visual2.title || visual2.fields[0]?.name || "Big number sem título",
+      table: visual2.fields[0]?.table,
       kind: "big-number",
       visuals: [key2]
     });
@@ -28808,8 +28808,8 @@ function buildPowerBIAssessment(spec) {
     metrics: {
       pages: spec.report.pages.length,
       visuals: visuals.length,
-      mappedVisuals: visuals.filter(({ visual }) => Boolean(visual.mappedKind)).length,
-      unmappedVisuals: visuals.filter(({ visual }) => !visual.mappedKind).length,
+      mappedVisuals: visuals.filter(({ visual: visual2 }) => Boolean(visual2.mappedKind)).length,
+      unmappedVisuals: visuals.filter(({ visual: visual2 }) => !visual2.mappedKind).length,
       tables: tables.length,
       columns: tables.reduce((total, table2) => total + table2.columns.length, 0),
       calculatedColumns,
@@ -28828,7 +28828,7 @@ function buildPowerBIAssessment(spec) {
       databricksTables
     },
     indicators,
-    visualDescriptions: visuals.map(({ page, visual }) => ({ id: visualKey(page.id, visual), page: page.name, title: visual.title || "", visualType: visual.type })),
+    visualDescriptions: visuals.map(({ page, visual: visual2 }) => ({ id: visualKey(page.id, visual2), page: page.name, title: visual2.title || "", visualType: visual2.type })),
     databricksLineage,
     recommendations: buildPowerBIRecommendations(spec, databricksLineage),
     limitations: [
@@ -28944,27 +28944,27 @@ function* decompressed(dataModel) {
     return;
   }
   const view = new DataView(dataModel.buffer, dataModel.byteOffset, dataModel.byteLength);
-  let position = SIGNATURE_BYTES;
+  let position2 = SIGNATURE_BYTES;
   let chunks = 0;
   const next = (decompress) => {
-    if (position + 8 > dataModel.byteLength) throw new PowerBIDataModelError("O modelo do PBIX terminou antes do esperado.");
-    const size = view.getUint32(position, true);
-    const compressedSize = view.getUint32(position + 4, true);
-    const start = position + 8;
-    position = start + compressedSize;
+    if (position2 + 8 > dataModel.byteLength) throw new PowerBIDataModelError("O modelo do PBIX terminou antes do esperado.");
+    const size = view.getUint32(position2, true);
+    const compressedSize = view.getUint32(position2 + 4, true);
+    const start = position2 + 8;
+    position2 = start + compressedSize;
     chunks += 1;
-    if (size > MAX_CHUNK_BYTES || compressedSize > MAX_CHUNK_BYTES || position > dataModel.byteLength || chunks > MAX_CHUNKS) throw new PowerBIDataModelError("O modelo do PBIX tem blocos inválidos.");
-    return decompress(dataModel.subarray(start, position), size);
+    if (size > MAX_CHUNK_BYTES || compressedSize > MAX_CHUNK_BYTES || position2 > dataModel.byteLength || chunks > MAX_CHUNKS) throw new PowerBIDataModelError("O modelo do PBIX tem blocos inválidos.");
+    return decompress(dataModel.subarray(start, position2), size);
   };
   if (signature.startsWith(SINGLE_THREAD)) {
     const decompress = createStream();
-    while (position < dataModel.byteLength) yield next(decompress);
+    while (position2 < dataModel.byteLength) yield next(decompress);
     return;
   }
   if (signature.startsWith(MULTI_THREAD)) {
     const number5 = () => {
-      const value = Number(view.getBigUint64(position, true));
-      position += 8;
+      const value = Number(view.getBigUint64(position2, true));
+      position2 += 8;
       return value;
     };
     const mainChunks = number5(), prefixChunks = number5(), prefixThreads = number5(), mainThreads = number5();
@@ -28983,15 +28983,15 @@ function* decompressed(dataModel) {
 function readRanges(dataModel, ranges) {
   const targets = ranges.map((range) => new Uint8Array(range.size));
   const end = Math.max(...ranges.map((range) => range.offset + range.size));
-  let position = 0;
+  let position2 = 0;
   for (const chunk of decompressed(dataModel)) {
     ranges.forEach((range, index) => {
-      const from = Math.max(range.offset, position);
-      const to = Math.min(range.offset + range.size, position + chunk.byteLength);
-      if (from < to) targets[index].set(chunk.subarray(from - position, to - position), from - range.offset);
+      const from = Math.max(range.offset, position2);
+      const to = Math.min(range.offset + range.size, position2 + chunk.byteLength);
+      if (from < to) targets[index].set(chunk.subarray(from - position2, to - position2), from - range.offset);
     });
-    position += chunk.byteLength;
-    if (position >= end) return targets;
+    position2 += chunk.byteLength;
+    if (position2 >= end) return targets;
   }
   throw new PowerBIDataModelError("O índice do modelo aponta para fora do arquivo.");
 }
@@ -29303,15 +29303,15 @@ function buildTmslFromMetadata(source, name) {
     if (!items.length) return void 0;
     const properties2 = ["", "translatedCaption", "translatedDescription", "translatedDisplayFolder"];
     const captions = (id2, type) => Object.fromEntries(items.filter((item) => item.ObjectID === id2 && item.ObjectType === type).map((item) => [properties2[Number(item.Property)], item.Value]));
-    const list2 = (source2, type, nameOf, nested = () => ({})) => source2.map((row) => compact({ ...captions(row.ID, type), ...nested(row) })).map((value, index) => ({ name: nameOf(source2[index]), ...value })).filter((value) => Object.keys(value).length > 1);
+    const list3 = (source2, type, nameOf, nested = () => ({})) => source2.map((row) => compact({ ...captions(row.ID, type), ...nested(row) })).map((value, index) => ({ name: nameOf(source2[index]), ...value })).filter((value) => Object.keys(value).length > 1);
     const model2 = rows("Model")[0];
     return { model: compact({
       name: model2?.Name,
       ...captions(model2?.ID, OBJECT.model),
-      tables: list2(tables, OBJECT.table, (row) => row.Name, (row) => ({
-        columns: list2(children("Column", "TableID", row.ID), OBJECT.column, (item) => columnName(item.ID)),
-        measures: list2(children("Measure", "TableID", row.ID), OBJECT.measure, (item) => item.Name),
-        hierarchies: list2(children("Hierarchy", "TableID", row.ID), OBJECT.hierarchy, (item) => item.Name, (item) => ({ levels: list2(children("Level", "HierarchyID", item.ID), OBJECT.level, (level2) => level2.Name) }))
+      tables: list3(tables, OBJECT.table, (row) => row.Name, (row) => ({
+        columns: list3(children("Column", "TableID", row.ID), OBJECT.column, (item) => columnName(item.ID)),
+        measures: list3(children("Measure", "TableID", row.ID), OBJECT.measure, (item) => item.Name),
+        hierarchies: list3(children("Hierarchy", "TableID", row.ID), OBJECT.hierarchy, (item) => item.Name, (item) => ({ levels: list3(children("Level", "HierarchyID", item.ID), OBJECT.level, (level2) => level2.Name) }))
       }))
     }) };
   };
@@ -29588,12 +29588,12 @@ function readRaw(parts) {
       for (const item of asArray(asRecord(parsePowerBIJson(part.bytes)).visualInteractions).map(asRecord)) if (item.type === "NoFilter") ignored.add(`${page}/${text(item.source)}/${text(item.target)}`);
     } else if (visualPath) {
       const root = asRecord(parsePowerBIJson(part.bytes));
-      const visual = asRecord(root.visual);
-      const state = asRecord(asRecord(visual.query).queryState);
+      const visual2 = asRecord(root.visual);
+      const state = asRecord(asRecord(visual2.query).queryState);
       visuals.push({
         page: visualPath[1],
         id: text(root.name, visualPath[2]),
-        type: text(visual.visualType, "unknown"),
+        type: text(visual2.visualType, "unknown"),
         sources: /* @__PURE__ */ new Map(),
         fields: Object.entries(state).flatMap(([role, value]) => visibleLevels(asArray(asRecord(value).projections).map((item) => ({ role, value: asRecord(item).field, active: asRecord(item).active === true }))))
       });
@@ -29603,15 +29603,15 @@ function readRaw(parts) {
         for (const item of asArray(asRecord(parseEmbeddedJson(section.config)).relationships).map(asRecord)) if (item.type === 3) ignored.add(`${id2}/${text(item.source)}/${text(item.target)}`);
         for (const [index, container] of asArray(section.visualContainers).map(asRecord).entries()) {
           const config2 = asRecord(parseEmbeddedJson(container.config));
-          const visual = asRecord(config2.singleVisual);
-          const query = asRecord(visual.prototypeQuery);
+          const visual2 = asRecord(config2.singleVisual);
+          const query = asRecord(visual2.prototypeQuery);
           const selects = new Map(asArray(query.Select).map(asRecord).map((item) => [text(item.Name), item]));
           visuals.push({
             page: id2,
             id: text(config2.name) || text(container.id, `visual-${index + 1}`),
-            type: text(visual.visualType, "unknown"),
+            type: text(visual2.visualType, "unknown"),
             sources: querySources(query.From),
-            fields: Object.entries(asRecord(visual.projections)).flatMap(([role, value]) => visibleLevels(asArray(value).map(asRecord).map((item) => ({ role, value: selects.get(text(item.queryRef)), active: item.active === true }))))
+            fields: Object.entries(asRecord(visual2.projections)).flatMap(([role, value]) => visibleLevels(asArray(value).map(asRecord).map((item) => ({ role, value: selects.get(text(item.queryRef)), active: item.active === true }))))
           });
         }
       }
@@ -29619,52 +29619,52 @@ function readRaw(parts) {
   }
   return { visuals, ignored };
 }
-function contextFor(filters, visual, ignored) {
-  return filters.filter((filter) => filter.scope === "report" || filter.page === visual.page && (filter.scope === "page" || filter.scope === "visual" && filter.visual === visual.id || filter.scope === "slicer" && filter.visual !== visual.id && !ignored.has(`${visual.page}/${filter.visual}/${visual.id}`)));
+function contextFor(filters, visual2, ignored) {
+  return filters.filter((filter) => filter.scope === "report" || filter.page === visual2.page && (filter.scope === "page" || filter.scope === "visual" && filter.visual === visual2.id || filter.scope === "slicer" && filter.visual !== visual2.id && !ignored.has(`${visual2.page}/${filter.visual}/${visual2.id}`)));
 }
 var contextHash = (filters) => sha2564(filters.map((filter) => filter.translated ? filter.dax.join(" ") : filter.description).sort());
 function planPowerBIChecks({ spec, parts }) {
   const plan = { checks: [], pending: [] };
   const { visuals, ignored } = readRaw(parts);
-  const titles = new Map(spec.report.pages.flatMap((page) => page.visuals.map((visual) => [`${page.id}/${visual.id}`, `${page.name} › ${visual.title || visual.type}`])));
+  const titles = new Map(spec.report.pages.flatMap((page) => page.visuals.map((visual2) => [`${page.id}/${visual2.id}`, `${page.name} › ${visual2.title || visual2.type}`])));
   const order = new Map(spec.report.pages.map((page) => [page.id, page.ordinal]));
-  for (const visual of visuals.sort((a, b) => (order.get(a.page) ?? 0) - (order.get(b.page) ?? 0) || a.id.localeCompare(b.id, "en"))) {
-    if (mapPowerBIVisualKind(visual.type) === "filter" || !visual.fields.length) continue;
-    const id2 = `${visual.page}/${visual.id}`;
+  for (const visual2 of visuals.sort((a, b) => (order.get(a.page) ?? 0) - (order.get(b.page) ?? 0) || a.id.localeCompare(b.id, "en"))) {
+    if (mapPowerBIVisualKind(visual2.type) === "filter" || !visual2.fields.length) continue;
+    const id2 = `${visual2.page}/${visual2.id}`;
     const title = titles.get(id2) || id2;
     const pend = (reason) => plan.pending.push({ id: id2, title, reason });
-    const fields = visual.fields.map((field) => JSON.stringify(field.value ?? null).includes('"Schema":"extension"') ? null : fieldReference(field.value, visual.sources));
-    if (fields.some((field) => !field)) {
+    const fields = visual2.fields.map((field2) => JSON.stringify(field2.value ?? null).includes('"Schema":"extension"') ? null : fieldReference(field2.value, visual2.sources));
+    if (fields.some((field2) => !field2)) {
       pend("usa um campo criado só no relatório ou um cálculo visual, que não existe no modelo");
       continue;
     }
-    if (fields.some((field) => field.kind === "hierarchy")) {
+    if (fields.some((field2) => field2.kind === "hierarchy")) {
       pend("usa a hierarquia automática de datas");
       continue;
     }
-    const context = contextFor(spec.filterContext || [], visual, ignored);
+    const context = contextFor(spec.filterContext || [], visual2, ignored);
     const blocked = context.find((filter) => !filter.translated);
     if (blocked) {
       pend(`tem um filtro que ainda não foi traduzido: ${blocked.description}`);
       continue;
     }
     const keys = /* @__PURE__ */ new Map(), values = /* @__PURE__ */ new Map();
-    for (const field of fields) {
-      const { kind, table: table2, name, aggregation } = field;
+    for (const field2 of fields) {
+      const { kind, table: table2, name, aggregation } = field2;
       const column2 = daxColumn(table2, name);
       if (kind === "column") keys.set(column2, `${table2}[${name}]`);
       else if (kind === "measure") values.set(column2, `${table2}[${name}]`);
       else if (AGGREGATE[aggregation ?? -1]) values.set(`${AGGREGATE[aggregation]}(${column2})`, `${AGGREGATE[aggregation]} de ${table2}[${name}]`);
     }
-    if (!values.size && new Set(fields.map((field) => field.table)).size > 1) {
+    if (!values.size && new Set(fields.map((field2) => field2.table)).size > 1) {
       pend("lista colunas de tabelas diferentes sem nenhuma medida");
       continue;
     }
-    const args = [...keys.keys(), ...context.flatMap((filter) => filter.dax), ...[...values.keys()].map((expression, index) => `"v${index + 1}", ${expression}`)];
+    const args = [...keys.keys(), ...context.flatMap((filter) => filter.dax), ...[...values.keys()].map((expression2, index) => `"v${index + 1}", ${expression2}`)];
     plan.checks.push({
       id: id2,
-      page: visual.page,
-      visual: visual.id,
+      page: visual2.page,
+      visual: visual2.id,
       title,
       keys: [...keys.values()],
       values: [...values.values()],
@@ -29679,6 +29679,1339 @@ ORDER BY ${[...keys.keys()].join(", ")}` : ""}`
   }
   return plan;
 }
+function comparePowerBILayouts(original, replica) {
+  const differences = [];
+  const check2 = (where, what, left2, right2) => {
+    const [a2, b3] = [left2, right2].map((value) => typeof value === "string" ? value : JSON.stringify(value) ?? "ausente");
+    if (a2 !== b3) differences.push({ where, what, original: a2.slice(0, 500), replica: b3.slice(0, 500) });
+  };
+  const a = original.spec.report, b = replica.spec.report;
+  check2("Relatório", "páginas", a.pages.map((page) => page.name), b.pages.map((page) => page.name));
+  check2("Relatório", "filtros", a.filters, b.filters);
+  check2("Relatório", "modelo publicado", original.spec.source.publishedModel ?? null, replica.spec.source.publishedModel ?? null);
+  check2("Relatório", "tema", a.theme, b.theme);
+  const left = visualAppearance(original.parts), right = visualAppearance(replica.parts);
+  for (const page of a.pages) {
+    const twin = b.pages.find((item) => item.id === page.id);
+    if (!twin) {
+      check2(page.name, "página", "presente", "ausente");
+      continue;
+    }
+    check2(page.name, "tamanho", [page.width, page.height], [twin.width, twin.height]);
+    check2(page.name, "filtros", page.filters, twin.filters);
+    for (const visual2 of page.visuals) {
+      const where = `${page.name} › ${visual2.title || visual2.type}`;
+      const match = twin.visuals.find((item) => item.id === visual2.id);
+      if (!match) {
+        check2(where, "visual", "presente", "ausente");
+        continue;
+      }
+      check2(where, "tipo", visual2.type, match.type);
+      check2(where, "título", visual2.title || "", match.title || "");
+      check2(where, "posição", visual2.position, match.position);
+      check2(where, "campos", visual2.fields, match.fields);
+      check2(where, "filtros", visual2.filters, match.filters);
+      if (original.spec.source.reportFormat === replica.spec.source.reportFormat) check2(where, "formatação", left.get(`${page.id}/${visual2.id}`), right.get(`${page.id}/${visual2.id}`));
+    }
+    for (const extra of twin.visuals.filter((item) => !page.visuals.some((visual2) => visual2.id === item.id))) check2(`${page.name} › ${extra.title || extra.type}`, "visual", "ausente", "presente");
+  }
+  for (const extra of b.pages.filter((item) => !a.pages.some((page) => page.id === item.id))) check2(extra.name, "página", "ausente", "presente");
+  return differences;
+}
+var sorted = (value) => Array.isArray(value) ? value.map(sorted) : value && typeof value === "object" ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b, "en")).map(([key2, item]) => [key2, sorted(item)])) : value;
+function visualAppearance(parts) {
+  const result = /* @__PURE__ */ new Map();
+  for (const part of parts) {
+    const path = /(?:^|\/)definition\/pages\/([^/]+)\/visuals\/([^/]+)\/visual\.json$/i.exec(part.path);
+    if (path) {
+      const root = asRecord(parsePowerBIJson(part.bytes)), visual2 = asRecord(root.visual);
+      result.set(`${path[1]}/${text(root.name, path[2])}`, sha2564(sorted([visual2.objects ?? null, visual2.visualContainerObjects ?? null])).slice(0, 16));
+    } else if (/(?:^|\/)Report\/Layout$/i.test(part.path) || /\.Report\/report\.json$/i.test(part.path)) {
+      for (const section of asArray(asRecord(parsePowerBIJson(part.bytes)).sections).map(asRecord)) for (const container of asArray(section.visualContainers).map(asRecord)) {
+        const config2 = asRecord(parseEmbeddedJson(container.config)), visual2 = asRecord(config2.singleVisual);
+        result.set(`${text(section.name) || text(section.id)}/${text(config2.name)}`, sha2564(sorted([visual2.objects ?? null, visual2.vcObjects ?? null])).slice(0, 16));
+      }
+    }
+  }
+  return result;
+}
+
+// kit-databricks/fonte/visual/dax-canonico.js
+function dividir(texto3) {
+  const partes = [];
+  let inicio = 0, nivel = 0;
+  for (let i = 0; i < texto3.length; i++) {
+    const c = texto3[i];
+    if (c === '"' || c === "'" || c === "[") {
+      const fim = c === "[" ? "]" : c;
+      for (i++; i < texto3.length; i++) if (texto3[i] === fim) {
+        if (texto3[i + 1] === fim) i++;
+        else break;
+      }
+    } else if ("({".includes(c)) nivel++;
+    else if (")}".includes(c)) nivel--;
+    else if (c === "," && nivel === 0) {
+      partes.push(texto3.slice(inicio, i).trim());
+      inicio = i + 1;
+    }
+  }
+  const ultima = texto3.slice(inicio).trim();
+  return ultima ? [...partes, ultima] : partes;
+}
+function dentro(texto3, abre) {
+  let nivel = 0;
+  for (let i = abre; i < texto3.length; i++) {
+    const c = texto3[i];
+    if (c === '"' || c === "'" || c === "[") {
+      const fim = c === "[" ? "]" : c;
+      for (i++; i < texto3.length; i++) if (texto3[i] === fim) {
+        if (texto3[i + 1] === fim) i++;
+        else break;
+      }
+    } else if ("({".includes(c)) nivel++;
+    else if (")}".includes(c) && --nivel === 0) return texto3.slice(abre + 1, i);
+  }
+  throw new Error("Parênteses sem par na consulta.");
+}
+var COLUNA = /'(?:[^']|'')+'\[(?:[^\]]|\]\])+\]/g;
+var diaMais = (a, m, d, n) => new Date(Date.UTC(+a, +m - 1, +d + n)).toISOString().slice(0, 10);
+function condicao(texto3) {
+  const guardados = [];
+  const guardar = (t2) => `${guardados.push(t2) - 1}`;
+  let t = texto3.replace(/"(?:[^"]|"")*"/g, guardar).replace(COLUNA, guardar);
+  t = t.replace(/DATE\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)(\s*\+\s*1(?!\d))?/g, (_, a, m, d, mais2) => `#${diaMais(a, m, d, mais2 ? 1 : 0)}#`);
+  t = t.replace(/\s+/g, "");
+  t = t.replace(/\{([^{}]*)\}/g, (_, lista2) => `{${dividir(lista2).sort().join(",")}}`);
+  const abrir = (x) => {
+    while (x.startsWith("(") && dentro(x, 0).length === x.length - 2) x = x.slice(1, -1);
+    return x;
+  };
+  const partirE = (x) => {
+    x = abrir(x);
+    let nivel = 0;
+    for (let i = 0; i < x.length - 1; i++) {
+      if ("({".includes(x[i])) nivel++;
+      else if (")}".includes(x[i])) nivel--;
+      else if (nivel === 0 && x.startsWith("||", i)) return [x];
+    }
+    nivel = 0;
+    for (let i = 0; i < x.length - 1; i++) {
+      if ("({".includes(x[i])) nivel++;
+      else if (")}".includes(x[i])) nivel--;
+      else if (nivel === 0 && x.startsWith("&&", i)) return [...partirE(x.slice(0, i)), ...partirE(x.slice(i + 2))];
+    }
+    return [x];
+  };
+  const devolver = (x) => x.replace(/\u0001(\d+)\u0002/g, (_, i) => guardados[i]);
+  return partirE(t).map((x) => devolver(x).replace(/\{([\s\S]*)\}/, (_, l) => `{${dividir(l).sort().join(",")}}`)).sort().join(" && ");
+}
+var medida = (t) => t.replace(/\s+/g, " ").replace(/^'(?:[^']|'')+'(\[)/, "$1").trim();
+function canonico(dax) {
+  const vars = new Map([...dax.matchAll(/VAR\s+(__f\d+)\s*=\s*([\s\S]*?)(?=\nVAR |\nEVALUATE)/g)].map((m) => [m[1], m[2].trim()]));
+  const corpo = dax.slice(dax.search(/EVALUATE\s/));
+  const onde = corpo.indexOf("SUMMARIZECOLUMNS(");
+  if (onde < 0) return null;
+  const args = dividir(dentro(corpo, onde + "SUMMARIZECOLUMNS".length));
+  const chaves = [], medidas = [], filtros = /* @__PURE__ */ new Set(), avisos = [];
+  for (let i = 0; i < args.length; i++) {
+    const a = vars.get(args[i]) ?? args[i];
+    if (/^"(?:[^"]|"")*"$/.test(a)) {
+      const nome = a.slice(1, -1);
+      medidas.push({ nome, expr: medida(args[++i]) });
+      continue;
+    }
+    if (a.startsWith("FILTER(")) {
+      const [tabela, pred] = dividir(dentro(a, 6));
+      const colunas = [...new Set(tabela.match(COLUNA))];
+      filtros.add(JSON.stringify({ colunas, condicao: condicao(pred) }));
+    } else if (/^TOPN\(/.test(a)) avisos.push("maiores N");
+    else chaves.push(a);
+  }
+  const externo = /EVALUATE\s*(?:TOPN\(\d+,\s*)?FILTER\(/.test(corpo);
+  if (externo) avisos.push("filtro pelo resultado de uma medida");
+  return { chaves, medidas, filtros: [...filtros].map((f) => JSON.parse(f)), avisos };
+}
+
+// kit-databricks/fonte/visual/motor.js
+function lerResposta(r) {
+  const tabela = r?.results?.[0]?.tables?.[0];
+  const erro = r?.results?.[0]?.error || tabela?.error || r?.error;
+  if (tabela && !erro) return { linhas: tabela.rows || [] };
+  return { erro: erro?.message || erro?.["pbi.error"]?.details?.[0]?.detail?.value || erro?.code || "a consulta falhou" };
+}
+
+// kit-databricks/fonte/visual/converter.js
+var RECURSOS = "Report/StaticResources/";
+var TEMA_PADRAO = { background: "#FFFFFF", foreground: "#252423", foregroundNeutralSecondary: "#605E5C", dataColors: ["#118DFF", "#12239E", "#E66C37", "#6B007B", "#E044A7", "#744EC2", "#D9B300", "#D64550"] };
+var FUNCOES = ["SUM", "AVERAGE", "DISTINCTCOUNT", "MIN", "MAX", "COUNT", "MEDIAN", "STDEV.P", "VAR.P"];
+var COMPARA = ["=", ">", ">=", "<", "<="];
+function converterRelatorio(partes, id2, nome) {
+  const texto3 = (b) => new TextDecoder().decode(b);
+  const ler = (p) => {
+    if (!partes[p]) throw new Error(`o arquivo não traz ${p}`);
+    return JSON.parse(texto3(partes[p]));
+  };
+  const abaixo = (pasta) => [...new Set(Object.keys(partes).filter((p) => p.startsWith(`${pasta}/`)).map((p) => p.slice(pasta.length + 1).split("/")[0]))].sort();
+  const avisos = /* @__PURE__ */ new Set();
+  const avisar2 = (t) => {
+    avisos.add(t);
+  };
+  const relatorio = ler("Report/definition/report.json");
+  const temas = relatorio.themeCollection || {}, caminhoBase = `${RECURSOS}SharedResources/BaseThemes/${temas.baseTheme?.name}.json`;
+  const base = partes[caminhoBase] ? ler(caminhoBase) : TEMA_PADRAO;
+  if (base === TEMA_PADRAO) avisar2("O tema básico do Power BI não veio no arquivo. As cores e os tamanhos que dependem dele são os mais comuns, e podem diferir do original.");
+  const caminhoProprio = temas.customTheme && [`${RECURSOS}RegisteredResources/${temas.customTheme.name}`, `${RECURSOS}RegisteredResources/${temas.customTheme.name}.json`].find((p) => partes[p]);
+  const proprio = caminhoProprio ? ler(caminhoProprio) : {};
+  if (temas.customTheme && !caminhoProprio) avisar2("O tema personalizado não veio no arquivo.");
+  const tema = { ...TEMA_PADRAO, ...base, ...proprio };
+  const paleta = tema.dataColors;
+  const corBase = [tema.background, tema.foreground, ...paleta];
+  function tom(hex3, p) {
+    if (!p || !hex3) return hex3;
+    const c = [1, 3, 5].map((i) => parseInt(hex3.slice(i, i + 2), 16));
+    return "#" + c.map((v) => Math.round(p > 0 ? v + (255 - v) * p : v * (1 + p)).toString(16).padStart(2, "0")).join("");
+  }
+  const corNomeada = (v) => typeof v === "string" && !v.startsWith("#") && typeof tema[v] === "string" ? tema[v] : v;
+  function literal3(v) {
+    if (typeof v !== "string") return v;
+    if (v === "null") return null;
+    if (v === "true" || v === "false") return v === "true";
+    if (/^-?[\d.]+(E[+-]?\d+)?[DLM]?$/i.test(v)) return parseFloat(v);
+    const data = v.match(/^datetime'(\d{4}-\d\d-\d\d)T/);
+    if (data) return { data: data[1] };
+    return v.startsWith("'") ? v.slice(1, -1).replaceAll("''", "'") : v;
+  }
+  function campo(expr, apelidos = {}) {
+    if (!expr) return null;
+    if (expr.Measure || expr.Column) {
+      const alvo = expr.Measure || expr.Column;
+      const ref = alvo.Expression?.SourceRef || {};
+      return { tipo: expr.Measure ? "medida" : "coluna", tabela: ref.Entity || apelidos[ref.Source], campo: alvo.Property };
+    }
+    if (expr.Aggregation) return { ...campo(expr.Aggregation.Expression, apelidos), tipo: "agregacao", funcao: FUNCOES[expr.Aggregation.Function] };
+    return null;
+  }
+  function condicao2(e) {
+    if (e.And) return { e: [condicao2(e.And.Left), condicao2(e.And.Right)] };
+    if (e.Or) return { ou: [condicao2(e.Or.Left), condicao2(e.Or.Right)] };
+    if (e.Not) return { nao: condicao2(e.Not.Expression) };
+    if (e.Comparison) return { op: COMPARA[e.Comparison.ComparisonKind], a: campo(e.Comparison.Left), b: valor({ expr: e.Comparison.Right }) };
+    avisar2("Uma regra de cor não foi reconhecida.");
+    return { op: "=", a: null, b: 0 };
+  }
+  function valor(v) {
+    if (Array.isArray(v)) return v.map(valor);
+    if (v === null || typeof v !== "object") return corNomeada(v);
+    if (v.solid) return valor(v.solid.color);
+    if (v.Literal) return literal3(v.Literal.Value);
+    if (v.expr) return expressao(v.expr);
+    return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, valor(x)]));
+  }
+  function expressao(e) {
+    if (e.Literal) return literal3(e.Literal.Value);
+    if (e.ThemeDataColor) return tom(corBase[e.ThemeDataColor.ColorId], e.ThemeDataColor.Percent);
+    if (e.ResourcePackageItem) return { recurso: e.ResourcePackageItem.ItemName };
+    if (e.Measure || e.Column || e.Aggregation) return { campo: campo(e) };
+    if (e.Conditional) return { casos: e.Conditional.Cases.map((c) => ({ se: condicao2(c.Condition), valor: expressao(c.Value) })) };
+    if (e.FillRule) return { gradiente: gradiente(e.FillRule.FillRule), por: campo(e.FillRule.Input) };
+    avisar2(`Uma propriedade de formatação não foi reconhecida (${Object.keys(e)[0]}).`);
+    return null;
+  }
+  function gradiente(regra) {
+    const g = regra.linearGradient3 || regra.linearGradient2;
+    return [g.min, g.mid, g.max].filter(Boolean).map((p) => valor(p.color));
+  }
+  function objetos(tipo, visual2) {
+    const saida = {};
+    const juntar = (nomeObj, props, chave) => {
+      const o = saida[nomeObj] ||= {};
+      const destino = chave ? (o[chave[0]] ||= {})[chave[1]] ||= {} : o.base ||= {};
+      Object.assign(destino, props);
+    };
+    for (const t of [base, proprio]) {
+      for (const alvo of ["*", tipo]) {
+        for (const [n, lista2] of Object.entries(t.visualStyles?.[alvo]?.["*"] || {})) {
+          for (const item of lista2) {
+            const { $id, ...props } = item || {};
+            juntar(n, valor(props), $id && $id !== "default" ? ["estado", $id] : null);
+          }
+        }
+      }
+    }
+    const definidos = {};
+    for (const grupo of [visual2.objects, visual2.visualContainerObjects]) {
+      for (const [n, lista2] of Object.entries(grupo || {})) {
+        for (const { selector: s, properties: properties2 = {} } of lista2) {
+          const props = Object.fromEntries(Object.entries(properties2).filter(([k]) => k !== "filter" && k !== "selfFilter").map(([k, v]) => [k, k === "fillRule" ? { gradiente: gradiente(v) } : valor(v)]));
+          const escopo = s?.data?.[0]?.scopeId?.Comparison;
+          if (!s || s.id === "default" && !s.metadata) {
+            juntar(n, props);
+            Object.assign(definidos[n] ||= {}, props);
+          } else if (escopo) ((saida[n] ||= {}).valores ||= []).push({ campo: campo(escopo.Left), valor: valor({ expr: escopo.Right }), props });
+          else if (s.metadata) juntar(n, props, ["medida", s.id ? `${s.metadata}|${s.id}` : s.metadata]);
+          else if (s.data) juntar(n, props, ["todos", "x"]);
+          else if (s.id) juntar(n, props, ["estado", s.id]);
+        }
+      }
+    }
+    for (const o of Object.values(saida)) if (o.todos) o.todos = o.todos.x;
+    return { o: saida, definidos };
+  }
+  const daxTexto = (s) => `"${String(s).replaceAll('"', '""')}"`;
+  const daxValor = (v) => v === null ? "BLANK()" : v?.data ? `DATE(${v.data.split("-").map(Number).join(", ")})` : typeof v === "string" ? daxTexto(v) : String(v);
+  const daxCampo = (c) => c.tipo === "medida" ? `[${c.campo.replaceAll("]", "]]")}]` : `'${c.tabela.replaceAll("'", "''")}'[${c.campo.replaceAll("]", "]]")}]`;
+  function predicado(e, ap) {
+    if (e.And) return `(${predicado(e.And.Left, ap)} && ${predicado(e.And.Right, ap)})`;
+    if (e.Or) return `(${predicado(e.Or.Left, ap)} || ${predicado(e.Or.Right, ap)})`;
+    if (e.Not) return `NOT(${predicado(e.Not.Expression, ap)})`;
+    if (e.In?.Values) {
+      if (e.In.Expressions.length > 1) throw new Error("combinação de colunas");
+      return `${daxCampo(campo(e.In.Expressions[0], ap))} IN {${e.In.Values.map((l) => daxValor(literal3(l[0].Literal.Value))).join(", ")}}`;
+    }
+    if (e.Comparison) {
+      const c = daxCampo(campo(e.Comparison.Left, ap)), v = literal3(e.Comparison.Right.Literal.Value);
+      return v === null ? `ISBLANK(${c})` : `${c} ${COMPARA[e.Comparison.ComparisonKind]} ${daxValor(v)}`;
+    }
+    throw new Error(Object.keys(e).join(", "));
+  }
+  function lerFiltro(f, dono) {
+    if (!f?.Where) return null;
+    try {
+      return traduzirFiltro(f, dono);
+    } catch (e) {
+      return { impede: `um filtro não foi reconhecido (${e.message})` };
+    }
+  }
+  function traduzirFiltro(f, dono) {
+    const ap = Object.fromEntries(f.From.map((x) => [x.Name, x.Entity]));
+    const alvo = campo(dono, ap);
+    const cond = f.Where[0].Condition;
+    if (cond.In?.Table) {
+      const sub = f.From.find((x) => x.Expression)?.Expression.Subquery.Query;
+      const apSub = Object.fromEntries(sub.From.map((x) => [x.Name, x.Entity]));
+      const ordem = sub.OrderBy[0];
+      return { topN: sub.Top, coluna: campo(cond.In.Expressions[0], ap), por: campo(ordem.Expression, apSub), direcao: ordem.Direction === 1 ? "ASC" : "DESC" };
+    }
+    const partes2 = f.Where.map((w) => predicado(w.Condition, ap));
+    const expr = (cond.In || cond.Not?.Expression?.In)?.Expressions?.[0];
+    const f1 = { campo: expr ? campo(expr, ap) : alvo, predicado: partes2.join(" && ") };
+    if (cond.In) f1.valores = cond.In.Values.map((l) => literal3(l[0].Literal.Value));
+    return f1;
+  }
+  const opcoesParametro = {};
+  const camposParametro = {};
+  function registrarOpcao(tabela, rotulo, chave) {
+    const m = String(chave).match(/^'(.+)'\[(.+)\]$/);
+    if (!m) return;
+    const lista2 = opcoesParametro[tabela] ||= [];
+    if (!lista2.some((x) => x.chave === chave)) lista2.push({ chave, rotulo, tabela: m[1].replaceAll("''", "'"), campo: m[2] });
+  }
+  function anotacoes(f, tabela) {
+    for (const w of f?.Where || []) {
+      const meta3 = w.Annotations?.filterExpressionMetadata;
+      const interna = meta3?.decomposedIdentities?.columns?.[0]?.value?.Column?.Property;
+      if (interna) camposParametro[tabela] = interna;
+      meta3?.valueMap?.forEach((m, i) => {
+        const chave = meta3.decomposedIdentities?.values?.[i]?.[0]?.["0"]?.[0]?.Literal?.Value;
+        if (chave) registrarOpcao(tabela, m["0"], literal3(chave));
+      });
+    }
+  }
+  function lerVisual(j) {
+    const p = j.position;
+    const comum = { id: j.name, pai: j.parentGroupName || null, x: p.x, y: p.y, l: p.width, a: p.height, z: p.z || 0, oculto: !!j.isHidden };
+    if (j.visualGroup) return { ...comum, tipo: "grupo", nome: j.visualGroup.displayName };
+    const v = j.visual || {};
+    const { o, definidos } = objetos(v.visualType, v);
+    const papeis = {};
+    const parametros = [];
+    let impedido = "";
+    const lerCampo = (f) => {
+      const c = campo(f);
+      if (!c?.tabela || !c.campo) impedido ||= f?.HierarchyLevel ? "usa a hierarquia automática de datas" : "usa um cálculo que só existe no visual";
+      return c;
+    };
+    for (const [papel, q] of Object.entries(v.query?.queryState || {})) {
+      papeis[papel] = (q.projections || []).map((pr) => ({ ...lerCampo(pr.field), ref: pr.queryRef, nome: pr.displayName || pr.nativeQueryRef || pr.queryRef, ...pr.format ? { formato: pr.format } : {} }));
+      for (const fp of q.fieldParameters || []) {
+        const tabela = fp.parameterExpr.Column.Expression.SourceRef.Entity;
+        parametros.push({ papel, tabela, inicio: fp.index, quantos: fp.length });
+        papeis[papel].slice(fp.index, fp.index + fp.length).forEach((c) => registrarOpcao(tabela, c.nome, `'${c.tabela.replaceAll("'", "''")}'[${c.campo}]`));
+      }
+    }
+    const filtros = [];
+    for (const f of j.filterConfig?.filters || []) {
+      anotacoes(f.filter, campo(f.field)?.tabela);
+      const lido = lerFiltro(f.filter, f.field);
+      if (lido?.impede) impedido ||= lido.impede;
+      else if (lido) filtros.push(lido);
+    }
+    const saida = { ...comum, tipo: v.visualType, o, definidos, papeis, filtros, parametros };
+    if (impedido) saida.impedido = impedido;
+    const ordem = v.query?.sortDefinition?.sort?.[0];
+    if (ordem && campo(ordem.field)) saida.ordem = { ...campo(ordem.field), direcao: ordem.direction === "Ascending" ? "ASC" : "DESC" };
+    if (v.syncGroup) saida.sincronia = v.syncGroup.groupName;
+    const selecao = v.objects?.general?.find((g) => g.properties.filter)?.properties.filter.filter;
+    if (selecao) {
+      anotacoes(selecao, papeis.Values?.[0]?.tabela);
+      saida.selecao = lerFiltro(selecao, v.query?.queryState?.Values?.projections?.[0]?.field);
+    }
+    return saida;
+  }
+  function filtrosHerdados(config2) {
+    return (config2?.filters || []).map((f) => {
+      anotacoes(f.filter, campo(f.field)?.tabela);
+      return lerFiltro(f.filter, f.field);
+    }).filter(Boolean).map((f) => ({ ...f, herdado: true }));
+  }
+  const doRelatorio = filtrosHerdados(relatorio.filterConfig);
+  const indice2 = ler("Report/definition/pages/pages.json");
+  const paginas = (indice2.pageOrder || abaixo("Report/definition/pages").filter((n) => !n.endsWith(".json"))).map((pid) => {
+    const pasta = `Report/definition/pages/${pid}`;
+    const pg = ler(`${pasta}/page.json`);
+    const estilo = Object.assign({}, ...[base, proprio].map((t) => valor(t.visualStyles?.page?.["*"]?.background?.[0] || {})), ...(pg.objects?.background || []).map((b) => valor(b.properties)));
+    const visuais = abaixo(`${pasta}/visuals`).map((n) => lerVisual(ler(`${pasta}/visuals/${n}/visual.json`)));
+    const herdados = [...doRelatorio, ...filtrosHerdados(pg.filterConfig)], ruim = herdados.find((f) => f.impede);
+    for (const v of visuais) if (v.filtros) {
+      v.filtros.push(...herdados.filter((f) => !f.impede));
+      if (ruim && Object.keys(v.papeis).length) v.impedido ||= ruim.impede;
+    }
+    return {
+      id: pid,
+      nome: pg.displayName,
+      l: pg.width,
+      a: pg.height,
+      oculta: pg.visibility === "HiddenInViewMode",
+      fundo: { cor: estilo.color, transparencia: estilo.transparency || 0 },
+      semInteracao: (pg.visualInteractions || []).filter((i) => i.type === "NoFilter").map((i) => [i.source, i.target]),
+      visuais
+    };
+  });
+  const ruins = paginas.flatMap((pg) => pg.visuais.filter((v) => v.selecao?.impede));
+  for (const s of ruins) for (const pg of paginas) {
+    const daqui = pg.visuais.filter((v) => v === s || s.sincronia && v.sincronia === s.sincronia);
+    for (const v of pg.visuais) if (daqui.some((x) => x !== v && !pg.semInteracao.some(([a, b]) => a === x.id && b === v.id)) && Object.keys(v.papeis || {}).length) v.impedido ||= s.selecao.impede;
+  }
+  for (const s of ruins) {
+    s.impedido ||= s.selecao.impede;
+    delete s.selecao;
+  }
+  for (const pg of paginas) for (const v of pg.visuais) {
+    const c = v.papeis?.Values?.[0];
+    if (/slicer/i.test(v.tipo) && c && opcoesParametro[c.tabela]) v.parametroDe = c.tabela;
+  }
+  const marcadores = {}, grupos = {};
+  const pastaMarcadores = "Report/definition/bookmarks";
+  if (partes[`${pastaMarcadores}/bookmarks.json`]) {
+    for (const n of abaixo(pastaMarcadores).filter((x) => x.endsWith(".bookmark.json"))) {
+      const b = ler(`${pastaMarcadores}/${n}`);
+      const op = b.options || {};
+      const visivel = {};
+      for (const s of Object.values(b.explorationState?.sections || {})) {
+        for (const [k, g] of Object.entries(s.visualContainerGroups || {})) {
+          visivel[k] = !g.isHidden;
+          const filhos = (o) => {
+            for (const [kk, x] of Object.entries(o || {})) {
+              visivel[kk] = !x.isHidden;
+              filhos(x.children);
+            }
+          };
+          filhos(g.children);
+        }
+        for (const [k, c] of Object.entries(s.visualContainers || {})) visivel[k] = c.singleVisual?.display?.mode !== "hidden";
+      }
+      if (op.applyOnlyToTargetVisuals) {
+        for (const k of Object.keys(visivel)) if (!(op.targetVisualNames || []).includes(k)) delete visivel[k];
+      }
+      marcadores[b.name] = { nome: b.displayName, pagina: op.suppressActiveSection ? null : b.explorationState?.activeSection || null, visivel };
+    }
+    for (const it of ler(`${pastaMarcadores}/bookmarks.json`).items) if (it.children) grupos[it.name] = it.children;
+  }
+  const imagens = {}, TIPOS = { png: "image/png", svg: "image/svg+xml", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif" };
+  const usadas = new Set(JSON.stringify(paginas).match(/"recurso":"[^"]+"/g)?.map((x) => x.slice(11, -1)));
+  for (const n of abaixo(`${RECURSOS}RegisteredResources`)) {
+    const tipo = TIPOS[n.split(".").pop().toLowerCase()];
+    if (tipo && usadas.has(n)) imagens[n] = `data:${tipo};base64,${paraBase64(partes[`${RECURSOS}RegisteredResources/${n}`])}`;
+  }
+  const mapas = abaixo(`${RECURSOS}SharedResources/Shapemaps`);
+  const mapa = mapas.length ? ler(`${RECURSOS}SharedResources/Shapemaps/${mapas[0]}`) : null;
+  return {
+    relatorio: {
+      id: id2,
+      nome,
+      paginaInicial: paginas.some((p) => p.id === indice2.activePageName) ? indice2.activePageName : paginas[0]?.id,
+      paleta: paleta.slice(0, 40),
+      textoSecundario: tema.foregroundNeutralSecondary,
+      texto: tema.foreground,
+      paginas,
+      opcoesParametro,
+      camposParametro,
+      marcadores,
+      grupos,
+      imagens,
+      mapa
+    },
+    avisos: [...avisos]
+  };
+}
+function paraBase64(bytes2) {
+  let t = "";
+  for (let i = 0; i < bytes2.length; i += 32768) t += String.fromCharCode(...bytes2.subarray(i, i + 32768));
+  return btoa(t);
+}
+
+// kit-databricks/fonte/visual/pagina-html.js
+function montarHtml(modelo, rel, resultados) {
+  const cofre = (id2, x) => `<script type="application/json" id="${id2}">${JSON.stringify(x).replaceAll("<", "\\u003c")}<\/script>`;
+  const dados = resultados && Object.keys(resultados).length ? cofre("dados", { atualizadoEm: (/* @__PURE__ */ new Date()).toISOString(), resultados }) : "";
+  return modelo.replace("<!--relatorio-->", () => cofre("relatorio", rel) + dados);
+}
+
+// app/shared/powerbi-changeset.ts
+var artifactName = external_exports.string().trim().min(1).max(120).regex(/^[^[\]\r\n=]+$/, "Nome contém caracteres não suportados.");
+var pathSegment = external_exports.string().trim().min(1).max(120).regex(/^[A-Za-z0-9][A-Za-z0-9_-]*$/, "Use somente letras, números, hífen e sublinhado, sem separadores de caminho.");
+var expression = external_exports.string().trim().min(1).max(4e3).refine((value) => !value.includes("\0"), "Expressão contém caractere nulo.");
+var optionalText = (maximum) => external_exports.string().trim().max(maximum).refine((value) => !/[\0\r\n]/.test(value), "Texto contém quebra de linha ou caractere nulo.").optional();
+var measureTarget = external_exports.object({
+  table: artifactName,
+  name: artifactName
+}).strict();
+var addMeasure = measureTarget.extend({
+  op: external_exports.literal("add-measure"),
+  expression,
+  formatString: optionalText(200),
+  description: optionalText(1e3)
+}).strict();
+var updateMeasure = measureTarget.extend({
+  op: external_exports.literal("update-measure"),
+  expectedExpression: expression,
+  expression
+}).strict();
+var position = external_exports.object({
+  x: external_exports.number().finite().min(0).max(1e5),
+  y: external_exports.number().finite().min(0).max(1e5),
+  z: external_exports.number().int().min(0).max(1e4).optional(),
+  width: external_exports.number().finite().positive().max(1e5),
+  height: external_exports.number().finite().positive().max(1e5)
+}).strict();
+var fieldReference2 = (label2) => external_exports.string().trim().min(3).max(245).regex(/^[^[\]\r\n=]+\[[^[\]\r\n=]+\]$/, `Use o identificador ${label2}.`);
+var field = fieldReference2("Tabela[Campo]");
+var addCard = external_exports.object({
+  op: external_exports.literal("add-card"),
+  page: pathSegment,
+  name: pathSegment,
+  measure: fieldReference2("Tabela[Medida]"),
+  position,
+  title: optionalText(200)
+}).strict();
+var chart = (type) => external_exports.object({
+  type: external_exports.literal(type),
+  category: field,
+  series: field.optional(),
+  values: external_exports.array(field).min(1).max(10)
+}).strict();
+var visual = external_exports.discriminatedUnion("type", [
+  chart("bar"),
+  chart("column"),
+  chart("line"),
+  external_exports.object({ type: external_exports.literal("table"), fields: external_exports.array(field).min(1).max(20) }).strict(),
+  external_exports.object({
+    type: external_exports.literal("matrix"),
+    rows: external_exports.array(field).min(1).max(5),
+    columns: external_exports.array(field).max(5).optional(),
+    values: external_exports.array(field).min(1).max(10)
+  }).strict(),
+  external_exports.object({ type: external_exports.literal("slicer"), field }).strict()
+]);
+var addVisual = external_exports.object({
+  op: external_exports.literal("add-visual"),
+  page: pathSegment,
+  name: pathSegment,
+  visual,
+  position,
+  title: optionalText(200)
+}).strict();
+var powerBIDataTypes = ["text", "integer", "decimal", "date", "boolean"];
+var dataType = external_exports.enum(powerBIDataTypes);
+var addColumn = measureTarget.extend({
+  op: external_exports.literal("add-column"),
+  type: dataType,
+  expression: expression.refine((value) => !/[\r\n]/.test(value), "Use uma expressão de coluna em linha única."),
+  formatString: optionalText(200),
+  description: optionalText(1e3)
+}).strict();
+var newTableName = external_exports.string().trim().min(1).max(100).regex(/^[\p{L}\p{N}][\p{L}\p{N} _-]*$/u, "Use letras, números, espaço, hífen e sublinhado no nome da tabela.").refine((value) => !/^(?:con|prn|aux|nul|com\d|lpt\d)$/i.test(value), "Nome de tabela reservado pelo Windows.");
+function validCell(value, type) {
+  if (value === null) return true;
+  if (type === "text") return typeof value === "string" && value.length <= 1e3 && !value.includes("\0");
+  if (type === "integer") return typeof value === "number" && Number.isSafeInteger(value);
+  if (type === "decimal") return typeof value === "number" && Number.isFinite(value);
+  if (type === "boolean") return typeof value === "boolean";
+  if (typeof value !== "string" || !/^[1-9]\d{3}-\d{2}-\d{2}$/.test(value)) return false;
+  const date5 = /* @__PURE__ */ new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date5.getTime()) && date5.toISOString().startsWith(value);
+}
+var addTable = external_exports.object({
+  op: external_exports.literal("add-table"),
+  name: newTableName,
+  description: optionalText(1e3),
+  columns: external_exports.array(external_exports.object({ name: artifactName, type: dataType, formatString: optionalText(200) }).strict()).min(1).max(30),
+  rows: external_exports.array(external_exports.array(external_exports.union([external_exports.string(), external_exports.number(), external_exports.boolean(), external_exports.null()]))).min(1).max(500)
+}).strict();
+var addRelationship = external_exports.object({
+  op: external_exports.literal("add-relationship"),
+  name: pathSegment,
+  // Muitos para um: `from` é o lado com repetição e `to` é a chave única.
+  from: field,
+  to: field
+}).strict();
+var operation = external_exports.discriminatedUnion("op", [addMeasure, updateMeasure, addCard, addVisual, addColumn, addTable, addRelationship]);
+function operationKey(item) {
+  switch (item.op) {
+    case "add-card":
+    case "add-visual":
+      return `${item.page}/${item.name}`;
+    case "add-table":
+      return `tabela ${item.name}`;
+    case "add-relationship":
+      return `relacionamento ${item.name}`;
+    default:
+      return `${item.table}[${item.name}]`;
+  }
+}
+var powerBIChangeSetSchema = external_exports.object({
+  kind: external_exports.literal("PowerBIChangeSet"),
+  version: external_exports.literal(1),
+  changesetId: pathSegment,
+  baselineId: external_exports.string().trim().min(1).max(128),
+  sourceFingerprint: external_exports.string().regex(/^[a-f0-9]{64}$/, "Fingerprint SHA-256 inválido."),
+  operations: external_exports.array(operation).min(1).max(50)
+}).strict().superRefine((changeset, context) => {
+  const registry2 = /* @__PURE__ */ new Set();
+  for (const [index, item] of changeset.operations.entries()) {
+    const issue2 = (message) => context.addIssue({ code: "custom", path: ["operations", index], message });
+    const key2 = operationKey(item).toLocaleLowerCase();
+    if (registry2.has(key2)) issue2(`Operação duplicada para ${key2}.`);
+    registry2.add(key2);
+    if (item.op === "add-table") {
+      if (new Set(item.columns.map((column2) => column2.name.toLocaleLowerCase())).size !== item.columns.length) issue2(`A tabela ${item.name} repete nomes de colunas.`);
+      item.rows.forEach((row, rowIndex) => {
+        if (row.length !== item.columns.length) issue2(`A linha ${rowIndex + 1} de ${item.name} deve ter ${item.columns.length} valores.`);
+        else item.columns.forEach((column2, columnIndex) => {
+          if (!validCell(row[columnIndex], column2.type)) issue2(`A linha ${rowIndex + 1} de ${item.name} tem valor incompatível com ${column2.name} (${column2.type}).`);
+        });
+      });
+    }
+    if (item.op === "add-visual" && "series" in item.visual && item.visual.series && item.visual.values.length > 1) {
+      issue2(`O visual ${item.name} não pode combinar legenda com mais de uma medida.`);
+    }
+  }
+});
+
+// app/server/powerbi-as-code-render.ts
+function tmdlName(name) {
+  return /^[\p{L}_][\p{L}\p{N}_]*$/u.test(name) ? name : `'${name.replaceAll("'", "''")}'`;
+}
+
+// app/server/powerbi-tmdl.ts
+var list2 = (value) => Array.isArray(value) ? value : [];
+var joined = (value) => Array.isArray(value) ? value.join("\n") : String(value ?? "");
+var reference = (...names) => names.map((name) => tmdlName(String(name))).join(".");
+var Writer = class {
+  lines = [];
+  blank() {
+    if (this.lines.length && this.lines.at(-1) !== "") this.lines.push("");
+  }
+  object(level, header, item, write, value) {
+    this.blank();
+    for (const line of item.description ? String(item.description).split(/\r?\n/) : []) this.lines.push(`${"	".repeat(level)}/// ${line}`);
+    if (value === void 0) this.lines.push("	".repeat(level) + header);
+    else this.expression(level, header, value);
+    write();
+  }
+  /** Expressão de uma ou várias linhas. Espaços nas pontas não têm significado em DAX nem em M. */
+  expression(level, header, value) {
+    const content = joined(value).replace(/\r\n?/g, "\n").trim();
+    const indent = "	".repeat(level);
+    if (!content.includes("\n")) this.lines.push(`${indent}${header} =${content ? ` ${content}` : ""}`);
+    else this.lines.push(`${indent}${header} =`, ...content.split("\n").map((line) => `${indent}		${line.trimEnd()}`));
+  }
+  properties(level, item, names) {
+    for (const name of names) {
+      const value = item[name];
+      if (value === void 0 || value === null || value === "") continue;
+      this.lines.push(`${"	".repeat(level)}${name}${value === true ? "" : `: ${String(value).replace(/\r?\n/g, " ")}`}`);
+    }
+  }
+  definition(level, header, value) {
+    if (!value) return;
+    this.blank();
+    this.expression(level, header, value.expression);
+  }
+  extras(level, item) {
+    for (const property of list2(item.extendedProperties)) {
+      this.blank();
+      this.expression(level, `extendedProperty ${tmdlName(String(property.name))}`, property.type === "json" ? JSON.stringify(property.value, null, 2) : property.value);
+    }
+    for (const change of list2(item.changedProperties)) {
+      this.blank();
+      this.lines.push(`${"	".repeat(level)}changedProperty = ${String(change.property)}`);
+    }
+    for (const annotation of list2(item.annotations)) {
+      this.blank();
+      this.expression(level, `annotation ${tmdlName(String(annotation.name))}`, annotation.value);
+    }
+  }
+  line(level, value) {
+    this.lines.push("	".repeat(level) + value);
+  }
+  gap() {
+    this.blank();
+  }
+  toString() {
+    return `${this.lines.join("\n").trimEnd()}
+`;
+  }
+};
+function writeColumn(out, column2) {
+  out.object(1, `column ${tmdlName(String(column2.name))}`, column2, () => {
+    out.properties(2, column2, ["dataType", "isHidden", "isUnique", "isKey", "isNullable", "alignment", "tableDetailPosition", "isDefaultLabel", "isDefaultImage", "formatString", "isAvailableInMdx", "keepUniqueRows", "dataCategory", "sourceProviderType", "displayFolder", "encodingHint", "lineageTag", "sourceLineageTag", "summarizeBy", "isNameInferred", "isDataTypeInferred", "sourceColumn"]);
+    if (column2.sortByColumn) out.line(2, `sortByColumn: ${reference(column2.sortByColumn)}`);
+    const groups = list2(column2.relatedColumnDetails?.groupByColumns);
+    if (groups.length) {
+      out.gap();
+      out.line(2, "relatedColumnDetails");
+      for (const group of groups) out.line(3, `groupByColumn: ${reference(group.groupingColumn)}`);
+    }
+    for (const variation of list2(column2.variations)) out.object(2, `variation ${tmdlName(String(variation.name))}`, variation, () => {
+      out.properties(3, variation, ["isDefault"]);
+      if (variation.relationship) out.line(3, `relationship: ${reference(variation.relationship)}`);
+      const hierarchy = variation.defaultHierarchy, target = variation.defaultColumn;
+      if (hierarchy) out.line(3, `defaultHierarchy: ${reference(hierarchy.table, hierarchy.hierarchy)}`);
+      if (target) out.line(3, `defaultColumn: ${reference(target.table, target.column)}`);
+      out.extras(3, variation);
+    });
+    out.extras(2, column2);
+  }, column2.type === "calculated" ? joined(column2.expression) : void 0);
+}
+function writeMeasure(out, measure) {
+  out.object(1, `measure ${tmdlName(String(measure.name))}`, measure, () => {
+    out.properties(2, measure, ["formatString", "isHidden", "displayFolder", "lineageTag", "sourceLineageTag", "dataCategory"]);
+    const kpi = measure.kpi;
+    if (kpi) out.object(2, "kpi", kpi, () => {
+      out.properties(3, kpi, ["targetDescription", "targetFormatString", "statusGraphic", "statusDescription", "trendGraphic", "trendDescription"]);
+      for (const name of ["targetExpression", "statusExpression", "trendExpression"]) if (kpi[name]) out.expression(3, name, kpi[name]);
+      out.extras(3, kpi);
+    });
+    out.definition(2, "detailRowsDefinition", measure.detailRowsDefinition);
+    out.definition(2, "formatStringDefinition", measure.formatStringDefinition);
+    out.extras(2, measure);
+  }, joined(measure.expression));
+}
+function writePartition(out, partition) {
+  const source = partition.source;
+  if (!source) return;
+  out.object(1, `partition ${tmdlName(String(partition.name))} = ${String(source.type)}`, partition, () => {
+    out.properties(2, partition, ["mode", "dataView", "queryGroup"]);
+    if (source.type === "m" || source.type === "calculated") out.expression(2, "source", source.expression);
+    if (source.type === "entity") {
+      out.line(2, "source");
+      out.properties(3, source, ["entityName", "schemaName"]);
+      if (source.expressionSource) out.line(3, `expressionSource: ${reference(source.expressionSource)}`);
+    }
+    out.extras(2, partition);
+  });
+}
+function tableText(table2) {
+  const out = new Writer();
+  out.object(0, `table ${tmdlName(String(table2.name))}`, table2, () => {
+    out.properties(1, table2, ["isHidden", "showAsVariationsOnly", "isPrivate", "excludeFromModelRefresh", "excludeFromAutomaticAggregations", "alternateSourcePrecedence", "lineageTag", "sourceLineageTag", "dataCategory"]);
+    out.definition(1, "defaultDetailRowsDefinition", table2.defaultDetailRowsDefinition);
+    const policy = table2.refreshPolicy;
+    if (policy) {
+      out.gap();
+      out.line(1, "refreshPolicy");
+      out.properties(2, policy, ["policyType", "mode", "rollingWindowGranularity", "rollingWindowPeriods", "incrementalGranularity", "incrementalPeriods", "incrementalPeriodsOffset"]);
+      for (const name of ["pollingExpression", "sourceExpression"]) if (policy[name]) out.expression(2, name, policy[name]);
+    }
+    const group = table2.calculationGroup;
+    if (group) out.object(1, "calculationGroup", group, () => {
+      out.properties(2, group, ["precedence"]);
+      for (const name of ["multipleOrEmptySelectionExpression", "noSelectionExpression"]) {
+        const selection = group[name];
+        if (!selection) continue;
+        out.definition(2, name, selection);
+        out.definition(3, "formatStringDefinition", selection.formatStringDefinition);
+      }
+      const items = list2(group.calculationItems).map((item, index) => ({ item, order: typeof item.ordinal === "number" ? item.ordinal : index })).sort((a, b) => a.order - b.order);
+      for (const { item } of items) out.object(2, `calculationItem ${tmdlName(String(item.name))}`, item, () => out.definition(3, "formatStringDefinition", item.formatStringDefinition), joined(item.expression));
+    });
+    for (const measure of list2(table2.measures)) writeMeasure(out, measure);
+    for (const column2 of list2(table2.columns)) writeColumn(out, column2);
+    for (const hierarchy of list2(table2.hierarchies)) out.object(1, `hierarchy ${tmdlName(String(hierarchy.name))}`, hierarchy, () => {
+      out.properties(2, hierarchy, ["isHidden", "displayFolder", "hideMembers", "lineageTag", "sourceLineageTag"]);
+      for (const level of list2(hierarchy.levels)) out.object(2, `level ${tmdlName(String(level.name))}`, level, () => {
+        out.properties(3, level, ["lineageTag", "sourceLineageTag"]);
+        out.line(3, `column: ${reference(level.column)}`);
+        out.extras(3, level);
+      });
+      out.extras(2, hierarchy);
+    });
+    for (const partition of list2(table2.partitions)) writePartition(out, partition);
+    out.extras(1, table2);
+  });
+  return out.toString();
+}
+var TRANSLATED = [["translatedCaption", "caption"], ["translatedDescription", "description"], ["translatedDisplayFolder", "displayFolder"]];
+function writeTranslation(out, level, kind, item) {
+  out.line(level, `${kind} ${tmdlName(String(item.name))}`);
+  for (const [source, target] of TRANSLATED) if (item[source]) out.line(level + 1, `${target}: ${String(item[source]).replace(/\r?\n/g, " ")}`);
+  for (const [key2, child] of [["tables", "table"], ["columns", "column"], ["measures", "measure"], ["hierarchies", "hierarchy"], ["levels", "level"]]) {
+    for (const nested of list2(item[key2])) writeTranslation(out, level + 1, child, nested);
+  }
+}
+function cultureText(culture) {
+  const out = new Writer();
+  out.line(0, `cultureInfo ${tmdlName(String(culture.name))}`);
+  const translations = culture.translations;
+  if (translations?.model) {
+    out.line(1, "translations");
+    writeTranslation(out, 2, "model", translations.model);
+  }
+  const linguistic = culture.linguisticMetadata;
+  if (linguistic) {
+    out.gap();
+    out.expression(1, "linguisticMetadata", typeof linguistic.content === "string" ? linguistic.content : JSON.stringify(linguistic.content, null, 2));
+    out.properties(2, linguistic, ["contentType"]);
+  }
+  out.extras(1, culture);
+  return out.toString();
+}
+function roleText(role) {
+  const out = new Writer();
+  out.object(0, `role ${tmdlName(String(role.name))}`, role, () => {
+    out.properties(1, role, ["modelPermission"]);
+    for (const permission of list2(role.tablePermissions)) out.object(1, `tablePermission ${tmdlName(String(permission.name))}`, permission, () => {
+      out.properties(2, permission, ["metadataPermission"]);
+      for (const column2 of list2(permission.columnPermissions)) {
+        out.gap();
+        out.line(2, `columnPermission ${tmdlName(String(column2.name))} = ${String(column2.metadataPermission)}`);
+      }
+      out.extras(2, permission);
+    }, permission.filterExpression ? joined(permission.filterExpression) : void 0);
+    out.extras(1, role);
+  });
+  return out.toString();
+}
+function perspectiveText(perspective) {
+  const out = new Writer();
+  out.object(0, `perspective ${tmdlName(String(perspective.name))}`, perspective, () => {
+    for (const table2 of list2(perspective.tables)) out.object(1, `perspectiveTable ${tmdlName(String(table2.name))}`, table2, () => {
+      out.properties(2, table2, ["includeAll"]);
+      for (const [key2, kind] of [["measures", "perspectiveMeasure"], ["columns", "perspectiveColumn"], ["hierarchies", "perspectiveHierarchy"]]) {
+        for (const item of list2(table2[key2])) {
+          out.gap();
+          out.line(2, `${kind} ${tmdlName(String(item.name))}`);
+        }
+      }
+    });
+    out.extras(1, perspective);
+  });
+  return out.toString();
+}
+function modelText(model) {
+  const out = new Writer();
+  out.object(0, "model Model", model, () => {
+    out.properties(1, model, ["culture", "collation", "defaultMode", "defaultPowerBIDataSourceVersion", "discourageImplicitMeasures", "sourceQueryCulture", "directLakeBehavior", "valueFilterBehavior"]);
+    const access = model.dataAccessOptions;
+    if (access && Object.keys(access).length) {
+      out.line(1, "dataAccessOptions");
+      out.properties(2, access, ["fastCombine", "legacyRedirects", "returnErrorValuesAsNull"]);
+    }
+  });
+  for (const group of list2(model.queryGroups)) out.object(0, `queryGroup ${tmdlName(String(group.folder))}`, group, () => out.extras(1, group));
+  out.extras(0, model);
+  for (const [key2, kind] of [["tables", "table"], ["roles", "role"], ["perspectives", "perspective"], ["cultures", "cultureInfo"]]) {
+    if (list2(model[key2]).length) out.gap();
+    for (const item of list2(model[key2])) out.line(0, `ref ${kind} ${tmdlName(String(item.name))}`);
+  }
+  return out.toString();
+}
+function fileNames() {
+  const used = /* @__PURE__ */ new Set();
+  return (name) => {
+    const clean2 = [...name.normalize("NFC")].map((character) => character.charCodeAt(0) < 32 || '<>:"/\\|?*%'.includes(character) ? "_" : character).join("").replace(/[. ]+$/, "").slice(0, 100) || "objeto";
+    const base = /^(?:con|prn|aux|nul|com\d|lpt\d)$/i.test(clean2) ? `${clean2}_` : clean2;
+    let candidate = base;
+    for (let index = 2; used.has(candidate.toLowerCase()); index += 1) candidate = `${base}_${index}`;
+    used.add(candidate.toLowerCase());
+    return candidate;
+  };
+}
+function writeTmdl(database) {
+  const { model } = database;
+  const files = /* @__PURE__ */ new Map();
+  files.set("database.tmdl", `database ${tmdlName(database.name)}
+	compatibilityLevel: ${database.compatibilityLevel}
+`);
+  files.set("model.tmdl", modelText(model));
+  if (list2(model.expressions).length) {
+    const out = new Writer();
+    for (const expression2 of list2(model.expressions)) out.object(0, `expression ${tmdlName(String(expression2.name))}`, expression2, () => {
+      out.properties(1, expression2, ["lineageTag", "sourceLineageTag", "remoteParameterName", "queryGroup"]);
+      out.extras(1, expression2);
+    }, joined(expression2.expression));
+    files.set("expressions.tmdl", out.toString());
+  }
+  if (list2(model.relationships).length) {
+    const out = new Writer();
+    for (const relationship of list2(model.relationships)) out.object(0, `relationship ${tmdlName(String(relationship.name))}`, relationship, () => {
+      out.properties(1, relationship, ["isActive", "crossFilteringBehavior", "joinOnDateBehavior", "relyOnReferentialIntegrity", "securityFilteringBehavior", "fromCardinality", "toCardinality"]);
+      out.line(1, `fromColumn: ${reference(relationship.fromTable, relationship.fromColumn)}`);
+      out.line(1, `toColumn: ${reference(relationship.toTable, relationship.toColumn)}`);
+      out.extras(1, relationship);
+    });
+    files.set("relationships.tmdl", out.toString());
+  }
+  for (const [folder, items, write] of [["tables", model.tables, tableText], ["roles", model.roles, roleText], ["perspectives", model.perspectives, perspectiveText], ["cultures", model.cultures, cultureText]]) {
+    const fileName = fileNames();
+    for (const item of list2(items)) files.set(`${folder}/${fileName(String(item.name))}.tmdl`, write(item));
+  }
+  return files;
+}
+
+// app/server/powerbi-project.ts
+var SCHEMA = "https://developer.microsoft.com/json-schemas/fabric";
+var MAX_REPORT_BYTES = 300 * 1024 * 1024;
+var json3 = (value) => strToU8(`${JSON.stringify(value, null, 2)}
+`);
+function reportParts(input2) {
+  let bytes2 = 0;
+  const entries = unzipSync(input2, {
+    filter: (entry) => {
+      const path = entry.name.replace(/\\/g, "/");
+      const selected = /^Report\/(?:Layout$|definition\/|StaticResources\/|CustomVisuals\/)/i.test(path) || /^(?:DataModel|DataModelSchema|Connections)$/i.test(path);
+      if (!selected || path.endsWith("/")) return false;
+      if (path.split("/").some((segment) => segment === ".." || segment === "." || /[<>:"|?*]/.test(segment))) throw new PowerBIImportError("O pacote contém um caminho de arquivo inválido.", 400, "POWERBI_ARCHIVE_INVALID");
+      if (/^Report\//i.test(path)) bytes2 += entry.originalSize;
+      if (bytes2 > MAX_REPORT_BYTES) throw new PowerBIImportError("O relatório excede o limite de 300 MB de um projeto Power BI.", 413, "POWERBI_DEFINITIONS_TOO_LARGE");
+      return true;
+    }
+  });
+  return new Map(Object.entries(entries).map(([path, content]) => [path.replace(/\\/g, "/"), content]));
+}
+function readModel(parts, name) {
+  const schema = parts.get("DataModelSchema");
+  if (schema) {
+    const root = asRecord(parsePowerBIJson(schema));
+    const model = asRecord(root.model);
+    const legacy = asArray(model.dataSources).length ? ["O modelo usa fontes de dados legadas, que não foram levadas para o projeto; recrie a conexão antes de atualizar."] : [];
+    return { database: { name, compatibilityLevel: Math.max(1600, Number(root.compatibilityLevel) || 0), model: { defaultPowerBIDataSourceVersion: "powerBI_V3", ...model } }, warnings: legacy };
+  }
+  const dataModel = parts.get("DataModel");
+  if (!dataModel) throw new PowerBIImportError("Este arquivo não contém o modelo de dados. A conexão dele também não aponta para um modelo publicado no Power BI ou Fabric.", 422, "POWERBI_MODEL_NOT_FOUND");
+  try {
+    return readPbixModel(dataModel, name);
+  } catch (error62) {
+    if (error62 instanceof PowerBIDataModelError) throw new PowerBIImportError(`${error62.message} Exporte um PBIT ou salve como PBIP no Power BI Desktop.`, 422, "POWERBI_MODEL_UNREADABLE");
+    throw error62;
+  }
+}
+var projectName = (value) => [...value.normalize("NFC")].map((character) => character.charCodeAt(0) < 32 || '<>:"/\\|?*%#'.includes(character) ? "_" : character).join("").replace(/[. ]+$/, "").slice(0, 80) || "Relatorio";
+function buildPowerBIProject(input2, requestedFileName, maxFileBytes = POWERBI_MAX_FILE_BYTES) {
+  const fileName = safeFileName(requestedFileName);
+  if (!/\.(?:pbix|pbit)$/i.test(fileName)) throw new PowerBIImportError("Envie um PBIX ou PBIT. Um projeto PBIP já está no formato editável.", 415, "POWERBI_EXTENSION_INVALID");
+  const spec = analyzePowerBIArchive(input2, fileName, maxFileBytes);
+  const parts = reportParts(input2);
+  const name = `${projectName(powerBITitle(fileName))} - replica`;
+  const published = parts.has("DataModel") || parts.has("DataModelSchema") ? null : readPublishedModel([...parts].map(([path, bytes2]) => ({ path, bytes: bytes2 })));
+  const model = published ? null : readModel(parts, name);
+  const warnings = model ? model.warnings : [];
+  const report = `${name}.Report`, semantic = `${name}.SemanticModel`;
+  const files = /* @__PURE__ */ new Map();
+  const pbir = [...parts.keys()].some((path) => /^Report\/definition\/pages\/[^/]+\/page\.json$/i.test(path));
+  const layout = [...parts].find(([path]) => /^Report\/Layout$/i.test(path))?.[1];
+  if (!pbir && !layout) throw new PowerBIImportError("O arquivo não contém a definição do relatório.", 422, "POWERBI_DEFINITION_NOT_FOUND");
+  for (const [path, content] of parts) {
+    if (/^Report\/(?:StaticResources|CustomVisuals)\//i.test(path) || pbir && /^Report\/definition\//i.test(path)) files.set(`${report}/${path.slice("Report/".length)}`, content);
+  }
+  if (!pbir) {
+    files.set(`${report}/report.json`, json3(parsePowerBIJson(layout)));
+    warnings.push("O relatório está no formato antigo. O layout foi mantido, mas para acrescentar gráficos por código abra o projeto no Power BI Desktop, edite e salve uma vez: ele converte para o formato novo (PBIR).");
+  }
+  files.set(`${name}.pbip`, json3({ $schema: `${SCHEMA}/pbip/pbipProperties/1.0.0/schema.json`, version: "1.0", artifacts: [{ report: { path: report } }], settings: { enableAutoRecovery: true } }));
+  files.set(`${report}/definition.pbir`, json3({ $schema: `${SCHEMA}/item/report/definitionProperties/2.0.0/schema.json`, version: "4.0", datasetReference: published ? { byConnection: { connectionString: published.connectionString } } : { byPath: { path: `../${semantic}` } } }));
+  if (spec.source.sensitivityLabel) warnings.push(`O original tem o rótulo de confidencialidade "${spec.source.sensitivityLabel}". O projeto não leva o rótulo: aplique-o de novo e siga a mesma regra de compartilhamento.`);
+  if (!model) {
+    warnings.push("A réplica usa o mesmo modelo publicado do original, então os números vêm da mesma fonte. É preciso entrar no Power BI com uma conta que tenha acesso a ele. Medidas e tabelas não podem ser alteradas por este projeto.");
+    return { name, files, spec, reportFormat: pbir ? "pbir" : "legacy", warnings };
+  }
+  const { database } = model;
+  files.set(`${semantic}/definition.pbism`, json3({ $schema: `${SCHEMA}/item/semanticModel/definitionProperties/1.0.0/schema.json`, version: "4.0", settings: {} }));
+  for (const [path, content] of writeTmdl(database)) files.set(`${semantic}/definition/${path}`, strToU8(content));
+  if (text(asRecord(database.model).defaultPowerBIDataSourceVersion) !== "powerBI_V3") warnings.push("O modelo não usa metadados aprimorados; abra o original no Power BI Desktop, atualize e salve antes de recriar.");
+  warnings.push("Os dados não são copiados: abra o projeto no Power BI Desktop e atualize, com acesso às mesmas fontes do original.");
+  return { name, files, spec, reportFormat: pbir ? "pbir" : "legacy", warnings };
+}
+function zipPowerBIProject(project) {
+  return zipSync(Object.fromEntries(project.files));
+}
+
+// kit-databricks/fonte/visual/react/dax.js
+var nomeColuna = (c) => `'${c.tabela.replaceAll("'", "''")}'[${c.campo.replaceAll("]", "]]")}]`;
+var nomeMedida = (c) => c.tipo === "agregacao" ? `${c.funcao}(${nomeColuna(c)})` : `[${c.campo.replaceAll("]", "]]")}]`;
+var texto = (v) => typeof v === "string" && /^\d{4}-\d\d-\d\dT/.test(v) ? dataDax(v.slice(0, 10)) : v === null ? "BLANK()" : v?.data ? dataDax(v.data) : typeof v === "string" ? `"${v.replaceAll('"', '""')}"` : String(v);
+var dataDax = (d) => `DATE(${d.split("-").map(Number).join(", ")})`;
+var chaveCampo = (c) => [c.tipo, c.funcao || "", c.tabela, c.campo].join("|");
+function idConsulta(dax) {
+  let a = 3735928559, b = 1103547991;
+  for (let i = 0; i < dax.length; i++) {
+    const c = dax.charCodeAt(i);
+    a = Math.imul(a ^ c, 2654435761);
+    b = Math.imul(b ^ c, 1597334677);
+  }
+  a = Math.imul(a ^ a >>> 16, 2246822507) ^ Math.imul(b ^ b >>> 13, 3266489909);
+  b = Math.imul(b ^ b >>> 16, 2246822507) ^ Math.imul(a ^ a >>> 13, 3266489909);
+  return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+}
+var chaveSelecao = (v) => v.sincronia || v.id;
+var ehSegmentacao = (v) => /slicer/i.test(v.tipo) && Boolean(v.papeis?.Values?.length);
+var ehPeriodo = (v) => v.tipo === "slicer" && v.definidos.data?.mode === "Between";
+var chaveOpcao = (c) => `'${c.tabela.replaceAll("'", "''")}'[${c.campo}]`;
+function papeisAtivos(rel, pagina2, v, selecoes) {
+  if (!v.parametros?.length) return v.papeis;
+  const papeis = { ...v.papeis };
+  for (const p of v.parametros) {
+    let escolhidas = null;
+    for (const s of pagina2.visuais) {
+      if (s.parametroDe !== p.tabela || semInteracao(pagina2, s, v)) continue;
+      const marcadas = selecoes[chaveSelecao(s)]?.valores;
+      if (marcadas?.length) escolhidas = escolhidas?.some((x) => marcadas.includes(x)) ? escolhidas.filter((x) => marcadas.includes(x)) : marcadas;
+    }
+    if (!escolhidas) continue;
+    const atuais = papeis[p.papel];
+    const novas = escolhidas.map((ch) => {
+      const o = rel.opcoesParametro[p.tabela].find((x) => x.chave === ch);
+      return atuais.find((c) => chaveOpcao(c) === ch) || o && { tipo: "coluna", tabela: o.tabela, campo: o.campo, ref: `${o.tabela}.${o.campo}`, nome: o.rotulo };
+    }).filter(Boolean);
+    papeis[p.papel] = [...atuais.slice(0, p.inicio), ...novas, ...atuais.slice(p.inicio + p.quantos)];
+  }
+  return papeis;
+}
+var semInteracao = (pagina2, de, para) => pagina2.semInteracao.some(([a, b]) => a === de.id && b === para.id);
+function filtroSelecao(v, s) {
+  const c = v.papeis.Values[0];
+  if (s.predicado) return { campo: c, predicado: s.predicado };
+  if (s.de || s.ate) {
+    const col = nomeColuna(c);
+    const partes = [s.de && `${col} >= ${dataDax(s.de)}`, s.ate && `${col} < ${dataDax(s.ate)} + 1`].filter(Boolean);
+    return { campo: c, predicado: partes.join(" && ") };
+  }
+  return s.valores?.length ? { campo: c, predicado: `${nomeColuna(c)} IN {${s.valores.map(texto).join(", ")}}` } : null;
+}
+function medidasDosEstilos(o) {
+  const achadas = [];
+  const andar = (x) => {
+    if (!x || typeof x !== "object") return;
+    if (x.tipo === "medida" || x.tipo === "agregacao") return void achadas.push(x);
+    Object.values(x).forEach(andar);
+  };
+  andar(o);
+  return achadas;
+}
+function consultaVisual(rel, pagina2, v, selecoes, nivel = null, camposDeColuna = 1) {
+  if (!v.papeis || !Object.keys(v.papeis).length || v.parametroDe || v.impedido) return null;
+  const papeis = papeisAtivos(rel, pagina2, v, selecoes);
+  let colunas = [], medidas = [];
+  for (const [papel, campos] of Object.entries(papeis)) {
+    const usados = papel === "Rows" ? campos.slice(0, nivel ?? 1) : papel === "Columns" ? campos.slice(0, camposDeColuna) : campos;
+    for (const c of usados) (c.tipo === "coluna" ? colunas : medidas).push(c);
+  }
+  if (ehSegmentacao(v)) {
+    colunas = colunas.slice(0, 1);
+    medidas = [];
+  } else medidas.push(...medidasDosEstilos(v.o));
+  const unicos = (lista2) => [...new Map(lista2.map((c) => [chaveCampo(c), c])).values()];
+  colunas = unicos(colunas);
+  medidas = unicos(medidas);
+  if (!colunas.length && !medidas.length) return null;
+  const filtros = [...v.filtros];
+  for (const s of pagina2.visuais) {
+    if (!ehSegmentacao(s) || s.parametroDe || semInteracao(pagina2, s, v) || ehSegmentacao(v) && chaveSelecao(s) === chaveSelecao(v)) continue;
+    const f = selecoes[chaveSelecao(s)] && filtroSelecao(s, selecoes[chaveSelecao(s)]);
+    if (f) filtros.push(f);
+  }
+  const defs = [], nomes = [], medidasFiltro = [], vistos = /* @__PURE__ */ new Set();
+  for (const f of filtros) {
+    if (f.topN) continue;
+    if (f.campo.tipo !== "coluna") {
+      medidasFiltro.push(f);
+      continue;
+    }
+    if (vistos.has(f.predicado)) continue;
+    vistos.add(f.predicado);
+    const n = `__f${nomes.length + 1}`;
+    defs.push(`VAR ${n} = FILTER(KEEPFILTERS(VALUES(${nomeColuna(f.campo)})), ${f.predicado})`);
+    nomes.push(n);
+  }
+  for (const f of filtros.filter((x) => x.topN)) {
+    const n = `__f${nomes.length + 1}`;
+    defs.push(`VAR ${n} = TOPN(${f.topN}, SUMMARIZECOLUMNS(${[nomeColuna(f.coluna), ...nomes, `"ordem", ${nomeMedida(f.por)}`].join(", ")}), [ordem], ${f.direcao})`);
+    nomes.push(n);
+  }
+  if (ehPeriodo(v)) {
+    const c = nomeColuna(papeis.Values[0]);
+    return { dax: `EVALUATE ROW("min", MIN(${c}), "max", MAX(${c}))`, colunas: [], medidas: [] };
+  }
+  const pares = [...medidas.map((m, i) => `"m${i}", ${nomeMedida(m)}`), ...medidasFiltro.map((f, i) => `"f${i}", ${nomeMedida(f.campo)}`)];
+  let tabela = `SUMMARIZECOLUMNS(
+  ${[...colunas.map(nomeColuna), ...nomes, ...pares].join(",\n  ")}
+)`;
+  medidasFiltro.forEach((f, i) => {
+    tabela = `FILTER(${tabela}, ${f.predicado.replaceAll(nomeMedida(f.campo), `[f${i}]`)})`;
+  });
+  if (colunas.length) {
+    const limite = /[bB]arChart/.test(v.tipo) ? 500 : 5e3;
+    const i = v.ordem ? medidas.findIndex((m) => chaveCampo(m) === chaveCampo(v.ordem)) : medidas.length ? 0 : -1;
+    tabela = i >= 0 ? `TOPN(${limite}, ${tabela}, [m${i}], ${v.ordem?.direcao || "DESC"})` : `TOPN(${limite}, ${tabela}, ${nomeColuna(colunas[0])}, ASC)`;
+  }
+  return { dax: `${defs.length ? `DEFINE
+${defs.join("\n")}
+` : ""}EVALUATE
+${tabela}`, colunas, medidas };
+}
+function consultaParametro(rel, v) {
+  const c = v.papeis.Values[0];
+  const campos = rel.camposParametro?.[c.tabela];
+  return campos ? `EVALUATE SELECTCOLUMNS('${c.tabela.replaceAll("'", "''")}', "rotulo", ${nomeColuna(c)}, "chave", '${c.tabela.replaceAll("'", "''")}'[${campos}])` : null;
+}
+function periodoSalvo(v) {
+  const p = v.selecao.predicado, data = (m) => m && new Date(Date.UTC(+m[2], +m[3] - 1, +m[4] - (m[1] === "<" ? 1 : 0))).toISOString().slice(0, 10);
+  const D = "DATE\\((\\d+), (\\d+), (\\d+)\\)";
+  return { de: data(p.match(new RegExp(`(>=) ${D}`))) || null, ate: data(p.match(new RegExp(`(<=?) ${D}`))) || null };
+}
+function selecoesIniciais(rel) {
+  const s = {};
+  for (const p of rel.paginas) for (const v of p.visuais) {
+    if (!ehSegmentacao(v) || !v.selecao || s[chaveSelecao(v)]) continue;
+    s[chaveSelecao(v)] = ehPeriodo(v) ? periodoSalvo(v) : v.selecao.valores ? { valores: v.selecao.valores } : { predicado: v.selecao.predicado };
+  }
+  return s;
+}
+var CONSULTAS_MODELO = [
+  { id: "modelo:medidas", onde: "Modelo / formato das medidas", dax: 'EVALUATE SELECTCOLUMNS(INFO.VIEW.MEASURES(), "medida", [Name], "formato", [FormatString])' },
+  { id: "modelo:colunas", onde: "Modelo / formato e ordem das colunas", dax: 'EVALUATE SELECTCOLUMNS(INFO.VIEW.COLUMNS(), "tabela", [Table], "coluna", [Name], "formato", [FormatString], "ordem", [SortByColumn])' }
+];
+function colunasOrdenaveis(rel) {
+  const m = /* @__PURE__ */ new Map();
+  const juntar = (c) => m.set(`${c.tabela}|${c.campo}`, { tabela: c.tabela, campo: c.campo });
+  for (const p of rel.paginas) for (const v of p.visuais) for (const c of Object.values(v.papeis || {}).flat()) if (c.tipo === "coluna" && !rel.opcoesParametro[c.tabela]) juntar(c);
+  Object.values(rel.opcoesParametro).flat().forEach(juntar);
+  return [...m.values()];
+}
+function consultaOrdem(c, ordem) {
+  const t = `'${c.tabela.replaceAll("'", "''")}'`, [a, b] = [nomeColuna(c), nomeColuna({ tabela: c.tabela, campo: ordem })];
+  return `EVALUATE SELECTCOLUMNS(SUMMARIZE(${t}, ${a}, ${b}), "valor", ${a}, "ordem", ${b})`;
+}
+
+// kit-databricks/fonte/visual/plano.ts
+var LIMITE = 1024 ** 3;
+var mais = (dia, n) => new Date(Date.parse(`${dia}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
+var fimDoMes = (dia) => new Date(Date.UTC(+dia.slice(0, 4), +dia.slice(5, 7), 0)).toISOString().slice(0, 10);
+var dataDax2 = (dia) => `DATE(${dia.split("-").map(Number).join(", ")})`;
+var resumo = (bytes2) => createHash("sha256").update(bytes2).digest("hex");
+function periodoDeTeste(s) {
+  if (!s?.de) return null;
+  const ate = fimDoMes(s.de);
+  return !s.ate || s.ate > ate ? { de: s.de, ate } : null;
+}
+function comBotao(rel, pagina2, visuais) {
+  const porId = new Map(pagina2.visuais.map((v) => [v.id, v]));
+  const aparece = (marcador, id2) => {
+    for (let v = porId.get(id2); v; v = v.pai && porId.get(v.pai)) if (v.id in marcador.visivel ? !marcador.visivel[v.id] : v.oculto) return false;
+    return true;
+  };
+  const candidatos = Object.entries(rel.marcadores).filter(([, m]) => !m.pagina || m.pagina === pagina2.id);
+  const faltam = new Set(visuais.filter((v) => v.oculto).map((v) => v.id));
+  const saida = [];
+  while (faltam.size) {
+    const [melhor] = candidatos.map(([id2, m]) => ({ id: id2, m, novos: [...faltam].filter((x) => aparece(m, x)) })).sort((a, b) => b.novos.length - a.novos.length);
+    if (!melhor?.novos.length) break;
+    melhor.novos.forEach((x) => faltam.delete(x));
+    saida.push({ id: `botao${saida.length + 1}`, dados: "salvo", marcador: melhor.id, nome: melhor.m.nome, visivel: melhor.m.visivel, novos: melhor.novos, ocultos: visuais.filter((v) => !aparece(melhor.m, v.id)).map((v) => v.id) });
+  }
+  return saida;
+}
+function niveis(v, abertos = false) {
+  if (v.tipo !== "pivotTable") return [[null, 1]];
+  const ate = (campos) => Array.from({ length: Math.min(campos?.length ?? 0, abertos ? 1 : 99) + 1 }, (_, i) => i);
+  return ate(v.papeis?.Rows).flatMap((l) => ate(v.papeis?.Columns).map((c) => [l, c]));
+}
+function montarPlano(rel, dados, arquivo) {
+  const original = loadPowerBISource(dados, arquivo, LIMITE), plano = planPowerBIChecks(original);
+  const consultas = {};
+  const guardar = (dax) => {
+    const id2 = idConsulta(dax);
+    consultas[id2] = dax;
+    return id2;
+  };
+  const inicial = selecoesIniciais(rel);
+  const paginas = rel.paginas.map((pagina2) => {
+    const porId = new Map(pagina2.visuais.map((v) => [v.id, v]));
+    const lugar2 = (v) => {
+      const pai = v.pai && porId.get(v.pai), p = pai ? lugar2(pai) : { x: 0, y: 0, oculto: false };
+      return { x: p.x + v.x, y: p.y + v.y, oculto: p.oculto || Boolean(v.oculto) };
+    };
+    const segmentacoes = pagina2.visuais.filter((v) => ehSegmentacao(v) && !v.parametroDe && !v.impedido);
+    const teste = {}, trocas = [];
+    for (const s of segmentacoes.filter(ehPeriodo)) {
+      const novo = periodoDeTeste(inicial[chaveSelecao(s)]);
+      const salvo = (original.spec.filterContext ?? []).find((f) => f.scope === "slicer" && f.page === pagina2.id && f.visual === s.id);
+      if (!novo || !salvo?.dax?.length) continue;
+      teste[chaveSelecao(s)] = novo;
+      const c = s.papeis.Values[0], coluna = `'${c.tabela.replaceAll("'", "''")}'[${c.campo.replaceAll("]", "]]")}]`;
+      for (const d of salvo.dax) trocas.push([d, `FILTER(KEEPFILTERS(VALUES(${coluna})), (${coluna} >= ${dataDax2(novo.de)} && ${coluna} < ${dataDax2(mais(novo.ate, 1))}))`]);
+    }
+    const cenarios = [{ id: "salvo", selecoes: inicial, trocas: [] }];
+    if (trocas.length) cenarios.push({ id: "periodo", selecoes: { ...inicial, ...teste }, trocas });
+    const pintura = (pai) => pagina2.visuais.filter((v) => (v.pai || null) === pai).sort((a, b) => a.z - b.z).flatMap((v) => v.tipo === "grupo" ? pintura(v.id) : [v]);
+    const visuais = pintura(null).map((v) => {
+      const chave = `${pagina2.id}/${v.id}`;
+      const check2 = plano.checks.find((c) => c.id === chave), pendente = plano.pending.find((c) => c.id === chave);
+      const titulo = v.definidos?.title?.text?.campo?.campo || v.definidos?.title?.text || (check2 || pendente)?.title.split(" › ").pop() || "";
+      const base = { id: v.id, tipo: v.tipo, titulo: typeof titulo === "string" ? titulo : "", ...lugar2(v), l: v.l, a: v.a, relativo: v.pai ? { x: v.x, y: v.y } : void 0, pendente: pendente?.reason, impedido: v.impedido };
+      if (!check2) return base;
+      const conferencias = {};
+      for (const cenario of cenarios) {
+        let dax = check2.dax;
+        for (const [de, para] of cenario.trocas) dax = dax.replace(de, () => para);
+        const a = canonico(dax), b = /* @__PURE__ */ new Map();
+        for (const [nivel, colunas] of niveis(v)) {
+          const c = consultaVisual(rel, pagina2, v, cenario.selecoes, nivel, colunas);
+          if (!c) continue;
+          const k = canonico(c.dax);
+          b.set(guardar(c.dax), { chaves: k.chaves, medidas: k.medidas, filtros: k.filtros, avisos: k.avisos });
+        }
+        conferencias[cenario.id] = { a: { id: guardar(dax), chaves: check2.keys, chavesDax: a.chaves, medidas: a.medidas, nomes: check2.values, filtros: a.filtros }, b: [...b].map(([id2, x]) => ({ id: id2, ...x })) };
+      }
+      return { ...base, filtros: check2.filters, conferencias };
+    });
+    const html3 = {};
+    for (const cenario of cenarios) {
+      const ids = /* @__PURE__ */ new Set();
+      for (const v of pagina2.visuais) {
+        if (ehSegmentacao(v) && v.parametroDe) {
+          const dax = consultaParametro(rel, v);
+          if (dax) ids.add(guardar(dax));
+          continue;
+        }
+        for (const [nivel, colunas] of niveis(v, true)) {
+          const c = consultaVisual(rel, pagina2, v, cenario.selecoes, nivel, colunas);
+          if (c) ids.add(guardar(c.dax));
+        }
+      }
+      html3[cenario.id] = [...ids];
+    }
+    return {
+      id: pagina2.id,
+      nome: pagina2.nome,
+      l: pagina2.l,
+      a: pagina2.a,
+      oculta: Boolean(pagina2.oculta),
+      visuais,
+      html: html3,
+      cenarios: [...cenarios.map((c) => ({ id: c.id, dados: c.id, selecoes: c.id === "salvo" ? void 0 : c.selecoes, ocultos: visuais.filter((v) => v.oculto).map((v) => v.id) })), ...comBotao(rel, pagina2, visuais)],
+      segmentacoes: segmentacoes.map((s) => {
+        const c = s.papeis.Values[0];
+        return { id: s.id, tabela: c.tabela, campo: c.campo, periodo: ehPeriodo(s), salvo: inicial[chaveSelecao(s)] || null, teste: teste[chaveSelecao(s)] || null };
+      })
+    };
+  });
+  return { versao: 1, id: rel.id, nome: rel.nome, impressao: resumo(dados), parametros: Object.keys(rel.opcoesParametro), consultas, consultasModelo: CONSULTAS_MODELO, ordenaveis: colunasOrdenaveis(rel), paginas };
+}
+function montarReplica(dados, arquivo) {
+  const projeto = buildPowerBIProject(dados, arquivo, LIMITE), zip = zipPowerBIProject(projeto);
+  const doOriginal = unzipSync(dados, { filter: (e) => /^Report[\\/](definition|StaticResources|CustomVisuals|Layout$)/.test(e.name) });
+  const daReplica = new Map([...projeto.files].filter(([n]) => /\.Report\//.test(n)).map(([n, b]) => [n.replace(/^.*?\.Report\//, ""), b]));
+  const nomes = Object.entries(doOriginal).filter(([n, b]) => b.length && !/Layout$/.test(n)).map(([n, b]) => [n.replaceAll("\\", "/").slice(7), b]);
+  const alterados = nomes.filter(([n, b]) => {
+    const r = daReplica.get(n);
+    return !r || resumo(r) !== resumo(b);
+  }).map(([n]) => n);
+  return { zip, avisos: projeto.warnings, definicao: { diferencas: comparePowerBILayouts(loadPowerBISource(dados, arquivo, LIMITE), loadPowerBISource(zip, "replica.zip", LIMITE)), arquivosIguais: nomes.length - alterados.length, arquivosAlterados: alterados } };
+}
+
+// kit-databricks/fonte/copia.ts
+async function perguntar(p, plano, a, avisos) {
+  const brutas = {};
+  const pedir = async (id2, dax) => {
+    brutas[id2] = (await a.api("consulta", { area: p.area, modelo: p.modelo, dax }).catch((e) => ({ json: { error: { message: String(e?.message ?? e) } } }))).json;
+  };
+  const ids = Object.keys(plano.consultas);
+  for (const [i, id2] of ids.entries()) {
+    a.passo(`${p.nome}: lendo os números do relatório (${i + 1} de ${ids.length})`);
+    await pedir(id2, plano.consultas[id2]);
+    if (i === 3 && ids.slice(0, 4).every((x) => lerResposta(brutas[x]).erro)) throw new Error(`O Power BI não respondeu às consultas do relatório: ${lerResposta(brutas[id2]).erro}`);
+  }
+  for (const c of plano.consultasModelo) await pedir(c.id, c.dax);
+  if (plano.consultasModelo.some((c) => lerResposta(brutas[c.id]).erro)) {
+    const tabelas = await p.definicao().catch(() => void 0);
+    if (tabelas) {
+      const resposta = (rows) => ({ results: [{ tables: [{ rows }] }] });
+      brutas["modelo:medidas"] = resposta(tabelas.flatMap((t) => t.measures.map((m) => ({ "[medida]": m.name, "[formato]": m.formatString ?? null }))));
+      brutas["modelo:colunas"] = resposta(tabelas.flatMap((t) => t.columns.map((c) => ({ "[tabela]": t.name, "[coluna]": c.name, "[formato]": c.formatString ?? null, "[ordem]": c.sortByColumn ?? null }))));
+    } else avisos.push("O Power BI não informou o formato das medidas nem a ordem das colunas. O HTML os deduz pelo nome, então a escrita dos números e a ordem dos itens podem diferir do original.");
+  }
+  const colunas = lerResposta(brutas["modelo:colunas"]).linhas ?? [];
+  for (const c of plano.ordenaveis) {
+    const ordem = colunas.find((l) => l["[tabela]"] === c.tabela && l["[coluna]"] === c.campo)?.["[ordem]"];
+    if (ordem) await pedir(`ordem:${c.tabela}|${c.campo}`, consultaOrdem(c, ordem));
+  }
+  return brutas;
+}
+async function copiar(p, a) {
+  const saida = { avisos: [], html: false };
+  a.passo(`${p.nome}: recriando o relatório`);
+  if (!/\.zip$/i.test(p.arquivo.nome)) {
+    try {
+      saida.replica = montarReplica(p.arquivo.dados, p.arquivo.nome);
+      saida.avisos.push(...saida.replica.avisos);
+      await a.gravar(`${p.id}/replica-power-bi.zip`, saida.replica.zip);
+    } catch (e) {
+      saida.avisos.push(`A réplica do Power BI não foi criada: ${e instanceof Error ? e.message : e}`);
+    }
+  } else saida.avisos.push("O arquivo já é um projeto do Power BI. Não há réplica para criar: ele mesmo pode ser aberto no Power BI Desktop.");
+  if (!Object.keys(p.arquivo.partes).some((n) => n === "Report/definition/report.json")) {
+    saida.avisos.push("A versão em HTML não foi criada, porque o relatório está no formato antigo. Abra a réplica no Power BI Desktop, salve como PBIX no formato novo (PBIR) e rode o kit com esse arquivo.");
+    return saida;
+  }
+  const { relatorio, avisos } = converterRelatorio(p.arquivo.partes, p.id, p.nome);
+  saida.avisos.push(...avisos);
+  const fora = relatorio.paginas.flatMap((g) => g.visuais.filter((v) => v.impedido).map((v) => `${g.nome}: ${v.impedido}`));
+  if (fora.length) saida.avisos.push(`${fora.length} visual(is) ficaram sem desenho no HTML. ${[...new Set(fora)].slice(0, 6).join("; ")}.`);
+  const modelo = await (await fetch("relatorio-modelo.html")).text();
+  await a.salvar(`${p.id}/relatorio.json`, JSON.stringify(relatorio));
+  let brutas = {};
+  const plano = { ...montarPlano(relatorio, p.arquivo.dados, p.arquivo.nome), replica: saida.replica?.definicao ?? null };
+  if (p.semNumeros) saida.avisos.push("O HTML ficou sem números, porque o modelo publicado não foi localizado.");
+  else try {
+    brutas = await perguntar(p, plano, a, saida.avisos);
+  } catch (e) {
+    saida.avisos.push(`O HTML ficou sem números. ${e instanceof Error ? e.message : e}`);
+  }
+  const comNumeros = Object.keys(brutas).length > 0;
+  await a.salvar(`${p.id}/relatorio-em-html.html`, montarHtml(modelo, relatorio, brutas));
+  saida.html = true;
+  if (!p.comparacao.original) return saida;
+  if (!comNumeros) {
+    saida.avisos.push("A comparação da tela não foi feita, porque ela depende dos números do modelo.");
+    return saida;
+  }
+  await a.salvar(`${p.id}/plano-visual.json`, JSON.stringify({ ...plano, area: p.area, modelo: p.modelo, avisos: saida.avisos }));
+  await a.salvar(`${p.id}/valores-visual.json`, JSON.stringify(brutas));
+  saida.trabalho = { id: p.id, ...p.comparacao };
+  return saida;
+}
 
 // kit-databricks/fonte/telas.ts
 var lugar = () => document.getElementById("tela");
@@ -29689,13 +31022,13 @@ function el(tipo, atributos = {}, ...filhos) {
   e.append(...filhos.filter((f) => !!f));
   return e;
 }
-function comRotulo(rotulo, ajuda, entrada, ...mais) {
+function comRotulo(rotulo, ajuda, entrada, ...mais2) {
   const id2 = `campo${++conta}`;
   entrada.id = id2;
   if (ajuda) entrada.setAttribute("aria-describedby", `${id2}-ajuda`);
-  return el("div", { class: "campo" }, el("label", { for: id2 }, rotulo), entrada, ...mais, ajuda && el("small", { id: `${id2}-ajuda` }, ajuda));
+  return el("div", { class: "campo" }, el("label", { for: id2 }, rotulo), entrada, ...mais2, ajuda && el("small", { id: `${id2}-ajuda` }, ajuda));
 }
-function texto(rotulo, valor = "", ajuda = "", sugestoes = []) {
+function texto2(rotulo, valor = "", ajuda = "", sugestoes = []) {
   const entrada = el("input", { type: "text", autocomplete: "off", spellcheck: "false" });
   entrada.value = valor;
   const lista2 = sugestoes.length ? el("datalist", { id: `lista${++conta}` }, ...sugestoes.map((s) => el("option", { value: s }))) : void 0;
@@ -29716,7 +31049,7 @@ function lista(rotulo, itens, valor, o) {
   const conhecido = !valor || [...o.fixos, ...itens].some((i) => i.id === valor);
   const opcao = (i) => el("option", { value: i.id }, i.detalhe ? `${i.nome} (${i.detalhe})` : i.nome);
   const selecao = el("select", {}, ...[...o.fixos, ...itens, { id: OUTRO, nome: "Outro: digitar" }].map(opcao));
-  const outro = texto(o.digitar, conhecido ? "" : valor);
+  const outro = texto2(o.digitar, conhecido ? "" : valor);
   selecao.value = conhecido ? valor : OUTRO;
   const atual = () => selecao.value === OUTRO ? outro.valor() : selecao.value;
   const ajustar = () => {
@@ -29807,25 +31140,29 @@ var agora = () => (/* @__PURE__ */ new Date()).toLocaleString("pt-BR");
 var mensagem = (e) => e instanceof Error ? e.message : String(e);
 async function api(nome, corpo = {}) {
   const r = await fetch(`../api/${nome}`, { method: "POST", body: JSON.stringify(corpo) });
-  const json3 = await r.json().catch(() => ({}));
-  if (json3.erro) throw json3.parar ? new Parada(json3.erro) : new Error(json3.erro);
-  return { codigo: r.status, json: json3 };
+  const json4 = await r.json().catch(() => ({}));
+  if (json4.erro) throw json4.parar ? new Parada(json4.erro) : new Error(json4.erro);
+  return { codigo: r.status, json: json4 };
 }
 var salvar = async (arquivo, conteudo) => {
   const r = await fetch(`../api/salvar?arquivo=${encodeURIComponent(arquivo)}`, { method: "POST", body: typeof conteudo === "string" ? conteudo : `${JSON.stringify(conteudo, null, 1)}
 ` });
   if (!r.ok) throw new Error(`não consegui gravar ${arquivo}`);
 };
-var passo = (texto2, fracao) => {
-  $("passo").textContent = texto2;
+var gravar = async (arquivo, dados) => {
+  const r = await fetch(`../api/gravar?arquivo=${encodeURIComponent(arquivo)}`, { method: "POST", body: dados });
+  if (!r.ok) throw new Error(`não consegui gravar ${arquivo}`);
+};
+var passo = (texto3, fracao) => {
+  $("passo").textContent = texto3;
   if (fracao !== void 0) $("barra").value = fracao;
 };
 var fila = Promise.resolve();
-var registrar = (texto2) => {
+var registrar = (texto3) => {
   const li = document.createElement("li");
-  li.textContent = texto2;
+  li.textContent = texto3;
   $("registro").prepend(li);
-  fila = fila.then(() => api("passo", { texto: texto2 })).catch(() => {
+  fila = fila.then(() => api("passo", { texto: texto3 })).catch(() => {
   });
 };
 setInterval(() => {
@@ -29840,10 +31177,10 @@ function partesDe(definicao) {
 }
 var ehRelatorio = (caminho) => /(?:^|\/)Report\/Layout$|(?:^|\/)definition\/.+\.json$|\.Report\/report\.json$/i.test(caminho);
 async function lerEntrada(r) {
-  const { json: json3 } = await api("entrada", { id: r.id });
-  const saida = { nomes: json3.arquivos.map((a) => a.nome), relatorio: {}, modelo: {} };
+  const { json: json4 } = await api("entrada", { id: r.id });
+  const saida = { nomes: json4.arquivos.map((a) => a.nome), relatorio: {}, modelo: {}, original: { nome: "", dados: new Uint8Array() } };
   const relatorios = [];
-  for (const { nome, conteudo } of json3.arquivos) {
+  for (const { nome, conteudo } of json4.arquivos) {
     const dados = bytes(conteudo);
     if (/\.bim$/i.test(nome)) {
       saida.modelo["Modelo.SemanticModel/model.bim"] = dados;
@@ -29853,32 +31190,35 @@ async function lerEntrada(r) {
       saida.modelo[`Modelo.SemanticModel/definition/${nome}`] = dados;
       continue;
     }
-    let dentro;
+    let dentro2;
     try {
-      dentro = unzipSync(dados, { filter: (f) => {
+      dentro2 = unzipSync(dados, { filter: (f) => {
         const c = f.name.replace(/\\/g, "/");
         return ehModelo(c) || ehRelatorio(c);
       } });
     } catch {
       throw new Parada(`Não consegui abrir ${nome}. Se ele tem rótulo de confidencialidade com criptografia, peça uma cópia que a sua conta possa abrir fora do Power BI.`);
     }
-    const partes = Object.entries(dentro).map(([k, v]) => [k.replace(/\\/g, "/"), v]);
+    const partes = Object.entries(dentro2).map(([k, v]) => [k.replace(/\\/g, "/"), v]);
     Object.assign(saida.modelo, Object.fromEntries(partes.filter(([k]) => ehModelo(k))));
     const paginas = Object.fromEntries(partes.filter(([k]) => ehRelatorio(k)));
-    if (Object.keys(paginas).length) relatorios.push({ partes: paginas, publicado: loadPowerBISource(dados, /\.(?:pbix|pbit|zip)$/i.test(nome) ? nome : `${nome}.zip`, 1024 ** 3).spec.source.publishedModel });
+    const original = { nome: /\.(?:pbix|pbit|zip)$/i.test(nome) ? nome : `${nome}.zip`, dados };
+    if (Object.keys(paginas).length) relatorios.push({ partes: paginas, original, publicado: loadPowerBISource(dados, original.nome, 1024 ** 3).spec.source.publishedModel });
   }
   const ligados = relatorios.filter((x) => x.publicado), escolhidos = ligados.length ? ligados : relatorios;
   if (!escolhidos.length) throw new Parada(`Não achei as páginas do relatório em ${saida.nomes.join(", ")}. Coloque também o PBIX do relatório na pasta entrada\\${r.id}.`);
   if (escolhidos.length > 1) throw new Parada(`A pasta entrada\\${r.id} tem mais de um relatório. Use uma pasta para cada um.`);
   saida.relatorio = escolhidos[0].partes;
   saida.publicado = escolhidos[0].publicado;
+  saida.original = escolhidos[0].original;
   return saida;
 }
+var partesDoRelatorio = ({ dados }) => Object.fromEntries(Object.entries(unzipSync(dados, { filter: (f) => /(?:^|\/)(?:[^/]+\.)?Report\/(?:definition|StaticResources)\//.test(f.name.replace(/\\/g, "/")) })).map(([k, v]) => [k.replace(/\\/g, "/").replace(/^.*?(?:[^/]+\.)?Report\/(?=definition|StaticResources)/, "Report/"), v]));
 async function localizar(r, entrada, endereco) {
-  const { json: json3 } = await api("localizar", { id: r.id, modelo: entrada.publicado?.id ?? "", area: entrada.publicado?.workspace ?? "", endereco });
-  if (json3.falta) return { relatorio: { ...r, semEndereco: json3.falta }, avisos: [] };
-  const outro = entrada.publicado?.id && entrada.publicado.id.toLowerCase() !== String(json3.modelo).toLowerCase();
-  return { relatorio: { ...r, area: json3.area, modelo: json3.modelo, nomeModelo: entrada.publicado?.name }, avisos: outro ? ["O endereço informado aponta para um modelo diferente do que o PBIX usa. Confira se os dois são do mesmo relatório."] : [] };
+  const { json: json4 } = await api("localizar", { id: r.id, modelo: entrada.publicado?.id ?? "", area: entrada.publicado?.workspace ?? "", endereco });
+  if (json4.falta) return { relatorio: { ...r, semEndereco: json4.falta }, avisos: [] };
+  const outro = entrada.publicado?.id && entrada.publicado.id.toLowerCase() !== String(json4.modelo).toLowerCase();
+  return { relatorio: { ...r, area: json4.area, modelo: json4.modelo, nomeModelo: entrada.publicado?.name, areaDoRelatorio: json4.areaDoRelatorio, publicado: json4.publicado }, avisos: outro ? ["O endereço informado aponta para um modelo diferente do que o PBIX usa. Confira se os dois são do mesmo relatório."] : [] };
 }
 async function obterModelo(r, entrada) {
   if (Object.keys(entrada.modelo).length) return { origem: `arquivo da pasta entrada: ${entrada.nomes.join(", ")}`, principal: entrada.modelo, avisos: ["O modelo veio de um arquivo, e não do serviço. Confirme que é a versão publicada hoje."] };
@@ -29893,12 +31233,12 @@ async function obterModelo(r, entrada) {
   await salvar(`${r.id}/pedido-ao-administrador.md`, textoDoPedido(r, recusa));
   throw new SemModelo(`O Fabric não entregou a definição do modelo (${recusa.codigo || "sem código"}). ${motivo(recusa)} O pedido pronto para enviar está em ${r.id}/pedido-ao-administrador.md.`);
 }
-function motivo({ codigo, texto: texto2 }) {
-  if (/label|protect|encrypt|MIP/i.test(texto2)) return "O rótulo de confidencialidade do modelo impede a leitura pela sua conta.";
-  if (/InsufficientScopes/i.test(texto2)) return "O aplicativo de login usado não tem autorização para ler definições no Fabric.";
+function motivo({ codigo, texto: texto3 }) {
+  if (/label|protect|encrypt|MIP/i.test(texto3)) return "O rótulo de confidencialidade do modelo impede a leitura pela sua conta.";
+  if (/InsufficientScopes/i.test(texto3)) return "O aplicativo de login usado não tem autorização para ler definições no Fabric.";
   if (codigo === 401 || codigo === 403) return "Sua conta pode ver o relatório, mas não tem permissão de leitura e gravação no modelo.";
   if (codigo === 404) return "O modelo não foi encontrado na área indicada ou não está visível para a sua conta.";
-  if (/NotSupported/i.test(texto2)) return "O Fabric não exporta a definição deste tipo de modelo.";
+  if (/NotSupported/i.test(texto3)) return "O Fabric não exporta a definição deste tipo de modelo.";
   return "Veja o detalhe no pedido.";
 }
 var textoDoPedido = (r, recusa) => `# Pedido ao administrador do Fabric
@@ -30001,8 +31341,8 @@ var corrida = (engine) => ({ engine, results: [], faltas: /* @__PURE__ */ new Ma
 async function lerPowerBI(r, plano, limite) {
   const c = corrida(`Power BI, modelo publicado, em ${agora()}`), avisos = [];
   const atualizado = async () => {
-    const { codigo, json: json3 } = await api("atualizacao", { area: r.area, modelo: r.modelo });
-    return codigo === 200 ? json3.value?.[0] : void 0;
+    const { codigo, json: json4 } = await api("atualizacao", { area: r.area, modelo: r.modelo });
+    return codigo === 200 ? json4.value?.[0] : void 0;
   };
   const antes = await atualizado();
   let seguidas = 0;
@@ -30013,8 +31353,8 @@ async function lerPowerBI(r, plano, limite) {
       continue;
     }
     passo(`${r.nome}: consultando o Power BI (${i + 1} de ${plano.checks.length})`);
-    const { json: json3 } = await api("consulta", { area: r.area, modelo: r.modelo, dax: check2.dax });
-    const tabela = json3.results?.[0]?.tables?.[0], erro = json3.results?.[0]?.error || tabela?.error || (tabela ? void 0 : json3.error || { message: "resposta sem tabela" });
+    const { json: json4 } = await api("consulta", { area: r.area, modelo: r.modelo, dax: check2.dax });
+    const tabela = json4.results?.[0]?.tables?.[0], erro = json4.results?.[0]?.error || tabela?.error || (tabela ? void 0 : json4.error || { message: "resposta sem tabela" });
     if (erro) {
       c.faltas.set(check2.id, `o Power BI não respondeu: ${erroDe({ error: erro })}`);
       if (++seguidas === 4 && !c.results.length) throw new Parada(`Sem acesso aos valores do modelo. É preciso Leitura e Build no modelo e a opção "Dataset Execute Queries REST API" ligada. Resposta: ${erroDe({ error: erro })}`);
@@ -30035,37 +31375,39 @@ function tabelaDe(manifesto, dados) {
   return { columns: colunas.map((c) => c.name), rows: dados.map((l) => l.map((v, i) => v === null ? null : NUMERO.test(colunas[i]?.type_name) ? Number(v) : colunas[i]?.type_name === "BOOLEAN" ? v === "true" : v)) };
 }
 var ErroSql = class extends Error {
-  constructor(texto2, codigo) {
-    super(texto2);
+  codigo;
+  constructor(texto3, codigo) {
+    super(texto3);
     this.codigo = codigo;
   }
 };
 async function executar(sql, rota = "databricks/consulta") {
-  let { codigo, json: json3 } = await api(rota, { sql });
-  for (let i = 0; json3.status && ["PENDING", "RUNNING"].includes(json3.status.state); i++) {
+  let { codigo, json: json4 } = await api(rota, { sql });
+  for (let i = 0; json4.status && ["PENDING", "RUNNING"].includes(json4.status.state); i++) {
     if (i > 200) throw new Error("a consulta passou de 10 minutos");
     await pausa(Math.min(5e3, 1e3 + i * 250));
-    ({ codigo, json: json3 } = await api("databricks/estado", { id: json3.statement_id }));
+    ({ codigo, json: json4 } = await api("databricks/estado", { id: json4.statement_id }));
   }
-  if (codigo >= 400) throw new Parada(`O Databricks recusou a consulta (${codigo}): ${erroDe(json3)}`);
-  if (json3.status?.state !== "SUCCEEDED") throw new ErroSql(erroDe(json3.status ?? {}), String(json3.status?.error?.error_code ?? json3.status?.state ?? ""));
-  const dados = [...json3.result?.data_array ?? []];
-  for (let parte = json3.result?.next_chunk_index; parte !== void 0 && parte !== null; ) {
-    const proxima = (await api("databricks/parte", { id: json3.statement_id, parte })).json;
+  if (codigo >= 400) throw new Parada(`O Databricks recusou a consulta (${codigo}): ${erroDe(json4)}`);
+  if (json4.status?.state !== "SUCCEEDED") throw new ErroSql(erroDe(json4.status ?? {}), String(json4.status?.error?.error_code ?? json4.status?.state ?? ""));
+  const dados = [...json4.result?.data_array ?? []];
+  for (let parte = json4.result?.next_chunk_index; parte !== void 0 && parte !== null; ) {
+    const proxima = (await api("databricks/parte", { id: json4.statement_id, parte })).json;
     if (!proxima.data_array) throw new Error("uma parte do resultado não chegou");
     dados.push(...proxima.data_array);
     parte = proxima.next_chunk_index;
   }
-  return { ...tabelaDe(json3.manifest, dados), truncated: json3.manifest?.truncated === true };
+  return { ...tabelaDe(json4.manifest, dados), truncated: json4.manifest?.truncated === true };
 }
 var SEM_ACESSO = /PERMISSION|INSUFFICIENT_PRIV|does not have|not authorized|UNAUTHORIZED/i;
 var NAO_EXISTE = /TABLE_OR_VIEW_NOT_FOUND|SCHEMA_NOT_FOUND|CATALOG_NOT_FOUND/;
 function semVisoes(plano, sql) {
-  return plano.baseViews.reduce((texto2, v) => {
+  return plano.baseViews.reduce((texto3, v) => {
     const nome = `\`${plano.target.catalog}\`.\`${plano.target.schema}\`.\`${v.name}\``;
-    return v.sql && texto2.includes(nome) ? texto2.replaceAll(nome, () => `(
-${v.sql.replace(/^CREATE OR REPLACE VIEW [^\n]+ AS\n/, "")}
-)`) : texto2;
+    const { sql: base } = v;
+    return base && texto3.includes(nome) ? texto3.replaceAll(nome, () => `(
+${base.replace(/^CREATE OR REPLACE VIEW [^\n]+ AS\n/, "")}
+)`) : texto3;
   }, sql);
 }
 async function lerDatabricks(r, plano, referencia, caminho, config2) {
@@ -30083,14 +31425,14 @@ async function lerDatabricks(r, plano, referencia, caminho, config2) {
         c.faltas.set(check2.id, mensagem(e));
         continue;
       }
-      const texto2 = `${e.codigo} ${e.message}`;
-      if (NAO_EXISTE.test(texto2) && caminho === "metricView") {
+      const texto3 = `${e.codigo} ${e.message}`;
+      if (NAO_EXISTE.test(texto3) && caminho === "metricView") {
         c.faltas.set("*", `as metric views ainda não existem em ${config2.catalogo}.${config2.esquema}`);
         return c;
       }
-      if (NAO_EXISTE.test(texto2)) c.faltas.set(check2.id, `tabela de origem não encontrada: ${e.message}`);
-      else if (SEM_ACESSO.test(texto2)) c.faltas.set(check2.id, `sem permissão no Unity Catalog: ${e.message}`);
-      else if (/too large|exceed|limit/i.test(texto2)) c.faltas.set(check2.id, `o resultado é grande demais: ${e.message}`);
+      if (NAO_EXISTE.test(texto3)) c.faltas.set(check2.id, `tabela de origem não encontrada: ${e.message}`);
+      else if (SEM_ACESSO.test(texto3)) c.faltas.set(check2.id, `sem permissão no Unity Catalog: ${e.message}`);
+      else if (/too large|exceed|limit/i.test(texto3)) c.faltas.set(check2.id, `o resultado é grande demais: ${e.message}`);
       else c.results.push({ id: check2.id, rows: [], error: e.message, sql });
     }
   }
@@ -30124,10 +31466,10 @@ async function perguntarGenie(r, plano, certificadas, espaco, limite) {
         c.faltas.set(check2.id, "a Genie respondeu sem consultar os dados");
         continue;
       }
-      const { json: json3 } = await api("genie/resultado", { espaco, conversa, mensagem: id2, anexo: anexo.attachment_id ?? anexo.id });
-      const s = json3.statement_response;
+      const { json: json4 } = await api("genie/resultado", { espaco, conversa, mensagem: id2, anexo: anexo.attachment_id ?? anexo.id });
+      const s = json4.statement_response;
       if (s?.status?.state !== "SUCCEEDED") {
-        c.faltas.set(check2.id, `o resultado da Genie não chegou: ${erroDe(s?.status ?? json3)}`);
+        c.faltas.set(check2.id, `o resultado da Genie não chegou: ${erroDe(s?.status ?? json4)}`);
         continue;
       }
       if (s.result?.next_chunk_index) {
@@ -30199,7 +31541,7 @@ ${origem.length ? `<h2>Dados de origem no Databricks</h2><div class="scroll"><ta
 `;
   return renderDatabricksReport(plano, resultado, { engines: motores, generatedAt: agora() }).replace("<h2>Onde cada caminho rodou</h2>", (t) => `${extra}${t}`);
 }
-async function tratar({ r, entrada, modelo, avisos: doEndereco }, c) {
+async function tratar({ r, entrada, avisos: doEndereco }, modelo, c) {
   passo(`${r.nome}: convertendo as medidas`);
   const { entregue, comparado, filtros, avisos } = await converter(r, entrada, modelo, c);
   avisos.unshift(...doEndereco);
@@ -30209,7 +31551,7 @@ async function tratar({ r, entrada, modelo, avisos: doEndereco }, c) {
   const corridas = {};
   let origem = [];
   const motores = () => Object.fromEntries(Object.entries(corridas).filter(([, x]) => x.results.length).map(([k, x]) => [k, x.engine]));
-  const gravar = async () => {
+  const gravar2 = async () => {
     const resultado2 = comparar(comparado, corridas), certificadas = certifiedChecks(comparado, resultado2), data = (/* @__PURE__ */ new Date()).toISOString();
     await salvar(`${r.id}/relatorio.html`, pagina(comparado, resultado2, motores(), modelo.origem, avisos, origem));
     await salvar(`${r.id}/evidencia.json`, { kind: "PowerBIDatabricksEvidence", version: 1, generatedAt: data, report: r.nome, engines: motores(), avisos, outcomes: resultado2, ...corridas.genie ? { genieLabels: corridas.genie.results.map((x) => ({ id: x.id, ...labelGenieAnswer(comparado, certificadas, x.sql) })) } : {} });
@@ -30227,7 +31569,7 @@ async function tratar({ r, entrada, modelo, avisos: doEndereco }, c) {
     corridas.powerbi = pbi.corrida;
     avisos.push(...pbi.avisos);
     if (!pbi.corrida.results.length) throw new Parada("O Power BI não devolveu nenhum valor para comparar.");
-    await gravar();
+    await gravar2();
     if (!c.endereco || !c.warehouse) throw new Parada("Só o Power BI foi lido. A comparação com o Databricks ficou de fora, como você escolheu na tela.");
     avisos.push("O Databricks foi lido agora. Se o modelo do Power BI for importado, os dados dele são os da última atualização. Uma diferença só nos dias mais recentes costuma vir daí.");
     corridas.sql = await lerDatabricks(r, comparado, corridas.powerbi, "sql", c);
@@ -30238,16 +31580,16 @@ async function tratar({ r, entrada, modelo, avisos: doEndereco }, c) {
     if (!c.catalogo || !c.esquema) throw new Parada("O SQL foi comparado. A metric view e a Genie ficaram de fora: na tela, escolha o catálogo e o esquema onde as visões estão ou serão criadas.");
     if (c.criarVisoes) await criarVisoes(entregue, avisos);
     corridas.metricView = await lerDatabricks(r, comparado, corridas.powerbi, "metricView", c);
-    const { certificadas } = await gravar();
+    const { certificadas } = await gravar2();
     if (!corridas.metricView.results.length) avisos.push("A metric view e a Genie não foram comparadas, porque as visões ainda não existem no Unity Catalog. Quem administra o esquema pode criá-las com 1-visoes-base.sql e 2-metric-views.sql.");
     else {
       const criar = c.genies[r.id] === CRIAR;
       let espaco = criar ? "" : c.genies[r.id] ?? "";
       if (criar && certificadas.length) {
-        const { codigo, json: json3 } = await api("genie/criar", buildGenieSpace(comparado, certificadas, filtros));
-        if (codigo >= 400 || !json3.space_id) avisos.push(`A Genie não foi criada (${codigo}): ${erroDe(json3)}`);
+        const { codigo, json: json4 } = await api("genie/criar", buildGenieSpace(comparado, certificadas, filtros));
+        if (codigo >= 400 || !json4.space_id) avisos.push(`A Genie não foi criada (${codigo}): ${erroDe(json4)}`);
         else {
-          espaco = json3.space_id;
+          espaco = json4.space_id;
           c.genies[r.id] = espaco;
           await api("genie/lembrar", { id: r.id, espaco });
           avisos.push(`Genie criada: ${espaco}. Ela já vem escolhida na próxima vez.`);
@@ -30263,24 +31605,43 @@ async function tratar({ r, entrada, modelo, avisos: doEndereco }, c) {
     avisos.unshift(parada);
     registrar(`${r.nome}: ${parada}`);
   }
-  const { resultado } = await gravar();
+  const { resultado } = await gravar2();
   const rota = (k, s) => resultado.filter((o) => o.routes[k].status === s).length;
   const linha = [["sql", "SQL"], ["metricView", "Metric view"], ["genie", "Genie"]].map(([k, t]) => `${t}: ${rota(k, "passed")} iguais, ${rota(k, "divergent")} diferentes, ${rota(k, "pending")} não conferidas`).join(". ");
   registrar(`${r.nome}: ${linha}`);
   const diferentes = ["sql", "metricView", "genie"].some((k) => rota(k, "divergent"));
   const estado = diferentes ? "Há diferenças" : parada ? "Parou antes do fim" : !rota("sql", "passed") || rota("sql", "pending") ? "Conferido em parte" : "SQL igual ao Power BI";
-  return { id: r.id, nome: r.nome, estado, detalhe: `${parada ? `${parada} ` : ""}${linha}.`, pasta: true };
+  return { id: r.id, nome: r.nome, estado, detalhe: `${parada ? `${parada} ` : ""}${linha}.`, paginas: [["relatorio.html", "Abrir a comparação dos números"], ["nao-converte.md", "O que não converte"]] };
 }
 var indice = (itens) => `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Do Power BI ao Databricks</title><style>
 :root{color-scheme:light dark}body{font:16px/1.55 "Segoe UI",system-ui,sans-serif;max-width:880px;margin:auto;padding:40px 20px}h1{font-size:1.8rem;margin:0 0 8px}article{border-top:1px solid #8886;padding:18px 0}h2{font-size:1.15rem;margin:0}p{margin:4px 0;max-width:72ch}</style></head><body>
 <h1>Do Power BI ao Databricks</h1><p>Rodado em ${agora()}. O Power BI é a referência. Estes arquivos têm dados internos e ficam só nesta pasta.</p>
-${itens.map((i) => `<article><h2>${html2(i.nome)}</h2><p><strong>${html2(i.estado)}</strong></p><p>${html2(i.detalhe)}</p>${i.pasta ? `<p><a href="${i.id}/relatorio.html">Abrir a comparação</a> · <a href="${i.id}/nao-converte.md">O que não converte</a></p>` : ""}</article>`).join("")}</body></html>`;
+${itens.map((i) => `<article><h2>${html2(i.nome)}</h2><p><strong>${html2(i.estado)}</strong></p><p>${html2(i.detalhe)}</p>${i.paginas.length ? `<p>${i.paginas.map(([arquivo, nome]) => `<a href="${i.id}/${arquivo}">${html2(nome)}</a>`).join(" · ")}</p>` : ""}</article>`).join("")}</body></html>`;
 var CRIAR = "criar";
+async function tabelasDoModelo({ r, entrada, modelo }) {
+  let partes = modelo?.principal ?? entrada.modelo;
+  if (!Object.keys(partes).length) {
+    const { json: json4 } = await api("modelo", { area: r.area, modelo: r.modelo, formato: "TMSL" });
+    if (json4.recusa) return void 0;
+    partes = partesDe(json4);
+  }
+  return abrirModelo(r, entrada, partes).spec.model.tables;
+}
 async function adicionar(arquivo, relatorio = "") {
   const r = await fetch(`../api/adicionar?${new URLSearchParams({ nome: arquivo.name, relatorio })}`, { method: "POST", body: arquivo });
-  const json3 = await r.json().catch(() => ({ erro: `não consegui gravar ${arquivo.name}` }));
-  if (json3.erro) throw new Error(json3.erro);
-  return json3.id;
+  const json4 = await r.json().catch(() => ({ erro: `não consegui gravar ${arquivo.name}` }));
+  if (json4.erro) throw new Error(json4.erro);
+  return json4.id;
+}
+async function telaFazer(antes) {
+  const databricks = marcar("Converter para o Databricks e comparar os números", antes.databricks, "Precisa da definição do modelo. Compara SQL, metric views e Genie com o Power BI.");
+  const copia = marcar("Recriar o relatório e comparar a tela com a do original", antes.copia, "Cria uma réplica para o Power BI Desktop e uma versão em HTML.");
+  return tela("O que você quer fazer?", [databricks.no, copia.no], [{ nome: "Continuar", fazer: async () => {
+    const x = { databricks: databricks.valor(), copia: copia.valor() };
+    if (!x.databricks && !x.copia) throw new Error("Marque pelo menos uma opção.");
+    await api("fazer", x);
+    return x;
+  } }]);
 }
 async function telaRelatorios(disponiveis, marcados) {
   for (; ; ) {
@@ -30297,7 +31658,7 @@ async function telaRelatorios(disponiveis, marcados) {
         ok(void 0);
       };
       void tela("Quais relatórios?", [
-        el("p", {}, disponiveis.length ? "Marque os que quer converter e comparar, ou adicione outros." : "Escolha o PBIX do relatório. Ele é copiado só para a pasta do kit, neste computador."),
+        el("p", {}, disponiveis.length ? "Marque os que quer usar, ou adicione outros." : "Escolha o PBIX do relatório. Ele é copiado só para a pasta do kit, neste computador."),
         ...campos.map(([, c]) => c.no),
         arquivos("Adicionar relatório (PBIX, PBIT ou projeto PBIP em .zip)", ".pbix,.pbit,.zip", true, adicionarVarios)
       ], [{ nome: "Continuar", fazer: () => {
@@ -30309,13 +31670,13 @@ async function telaRelatorios(disponiveis, marcados) {
     if (escolhidos) return escolhidos;
   }
 }
-async function preparar(pedido, enderecos) {
+async function preparar(pedido, enderecos, fazer) {
   passo(`${pedido.nome}: lendo o relatório`);
   let entrada = await lerEntrada(pedido);
   let achado = await localizar(pedido, entrada, enderecos[pedido.id] ?? "");
   if (achado.relatorio.semEndereco) {
-    const temModelo = Object.keys(entrada.modelo).length > 0;
-    const campo = texto("Endereço do relatório no Power BI", enderecos[pedido.id], "Abra o relatório no Power BI, no navegador, dentro da área de trabalho, e copie o endereço inteiro.");
+    const segue = fazer.copia || Object.keys(entrada.modelo).length > 0;
+    const campo = texto2("Endereço do relatório no Power BI", enderecos[pedido.id], "Abra o relatório no Power BI, no navegador, dentro da área de trabalho, e copie o endereço inteiro.");
     achado = await tela(`Onde está publicado ${pedido.nome}?`, [el("p", {}, achado.relatorio.semEndereco), campo.no], [
       { nome: "Continuar", enquanto: "Procurando no Power BI…", fazer: async () => {
         if (!campo.valor()) throw new Error("Cole o endereço do relatório.");
@@ -30323,18 +31684,24 @@ async function preparar(pedido, enderecos) {
         if (x.relatorio.semEndereco) throw new Error(x.relatorio.semEndereco);
         return x;
       } },
-      temModelo ? { nome: "Seguir sem comparar os números", fazer: () => achado } : { nome: "Pular este relatório", fazer: () => ({ ...achado, pular: true }) }
+      segue ? { nome: "Seguir sem comparar os números", fazer: () => achado } : { nome: "Pular este relatório", fazer: () => ({ ...achado, pular: true }) }
     ]);
     if ("pular" in achado) throw new Parada(achado.relatorio.semEndereco);
   }
   const r = achado.relatorio;
+  if (!fazer.databricks) return { r, entrada, avisos: achado.avisos, papeis: [] };
+  const semModelo = (e) => {
+    if (!fazer.copia || !(e instanceof Parada)) throw e;
+    registrar(`${r.nome}: ${mensagem(e)}`);
+    return { r, entrada, semModelo: mensagem(e), avisos: achado.avisos, papeis: [] };
+  };
   passo(`${r.nome}: lendo a definição do modelo`);
   let modelo;
   try {
     modelo = await obterModelo(r, entrada);
   } catch (e) {
-    if (!(e instanceof SemModelo)) throw e;
-    await new Promise((ok, falhou) => {
+    if (!(e instanceof SemModelo)) return semModelo(e);
+    const chegou = await new Promise((ok) => {
       void tela(`O modelo de ${r.nome} não foi entregue`, [
         el("p", {}, e.message),
         el("p", {}, "Se você já tem o arquivo do modelo, escolha aqui e o kit continua. Se não, envie o pedido e volte quando ele chegar."),
@@ -30343,11 +31710,12 @@ async function preparar(pedido, enderecos) {
           await adicionar(f, r.id);
           entrada = await lerEntrada(r);
           if (!Object.keys(entrada.modelo).length) throw new Error(`${f.name} não traz o modelo. Peça a definição em .bim, .pbit ou .zip.`);
-          ok();
+          ok(true);
         })
-      ], [{ nome: "Pular este relatório", fazer: () => {
-      } }]).then(() => falhou(e));
+      ], [{ nome: fazer.copia ? "Seguir sem converter para o Databricks" : "Pular este relatório", fazer: () => {
+      } }]).then(() => ok(false));
     });
+    if (!chegou) return semModelo(e);
     modelo = await obterModelo(r, entrada);
   }
   registrar(`${r.nome}: modelo obtido (${modelo.origem})`);
@@ -30355,14 +31723,14 @@ async function preparar(pedido, enderecos) {
 }
 var buscar = async (tipo, catalogo = "") => {
   try {
-    const { json: json3 } = await api("databricks/listar", { tipo, catalogo });
-    return { itens: json3.itens ?? [], falta: json3.falta ?? "" };
+    const { json: json4 } = await api("databricks/listar", { tipo, catalogo });
+    return { itens: json4.itens ?? [], falta: json4.falta ?? "" };
   } catch (e) {
     return { itens: [], falta: mensagem(e) };
   }
 };
 async function telaEntrar(c) {
-  const campo = texto("Endereço do Databricks", c.endereco, "Abra o Databricks no navegador e copie o endereço, como https://adb-123.4.azuredatabricks.net. Pode colar o endereço inteiro de qualquer página dele.");
+  const campo = texto2("Endereço do Databricks", c.endereco, "Abra o Databricks no navegador e copie o endereço, como https://adb-123.4.azuredatabricks.net. Pode colar o endereço inteiro de qualquer página dele.");
   return tela("Comparar com o Databricks?", [el("p", {}, "O login abre no navegador, com a sua conta. O kit não pede nem guarda a senha."), campo.no], [
     { nome: "Entrar no Databricks", enquanto: "Termine o login na aba do navegador que abriu. O kit espera até 5 minutos.", fazer: async () => {
       if (!campo.valor()) throw new Error("Informe o endereço do Databricks.");
@@ -30398,8 +31766,8 @@ async function telaEscolhas(c, prontos) {
     ajuda: sem(genies, "Precisa das visões. As perguntas ficam no histórico da Genie, com o seu nome.")
   })]);
   const nomes = grupos.itens.map((g) => g.nome);
-  const porPapel = papeis.map((p) => [p, texto(`Grupo do papel ${p}`, c.gruposPorPapel[p], "", nomes)]);
-  const total = texto("Grupo que vê todas as linhas", c.grupoAcessoTotal, "Se ficar vazio, o SQL sai com um nome começado por pbi_, para trocar depois.", nomes);
+  const porPapel = papeis.map((p) => [p, texto2(`Grupo do papel ${p}`, c.gruposPorPapel[p], "", nomes)]);
+  const total = texto2("Grupo que vê todas as linhas", c.grupoAcessoTotal, "Se ficar vazio, o SQL sai com um nome começado por pbi_, para trocar depois.", nomes);
   const consultas = numero("Máximo de consultas por relatório", c.maximoDeConsultas, 5e3), perguntas = numero("Máximo de perguntas à Genie por relatório", c.maximoDePerguntas, 500);
   const guardar = async () => {
     const x = {
@@ -30445,38 +31813,134 @@ async function telaEscolhas(c, prontos) {
   const comecar = await tela("Tudo certo?", [el("dl", {}, ...linhas.flatMap(([a, b]) => [el("dt", {}, a), el("dd", {}, b)]))], [{ nome: "Começar", fazer: () => true }, { nome: "Voltar", fazer: () => false }]);
   if (!comecar) await telaEscolhas(c, prontos);
 }
+var semSinais = (t) => t.normalize("NFD").replace(/\p{M}/gu, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim().toLowerCase();
+async function telaComparar({ r }) {
+  if (r.semEndereco) return { periodo: false };
+  passo(`${r.nome}: procurando os relatórios publicados`);
+  const vistos = new Map(r.publicado ? [[r.publicado.id, r.publicado]] : []);
+  let falta = "";
+  for (const area of /* @__PURE__ */ new Set([r.areaDoRelatorio ?? r.area, r.area])) {
+    const { codigo, json: json4 } = await api("publicados", { area });
+    if (codigo !== 200) {
+      falta = `A lista não veio (${codigo}): ${erroDe(json4)}. Escolha "Outro: digitar".`;
+      continue;
+    }
+    for (const x of json4.value ?? []) if (String(x.datasetId).toLowerCase() === r.modelo.toLowerCase() && x.reportType !== "PaginatedReport") vistos.set(x.id, { id: x.id, name: x.name, embedUrl: x.embedUrl });
+  }
+  const ehReplica = (x) => /\breplica\b/.test(semSinais(x.name)), todos = [...vistos.values()];
+  const originais = todos.filter((x) => !ehReplica(x)), nomes = [r.nome, r.nomeModelo ?? ""].map(semSinais);
+  const provavel = r.publicado ?? originais.find((x) => nomes.includes(semSinais(x.name))) ?? (originais.length === 1 ? originais[0] : void 0);
+  const itens = todos.map((x) => ({ id: x.id, nome: x.name }));
+  const original = lista("Relatório original publicado", itens, provavel?.id ?? "", { fixos: [{ id: "", nome: "Escolha" }], digitar: "Endereço do relatório original", ajuda: falta || "É ele que será fotografado e comparado." });
+  const replica = lista("Réplica publicada", itens, todos.find((x) => ehReplica(x) && semSinais(x.name).startsWith(semSinais(r.nome)))?.id ?? "", { fixos: [{ id: "", nome: "Ainda não publiquei" }], digitar: "Endereço da réplica", ajuda: "O kit cria a réplica, mas não a publica. Abra-a no Power BI Desktop, publique e rode o kit de novo para compará-la aqui." });
+  let analisador;
+  const recebido = el("small", { role: "status" });
+  const gravacao = arquivos("Gravação do Analisador de Desempenho (opcional)", ".json", false, async ([f]) => {
+    if (!f) return;
+    const j = await f.text().then((t) => JSON.parse(t.replace(/^\uFEFF/, ""))).catch(() => null);
+    if (!Array.isArray(j?.events)) throw new Error("Este arquivo não é uma gravação do Analisador de Desempenho. No Power BI Desktop: Otimizar, Analisador de Desempenho, Atualizar visuais, Exportar.");
+    analisador = j;
+    recebido.textContent = `Recebido: ${f.name}`;
+  });
+  const periodo = marcar("Repetir com outro período", true, "Muda o filtro de data para o primeiro mês e compara de novo. Nada fica gravado no relatório.");
+  const achar = async (valor) => {
+    if (!valor || vistos.has(valor)) return vistos.get(valor);
+    const { json: json4 } = await api("publicado", { endereco: valor });
+    if (json4.falta) throw new Error(json4.falta);
+    if (String(json4.modelo).toLowerCase() !== r.modelo.toLowerCase() && valor === original.valor()) throw new Error("Esse relatório usa outro modelo. Confira o endereço.");
+    return json4.publicado;
+  };
+  return tela(`Comparar a tela de ${r.nome}?`, [
+    el("p", {}, "O kit abre uma segunda janela com o seu acesso, passa por cada página, tira fotos e lê os textos. Tudo fica na pasta de resultados."),
+    original.no,
+    replica.no,
+    gravacao,
+    recebido,
+    periodo.no
+  ], [
+    { nome: "Continuar", enquanto: "Procurando no Power BI…", fazer: async () => {
+      const o = await achar(original.valor()), x = await achar(replica.valor());
+      if (!o) throw new Error("Escolha o relatório original, ou siga sem comparar a tela.");
+      if (o.id === x?.id) throw new Error("O original e a réplica não podem ser o mesmo relatório.");
+      return { original: o, replica: x, analisador, periodo: periodo.valor() };
+    } },
+    { nome: "Só criar os arquivos", fazer: () => ({ periodo: false }) }
+  ]);
+}
+async function compararTelas(trabalhos) {
+  passo("Comparando a tela dos relatórios na outra janela. Deixe as duas abertas.");
+  await api("comparar/abrir", { trabalhos });
+  for (; ; ) {
+    await pausa(3e3);
+    const { json: json4 } = await api("comparar/estado");
+    if (json4.fechada) return trabalhos.map((t) => ({ id: t.id, erro: "a janela da comparação foi fechada antes do fim" }));
+    if (json4.resumos) return trabalhos.map((t) => json4.resumos.find((x) => x.id === t.id) ?? { id: t.id, erro: json4.falha ?? "a comparação não terminou" });
+  }
+}
+function resumirCopia(r, c, tela2) {
+  const d = c.replica?.definicao, igual = d && !d.diferencas.length && !d.arquivosAlterados.length;
+  const replica = !c.replica ? "" : igual ? `Réplica criada, com a definição idêntica à do original (${d.arquivosIguais} arquivos).` : `Réplica criada, com ${d.diferencas.length} diferença(s) de definição.`;
+  const comparada = !tela2 ? "" : tela2.erro ? `Tela não comparada: ${tela2.erro}.` : `Tela: ${tela2.ok} itens iguais, ${tela2.diverge} diferentes, ${tela2.falta} não conferidos.`;
+  const estado = !c.replica && !c.html ? "O relatório não foi recriado" : tela2?.erro ? "Parou antes do fim" : tela2?.diverge ? "A tela tem diferenças" : tela2 ? tela2.falta ? "Tela conferida em parte" : "Tela igual à do original" : "Relatório recriado";
+  return { id: r.id, nome: r.nome, estado, detalhe: [replica, comparada, ...tela2 ? [] : c.avisos].filter(Boolean).join(" "), paginas: [
+    ...tela2 && !tela2.erro ? [["comparacao-visual.html", "Abrir a comparação da tela"]] : [],
+    ...c.html ? [["relatorio-em-html.html", "Abrir o relatório em HTML"]] : [],
+    ...c.replica ? [["replica-power-bi.zip", "Réplica para o Power BI Desktop"]] : []
+  ] };
+}
 async function principal() {
-  const { json: json3 } = await api("config");
-  const { relatorios: enderecos = {}, databricks = {} } = json3.escolhas;
+  const { json: json4 } = await api("config");
+  const { relatorios: enderecos = {}, databricks = {}, fazer: antes } = json4.escolhas;
   const padrao = { endereco: "", warehouse: "", catalogo: "", esquema: "", gruposPorPapel: {}, grupoAcessoTotal: "", genies: {}, criarVisoes: false, maximoDeConsultas: 400, maximoDePerguntas: 20 };
   const c = { ...padrao, ...databricks, criarVisoes: false };
   passo("Responda às telas abaixo. As escolhas ficam guardadas para a próxima vez, só neste computador.");
-  const pedidos = await telaRelatorios(json3.relatorios, new Set(json3.pedidos));
+  const fazer = await telaFazer(antes);
+  const pedidos = await telaRelatorios(json4.relatorios, new Set(json4.pedidos));
   const resumos = [], prontos = [];
-  const tentar = async (r, fazer) => {
+  const tentar = async (r, fazer2) => {
     try {
-      await fazer();
+      await fazer2();
     } catch (e) {
       const esperado = e instanceof Parada || e instanceof PowerBIImportError || e instanceof DatabricksPlanError;
       registrar(`${r.nome}: ${mensagem(e)}`);
-      resumos.push({ id: r.id, nome: r.nome, estado: esperado ? "Parou antes do fim" : "Falhou", detalhe: mensagem(e), pasta: false });
+      resumos.push({ id: r.id, nome: r.nome, estado: esperado ? "Parou antes do fim" : "Falhou", detalhe: mensagem(e), paginas: [] });
     }
     if (resumos.length) await salvar("relatorio.html", indice(resumos));
   };
   for (const r of pedidos) await tentar(r, async () => {
-    prontos.push(await preparar(r, enderecos));
+    prontos.push(await preparar(r, enderecos, fazer));
   });
-  if (prontos.some((p) => !p.r.semEndereco)) {
+  const comModelo = prontos.filter((p) => p.modelo);
+  if (comModelo.some((p) => !p.r.semEndereco)) {
     passo("Falta dizer onde comparar");
-    if (await telaEntrar(c)) await telaEscolhas(c, prontos.filter((p) => !p.r.semEndereco));
+    if (await telaEntrar(c)) await telaEscolhas(c, comModelo.filter((p) => !p.r.semEndereco));
     else c.endereco = "";
   }
+  const comparacoes = /* @__PURE__ */ new Map();
+  if (fazer.copia) for (const p of prontos) await tentar(p.r, async () => {
+    comparacoes.set(p, await telaComparar(p));
+  });
+  const copias = [];
   for (const [i, p] of prontos.entries()) {
     passo("Começando…", i / prontos.length);
-    await tentar(p.r, async () => {
-      resumos.push(await tratar(p, c));
+    if (p.modelo) await tentar(p.r, async () => {
+      resumos.push(await tratar(p, p.modelo, c));
+    });
+    else if (p.semModelo) resumos.push({ id: p.r.id, nome: p.r.nome, estado: "Não convertido para o Databricks", detalhe: p.semModelo, paginas: [] });
+    const comparacao = comparacoes.get(p);
+    if (comparacao) await tentar(p.r, async () => {
+      const { r, entrada } = p, { original } = entrada;
+      copias.push([p, await copiar({ id: r.id, nome: r.nome, area: r.area, modelo: r.modelo, semNumeros: Boolean(r.semEndereco), arquivo: { ...original, partes: partesDoRelatorio(original) }, comparacao, definicao: () => tabelasDoModelo(p) }, { api, salvar, gravar, passo })]);
     });
   }
+  const trabalhos = copias.flatMap(([, x]) => x.trabalho ?? []);
+  const telas = trabalhos.length ? await compararTelas(trabalhos).catch((e) => trabalhos.map((t) => ({ id: t.id, erro: mensagem(e) }))) : [];
+  for (const [p, x] of copias) {
+    const resumo2 = resumirCopia(p.r, x, telas.find((t) => t.id === p.r.id));
+    registrar(`${p.r.nome}: ${resumo2.estado}. ${resumo2.detalhe}`);
+    resumos.push(resumo2);
+  }
+  if (resumos.length) await salvar("relatorio.html", indice(resumos));
   passo("Pronto. O relatório abre em seguida.", 1);
   await fila;
   await api("fim");
