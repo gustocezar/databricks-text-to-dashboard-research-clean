@@ -23,13 +23,15 @@ export function buildGenieSpace(plan: DatabricksPlan, certified: DatabricksCheck
   const left = plan.measures.filter((measure) => measure.status !== 'converted')
   // Poucos exemplos por tipo ensinam o formato; o restante serve de prova, sem que a Genie já tenha visto a resposta.
   const visuals = certified.filter((check) => check.kind === 'visual')
-  const examples = visuals.filter((_check, index) => index % 2 === 0)
+  // Um exemplo sem filtro evita que a Genie copie o filtro do relatório quando a pessoa pede sem nenhum.
+  const unfiltered = certified.find((check) => check.kind !== 'visual' && !check.filters.length)
+  const examples = [...visuals.filter((_check, index) => index % 2 === 0), ...(unfiltered ? [unfiltered] : [])]
   const benchmarks = certified.filter((check) => !examples.includes(check))
   const instructions = [
     `Este espaço responde sobre o relatório "${plan.report}", convertido do Power BI.`,
     'Use somente as metric views deste espaço. Calcule medidas apenas com MEASURE(nome_da_medida); não refaça a conta com SUM, COUNT ou outra agregação.',
     'Devolva as colunas com o nome da dimensão ou da medida usada, sem apelido.',
-    ...(reportFilters.length ? [`O relatório original sempre aplica: ${reportFilters.join('; ')}. Aplique também, a menos que a pessoa peça sem filtro, e diga na resposta qual filtro foi usado.`] : []),
+    ...(reportFilters.length ? [`O relatório original sempre aplica: ${reportFilters.join('; ')}. Aplique também e diga na resposta qual filtro foi usado. Exceção: se a pergunta disser "sem filtro" ou "sem nenhum filtro", não aplique nenhum deles, nem em parte, mesmo que os exemplos apliquem.`] : []),
     ...(left.length ? [`Estas medidas do Power BI não estão disponíveis aqui: ${left.map((item) => item.name).join(', ')}. Se pedirem uma delas, diga que ela não foi convertida e não a calcule de outra forma.`] : []),
     'Quando a pergunta pedir algo que as medidas e dimensões não cobrem, diga isso. Não estime.',
   ]

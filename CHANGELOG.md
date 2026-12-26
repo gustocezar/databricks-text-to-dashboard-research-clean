@@ -34,6 +34,7 @@ Todas as mudanças relevantes deste projeto são registradas aqui. O versionamen
 
 ### Corrigido e limites
 
+- Primeira execução em um Databricks real, com dados fictícios: a comparação passou a reconhecer a coluna `measure(medida)` que a Genie devolve sem apelido (PBI-027), e o espaço da Genie ganhou uma exceção clara e um exemplo para perguntas sem nenhum filtro (PBI-028).
 - PBI-024: papel do Power BI que não podia ser lido por inteiro sumia, e a visão do Databricks saía sem a regra de acesso. Agora a visão não é gerada, com o arquivo no motivo. Vale também para papel fora da pasta `roles`, regra lida pela metade, relacionamento ilegível e regra de outra tabela de fatos que chega pela dimensão em comum.
 - PBI-025: textos são comparados e contados sem os espaços do fim, como no Power BI; antes, uma regra como `[Região] <> "Sul"` liberaria o texto gravado como `Sul` com espaço no fim. Na comparação, texto vazio e sem valor passam a ser chaves diferentes.
 - PBI-026: PBIX cortado dá erro claro, e o modelo dentro do arquivo respeita o limite de tamanho ao gerar o projeto.
