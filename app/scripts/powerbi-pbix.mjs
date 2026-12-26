@@ -22,6 +22,7 @@ import { buildGenieCertification, buildGenieSpace, certifiedChecks, genieQuestio
 import { compareWithPowerBI, DatabricksPlanError, planDatabricks } from '../server/databricks-plan.ts'
 import { renderDatabricksReport } from '../server/databricks-report.ts'
 import { buildPowerBIProject } from '../server/powerbi-project.ts'
+import { POLICY_QUERY, policyArguments, windowsPowerShellEnv } from './powershell-policy.mjs'
 
 const run = promisify(execFile)
 const MAX_LOCAL_BYTES = 1024 * 1024 * 1024
@@ -67,12 +68,23 @@ async function loadSource(path) {
   return { name: (shortcut || basename(folder)).replace(/\.pbip$/i, ''), ...loadPowerBISource(await zipFolder(folder), 'projeto.zip', MAX_LOCAL_BYTES) }
 }
 
+/** Os argumentos que respeitam a regra de scripts do computador. */
+async function scriptPolicy(env) {
+  try {
+    const { stdout } = await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', POLICY_QUERY], { windowsHide: true, env })
+    return policyArguments(stdout)
+  } catch (error) {
+    throw new UsageError(`${error.stderr === undefined ? error.message : 'Não consegui ler a regra de scripts deste computador. Nada foi executado.'} Peça à TI a liberação deste arquivo: ${runner}`)
+  }
+}
+
 async function desktop(mode, options = {}) {
   if (process.platform !== 'win32') throw new UsageError('A consulta aos modelos abertos funciona só no Windows, com o Power BI Desktop aberto.')
+  const env = windowsPowerShellEnv(process.env), policy = await scriptPolicy(env)
   const folder = await mkdtemp(join(tmpdir(), 'powerbi-consulta-'))
   try {
     const output = join(folder, 'saida.json')
-    const args = ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', runner, '-Mode', mode, '-Output', output]
+    const args = ['-NoProfile', '-NonInteractive', ...policy, '-File', runner, '-Mode', mode, '-Output', output]
     if (options.port) args.push('-Port', String(options.port))
     if (options.adomd) args.push('-Adomd', resolve(options.adomd))
     if (options.checks) {
@@ -80,11 +92,11 @@ async function desktop(mode, options = {}) {
       await writeFile(plan, JSON.stringify(options.checks.map(({ id, dax }) => ({ id, dax }))), 'utf8')
       args.push('-Plan', plan)
     }
-    try { await run('powershell.exe', args, { windowsHide: true, maxBuffer: 16 * 1024 * 1024 }) } catch (error) {
+    try { await run('powershell.exe', args, { windowsHide: true, env, maxBuffer: 16 * 1024 * 1024 }) } catch (error) {
       const detail = String(error.stderr || error.message)
       if (detail.includes('ADOMD_NOT_FOUND')) throw new UsageError(`Não encontrei a biblioteca de consulta da Microsoft (AdomdClient). Informe o caminho com --adomd. Detalhe: ${detail.replace(/\s+/g, ' ').slice(0, 600)}`)
       if (detail.includes('PORT_NOT_FOUND')) throw new UsageError('O modelo não está mais aberto no Power BI Desktop.')
-      throw new Error(`O PowerShell não concluiu a consulta. Se a empresa bloqueia scripts, peça a liberação deste arquivo: ${runner}\n${detail.slice(0, 1_500)}`)
+      throw new Error(`O PowerShell não concluiu a consulta. Se a empresa bloqueia scripts, ou se o Windows marcou o arquivo como baixado da internet, peça a liberação deste arquivo: ${runner}\n${detail.slice(0, 1_500)}`)
     }
     return JSON.parse(await readFile(output, 'utf8'))
   } finally { await rm(folder, { recursive: true, force: true }) }

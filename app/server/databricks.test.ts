@@ -287,6 +287,14 @@ test('Genie só recebe o que passou, no formato exigido, e o selo depende do SQL
   const view = 'loja_ficticia.power_bi.metricas_vendas'
   assert.equal(trust(check('visaoGeral/canais').metricView), 'homologated')
   assert.equal(trust(`SELECT lojas_regiao, MEASURE(receita) AS total FROM ${view} WHERE calendario_ano = 2026 GROUP BY ALL ORDER BY total DESC LIMIT 3`), 'certified-measures')
+  // O exemplo ensinado à Genie, com outro filtro, continua usando só medidas conferidas.
+  const taught = check('visaoGeral/canais').metricView!, changed = taught.replaceAll('2026', '2025')
+  assert.notEqual(changed, taught)
+  assert.equal(trust(changed), 'certified-measures')
+  assert.equal(trust(`${changed} ORDER BY v1 DESC LIMIT 5`), 'certified-measures')
+  assert.equal(trust(changed.replace('MEASURE(`pedidos`)', 'SUM(`vendas_valor`)')), 'outside')
+  assert.equal(trust(changed.replace('metricas_vendas', 'base_vendas')), 'outside')
+  for (const tail of ['WHERE v1 > 10', 'WHERE v1 IS NOT NULL UNION ALL SELECT 1', 'WHERE v1 IS NOT NULL AND v1 IN (SELECT 1)', 'JOIN a.b.c WHERE v1 IS NOT NULL']) assert.equal(trust(`SELECT * FROM (SELECT MEASURE(receita) AS v1 FROM ${view}) ${tail}`), 'outside', tail)
   assert.equal(trust(`SELECT m.lojas_regiao, MEASURE(m.receita) FROM ${view} AS m GROUP BY m.lojas_regiao`), 'certified-measures')
   for (const sql of [
     undefined, '', `SELECT SUM(vendas_valor) FROM loja_ficticia.power_bi.base_vendas`, `SELECT MEASURE(receita) * 2 FROM ${view}`, `SELECT MEASURE(ticket_medio) FROM ${view}`, `SELECT lojas_regiao FROM ${view}`,

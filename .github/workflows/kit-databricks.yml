@@ -53,6 +53,26 @@ jobs:
         working-directory: app
       - name: Rodar com a Loja Fictícia e serviços simulados
         run: node kit-databricks/fonte/teste/testar.mjs ${{ matrix.parte }}/4
+      - name: Conferir a pasta sem gravação, o JSON grande e a ordem do proxy
+        if: matrix.parte == 1
+        shell: cmd
+        run: powershell.exe -NoProfile -File kit-databricks\fonte\teste\funcoes.ps1
+      - name: Conferir que o INICIAR.cmd explica a pasta de rede e o kit incompleto
+        if: matrix.parte == 1
+        shell: pwsh
+        run: |
+          $local = (Resolve-Path kit-databricks).Path
+          $rede = '\\localhost\' + $local.Substring(0, 1) + '$' + $local.Substring(2)
+          if (-not (Test-Path -LiteralPath $rede)) { throw "Sem acesso a $rede" }
+          $texto = ('' | & cmd.exe /c "$rede\INICIAR.cmd" 2>&1 | Out-String)
+          $texto
+          if ($texto -notmatch 'pasta de rede' -or $texto -match 'Painel aberto|Entre com a sua conta') { throw 'O INICIAR.cmd não explicou a pasta de rede.' }
+          $so = New-Item -ItemType Directory (Join-Path $env:RUNNER_TEMP 'so-o-cmd')
+          Copy-Item kit-databricks\INICIAR.cmd $so
+          $texto = ('' | & cmd.exe /c "$so\INICIAR.cmd" 2>&1 | Out-String)
+          $texto
+          if ($texto -notmatch 'Falta o homologar.ps1') { throw 'O INICIAR.cmd não explicou o kit incompleto.' }
+          exit 0
       # Aberto pelo PowerShell 7, o INICIAR.cmd já deixou de respeitar esta regra uma vez.
       - name: Conferir que o INICIAR.cmd para quando a assinatura é exigida
         if: matrix.parte == 1
