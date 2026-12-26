@@ -2,7 +2,7 @@ import { isIdentifierName, isTimePartName } from '../shared/cell-format'
 import type { Cell, ChartSpec, DashboardQuerySpec, DashboardSpec, ModelId } from '../shared/dashboard'
 import { extractSqlSources } from '../shared/genie-trace'
 import { config } from './config'
-import { sealAnswer, sealQuery } from './genie-certification'
+import { sealAnswer, sealCutResult, sealQuery } from './genie-certification'
 
 interface GenieAttachment {
   attachment_id?: string
@@ -270,6 +270,8 @@ export async function askGenie(question: string, modelId: ModelId, token: string
     const rawRows = statement?.result?.data_array || []
     if (!rawRows.length && statement?.result?.external_links?.length) externalLinksOnly = true
     const truncated = Boolean(statement?.manifest?.truncated) || rawRows.length > config.maxResultRows
+    const asked = attachment.query?.query ? sql.at(-1) : undefined
+    if (truncated && asked?.seal) asked.seal = sealCutResult(asked.seal)
     const normalizedRows = normalizeRows(columns, rawRows)
     const rows = sortRowsForRanking(columns, normalizedRows, `${question} ${title} ${attachment.query?.description || ''}`).slice(0, config.maxResultRows)
     tableResults.push({ columns, rows, truncated, totalRows: statement?.manifest?.total_row_count || rawRows.length })

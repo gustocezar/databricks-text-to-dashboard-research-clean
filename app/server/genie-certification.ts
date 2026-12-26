@@ -25,6 +25,11 @@ export function sealQuery(certification: GenieCertification, sql: string | undef
   return { trust, label, reason, certifiedAt: certification.generatedAt }
 }
 
+/** Uma consulta conferida por inteiro não garante a parte que coube na tela. */
+export function sealCutResult(seal: GenieSeal): GenieSeal {
+  return seal.trust === 'outside' ? seal : { ...seal, trust: 'certified-measures', label: 'Medidas homologadas, resultado cortado', reason: `${seal.reason}, mas o resultado veio cortado e só parte das linhas aparece` }
+}
+
 /** A resposta inteira vale o que vale a consulta menos confiável. `complete` é falso quando alguma consulta não foi lida. */
 export function sealAnswer(certification: GenieCertification, queries: DashboardQuerySpec[], complete: boolean): GenieSeal {
   if (!queries.length || !complete) return { ...sealQuery(certification, undefined), reason: queries.length ? 'nem todas as consultas da resposta puderam ser conferidas' : 'a resposta veio sem consulta aos dados' }

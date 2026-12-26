@@ -34,6 +34,9 @@ Todas as mudanças relevantes deste projeto são registradas aqui. O versionamen
 
 ### Corrigido e limites
 
+- KIT-004: o kit configura o proxy da empresa antes do login, avisa quando está em pasta de rede, só de leitura ou dentro do ZIP e lê respostas grandes no PowerShell 5.1. Falta testar em uma rede com proxy de verdade.
+- PBI-022: `powerbi:consultar`, `powerbi:modelos` e `powerbi:homologar` respeitam a regra de scripts do Windows, sem `Bypass`.
+- PBI-023: o selo da Genie reconhece o exemplo ensinado com outro filtro como recorte novo e é rebaixado quando o resultado vem cortado.
 - PBI-020: tabela ou coluna bloqueada para um papel no Power BI era ignorada, e a visão do Databricks a entregaria. Agora a visão não é gerada, com o motivo.
 - PBI-021: comparação sem nenhuma linha dos dois lados deixa de contar como igual; troca de tipo com formato de país bloqueia a origem; total de outra tabela filtrado por dimensão não gera mais SQL inválido; chaves de texto se ligam sem diferenciar maiúsculas.
 - KIT-003: a comparação visual do kit só aprova o que foi visto por inteiro. Rótulo trocado sai como diferente; exportação parcial, filtro ilegível e réplica sem foto saem como não conferidos.

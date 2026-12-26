@@ -17,6 +17,8 @@ param(
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+# Vale para tudo o que vem depois, inclusive instalar o módulo e entrar na conta: o proxy da empresa pode exigir a conta do Windows.
+if ([Net.WebRequest]::DefaultWebProxy) { [Net.WebRequest]::DefaultWebProxy.Credentials = [Net.CredentialCache]::DefaultNetworkCredentials }
 Add-Type -AssemblyName System.Net.Http
 Add-Type -AssemblyName System.Web
 $utf8 = New-Object System.Text.UTF8Encoding $false
@@ -24,7 +26,7 @@ $raiz = $PSScriptRoot
 
 # Resumo (SHA-256) de INTEGRIDADE.json, que lista o resumo de cada arquivo do kit. Como fica dentro deste script,
 # a assinatura do script protege o kit inteiro. Preenchido por fonte/selar.mjs.
-$selo = '5c4a442bcadf7e9f701b4b3dcfa5a435254904d0e4ee86e8ef8ce71c29d02ee4'
+$selo = 'e27f33ddf2ecadfa9c6e8f4c6eb7725c1df90a33254c91ef60165b84e34747fe'
 
 function Parar($texto) { Write-Host ''; Write-Host $texto -ForegroundColor Yellow; exit 1 }
 
@@ -45,6 +47,22 @@ foreach ($item in ([IO.File]::ReadAllText($lista, $utf8) | ConvertFrom-Json)) {
   $f = Join-Path $raiz $item.arquivo
   if (-not (Test-Path -LiteralPath $f) -or (Get-Resumo $f) -ne $item.sha256) { Parar "Arquivo alterado ou ausente: $($item.arquivo). Baixe o kit de novo." }
   $conferidos[[string]$item.arquivo] = $true
+}
+
+# Sem poder gravar aqui, o kit só falharia no fim, depois de todas as consultas.
+function Test-Gravavel([string]$pasta) {
+  $prova = Join-Path $pasta (".prova-" + [guid]::NewGuid().ToString('N'))
+  try { [IO.File]::WriteAllText($prova, ''); [IO.File]::Delete($prova); return $true } catch { return $false }
+}
+if (-not (Test-Gravavel $raiz)) { Parar "O kit não consegue gravar nesta pasta: $raiz. Copie a pasta inteira para um lugar seu, como Documentos, e abra de novo." }
+
+# O Windows PowerShell 5.1 pode recusar JSON com mais de 2 milhões de letras. Só nesse caso o texto é lido pela classe do .NET, sem o limite.
+function Read-Json([string]$texto) {
+  if ($texto.Length -lt 2000000 -or $PSVersionTable.PSVersion.Major -gt 5) { return $texto | ConvertFrom-Json }
+  Add-Type -AssemblyName System.Web.Extensions
+  $leitorJson = New-Object System.Web.Script.Serialization.JavaScriptSerializer
+  $leitorJson.MaxJsonLength = [int]::MaxValue
+  return $leitorJson.DeserializeObject($texto)
 }
 
 # ---------- escolhas feitas na tela ----------
@@ -165,7 +183,6 @@ try { Connect-PowerBIServiceAccount | Out-Null } catch { Parar "O login não foi
 function Get-Acesso { $a = Get-PowerBIAccessToken; return ([string]$a['Authorization']) -replace '^Bearer\s+', '' }
 
 # ---------- chamadas ao Power BI ----------
-if ([Net.WebRequest]::DefaultWebProxy) { [Net.WebRequest]::DefaultWebProxy.Credentials = [Net.CredentialCache]::DefaultNetworkCredentials }
 $http = New-Object System.Net.Http.HttpClient
 $http.Timeout = [TimeSpan]::FromMinutes(5)
 $ultima = [DateTime]::MinValue
@@ -505,7 +522,8 @@ function Get-Textos($p) {
   $ws = Connect-Aba $alvo.webSocketDebuggerUrl
   try {
     $codigo = "JSON.stringify(" + [IO.File]::ReadAllText((Join-Path $raiz 'painel/textos.js'), $utf8).Trim() + "(document))"
-    $r = Send-Aba $ws 'Runtime.evaluate' @{ expression = $codigo; returnByValue = $true } | ConvertFrom-Json
+    $r = Send-Aba $ws 'Runtime.evaluate' @{ expression = $codigo; returnByValue = $true }
+    $r = Read-Json $r
     if ($r.result.exceptionDetails) { return '{"erro":"A leitura do texto falhou."}' }
     return '{"textos":' + $r.result.result.value + '}'
   } finally { $ws.Dispose() }
@@ -576,7 +594,7 @@ try {
       if ($c.Request.HttpMethod -eq 'POST' -and $caminho -notin 'api/adicionar', 'api/gravar') {
         $leitor = New-Object IO.StreamReader $c.Request.InputStream, $utf8
         $corpo = $leitor.ReadToEnd()
-        if ($caminho -notin 'api/salvar', 'api/comparar/abrir', 'api/comparar/fim') { $p = $corpo | ConvertFrom-Json }
+        if ($caminho -notin 'api/salvar', 'api/comparar/abrir', 'api/comparar/fim') { $p = Read-Json $corpo }
       }
       switch -Regex ($caminho) {
         '^api/sinal$' { if ($p.janela -eq 'comparar') { $semSinal = 0 }; Send-Json $c '{}'; break }
