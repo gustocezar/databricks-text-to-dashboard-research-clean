@@ -34,6 +34,9 @@ Todas as mudanças relevantes deste projeto são registradas aqui. O versionamen
 
 ### Corrigido e limites
 
+- PBI-029: linha desconhecida no arquivo do papel, ou filtro escrito como propriedade, deixava o papel sem regra e o grupo dele via todas as linhas. Agora a visão não é gerada. A regra cercada por três crases, que é válida, passa a ser lida.
+- PBI-030: o painel da Genie somava médias, contagens distintas e índices cujo nome não estava em uma lista. Agora só soma quando a conta da consulta permite; na dúvida, mostra a primeira linha. O `genie-selo.json` gerado antes desta versão não traz as medidas que podem ser somadas: gere de novo.
+- PBI-031: fórmula que compara com um texto terminado em espaço é recusada com motivo, em vez de gerar uma comparação que nunca bate. Metric view só com medidas sai sem a seção de campos vazia.
 - Primeira execução em um Databricks real, com dados fictícios: a comparação passou a reconhecer a coluna `measure(medida)` que a Genie devolve sem apelido (PBI-027), e o espaço da Genie ganhou uma exceção clara e um exemplo para perguntas sem nenhum filtro (PBI-028).
 - PBI-024: papel do Power BI que não podia ser lido por inteiro sumia, e a visão do Databricks saía sem a regra de acesso. Agora a visão não é gerada, com o arquivo no motivo. Vale também para papel fora da pasta `roles`, regra lida pela metade, relacionamento ilegível e regra de outra tabela de fatos que chega pela dimensão em comum.
 - PBI-025: textos são comparados e contados sem os espaços do fim, como no Power BI; antes, uma regra como `[Região] <> "Sul"` liberaria o texto gravado como `Sul` com espaço no fim. Na comparação, texto vazio e sem valor passam a ser chaves diferentes.

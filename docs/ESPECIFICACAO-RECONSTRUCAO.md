@@ -770,8 +770,9 @@ Links externos assinados não são repassados nem baixados. Se houver resultado 
 
 - KPIs: até quatro medidas válidas do primeiro resultado, excluindo IDs, tempos e rankings.
 - Com uma linha: valor da linha e delta `1 linha retornada`.
+- Medida aditiva é a que a própria consulta calcula com `SUM` ou contagem sem `DISTINCT`, inclusive por consulta interna, ou uma medida da metric view listada em `additive` no `genie-selo.json`. O nome da coluna só pode impedir a soma, nunca permitir. Conta não reconhecida é tratada como não aditiva.
 - Medida aditiva com múltiplas linhas: `Soma de <medida>`, soma dos valores finitos e delta com quantidade de linhas; se truncado, o delta informa que a soma cobre somente os valores incorporados.
-- Medida não aditiva — por exemplo média, taxa, percentual, margem, mediana, preço unitário ou acumulado — usa `<medida> · primeira linha` e delta `Valor não agregado; consulte a tabela`.
+- Medida não aditiva — por exemplo média, contagem distinta, taxa, percentual, margem, mediana, preço unitário ou acumulado — usa `<medida> · primeira linha` e delta `Valor não agregado; consulte a tabela`.
 - Narrativa: concatenação dos textos dos attachments; fallback explicando origem Genie.
 - SQL: título e query de cada attachment processado.
 - Sugestões: remover duplicatas e limitar a quatro.

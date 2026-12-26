@@ -187,13 +187,20 @@ test('regra de acesso que não foi lida por inteiro impede a visão, em vez de s
     'papel fora da pasta': move(`${folder}/Regional Sul.tmdl`), 'papel dentro do modelo': move(`${folder}/model.tmdl`),
     'relacionamentos ilegíveis': (files) => { files.set(`${folder}/relationships.tmdl`, '%%%') },
   }
+  // Antes, estas formas viravam um papel sem filtro, e o grupo dele via todas as linhas.
+  Object.assign(lost, {
+    'linha desconhecida': written(`${head}\t:::nada\n`), 'permissão com nome trocado': written(`${head}\ttablePermissions Lojas = ${rule}\n`),
+    'papel sem dizer que lê': written("role 'Regional Sul'\n"), 'linha desconhecida depois da regra': written(`${head}\ttablePermission Lojas = ${rule}\n\t\toutraCoisa: 1\n`),
+    'filtro escrito como propriedade': written(`${head}\ttablePermission Lojas\n\t\tfilterExpression = ${rule}\n\t\tmetadataPermission: read\n`),
+    'crases sem fechar': written(`${head}\ttablePermission Lojas = \`\`\`\n\t\t\t${rule}\n`),
+  })
   for (const [name, change] of Object.entries(lost)) assert.match(view(change).view?.reason ?? 'visão gerada', /não foi lida por inteiro em .+\.tmdl/, name)
   // Sem papéis, um arquivo ilegível não vira problema de acesso.
   assert.equal(view((files) => { files.delete(role); files.set(`${folder}/relationships.tmdl`, '%%%') }).model.unreadSecurity, undefined)
   // Nem a tabela que faltou derruba o plano.
   assert.doesNotThrow(() => view((files) => { files.set(`${folder}/tables/Lojas.tmdl`, '%%%') }))
   // Formas válidas continuam aceitas, inclusive a regra em várias linhas com uma linha em branco no meio.
-  for (const lines of [`\ttablePermission Lojas = ${rule}\n\n\tmember 'pessoa@exemplo.com' = user\n\n\tannotation A = 1\n`, `\ttablePermission Lojas =\n\t\t\t${rule}\n\n\t\t\t|| Lojas[Região] = "Norte"\n`]) for (const end of ['\n', '\r\n']) {
+  for (const lines of [`\ttablePermission Lojas = ${rule}\n\n\tmember 'pessoa@exemplo.com' = user\n\n\tannotation A = 1\n`, `\ttablePermission Lojas =\n\t\t\t${rule}\n\n\t\t\t|| Lojas[Região] = "Norte"\n`, `\ttablePermission Lojas = \`\`\`\n\t\t\t${rule}\n\n\t\t\t|| Lojas[Região] = "Norte"\n\t\t\t\`\`\`\n`, `\ttablePermission Lojas = ${rule}\n\t\tmetadataPermission: read\n\n\t\tannotation A =\n\t\t\t\tfilterExpression = 1\n\n\tmember 'pessoa@exemplo.com'\n\t\tidentityProvider = AzureAD\n`]) for (const end of ['\n', '\r\n']) {
     const read = view(written(`${head}${lines}`.replaceAll('\n', end)))
     assert.equal(read.model.unreadSecurity, undefined)
     assert.match(read.view!.sql!, /= 'sul'/)
@@ -202,6 +209,17 @@ test('regra de acesso que não foi lida por inteiro impede a visão, em vez de s
   // No TMSL, uma permissão sem tabela também não some.
   const loose = parseDataModelSchema({ model: { tables: [], roles: [{ name: 'Sul', tablePermissions: [{ filterExpression: rule }] }] } })
   assert.deepEqual(loose.model.unreadSecurity, ['papel Sul'])
+})
+
+test('texto com espaço no fim na fórmula é recusado, em vez de nunca bater', () => {
+  for (const rule of ['F[t] = "Sul "', 'F[t] <> "Sul "', 'F[t] IN { "Norte", "Sul " }']) assert.match(convert(`CALCULATE(SUM(F[v]), KEEPFILTERS(${rule}))`).reason ?? 'convertida', /termina em espaço/, rule)
+  assert.equal(convert('CALCULATE(SUM(F[v]), KEEPFILTERS(F[t] = "Sul Leste"))').status, 'converted')
+})
+
+test('metric view só com medidas sai sem a seção de campos vazia', () => {
+  const model = small({ M: 'SUM(F[v])' })
+  model.relationships = []; model.tables = [{ ...model.tables[0]!, columns: model.tables[0]!.columns.filter((column) => column.name === 'v') }]
+  assert.doesNotMatch(new DatabricksConverter(model, target).metricView('F')!, /fields:/)
 })
 
 test('texto vazio e sem valor são chaves diferentes na comparação', () => {
@@ -339,6 +357,8 @@ test('Genie só recebe o que passou, no formato exigido, e o selo depende do SQL
   // O arquivo do aplicativo dá o mesmo selo que o plano completo e não carrega consultas DAX nem origens.
   const seal = buildGenieCertification(plan, certified, '2026-12-24T12:00:00.000Z')
   assert.doesNotMatch(JSON.stringify(seal), /SUMMARIZECOLUMNS|fato_vendas/)
+  // O aplicativo só soma entre linhas as medidas cuja fórmula permite.
+  assert.deepEqual(['receita', 'pedidos', 'ticket_medio', 'produtos_vendidos', 'pct_da_meta'].map((id) => seal.additive!.includes(id)), [true, true, false, false, false])
   for (const sql of [check('visaoGeral/canais').metricView, 'SELECT 1', undefined]) assert.deepEqual(labelGenieAnswer(seal, seal.checks, sql), labelGenieAnswer(plan, certified, sql))
   assert.equal(certifiedChecks(plan, compareWithPowerBI(plan, {})).length, 0)
 

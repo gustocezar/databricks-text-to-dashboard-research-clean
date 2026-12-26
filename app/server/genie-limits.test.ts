@@ -14,7 +14,7 @@ async function generateRows(rowCount: number, manifestTruncated = false) {
     const url = String(input)
     if (url.endsWith('/start-conversation')) return new Response(JSON.stringify({
       conversation_id: 'conv-limits', message_id: 'msg-limits', status: 'COMPLETED',
-      attachments: [{ attachment_id: 'att-limits', query: { title: 'Receita por região', query: 'SELECT region, revenue FROM sales', description: 'Receita agregada' } }],
+      attachments: [{ attachment_id: 'att-limits', query: { title: 'Receita por região', query: 'SELECT region, SUM(value) AS revenue FROM sales GROUP BY region', description: 'Receita agregada' } }],
     }), { status: 200 })
     if (url.endsWith('/query-result')) return new Response(JSON.stringify({
       statement_response: {

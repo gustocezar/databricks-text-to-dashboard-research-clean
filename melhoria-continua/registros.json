@@ -1826,5 +1826,50 @@
     "regression": ["app/server/databricks.test.ts: Genie só recebe o que passou"],
     "occurrences": 1,
     "history": [{"date": "2026-12-26", "event": "Achado na primeira execução em um Databricks real, com dados fictícios, e corrigido."}]
+  },
+  {
+    "id": "PBI-029",
+    "title": "Linha não reconhecida no papel TMDL abria todas as linhas",
+    "status": "validated-local",
+    "areas": ["powerbi", "databricks"],
+    "symptoms": ["Um papel com a permissão escrita errada, ou com o filtro como propriedade, era lido sem regra nenhuma."],
+    "root_cause": "A conferência do papel comparava só as permissões reconhecidas e ignorava as outras linhas do arquivo.",
+    "double_diamond": {"discover": "O parecer trouxe um papel com linha inválida; a mesma falha apareceu com filterExpression escrito como propriedade.", "define": "Um papel sem filtro é válido no Power BI. O erro é não saber o que uma linha diz e seguir.", "develop": "Aceitar só as linhas conhecidas, no nível certo, e exigir que o papel diga que lê o modelo.", "deliver": "Testes com seis formas perdidas e com as formas válidas, inclusive a regra entre crases."},
+    "solution": "Lista fechada de linhas aceitas no papel; o resto impede a visão.",
+    "prevention": ["Em regra de acesso, tratar o desconhecido como bloqueio, não como ausência de regra"],
+    "evidence": ["app/server/powerbi-model.ts"],
+    "regression": ["app/server/databricks.test.ts: regra de acesso que não foi lida por inteiro"],
+    "occurrences": 1,
+    "history": [{"date": "2026-12-26", "event": "Apontado no terceiro parecer externo, reproduzido com dados fictícios e corrigido."}]
+  },
+  {
+    "id": "PBI-030",
+    "title": "Painel da Genie somava médias e contagens distintas",
+    "status": "validated-local",
+    "areas": ["powerbi", "databricks"],
+    "symptoms": ["Indicador com \"Soma de ticket medio\" ou \"Soma de clientes unicos\" quando a resposta tinha várias linhas."],
+    "root_cause": "A decisão de somar vinha de uma lista de nomes proibidos, e um nome fora dela era somado.",
+    "double_diamond": {"discover": "Nomes comuns como ticket_medio, clientes_unicos e nps ficavam fora da lista.", "define": "O nome não diz se a soma vale; a conta diz.", "develop": "Ler a conta no SQL devolvido, seguir consultas internas e levar no selo as medidas que são soma ou contagem.", "deliver": "Testes com contas somáveis e não somáveis, junções, uniões e subtotais."},
+    "solution": "Somar só quando a consulta mostra soma ou contagem sem repetição; na dúvida, primeira linha.",
+    "prevention": ["Decidir pelo cálculo e deixar o nome só como segunda barreira"],
+    "evidence": ["app/server/sql-additive.ts", "app/server/genie.ts"],
+    "regression": ["app/server/sql-additive.test.ts", "app/server/genie-presentation.test.ts: AF-02"],
+    "occurrences": 1,
+    "history": [{"date": "2026-12-26", "event": "Apontado no terceiro parecer externo, reproduzido com dados fictícios e corrigido."}]
+  },
+  {
+    "id": "PBI-031",
+    "title": "Texto terminado em espaço na fórmula nunca batia no Databricks",
+    "status": "validated-local",
+    "areas": ["powerbi", "databricks"],
+    "symptoms": ["Uma regra como [Região] = \"Sul \" virava uma comparação sempre falsa, e <> virava sempre verdadeira."],
+    "root_cause": "A correção PBI-025 tirou os espaços do fim da coluna, mas não tratou o texto escrito na fórmula.",
+    "double_diamond": {"discover": "O SQL gerado comparava a coluna sem espaços com um texto com espaço.", "define": "Em regra de acesso, <> liberaria todas as linhas.", "develop": "Recusar com motivo, porque o comportamento exato do DAX nesse caso não foi provado.", "deliver": "Teste com igual, diferente e lista."},
+    "solution": "Recusar a fórmula com texto terminado em espaço.",
+    "prevention": ["Ao mudar um lado de uma comparação, conferir o outro"],
+    "evidence": ["app/server/databricks-sql.ts"],
+    "regression": ["app/server/databricks.test.ts: texto com espaço no fim"],
+    "occurrences": 1,
+    "history": [{"date": "2026-12-26", "event": "Apontado no terceiro parecer externo, reproduzido com dados fictícios e corrigido."}]
   }
 ]

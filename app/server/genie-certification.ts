@@ -10,6 +10,7 @@ const schema = z.object({
   metricViews: z.array(z.object({ base: z.string(), name: z.string().min(1) })),
   dimensions: z.array(z.object({ base: z.string(), id: z.string().min(1) })),
   checks: z.array(z.object({ id: z.string(), title: z.string(), metricView: z.string().min(1), values: z.array(field) })),
+  additive: z.array(z.string()).optional(),
 })
 
 /** Sem arquivo não há selo. Arquivo ilegível impede a subida: um selo silenciosamente ausente pareceria aprovação. */

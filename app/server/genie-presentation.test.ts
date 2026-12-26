@@ -11,14 +11,16 @@ config.genieTimeoutMs = 5_000
 
 interface TestColumn { name: string; type_name?: string; type_text?: string }
 
-async function generate(question: string, modelId: ModelId, columns: TestColumn[], rows: Cell[][], queryTitle = question) {
+async function generate(question: string, modelId: ModelId, columns: TestColumn[], rows: Cell[][], queryTitle = question, measure = 'SUM(value)') {
+  // A conta decide se o indicador pode somar as linhas; aqui as colunas aproximadas são as medidas.
+  const query = `SELECT ${columns.map((column) => column.type_name === 'DOUBLE' ? `${measure} AS ${column.name}` : column.name).join(', ')} FROM sales GROUP BY ALL`
   const originalFetch = globalThis.fetch
   globalThis.fetch = async (input) => {
     const url = String(input)
     if (url.endsWith('/start-conversation')) {
       return new Response(JSON.stringify({
         conversation_id: 'conv-presentation', message_id: 'msg-presentation', status: 'COMPLETED',
-        attachments: [{ attachment_id: 'att-presentation', query: { title: queryTitle, query: 'SELECT result FROM genie', description: queryTitle } }],
+        attachments: [{ attachment_id: 'att-presentation', query: { title: queryTitle, query, description: queryTitle } }],
       }), { status: 200 })
     }
     if (url.endsWith('/query-result')) {
@@ -69,6 +71,14 @@ test('AF-02: medida não aditiva identifica a primeira linha em vez de fingir um
   assert.equal(dashboard.kpis[0].label, 'margin · primeira linha')
   assert.equal(dashboard.kpis[0].value, 0.2)
   assert.equal(dashboard.kpis[0].delta, 'Valor não agregado; consulte a tabela')
+})
+
+test('AF-02: média e contagem distinta não viram soma, qualquer que seja o nome da coluna', async () => {
+  for (const [name, measure] of [['ticket_medio', 'AVG(value)'], ['clientes_unicos', 'COUNT(DISTINCT customer)'], ['nps', 'SUM(a) / COUNT(*)'], ['receita', 'value'], ['saldo', 'SUM(value)']]) {
+    const dashboard = await generate('Resultado por região', 'financeiro', [{ name: 'region', type_name: 'STRING' }, { name: name!, type_name: 'DOUBLE' }], [['Sul', 10], ['Norte', 20]], undefined, measure)
+    assert.match(dashboard.kpis[0]!.label, /primeira linha/, name)
+    assert.equal(dashboard.kpis[0]!.value, 10)
+  }
 })
 
 test('AF-03: trimestre e ano formam o eixo e produto forma séries alinhadas', async () => {

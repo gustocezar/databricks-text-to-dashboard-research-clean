@@ -4124,6 +4124,77 @@ function createHash(nome) {
   return api2;
 }
 
+// app/server/sql-additive.ts
+var NAME = /^[\p{L}_][\p{L}\p{N}_$]*$/u;
+function tokenize(sql) {
+  const clean2 = sql.replace(/\/\*[\s\S]*?\*\/|--[^\r\n]*|('(?:\\[\s\S]|''|[^'\\])*'|"(?:\\[\s\S]|""|[^"\\])*"|`(?:[^`]|``)+`)/g, (_all, kept) => kept ?? " ");
+  return [...clean2.matchAll(/'(?:\\[\s\S]|''|[^'\\])*'|"(?:\\[\s\S]|""|[^"\\])*"|`((?:[^`]|``)+)`|[\p{L}_][\p{L}\p{N}_$]*|\d[\w.]*|\S/gu)].map((match) => {
+    if (match[1] !== void 0) return { text: "`", name: match[1].replaceAll("``", "`").toLowerCase() };
+    return NAME.test(match[0]) ? { text: match[0].toUpperCase(), name: match[0].toLowerCase() } : { text: match[0] };
+  });
+}
+function closing(tokens, open2) {
+  let depth = 0;
+  for (let index = open2; index < tokens.length; index += 1) {
+    if (tokens[index].text === "(") depth += 1;
+    if (tokens[index].text === ")") {
+      depth -= 1;
+      if (!depth) return index;
+    }
+  }
+  return -1;
+}
+function outside(tokens, matches) {
+  let depth = 0;
+  return tokens.flatMap(({ text: text3 }, index) => {
+    if (text3 === ")") depth -= 1;
+    const found = !depth && matches(text3);
+    if (text3 === "(") depth += 1;
+    return found ? [index] : [];
+  });
+}
+function split(tokens) {
+  const cuts = [-1, ...outside(tokens, (text3) => text3 === ","), tokens.length];
+  return cuts.slice(1).map((end, index) => tokens.slice(cuts[index] + 1, end));
+}
+function columnName(tokens) {
+  return tokens.length % 2 && tokens.every((token, index) => index % 2 ? token.text === "." : token.name !== void 0) ? tokens.at(-1).name : void 0;
+}
+function additive(tokens, measures, source) {
+  const name = columnName(tokens);
+  if (name !== void 0) return source?.find((column2) => column2.name === name)?.additive ?? false;
+  if (tokens[1]?.text !== "(" && tokens[0]?.text !== "(") return false;
+  const open2 = tokens[0].text === "(" ? 0 : 1, end = closing(tokens, open2);
+  if (end < 0) return false;
+  const inner = tokens.slice(open2 + 1, end), rest = tokens.slice(end + 1), args = split(inner);
+  if (!open2) return !rest.length && additive(inner, measures, source);
+  const filtered = rest[0]?.text === "FILTER" && rest[1]?.text === "(" && closing(rest, 1) === rest.length - 1;
+  if (rest.length && !filtered) return false;
+  switch (tokens[0].text) {
+    case "SUM":
+    case "TRY_SUM":
+    case "COUNT":
+      return inner[0]?.text !== "DISTINCT";
+    case "COUNT_IF":
+      return inner[0]?.text !== "DISTINCT";
+    case "MEASURE":
+      return !filtered && measures.has(columnName(inner) ?? "");
+    // Só trocam vazio por zero, casas ou tipo.
+    case "COALESCE":
+    case "NULLIF":
+      return !filtered && args.length === 2 && args[1].length === 1 && args[1][0].text === "0" && additive(args[0], measures, source);
+    case "ROUND":
+      return !filtered && args.length <= 2 && additive(args[0], measures, source);
+    case "CAST": {
+      const as = outside(inner, (text3) => text3 === "AS")[0];
+      return !filtered && as !== void 0 && additive(inner.slice(0, as), measures, source);
+    }
+    default:
+      return false;
+  }
+}
+var isAdditiveExpression = (sql) => additive(tokenize(sql), /* @__PURE__ */ new Set(), null);
+
 // app/server/databricks-genie.ts
 var id = (value) => createHash("md5").update(value).digest("hex");
 var list = (items) => items.length > 1 ? `${items.slice(0, -1).join(", ")} e ${items.at(-1)}` : items[0] ?? "";
@@ -4180,7 +4251,8 @@ function buildGenieCertification(plan, certified, generatedAt) {
     target: { catalog: plan.target.catalog, schema: plan.target.schema },
     metricViews: plan.metricViews.map(({ base, name }) => ({ base, name })),
     dimensions: plan.dimensions.map(({ base, id: id2 }) => ({ base, id: id2 })),
-    checks: certified.map(({ id: id2, title, metricView, values }) => ({ id: id2, title, metricView, values: values.map((item) => ({ id: item.id })) }))
+    checks: certified.map(({ id: id2, title, metricView, values }) => ({ id: id2, title, metricView, values: values.map((item) => ({ id: item.id })) })),
+    additive: plan.measures.filter((item) => item.status === "converted" && isAdditiveExpression(item.sql)).map((item) => item.id)
   };
 }
 var canonical = (sql) => sql.replace(/\/\*[\s\S]*?\*\/|--[^\r\n]*/g, " ").replace(/;\s*$/, "").replace(/\s+/g, " ").trim();
@@ -24096,7 +24168,7 @@ var PATTERNS = [
   ["word", /[\p{L}_][\p{L}\p{N}_.]*/uy],
   ["symbol", /&&|\|\||<>|<=|>=|==|[-+*/^&=<>(),{}]/y]
 ];
-function tokenize(source) {
+function tokenize2(source) {
   const tokens = [];
   let position2 = 0;
   while (position2 < source.length) {
@@ -24119,7 +24191,7 @@ var LEVELS = [/* @__PURE__ */ new Set(["||"]), /* @__PURE__ */ new Set(["&&"])];
 var ARITHMETIC = [/* @__PURE__ */ new Set(["&"]), /* @__PURE__ */ new Set(["+", "-"]), /* @__PURE__ */ new Set(["*", "/"])];
 var MAX_DEPTH = 200;
 function parseDax(source) {
-  const tokens = tokenize(source);
+  const tokens = tokenize2(source);
   let index = 0, depth = 0;
   const peek = () => tokens[index];
   const word = (value) => peek().type === "word" && peek().value.toUpperCase() === value;
@@ -24487,9 +24559,9 @@ function traceDatabricksLineage(model) {
       used.add(found.measure.name);
       expression2(found.measure.expression, found.table, false);
     };
-    const column2 = (owner, columnName) => {
+    const column2 = (owner, columnName2) => {
       const table2 = byName.get(owner.toLowerCase());
-      const found = table2?.columns.find((item) => item.name.toLowerCase() === columnName.toLowerCase());
+      const found = table2?.columns.find((item) => item.name.toLowerCase() === columnName2.toLowerCase());
       if (!table2 || !found) {
         complete = false;
         return;
@@ -24571,6 +24643,7 @@ function binary(operator, left, right) {
   }
   if (operator === "&") throw new NotConverted("junta textos");
   if (operator === "==") throw new NotConverted("usa comparação estrita (==)");
+  if (type === "string" && [left, right].some((item) => /^'(?:[^'\\]|\\.)*\s'$/.test(item.sql))) throw new NotConverted("compara com um texto que termina em espaço; tire o espaço da fórmula");
   const literal3 = (sql) => /^(?:-?\d[\d.]*|'(?:[^'\\]|\\.)+'|DATE'[^']+')$/.test(sql);
   const side = (item) => {
     const value = literal3(item.sql) ? item.sql : `COALESCE(${item.sql}, ${BLANK[type]})`;
@@ -25020,9 +25093,9 @@ var DatabricksConverter = class {
           const parts = [run(first), run(second), ...third ? [run(third)] : []];
           if (parts.some((part) => part.type !== "number" && part.type !== "blank")) throw new NotConverted("divide um campo que não é número");
           const value = (index, sql) => ({ sql, type: parts[index].type, precision: parts[index].precision });
-          const split = (a, b, divisor) => divide(value(0, a), value(1, b), divisor);
-          const precision = blend({ type: "number", precision: split("a", "b", "b").precision }, ...third ? [parts[2]] : []);
-          return op("number", parts, ([a, b, c]) => c === void 0 ? split(a, b, /^NULLIF\(COUNT\(1\)[^()]*, 0\)$/.test(b) ? b : `NULLIF(${b}, 0)`).sql : `CASE WHEN COALESCE(${b}, 0) = 0 THEN ${c} ELSE ${split(a, b, b).sql} END`, ([a, b]) => !third && (a || b), precision);
+          const split2 = (a, b, divisor) => divide(value(0, a), value(1, b), divisor);
+          const precision = blend({ type: "number", precision: split2("a", "b", "b").precision }, ...third ? [parts[2]] : []);
+          return op("number", parts, ([a, b, c]) => c === void 0 ? split2(a, b, /^NULLIF\(COUNT\(1\)[^()]*, 0\)$/.test(b) ? b : `NULLIF(${b}, 0)`).sql : `CASE WHEN COALESCE(${b}, 0) = 0 THEN ${c} ELSE ${split2(a, b, b).sql} END`, ([a, b]) => !third && (a || b), precision);
         }
         case "IF": {
           size(2, 3);
@@ -25093,8 +25166,8 @@ var DatabricksConverter = class {
       const filter = leaf.filters.map((item) => this.filterSql(item, leaf.base)).join(" AND ");
       if (leaf.base === main) return leaf.aggregate(filter);
       if ([...this.reach(leaf.base).keys()].some((name) => mine.has(name))) throw new NotConverted(`combina ${main} e ${leaf.base}, que compartilham dimensões; precisa de uma consulta própria`);
-      const outside = leaf.filters.flatMap((item) => item.columns).find((column2) => !same(column2.table, leaf.base));
-      if (outside) throw new NotConverted(`filtra o total de ${leaf.base} por ${outside.table}[${outside.column}]; precisa de uma consulta própria`);
+      const outside2 = leaf.filters.flatMap((item) => item.columns).find((column2) => !same(column2.table, leaf.base));
+      if (outside2) throw new NotConverted(`filtra o total de ${leaf.base} por ${outside2.table}[${outside2.column}]; precisa de uma consulta própria`);
       const text3 = leaf.aggregate(filter);
       const constantKey = `${leaf.base}:${text3}`;
       const known = this.constants.get(constantKey) ?? { id: `total_${this.tableIds.get(this.table(leaf.base))}_${this.constants.size + 1}`, base: leaf.base, sql: text3 };
@@ -25251,13 +25324,14 @@ var DatabricksConverter = class {
     const measures = this.measures.filter((measure) => measure.status === "converted" && measure.base === base);
     if (!measures.length) return null;
     const text3 = (value) => JSON.stringify(value);
-    const rich = version2 === "1.1";
+    const rich = version2 === "1.1", dimensions = this.dimensions(base);
     const lines = [
       `version: ${rich ? "1.1" : '"0.1"'}`,
       ...rich ? [`comment: ${text3(`Medidas do Power BI convertidas a partir da tabela ${base}. Só entram as que têm tradução.`)}`] : [],
       `source: ${text3(this.baseObject(base).replaceAll("`", ""))}`,
-      `${rich ? "fields" : "dimensions"}:`,
-      ...this.dimensions(base).flatMap((item) => [`  - name: ${item.id}`, `    expr: ${text3(sqlName(item.id))}`, ...rich ? [`    display_name: ${text3(item.column)}`, `    comment: ${text3(`Power BI: ${item.table}[${item.column}]${item.hidden ? ". Use para ordenar." : ""}`)}`] : []]),
+      // Só com medidas a seção não pode existir vazia.
+      ...dimensions.length ? [`${rich ? "fields" : "dimensions"}:`] : [],
+      ...dimensions.flatMap((item) => [`  - name: ${item.id}`, `    expr: ${text3(sqlName(item.id))}`, ...rich ? [`    display_name: ${text3(item.column)}`, `    comment: ${text3(`Power BI: ${item.table}[${item.column}]${item.hidden ? ". Use para ordenar." : ""}`)}`] : []]),
       "measures:",
       ...measures.flatMap((item) => [`  - name: ${item.id}`, `    expr: ${text3(item.sql)}`, ...rich ? [`    display_name: ${text3(item.name)}`, `    comment: ${text3(`Power BI: ${item.expression.replace(/\s+/g, " ").trim()}`)}`] : []])
     ];
@@ -26042,7 +26116,7 @@ function stripIndent(line) {
 }
 
 // app/node_modules/@pbip-tools/tmdl-parser/dist/lexer/lexer.js
-function tokenize2(text3) {
+function tokenize3(text3) {
   const lines = text3.split(/\r?\n/);
   const tokens = [];
   const ctx = {
@@ -27887,7 +27961,7 @@ function parseMember(tokens, startIndex, _warnings) {
 
 // app/node_modules/@pbip-tools/tmdl-parser/dist/parser/parser.js
 function parseTmdl(text3, fileType, file2) {
-  const tokens = tokenize2(text3);
+  const tokens = tokenize3(text3);
   const warnings = [];
   switch (fileType) {
     case "database":
@@ -28117,43 +28191,67 @@ function tmdlRole(content, node2) {
   const permissions = asArray(role.tablePermissions).map((item) => ({ ...asRecord(item) }));
   const written = [];
   let columns = [];
+  let start = -1;
+  let canRead = false;
+  let inside;
   for (const line of content.split(/\r?\n/)) {
-    const header = /^\s+tablePermission\s+(?:'(?:[^']|'')*'|[^\s=]+)\s*(?:=(.*))?$/.exec(line);
-    if (header) {
-      written.push({ indent: indentOf(line), expression: header[1] ?? "", open: header[1] !== void 0, hasBlock: false });
-      columns = [];
-      if (permissions[written.length - 1]) permissions[written.length - 1].columnPermissions = columns;
+    if (!line.trim() || /^\s*\/\/\//.test(line)) continue;
+    if (start < 0) {
+      if (/^\s*role\s/.test(line)) start = indentOf(line);
       continue;
     }
-    if (/^\s+tablePermission\b/.test(line)) throw new Error("permissão sem tabela");
+    const level = indentOf(line) - start;
     const current = written.at(-1);
-    if (!current || !line.trim()) continue;
-    if (current.open && indentOf(line) >= current.indent + 2) {
+    if (current?.open && level >= 3) {
       current.expression += `
 ${line}`;
       continue;
     }
-    current.open = false;
-    const permission = permissions[written.length - 1];
-    const column2 = /^\s+columnPermission\s+('(?:[^']|'')*'|[^\s=]+)\s*(?:=\s*(\w+))?\s*$/.exec(line);
-    if (column2) {
-      current.hasBlock = true;
-      columns.push({ name: column2[1].replace(/^'|'$/g, "").replaceAll("''", "'"), metadataPermission: column2[2] || "" });
+    if (inside && level > inside.level && inside.kind === "free") continue;
+    const free = /^\s*(?:annotation|extendedProperty|changedProperty)\b/.test(line);
+    if (level === 1) {
+      const header = /^\s+tablePermission\s+(?:'(?:[^']|'')*'|[^\s=]+)\s*(?:=(.*))?$/.exec(line);
+      if (header) {
+        written.push({ expression: header[1] ?? "", open: header[1] !== void 0, hasBlock: false });
+        columns = [];
+        if (permissions[written.length - 1]) permissions[written.length - 1].columnPermissions = columns;
+        inside = void 0;
+        continue;
+      }
+      if (/^\s*modelPermission\s*:\s*\w+\s*$/.test(line)) {
+        canRead = true;
+        inside = { level, kind: "closed" };
+        continue;
+      }
+      if (!free && !/^\s*(?:member\s|description\s*:|lineageTag\s*:|sourceLineageTag\s*:)/.test(line)) throw new Error("linha desconhecida no papel");
+      if (current) current.open = false;
+      inside = { level, kind: "free" };
       continue;
     }
+    const permission = permissions[written.length - 1];
+    if (level < 1 || !current || !permission || inside?.level === 1) throw new Error("linha fora do lugar no papel");
+    current.open = false;
     const value = /^\s+metadataPermission\s*[:=]\s*(\w+)\s*$/.exec(line)?.[1];
-    if (!value || !permission) continue;
-    current.hasBlock = true;
-    if (columns.length) columns.at(-1).metadataPermission = value;
-    else permission.metadataPermission = value;
+    if (level === 2) {
+      const column2 = /^\s+columnPermission\s+('(?:[^']|'')*'|[^\s=]+)\s*(?:=\s*(\w+))?\s*$/.exec(line);
+      if (column2) columns.push({ name: column2[1].replace(/^'|'$/g, "").replaceAll("''", "'"), metadataPermission: column2[2] || "" });
+      else if (value) permission.metadataPermission = value;
+      else if (!free) throw new Error("linha desconhecida na permissão");
+      if (!free) current.hasBlock = true;
+      inside = { level, kind: column2 ? "column" : free ? "free" : "closed" };
+      continue;
+    }
+    if (inside?.kind !== "column" || level !== 3 || !(value || free)) throw new Error("linha desconhecida na permissão");
+    if (value) columns.at(-1).metadataPermission = value;
   }
-  const whole = written.length === permissions.length && written.every((item, index) => {
+  const whole = canRead && written.length === permissions.length && written.every((item, index) => {
     const permission = permissions[index];
     return text(permission.tableName) && withoutSpaces(item.expression) === withoutSpaces(expressionText(permission.filterExpression)) && (item.expression.trim() || item.hasBlock);
   });
   if (!whole) throw new Error("papel com permissões que não foram lidas por inteiro");
   return { ...role, tablePermissions: permissions };
 }
+var unfenceRules = (content) => content.replace(/^(\s*tablePermission[^\n=]*=)[ \t]*```[ \t]*\r?\n([\s\S]*?)\r?\n[ \t]*```[ \t]*$/gm, "$1\n$2");
 var declared = (content, kind) => content.split(/\r?\n/).filter((line) => new RegExp(`^(?:\\t| {1,4})?${kind}\\s+\\S`).test(line)).length;
 function parseTmdlFiles(files) {
   const tables = [];
@@ -28164,7 +28262,8 @@ function parseTmdlFiles(files) {
   const unreadStructure = [];
   let name = "";
   let culture = "";
-  for (const file2 of files) {
+  for (const { path, content } of files) {
+    const file2 = { path, content: unfenceRules(content) };
     const segments = file2.path.split("/");
     const baseName = segments.at(-1) || file2.path;
     const parent = segments.at(-2);
@@ -28184,9 +28283,10 @@ function parseTmdlFiles(files) {
         const found = parseRelationships2(result.nodes).map(unquoteRelationship);
         relationships.push(...found);
         readRelationships = found.length;
-        failed = !found.length && Boolean(file2.content.trim());
+        failed = result.warnings.length > 0 || !found.length && Boolean(file2.content.trim());
       }
       if (result.type === "role") {
+        if (result.warnings.length) throw new Error("papel lido com avisos");
         roles.push(...parseRoles([tmdlRole(file2.content, result.node)]));
         readRoles = 1;
       }
@@ -29232,7 +29332,7 @@ function buildTmslFromMetadata(source, name) {
   const system = (row) => (Number(row.SystemFlags) & 1) === 1;
   const tables = rows("Table").filter((row) => row.ModelID && !system(row));
   const tableById = byId("Table"), columnById = byId("Column"), queryGroupById = byId("QueryGroup"), expressionById = byId("Expression"), hierarchyById = byId("Hierarchy"), relationshipById = byId("Relationship");
-  const columnName = (id2) => {
+  const columnName2 = (id2) => {
     const row = columnById.get(Number(id2));
     return text2(row?.ExplicitName) ?? text2(row?.InferredName);
   };
@@ -29242,10 +29342,10 @@ function buildTmslFromMetadata(source, name) {
   const column2 = (row) => {
     const id2 = row.ID;
     const automatic = row.ExplicitDataType === 1 || row.ExplicitDataType === null;
-    const related = children("RelatedColumnDetails", "ColumnID", id2).flatMap((detail) => children("GroupByColumn", "RelatedColumnDetailsID", detail.ID)).map((group) => ({ groupingColumn: columnName(group.GroupingColumnID) }));
+    const related = children("RelatedColumnDetails", "ColumnID", id2).flatMap((detail) => children("GroupByColumn", "RelatedColumnDetailsID", detail.ID)).map((group) => ({ groupingColumn: columnName2(group.GroupingColumnID) }));
     return compact({
       type: row.Type === 2 ? "calculated" : row.Type === 4 ? "calculatedTableColumn" : void 0,
-      name: columnName(id2),
+      name: columnName2(id2),
       dataType: option(ENUMS.dataType, automatic ? row.InferredDataType : row.ExplicitDataType),
       isNameInferred: row.Type === 4 && !text2(row.ExplicitName) ? true : void 0,
       isDataTypeInferred: automatic && (row.Type === 2 || row.Type === 4) ? true : void 0,
@@ -29263,7 +29363,7 @@ function buildTmslFromMetadata(source, name) {
       expression: row.Type === 2 ? row.Expression ?? "" : void 0,
       formatString: text2(row.FormatString),
       isAvailableInMdx: row.IsAvailableInMDX === 0 ? false : void 0,
-      sortByColumn: row.SortByColumnID ? columnName(row.SortByColumnID) : void 0,
+      sortByColumn: row.SortByColumnID ? columnName2(row.SortByColumnID) : void 0,
       keepUniqueRows: flag(row.KeepUniqueRows),
       dataCategory: text2(row.DataCategory),
       sourceProviderType: text2(row.SourceProviderType),
@@ -29281,7 +29381,7 @@ function buildTmslFromMetadata(source, name) {
           isDefault: flag(variation.IsDefault),
           relationship: text2(relationshipById.get(Number(variation.RelationshipID))?.Name),
           defaultHierarchy: hierarchy ? { table: tableName(hierarchy.TableID), hierarchy: hierarchy.Name } : void 0,
-          defaultColumn: target ? { table: tableName(target.TableID), column: columnName(target.ID) } : void 0,
+          defaultColumn: target ? { table: tableName(target.TableID), column: columnName2(target.ID) } : void 0,
           annotations: annotations(variation.ID, OBJECT.variation)
         });
       }),
@@ -29384,7 +29484,7 @@ function buildTmslFromMetadata(source, name) {
           name: level2.Name,
           ordinal: level2.Ordinal,
           description: text2(level2.Description),
-          column: columnName(level2.ColumnID),
+          column: columnName2(level2.ColumnID),
           lineageTag: text2(level2.LineageTag),
           sourceLineageTag: text2(level2.SourceLineageTag),
           ...extras(level2.ID, OBJECT.level)
@@ -29418,7 +29518,7 @@ function buildTmslFromMetadata(source, name) {
       name: model2?.Name,
       ...captions(model2?.ID, OBJECT.model),
       tables: list3(tables, OBJECT.table, (row) => row.Name, (row) => ({
-        columns: list3(children("Column", "TableID", row.ID), OBJECT.column, (item) => columnName(item.ID)),
+        columns: list3(children("Column", "TableID", row.ID), OBJECT.column, (item) => columnName2(item.ID)),
         measures: list3(children("Measure", "TableID", row.ID), OBJECT.measure, (item) => item.Name),
         hierarchies: list3(children("Hierarchy", "TableID", row.ID), OBJECT.hierarchy, (item) => item.Name, (item) => ({ levels: list3(children("Level", "HierarchyID", item.ID), OBJECT.level, (level2) => level2.Name) }))
       }))
@@ -29452,9 +29552,9 @@ function buildTmslFromMetadata(source, name) {
         fromCardinality: option(ENUMS.cardinality, row.FromCardinality, 2),
         toCardinality: option(ENUMS.cardinality, row.ToCardinality, 1),
         fromTable: tableName(row.FromTableID),
-        fromColumn: columnName(row.FromColumnID),
+        fromColumn: columnName2(row.FromColumnID),
         toTable: tableName(row.ToTableID),
-        toColumn: columnName(row.ToColumnID),
+        toColumn: columnName2(row.ToColumnID),
         ...extras(row.ID, OBJECT.relationship)
       })),
       roles: rows("Role").map((row) => compact({
@@ -29465,7 +29565,7 @@ function buildTmslFromMetadata(source, name) {
           name: tableName(permission.TableID),
           filterExpression: text2(permission.FilterExpression),
           metadataPermission: option(ENUMS.metadataPermission, permission.MetadataPermission, 0),
-          columnPermissions: children("ColumnPermission", "TablePermissionID", permission.ID).map((item) => ({ name: columnName(item.ColumnID), metadataPermission: option(ENUMS.metadataPermission, item.MetadataPermission) ?? "default" })),
+          columnPermissions: children("ColumnPermission", "TablePermissionID", permission.ID).map((item) => ({ name: columnName2(item.ColumnID), metadataPermission: option(ENUMS.metadataPermission, item.MetadataPermission) ?? "default" })),
           ...extras(permission.ID, OBJECT.tablePermission)
         })),
         ...extras(row.ID, OBJECT.role)
@@ -29487,7 +29587,7 @@ function buildTmslFromMetadata(source, name) {
         tables: children("PerspectiveTable", "PerspectiveID", row.ID).map((item) => compact({
           name: tableName(item.TableID),
           includeAll: flag(item.IncludeAll),
-          columns: children("PerspectiveColumn", "PerspectiveTableID", item.ID).map((child) => ({ name: columnName(child.ColumnID) })),
+          columns: children("PerspectiveColumn", "PerspectiveTableID", item.ID).map((child) => ({ name: columnName2(child.ColumnID) })),
           measures: children("PerspectiveMeasure", "PerspectiveTableID", item.ID).map((child) => ({ name: byId("Measure").get(Number(child.MeasureID))?.Name })),
           hierarchies: children("PerspectiveHierarchy", "PerspectiveTableID", item.ID).map((child) => ({ name: hierarchyById.get(Number(child.HierarchyID))?.Name }))
         })),

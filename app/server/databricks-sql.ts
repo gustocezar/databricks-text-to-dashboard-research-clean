@@ -111,6 +111,8 @@ function binary(operator: string, left: Value, right: Value): Value {
   }
   if (operator === '&') throw new NotConverted('junta textos')
   if (operator === '==') throw new NotConverted('usa comparação estrita (==)')
+  // O Power BI ignora esses espaços no texto gravado; com a fórmula os trazendo, a comparação nunca bateria aqui e `<>` liberaria tudo.
+  if (type === 'string' && [left, right].some((item) => /^'(?:[^'\\]|\\.)*\s'$/.test(item.sql))) throw new NotConverted('compara com um texto que termina em espaço; tire o espaço da fórmula')
   const literal = (sql: string) => /^(?:-?\d[\d.]*|'(?:[^'\\]|\\.)+'|DATE'[^']+')$/.test(sql)
   const side = (item: { sql: string }) => {
     const value = literal(item.sql) ? item.sql : `COALESCE(${item.sql}, ${BLANK[type]})`
@@ -710,11 +712,13 @@ export class DatabricksConverter {
     const measures = this.measures.filter((measure) => measure.status === 'converted' && measure.base === base)
     if (!measures.length) return null
     const text = (value: string) => JSON.stringify(value)
-    const rich = version === '1.1'
+    const rich = version === '1.1', dimensions = this.dimensions(base)
     const lines = [
       `version: ${rich ? '1.1' : '"0.1"'}`, ...(rich ? [`comment: ${text(`Medidas do Power BI convertidas a partir da tabela ${base}. Só entram as que têm tradução.`)}`] : []),
-      `source: ${text(this.baseObject(base).replaceAll('`', ''))}`, `${rich ? 'fields' : 'dimensions'}:`,
-      ...this.dimensions(base).flatMap((item) => [`  - name: ${item.id}`, `    expr: ${text(sqlName(item.id))}`, ...(rich ? [`    display_name: ${text(item.column)}`, `    comment: ${text(`Power BI: ${item.table}[${item.column}]${item.hidden ? '. Use para ordenar.' : ''}`)}`] : [])]),
+      `source: ${text(this.baseObject(base).replaceAll('`', ''))}`,
+      // Só com medidas a seção não pode existir vazia.
+      ...(dimensions.length ? [`${rich ? 'fields' : 'dimensions'}:`] : []),
+      ...dimensions.flatMap((item) => [`  - name: ${item.id}`, `    expr: ${text(sqlName(item.id))}`, ...(rich ? [`    display_name: ${text(item.column)}`, `    comment: ${text(`Power BI: ${item.table}[${item.column}]${item.hidden ? '. Use para ordenar.' : ''}`)}`] : [])]),
       'measures:',
       ...measures.flatMap((item) => [`  - name: ${item.id}`, `    expr: ${text(item.sql!)}`, ...(rich ? [`    display_name: ${text(item.name)}`, `    comment: ${text(`Power BI: ${item.expression.replace(/\s+/g, ' ').trim()}`)}`] : [])]),
     ]
