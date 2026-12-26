@@ -1796,5 +1796,35 @@
         "event": "Apontado em revisão externa ou achado ao conferi-la, reproduzido com dados fictícios e corrigido."
       }
     ]
+  },
+  {
+    "id": "PBI-027",
+    "title": "Resposta certa da Genie ficava sem conferência pelo nome da coluna",
+    "status": "validated-local",
+    "areas": ["powerbi", "databricks"],
+    "symptoms": ["Nove de 22 respostas da Genie, com os valores certos, saíram como \"colunas com outros nomes\"."],
+    "root_cause": "Sem apelido, o Databricks devolve a medida como measure(receita), e a comparação só aceitava o nome da medida.",
+    "double_diamond": {"discover": "O notebook de teste rodou na Free Edition e listou o SQL e as colunas de cada resposta.", "define": "A coluna measure(nome) é a própria medida; outra função com o mesmo nome dentro não é.", "develop": "Ler só o formato measure(nome), com ou sem crase e com ou sem a visão na frente. sum(nome) continua sem conferência.", "deliver": "Teste com o nome real, com valor errado e com outra função."},
+    "solution": "Reconhecer measure(nome) como a medida ao alinhar as colunas.",
+    "prevention": ["Testar a comparação com os nomes de coluna que o Databricks real devolve"],
+    "evidence": ["app/server/databricks-plan.ts"],
+    "regression": ["app/server/databricks.test.ts: comparação com a Genie"],
+    "occurrences": 1,
+    "history": [{"date": "2026-12-26", "event": "Achado na primeira execução em um Databricks real, com dados fictícios, e corrigido."}]
+  },
+  {
+    "id": "PBI-028",
+    "title": "Genie aplicava o filtro do relatório em pergunta sem nenhum filtro",
+    "status": "validated-local",
+    "areas": ["powerbi", "databricks"],
+    "symptoms": ["Pergunta por mês \"sem nenhum filtro\" voltou sem o canal Teste, com receita menor que a do Power BI."],
+    "root_cause": "A instrução mandava aplicar os filtros do relatório e todos os exemplos tinham esse filtro.",
+    "double_diamond": {"discover": "A diferença entre os totais era exatamente o canal Teste.", "define": "A exceção na instrução era curta e nenhum exemplo mostrava uma consulta sem filtro.", "develop": "Escrever a exceção de forma direta e ensinar um exemplo sem filtro.", "deliver": "Teste da instrução e do exemplo. O selo já não daria essa resposta como homologada."},
+    "solution": "Exceção explícita na instrução e um exemplo sem filtro no espaço da Genie.",
+    "prevention": ["Incluir no espaço exemplos com e sem o filtro do relatório", "Repetir as perguntas depois de mudar a instrução, porque a Genie varia"],
+    "evidence": ["app/server/databricks-genie.ts"],
+    "regression": ["app/server/databricks.test.ts: Genie só recebe o que passou"],
+    "occurrences": 1,
+    "history": [{"date": "2026-12-26", "event": "Achado na primeira execução em um Databricks real, com dados fictícios, e corrigido."}]
   }
 ]

@@ -66,8 +66,9 @@ Para mostrar o selo no aplicativo, aponte `GENIE_CERTIFICATION_FILE` para o `gen
 
 ## Limites
 
-- Provado só com a Loja Fictícia, em Apache Spark local. A metric view foi testada na versão 0.1 do YAML, a que o Spark aberto lê; a 1.1 gerada para o Databricks tem as mesmas expressões, mas não foi executada.
-- Databricks, Unity Catalog e Genie reais: não testados.
+- Provado só com a Loja Fictícia, em Spark local e, em 26/12/2026, em um Databricks real (Free Edition). No Databricks: 68 de 68 consultas SQL e 22 de 22 da metric view iguais ao Power BI, regra de acesso por região conferida, e YAML 1.1 aceito com `fields:` e com `dimensions:`.
+- Genie real, 26/12/2026: 21 de 22 respostas com os números certos. Depois de corrigir a instrução sobre "sem nenhum filtro", 24 de 24, sendo duas repetições; o total geral passou a ser exemplo ensinado. A Genie pode variar: confira o selo e o filtro usado em cada resposta.
+- Não testados: dados e permissões de uma empresa, volumes grandes e a leitura do modelo no Fabric.
 - Primeiro e último valor de um texto (`MIN` e `MAX`) são convertidos na ordem alfabética sem diferenciar maiúsculas. Falta comparar com o Power BI: aceite só onde a comparação der igual.
 - Tabela em modo Import mostra os dados da última atualização. Compare logo após atualizar, ou com a versão da tabela naquele horário.
 - Os membros dos papéis não são lidos. Confira antes de dar acesso.
