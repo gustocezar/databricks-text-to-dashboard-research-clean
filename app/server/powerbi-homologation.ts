@@ -159,7 +159,7 @@ export function comparePowerBIResults(input: { original: PowerBICheckPlan; repli
     if (twin.contextHash !== check.contextHash) return outcome('divergent', `os filtros são diferentes: original com ${check.filters.join('; ') || 'nenhum filtro'}; réplica com ${twin.filters.join('; ') || 'nenhum filtro'}`)
     if (twin.dax !== check.dax) return outcome('divergent', 'os campos do visual são diferentes')
     if (source.columns !== target.columns) return outcome('divergent', 'a quantidade de colunas é diferente')
-    if (!source.rows.length && !target.rows.length) return outcome('passed', 'sem linhas nos dois lados')
+    if (!source.rows.length && !target.rows.length) return outcome('pending', 'sem linhas nos dois lados: nenhum número foi comparado')
     const columns = [...check.keys, ...check.values]
     const side = (name: string, result: PowerBIQueryResult, hash: string) => ({ adapterId: `power-bi-desktop:${name}`, executionId: `${input.executionId}:${name}`, queryHash: sha256(check.dax), contextHash: hash, columns, rows: result.rows })
     const result = reconcileIndependentTable({

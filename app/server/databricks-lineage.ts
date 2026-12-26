@@ -142,6 +142,9 @@ function readM(expression: string): Relation {
     } else if (name === 'Table.TransformColumnTypes') {
       const pairs = lists(args[1] || '')
       if (!pairs.length) throw new Unresolved('troca de tipos montada por fórmula')
+      // Com cultura, o texto "1.234,56" ou "25/12/2026" segue a regra do país; CAST leria outro valor ou daria erro.
+      const local = args[2] && args[2] !== 'null' ? pairs.find(([, type]) => !/^type (?:text|logical)$/i.test(type)) : undefined
+      if (local) throw new Unresolved(`troca de tipo com formato de país (${args[2]!.slice(0, 40)}) em ${local[0]}`)
       for (const [column, type] of pairs) {
         const cast = CASTS[type.toLowerCase()]
         if (!cast) throw new Unresolved(`tipo não traduzido: ${type}`)

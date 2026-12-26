@@ -34,6 +34,10 @@ Todas as mudanças relevantes deste projeto são registradas aqui. O versionamen
 
 ### Corrigido e limites
 
+- PBI-020: tabela ou coluna bloqueada para um papel no Power BI era ignorada, e a visão do Databricks a entregaria. Agora a visão não é gerada, com o motivo.
+- PBI-021: comparação sem nenhuma linha dos dois lados deixa de contar como igual; troca de tipo com formato de país bloqueia a origem; total de outra tabela filtrado por dimensão não gera mais SQL inválido; chaves de texto se ligam sem diferenciar maiúsculas.
+- KIT-003: a comparação visual do kit só aprova o que foi visto por inteiro. Rótulo trocado sai como diferente; exportação parcial, filtro ilegível e réplica sem foto saem como não conferidos.
+- O endereço de workspace usado em um teste e em um documento foi trocado por um fictício. O histórico do Git não foi reescrito.
 - GOV-002: retiradas de `powerbi-models/analysis` as análises de relatórios reais, com nomes de tabelas, medidas e páginas. Os documentos deixaram de citar nomes, contagens e fingerprints deles. O histórico do Git não foi reescrito.
 - KIT-002: o kit pedia para editar `config.json`. Agora tudo é pedido em tela, com listas do que a conta vê no Databricks, e as respostas ficam guardadas para a próxima vez. Permissão para gravar no Databricks é pedida a cada execução. Nomes de catálogo e esquema com hífen, antes recusados, são aceitos.
 - KIT-001: o `INICIAR.cmd`, aberto pelo PowerShell 7, ignorava a exigência de assinatura; agora para quando não consegue ler a regra.

@@ -149,7 +149,7 @@ export function compareWithPowerBI(plan: DatabricksPlan, runs: { powerbi?: Sourc
       const left = align(check, { ...reference, columns: undefined }), right = align(check, result)
       if (!left) return { status: 'pending', reason: 'o resultado do Power BI tem colunas inesperadas' }
       if (!right) return { status: 'pending', reason: 'a resposta tem colunas com outros nomes' }
-      if (!left.length && !right.length) return { status: 'passed', reason: 'sem linhas nos dois lados' }
+      if (!left.length && !right.length) return { status: 'pending', reason: 'sem linhas nos dois lados: nenhum número foi comparado' }
       const columns = [...check.keys.map((item) => `chave ${item.id}`), ...check.values.map((item) => `valor ${item.id}`)]
       const rows = (items: Cell[][]) => items.map((row) => row.map((value, index) => index < check.keys.length ? keyCell(value) : value))
       const side = (adapterId: string, query: string, items: Cell[][]) => ({ adapterId, executionId: `${adapterId}:${check.id}`, queryHash: sha256(query), contextHash: sha256(check.dax), columns, rows: rows(items) })

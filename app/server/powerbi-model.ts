@@ -128,10 +128,13 @@ function parseRelationships(value: unknown): PowerBIRelationship[] {
       fromCardinality: text(relationship.fromCardinality) || undefined,
       toCardinality: text(relationship.toCardinality) || undefined,
       crossFilteringBehavior: text(relationship.crossFilteringBehavior, 'não informado'),
+      ...(/^(?:|oneDirection)$/i.test(text(relationship.securityFilteringBehavior)) ? {} : { securityFilteringBehavior: text(relationship.securityFilteringBehavior) }),
       isActive: boolean(relationship.isActive, true),
     }
   }).filter((relationship) => relationship.fromTable && relationship.toTable)
 }
+
+const isNone = (value: unknown) => /^none$/i.test(text(value))
 
 function parseRoles(value: unknown): PowerBIRole[] {
   return asArray(value).map((item) => {
@@ -140,12 +143,16 @@ function parseRoles(value: unknown): PowerBIRole[] {
       name: text(role.name, 'Papel sem nome'),
       permissions: asArray(role.tablePermissions).map((permission) => {
         const rule = asRecord(permission)
+        const blocked = [...(isNone(rule.metadataPermission) ? ['*'] : []), ...asArray(rule.columnPermissions).map(asRecord).filter((column) => isNone(column.metadataPermission)).map((column) => text(column.name))]
         return {
           // TMSL (PBIX, PBIT e model.bim) traz a tabela em `name`; sem ela a regra de acesso sumiria em silêncio.
           table: text(rule.name || rule.tableName || rule.table),
           filterExpression: expressionText(rule.filterExpression),
+          ...(blocked.length ? { blocked } : {}),
         }
       }).filter((permission) => permission.table),
+      // Sem o campo, vale o que o Power BI Desktop grava: leitura.
+      ...(/^(?:none|refresh)$/i.test(text(role.modelPermission)) ? { noRead: true as const } : {}),
       memberCount: Array.isArray(role.members) ? role.members.length : undefined,
     }
   })
@@ -198,6 +205,25 @@ function unquoteRelationship(relationship: PowerBIRelationship): PowerBIRelation
 // O parser externo descarta a origem escrita na mesma linha, como `source = DATATABLE(...)`.
 const expandInlineSource = (content: string) => content.replace(/^([ \t]+)source[ \t]*=[ \t]*(\S[^\r\n]*)$/gm, '$1source =\n$1\t\t$2')
 
+/** O leitor de TMDL descarta a segurança por objeto. Sem ela, um papel bloqueado pareceria ter acesso total. */
+function tmdlRole(content: string, node: unknown): unknown {
+  const role = asRecord(node)
+  const permissions = asArray(role.tablePermissions).map((item) => ({ ...asRecord(item) }))
+  let index = -1
+  let columns: { name: string; metadataPermission: string }[] = []
+  for (const line of content.split(/\r?\n/)) {
+    if (/^\s+tablePermission\s/.test(line)) { index += 1; columns = []; if (permissions[index]) permissions[index]!.columnPermissions = columns; continue }
+    const column = /^\s+columnPermission\s+('(?:[^']|'')*'|[^\s=]+)\s*(?:=\s*(\w+))?\s*$/.exec(line)
+    if (column) { columns.push({ name: column[1]!.replace(/^'|'$/g, '').replaceAll("''", "'"), metadataPermission: column[2] || '' }); continue }
+    const value = /^\s+metadataPermission\s*[:=]\s*(\w+)\s*$/.exec(line)?.[1]
+    if (!value || !permissions[index]) continue
+    if (columns.length) columns.at(-1)!.metadataPermission = value
+    else permissions[index]!.metadataPermission = value
+  }
+  if (index + 1 !== permissions.length) throw new Error('papel com permissões que não foram lidas por inteiro')
+  return { ...role, tablePermissions: permissions }
+}
+
 export function parseTmdlFiles(files: { path: string; content: string }[]): PowerBIModelResult {
   const tables: PowerBITable[] = []
   const relationships: PowerBIRelationship[] = []
@@ -219,7 +245,7 @@ export function parseTmdlFiles(files: { path: string; content: string }[]): Powe
       if (result.warnings.length) warnings.push(`${file.path}: ${result.warnings.length} aviso(s) de leitura TMDL.`)
       if (result.type === 'table') tables.push(splitCalculatedColumns(parseTable(result.node)))
       if (result.type === 'relationship') relationships.push(...parseRelationships(result.nodes).map(unquoteRelationship))
-      if (result.type === 'role') roles.push(...parseRoles([result.node]))
+      if (result.type === 'role') roles.push(...parseRoles([tmdlRole(file.content, result.node)]))
       if (result.type === 'database') name ||= text(asRecord(result.node).name)
       if (result.type === 'model') culture ||= text(asRecord(result.node).culture)
     } catch {

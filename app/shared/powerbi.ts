@@ -93,12 +93,17 @@ export interface PowerBIRelationship {
   fromCardinality?: string
   toCardinality?: string
   crossFilteringBehavior: string
+  /** Só aparece quando não é o padrão (oneDirection). */
+  securityFilteringBehavior?: string
   isActive: boolean
 }
 
 export interface PowerBIRole {
   name: string
-  permissions: { table: string; filterExpression: string }[]
+  /** `blocked`: a tabela inteira ('*') ou as colunas que o papel não pode ver (segurança por objeto). */
+  permissions: { table: string; filterExpression: string; blocked?: string[] }[]
+  /** Só aparece quando o papel não pode ler o modelo. */
+  noRead?: true
   memberCount?: number
 }
 
