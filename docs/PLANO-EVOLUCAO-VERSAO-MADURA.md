@@ -8,25 +8,25 @@
 
 > Este plano consolida as pendências atuais e aponta para os roteiros detalhados. Ele não substitui as evidências históricas nem altera seus resultados. O projeto continua sendo um MVP controlado até que os gates aplicáveis sejam executados e aprovados.
 
-> **Decisão do proprietário (25/12/2026):** a versão madura termina com **um relatório piloto** em `approved-scope`. A seção 6 separa o que esse encerramento exige do que vem depois. As ondas 2 e 4 e a migração dos outros três relatórios continuam planejadas, mas não bloqueiam a versão. A `main` está em `b8eadf3`; a lista de trabalho atual está em `TODO.md`.
+> **Decisão do proprietário (25/12/2026):** a versão madura termina com **um relatório piloto** em `approved-scope`. A seção 6 separa o que esse encerramento exige do que vem depois. As ondas 2 e 4 e a migração dos outros três relatórios continuam planejadas, mas não bloqueiam a versão. A `main` está em `634f547`; a lista de trabalho atual está em `TODO.md`.
 
 ## 1. Consolidação Git até o PR #11
 
 A branch `feat/p1-session-resilience-harness` contém o trabalho local que ainda precisa ser integrado à `main`:
 
-- `80654e4` — hardening P1, candidato Redis, fixtures de falhas e reconciliação tabular independente;
-- `48ad624` — handoff Power BI as Code e matriz Windows/macOS/MCP;
+- `28d24fd` — hardening P1, candidato Redis, fixtures de falhas e reconciliação tabular independente;
+- `e550778` — handoff Power BI as Code e matriz Windows/macOS/MCP;
 - este plano executivo e sua referência no README.
 
-A regressão registrada para `80654e4` aprovou **197/197 testes**, 34 registros de histórico, lint, build e `npm audit` sem vulnerabilidades conhecidas. A validação foi repetida neste ciclo sobre o mesmo código, com o mesmo resultado: **197/197 testes**, 34 registros válidos, lint e build aprovados e zero vulnerabilidades conhecidas; permanece apenas o aviso de chunk acima de 500 kB. Esse resultado é local e não representa deploy, aceite multiusuário ou aprovação dos casos reais P1. O CI do commit do PR continua obrigatório antes do merge.
+A regressão registrada para `28d24fd` aprovou **197/197 testes**, 34 registros de histórico, lint, build e `npm audit` sem vulnerabilidades conhecidas. A validação foi repetida neste ciclo sobre o mesmo código, com o mesmo resultado: **197/197 testes**, 34 registros válidos, lint e build aprovados e zero vulnerabilidades conhecidas; permanece apenas o aviso de chunk acima de 500 kB. Esse resultado é local e não representa deploy, aceite multiusuário ou aprovação dos casos reais P1. O CI do commit do PR continua obrigatório antes do merge.
 
-Os PRs #1 a #4 já foram mesclados. O PR #5 integrou este trabalho à `main` no merge commit `275f0a4a59c0bbe0616d51f0acbefd62eefdf8f6`, após os checks `testar` e `dry-run-e-contratos` passarem. Os workflows `Validar aplicativo` e `Validar experimento Graph Engine` também passaram no push da `main`. As cinco branches integradas foram removidas localmente e no remoto; restou somente `main`, sincronizada com `origin/main`. Este fechamento cobre Git e CI, não os aceites reais pendentes.
+Os PRs #1 a #4 já foram mesclados. O PR #5 integrou este trabalho à `main` no merge commit `c7ed1b0e32395f08db92af23f8441160712133fa`, após os checks `testar` e `dry-run-e-contratos` passarem. Os workflows `Validar aplicativo` e `Validar experimento Graph Engine` também passaram no push da `main`. As cinco branches integradas foram removidas localmente e no remoto; restou somente `main`, sincronizada com `origin/main`. Este fechamento cobre Git e CI, não os aceites reais pendentes.
 
-Em 23/12/2026, o PR **#8** integrou o Power BI as Code P0 e o escopo obrigatório do piloto no merge `7603d67`. O check `testar` passou no PR e o workflow `Validar aplicativo` passou na `main` no run `51402110608`; a branch integrada foi removida. O run apresentou somente o aviso de depreciação do Node.js 20 nas actions, sem falha. Isso não altera os estados `not-run` de Windows, Desktop, DAX, números reais e RLS/OLS.
+Em 23/12/2026, o PR **#8** integrou o Power BI as Code P0 e o escopo obrigatório do piloto no merge `1a4a367`. O check `testar` passou no PR e o workflow `Validar aplicativo` passou na `main` no run `51402110608`; a branch integrada foi removida. O run apresentou somente o aviso de depreciação do Node.js 20 nas actions, sem falha. Isso não altera os estados `not-run` de Windows, Desktop, DAX, números reais e RLS/OLS.
 
-O PR **#9** integrou o fluxo guiado Power BI no merge `651a06b`, com 212 testes, lint, build, auditoria e aceite Chrome local aprovados. A frente seguinte acrescentou ENV-09/Docker Linux/arm64 e três testes de identificação de cenário, totalizando 215 testes no macOS e no container. Os workflows `Validar aplicativo` e `Validar experimento Graph Engine` passaram na `main` nos runs `51407570089` e `51407570038`. O teste de usabilidade com pessoas continua `not-run`; o roteiro Windows/Desktop e o protocolo de observação estão em `docs/ROTEIRO-VALIDACAO-EXTERNA.md`.
+O PR **#9** integrou o fluxo guiado Power BI no merge `f74a7e4`, com 212 testes, lint, build, auditoria e aceite Chrome local aprovados. A frente seguinte acrescentou ENV-09/Docker Linux/arm64 e três testes de identificação de cenário, totalizando 215 testes no macOS e no container. Os workflows `Validar aplicativo` e `Validar experimento Graph Engine` passaram na `main` nos runs `51407570089` e `51407570038`. O teste de usabilidade com pessoas continua `not-run`; o roteiro Windows/Desktop e o protocolo de observação estão em `docs/ROTEIRO-VALIDACAO-EXTERNA.md`.
 
-O PR **#10** integrou os gates de ambiente no merge `06dc7e2`. O PR **#11** acrescentou o workflow Windows e aprovou ENV-01 no run `51461070692`, com 216 testes, lint, build, auditoria e P0 sintético, sem MCP ou Desktop.
+O PR **#10** integrou os gates de ambiente no merge `39b3d2a`. O PR **#11** acrescentou o workflow Windows e aprovou ENV-01 no run `51461070692`, com 216 testes, lint, build, auditoria e P0 sintético, sem MCP ou Desktop.
 
 ## 2. O que já está pronto e não deve ser refeito
 
@@ -45,9 +45,9 @@ Nenhum desses itens deve ser apresentado como cobertura universal de Genie, DAX,
 
 | Prioridade | Frente | Pendência restante | Estado atual | Gate para concluir |
 |---|---|---|---|---|
-| P0 | Consolidação da release | Integrar o hardening e os planos à `main`, com CI e higiene de branches | `done` — PR #5 / `275f0a4` | PR mesclado, checks verdes, `main` local/remota sincronizada e branches mescladas removidas |
+| P0 | Consolidação da release | Integrar o hardening e os planos à `main`, com CI e higiene de branches | `done` — PR #5 / `c7ed1b0` | PR mesclado, checks verdes, `main` local/remota sincronizada e branches mescladas removidas |
 | P0 | Aceite P1 real | Executar os casos da matriz P1 que o piloto usa; os demais ficam para depois | `not-run`/`blocked` por caso | Casos obrigatórios aprovados; bloqueios explícitos; nenhum teste simulado promovido a real |
-| P0 | CI da release | Confirmar workflows de app e experimentos no commit integrado | `passed` no merge `275f0a4` | Jobs concluídos com comandos corretos, sem falhas ocultas ou recursos criados |
+| P0 | CI da release | Confirmar workflows de app e experimentos no commit integrado | `passed` no merge `c7ed1b0` | Jobs concluídos com comandos corretos, sem falhas ocultas ou recursos criados |
 | Depois da versão | GOV-001 | Store real, duas réplicas, reinício, revogação, três identidades e auditoria | `validated-local` com simulação | Provedor/topologia aprovados e matriz real completa, sem fallback inseguro |
 | P0 | PBI-005 | Adaptadores governados de origem/destino e reconciliação real no recorte | `validated-local` somente comparador | Aquisição independente, mesma baseline/contexto e números reconciliados sem cópia |
 | P1 | Power BI as Code | Completar o que o piloto exigir (filtros, temas e interações novos) | P0 e P2 integrados nos PRs #8 e #14 | Windows e Desktop aprovados com dados sintéticos; falta o relatório do piloto |
@@ -144,7 +144,7 @@ Whyloom é o candidato preferencial, não uma dependência adotada. Manter os ga
 ## 5. Dependências e caminho crítico
 
 ```text
-Prova com dados fictícios em Databricks de teste
+Prova com dados fictícios em Databricks de teste (feita em 26/12/2026)
         ↓
 Kit no computador do trabalho, com um relatório
         ↓

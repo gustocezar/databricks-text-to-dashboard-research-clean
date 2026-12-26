@@ -1,8 +1,8 @@
 # TODO — continuação por outra LLM
 
-**Atualizado em:** 25 de dezembro de 2026
+**Atualizado em:** 26 de dezembro de 2026
 
-**Base de referência:** `main` em `b8eadf3`, com os PRs #1 a #21 mesclados
+**Base de referência:** `main` em `634f547`, com os PRs #1 a #24 mesclados
 
 **Decisão do proprietário (25/12/2026):** a versão madura termina com **um relatório piloto aprovado**, no gate da seção 4. Os outros três relatórios, o uso por várias pessoas (GOV-001) e a campanha Graphify/Whyloom são etapas seguintes e não bloqueiam esse encerramento.
 
@@ -19,22 +19,22 @@ O código é a fonte definitiva. Documentos antigos preservam histórico; não r
 
 ## 2. Baseline confirmada
 
-- `main` em `b8eadf3`: workflows `testar` e `dry-run-e-contratos` aprovados. No PR **#21**, **289/289 testes** e as 33 situações do kit passaram no Windows.
-- Entregue desde o PR #11: Dockerfile (#12), achados AUD-05/10/11/12 (#13), gerador Power BI ampliado (#14), recriação a partir do PBIX e conversão para o Databricks (#15 e #16), kit para o computador do trabalho (#17 a #19) e correções do parecer externo (#20 e #21).
+- `main` em `634f547`: workflows `testar` e `dry-run-e-contratos` aprovados. O PR **#24** registra 290 testes aprovados e 1 pulado, com lint e build sem erro.
+- Entregue desde o PR #11: Dockerfile (#12), achados AUD-05/10/11/12 (#13), gerador Power BI ampliado (#14), recriação a partir do PBIX e conversão para o Databricks (#15 e #16), kit para o computador do trabalho (#17 a #19) e correções dos pareceres externos (#20, #21 e #23), critério de encerramento (#22) e prova no Databricks de teste com ajustes da Genie (#24).
 - Tudo isso foi provado com dados fictícios. Em 26/12/2026 o SQL, a metric view e a Genie também passaram em um Databricks real de teste (Free Edition). Power BI publicado e dados reais continuam `not-run`.
 
 **Histórico dos primeiros PRs:**
 
 - Regressão da `main` após o P0 Power BI as Code: **206/206 testes**, 34 registros válidos, lint e build aprovados, `npm audit` com zero vulnerabilidades conhecidas.
-- PR **#11**, branch `ci/powerbi-windows-env01`, commit `4a5216e`: ENV-01 `passed` em runner Windows do GitHub Actions no run `51461070692`, com **216/216 testes**, nenhum pulado, lint, build, auditoria com zero vulnerabilidades conhecidas e P0 sintético aprovados, sem MCP ou Desktop. A primeira execução (`51435811161`) falhou com 213/216 por premissas do harness, corrigidas sem alterar o produto (CI-002).
-- PR **#10** mesclado em `06dc7e2`, branch `chore/powerbi-environment-gates`: **215/215 testes**, 34 registros válidos, lint, build e auditoria com zero vulnerabilidades conhecidas no macOS e no Docker Linux/arm64; seleção de cenário validada e P0 aprovado em ENV-03 e ENV-09.
-- PR **#9** mesclado em `651a06b`: **212/212 testes**, lint, build e auditoria aprovados; aceite Chrome do fluxo guiado em 1440/375 px sem overflow ou erros de console/HTTP. Os workflows `Validar aplicativo` e `Validar experimento Graph Engine` passaram na `main` nos runs `51407570089` e `51407570038`. Não houve deploy nem teste de usabilidade com pessoas.
-- PR **#8** mesclado em `7603d67`; check `testar` aprovado no PR e workflow `Validar aplicativo` aprovado na `main` no run `51402110608`.
+- PR **#11**, branch `ci/powerbi-windows-env01`, commit `e39e38d`: ENV-01 `passed` em runner Windows do GitHub Actions no run `51461070692`, com **216/216 testes**, nenhum pulado, lint, build, auditoria com zero vulnerabilidades conhecidas e P0 sintético aprovados, sem MCP ou Desktop. A primeira execução (`51435811161`) falhou com 213/216 por premissas do harness, corrigidas sem alterar o produto (CI-002).
+- PR **#10** mesclado em `39b3d2a`, branch `chore/powerbi-environment-gates`: **215/215 testes**, 34 registros válidos, lint, build e auditoria com zero vulnerabilidades conhecidas no macOS e no Docker Linux/arm64; seleção de cenário validada e P0 aprovado em ENV-03 e ENV-09.
+- PR **#9** mesclado em `f74a7e4`: **212/212 testes**, lint, build e auditoria aprovados; aceite Chrome do fluxo guiado em 1440/375 px sem overflow ou erros de console/HTTP. Os workflows `Validar aplicativo` e `Validar experimento Graph Engine` passaram na `main` nos runs `51407570089` e `51407570038`. Não houve deploy nem teste de usabilidade com pessoas.
+- PR **#8** mesclado em `1a4a367`; check `testar` aprovado no PR e workflow `Validar aplicativo` aprovado na `main` no run `51402110608`.
 - Não há deploy, provisionamento, MCP, campanha ou aceite multiusuário real associado a esta baseline. A escrita Power BI ocorreu somente em cópias da fixture sintética local, sem Desktop, execução DAX ou relatórios reais.
 
 ## 3. P0 PBIP as Code sintético — integrado
 
-**Estado:** `merged` no PR #8 / `7603d67`; `validated-local` em ENV-03/macOS, sem MCP/Desktop
+**Estado:** `merged` no PR #8 / `1a4a367`; `validated-local` em ENV-03/macOS, sem MCP/Desktop
 
 **Objetivo concluído nesta fatia:** adicionar uma medida e um cartão em uma cópia de fixture PBIP, sem MCP, sem Desktop e sem relatórios reais. Também foi coberta atualização de expressão de medida original em linha única.
 
@@ -56,7 +56,7 @@ O código é a fonte definitiva. Documentos antigos preservam histórico; não r
 
 ## 3.1 Fluxo guiado Power BI — validado localmente
 
-**Estado:** `merged` no PR **#9** / `651a06b`; `validated-local`, sem deploy
+**Estado:** `merged` no PR **#9** / `f74a7e4`; `validated-local`, sem deploy
 
 - [x] Dividir acesso, estratégia, escopo, aprimoramentos condicionais, layout, simulação e revisão.
 - [x] Bloquear etapas futuras, permitir retorno e exigir confirmação antes de gerar.
@@ -134,4 +134,4 @@ Os itens marcados **depois da versão** não bloqueiam o encerramento.
 
 ## 7. Prompt curto para a próxima LLM
 
-> Leia `AGENTS.md`, `TODO.md` e `docs/ROTEIRO-VALIDACAO-EXTERNA.md`. A `main` está em `b8eadf3`, com os PRs #1 a #21 mesclados; não refaça o que eles entregaram. A versão madura termina com um relatório piloto em `approved-scope`, conforme a seção 4: original, novo Power BI e React/HTML reconciliados com a origem. Outros relatórios, GOV-001 e a campanha Whyloom ficam para depois. O próximo passo é a prova em um Databricks de teste com dados fictícios e, em seguida, o kit no computador do trabalho. Não use relatórios reais, MCP, nuvem ou deploy sem autorização específica, e nunca leve dados ou nomes dos relatórios reais ao Git.
+> Leia `AGENTS.md`, `TODO.md` e `docs/ROTEIRO-VALIDACAO-EXTERNA.md`. A `main` está em `634f547`, com os PRs #1 a #24 mesclados; não refaça o que eles entregaram. A versão madura termina com um relatório piloto em `approved-scope`, conforme a seção 4: original, novo Power BI e React/HTML reconciliados com a origem. Outros relatórios, GOV-001 e a campanha Whyloom ficam para depois. A prova em um Databricks de teste com dados fictícios já passou. O próximo passo é o responsável rodar o kit no computador do trabalho, com um relatório só. Não use relatórios reais, MCP, nuvem ou deploy sem autorização específica, e nunca leve dados ou nomes dos relatórios reais ao Git.
