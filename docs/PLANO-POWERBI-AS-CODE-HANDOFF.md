@@ -317,7 +317,7 @@ Mínimo obrigatório:
 - [ ] README e documentação atualizados com o que passou, falhou, foi bloqueado e não executado.
 - [ ] Regressões existentes, lint, build e auditoria de dependências aprovados após a implementação.
 
-Os cenários MCP podem permanecer opcionais/bloqueados sem impedir o caminho sem MCP, mas sua indisponibilidade e a falta de cobertura devem aparecer no relatório. A comparação completa com PBI-A/B/C/D não pode ser chamada de concluída enquanto qualquer um dos quatro estiver `not-run`; um piloto restrito pode ser aprovado somente com escopo e exclusões formais, incluindo a reconciliação origem × novo Power BI × React/HTML.
+Os cenários MCP podem permanecer opcionais/bloqueados sem impedir o caminho sem MCP, mas sua indisponibilidade e a falta de cobertura devem aparecer no relatório. Pela decisão do proprietário de 25/12/2026, um relatório piloto aprovado basta para encerrar a versão; os outros três vêm depois. A comparação completa com PBI-A/B/C/D não pode ser chamada de concluída enquanto qualquer um dos quatro estiver `not-run`; um piloto restrito pode ser aprovado somente com escopo e exclusões formais, incluindo a reconciliação origem × novo Power BI × React/HTML.
 
 ## 12. Formato obrigatório das evidências
 

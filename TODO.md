@@ -1,8 +1,10 @@
 # TODO — continuação por outra LLM
 
-**Atualizado em:** 23 de dezembro de 2026
+**Atualizado em:** 25 de dezembro de 2026
 
-**Base de referência:** `main` em `06dc7e2`, com os gates de ambiente integrados pelo PR **#10**; frente atual no PR **#11**, branch `ci/powerbi-windows-env01`, commit `4a5216e`
+**Base de referência:** `main` em `b8eadf3`, com os PRs #1 a #21 mesclados
+
+**Decisão do proprietário (25/12/2026):** a versão madura termina com **um relatório piloto aprovado**, no gate da seção 4. Os outros três relatórios, o uso por várias pessoas (GOV-001) e a campanha Graphify/Whyloom são etapas seguintes e não bloqueiam esse encerramento.
 
 ## 1. Leitura obrigatória, nesta ordem
 
@@ -17,7 +19,12 @@ O código é a fonte definitiva. Documentos antigos preservam histórico; não r
 
 ## 2. Baseline confirmada
 
-- PRs #1 a #10 mesclados; branches de trabalho integradas encerradas.
+- `main` em `b8eadf3`: workflows `testar` e `dry-run-e-contratos` aprovados. No PR **#21**, **289/289 testes** e as 33 situações do kit passaram no Windows.
+- Entregue desde o PR #11: Dockerfile (#12), achados AUD-05/10/11/12 (#13), gerador Power BI ampliado (#14), recriação a partir do PBIX e conversão para o Databricks (#15 e #16), kit para o computador do trabalho (#17 a #19) e correções do parecer externo (#20 e #21).
+- Tudo isso foi provado com dados fictícios. Power BI publicado, Databricks e Genie reais continuam `not-run` neste ciclo.
+
+**Histórico dos primeiros PRs:**
+
 - Regressão da `main` após o P0 Power BI as Code: **206/206 testes**, 34 registros válidos, lint e build aprovados, `npm audit` com zero vulnerabilidades conhecidas.
 - PR **#11**, branch `ci/powerbi-windows-env01`, commit `4a5216e`: ENV-01 `passed` em runner Windows do GitHub Actions no run `51461070692`, com **216/216 testes**, nenhum pulado, lint, build, auditoria com zero vulnerabilidades conhecidas e P0 sintético aprovados, sem MCP ou Desktop. A primeira execução (`51435811161`) falhou com 213/216 por premissas do harness, corrigidas sem alterar o produto (CI-002).
 - PR **#10** mesclado em `06dc7e2`, branch `chore/powerbi-environment-gates`: **215/215 testes**, 34 registros válidos, lint, build e auditoria com zero vulnerabilidades conhecidas no macOS e no Docker Linux/arm64; seleção de cenário validada e P0 aprovado em ENV-03 e ENV-09.
@@ -82,9 +89,20 @@ Power BI original + fontes governadas
 - [ ] Homologar estrutura, valores, visuais, interações, refresh, RLS/OLS e desempenho no escopo escolhido; ausências ficam `pending`/`blocked`.
 - [ ] Registrar baseline, changeset, hashes, lineage, screenshots locais sanitizadas, aprovação e rollback sem publicar dados empresariais.
 
-**Gate único de conclusão:** `approved-scope` somente quando as três representações aplicáveis estiverem reconciliadas e todas as divergências tiverem sido corrigidas ou formalmente excluídas do escopo. O cartão P0 atual, o gêmeo sintético e a reconciliação por JSON manual não fecham este piloto.
+**Gate único de conclusão da versão madura:** um relatório em `approved-scope`, somente quando as três representações aplicáveis estiverem reconciliadas e todas as divergências tiverem sido corrigidas ou formalmente excluídas do escopo. O cartão P0 atual, o gêmeo sintético e a reconciliação por JSON manual não fecham este piloto.
 
-## 5. Fila posterior — não começar junto com NEXT-01
+### Ordem até o piloto
+
+1. Provar em um Databricks de teste, com dados fictícios, a criação das visões e da metric view geradas pelo projeto.
+2. Rodar o `kit-databricks` no computador do trabalho com um relatório só, pelo próprio responsável, e registrar quantos itens saem iguais, diferentes e não conferidos.
+3. Aprovar as medidas, as tabelas e a página do piloto, inclusive as adições exigidas acima.
+4. Corrigir as diferenças, repetir a comparação e registrar o aceite.
+
+O teste de usabilidade com pessoas (seção 3.1) continua pendente e pode correr em paralelo.
+
+## 5. Fila de trabalho
+
+Os itens marcados **depois da versão** não bloqueiam o encerramento.
 
 | Item | Estado | Condição |
 |---|---|---|
@@ -98,13 +116,13 @@ Power BI original + fontes governadas
 | Criar filtros, temas e interações novos por código | `not-run` | A réplica copia os existentes; o escritor ainda não cria novos |
 | Fluxo guiado e retomada por JSON | `validated-local` | Gates, rascunho e responsividade aprovados; teste com pessoas não técnicas e persistência governada continuam `not-run` |
 | Piloto origem × Power BI × React/HTML | `not-run` | Escopo da seção 4 com dados reais governados e reconciliação independente |
-| MCP local/hospedado e MCP bloqueado | `not-run` | Cenário isolado, versão/EULA revisadas |
+| MCP local/hospedado e MCP bloqueado — **depois da versão** | `not-run` | Cenário isolado, versão/EULA revisadas |
 | Matriz real P1 | `not-run`/`blocked` por caso | Candidato e ambiente autorizados |
-| GOV-001 real | `validated-local` apenas com simulação | Provedor, duas réplicas e três identidades autorizados |
+| GOV-001 real — **depois da versão** | `validated-local` apenas com simulação | Provedor, duas réplicas e três identidades autorizados |
 | PBI-005 real | `validated-local` apenas comparador | Adaptadores independentes autorizados |
-| PBI-A/B/C/D | `not-run` | Somente cópias PBIP depois do gate sintético |
-| Whyloom G04–C6 | `blocked`/`not-run` | Autorizações de smoke, cleanup e campanha |
-| Arquivos acima de 100 MB | `not-run` | Spike separado de arquitetura local/streaming |
+| Outros três relatórios — **depois da versão** | `not-run` | Somente cópias, depois do piloto em `approved-scope` |
+| Whyloom G04–C6 — **depois da versão** | `blocked`/`not-run` | Autorizações de smoke, cleanup e campanha |
+| Arquivos acima de 100 MB — **depois da versão**, salvo se o piloto exigir | `not-run` | Spike separado de arquitetura local/streaming |
 
 ## 6. Regras de parada e handoff
 
@@ -116,4 +134,4 @@ Power BI original + fontes governadas
 
 ## 7. Prompt curto para a próxima LLM
 
-> Leia `AGENTS.md`, `TODO.md`, `docs/POWERBI-AS-CODE-EVIDENCIAS.md` e `docs/ROTEIRO-VALIDACAO-EXTERNA.md`. O P0 ENV-03 está integrado na `main` pelo PR #8 e o fluxo guiado pelo PR #9/`651a06b`, com CI verde; não os reescreva. O PR #10/`06dc7e2` integrou seleção de cenário, roteiros externos e ENV-09/Docker Linux/arm64. O PR #11, branch `ci/powerbi-windows-env01`, acrescenta o workflow Windows e aprovou ENV-01 com 216 testes; confira a CI e obtenha autorização antes de merge. Teste de usabilidade com pessoas continua pendente. O próximo gate técnico é ENV-06 Windows + Desktop; Docker e o runner Windows não o substituem. O piloto final exige novo Power BI + React/HTML reconciliados com a origem conforme a seção 4. Não use relatórios reais, MCP, nuvem ou deploy sem autorização específica.
+> Leia `AGENTS.md`, `TODO.md` e `docs/ROTEIRO-VALIDACAO-EXTERNA.md`. A `main` está em `b8eadf3`, com os PRs #1 a #21 mesclados; não refaça o que eles entregaram. A versão madura termina com um relatório piloto em `approved-scope`, conforme a seção 4: original, novo Power BI e React/HTML reconciliados com a origem. Outros relatórios, GOV-001 e a campanha Whyloom ficam para depois. O próximo passo é a prova em um Databricks de teste com dados fictícios e, em seguida, o kit no computador do trabalho. Não use relatórios reais, MCP, nuvem ou deploy sem autorização específica, e nunca leve dados ou nomes dos relatórios reais ao Git.

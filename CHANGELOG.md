@@ -34,6 +34,7 @@ Todas as mudanças relevantes deste projeto são registradas aqui. O versionamen
 
 ### Corrigido e limites
 
+- Critério de encerramento: por decisão do proprietário em 25/12/2026, a versão madura termina com um relatório piloto aprovado. `TODO.md` e os planos separam o que é exigido do que vem depois.
 - KIT-004: o kit configura o proxy da empresa antes do login, avisa quando está em pasta de rede, só de leitura ou dentro do ZIP e lê respostas grandes no PowerShell 5.1. Falta testar em uma rede com proxy de verdade.
 - PBI-022: `powerbi:consultar`, `powerbi:modelos` e `powerbi:homologar` respeitam a regra de scripts do Windows, sem `Bypass`.
 - PBI-023: o selo da Genie reconhece o exemplo ensinado com outro filtro como recorte novo e é rebaixado quando o resultado vem cortado.
