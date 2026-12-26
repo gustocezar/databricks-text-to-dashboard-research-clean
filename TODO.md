@@ -21,7 +21,7 @@ O código é a fonte definitiva. Documentos antigos preservam histórico; não r
 
 - `main` em `b8eadf3`: workflows `testar` e `dry-run-e-contratos` aprovados. No PR **#21**, **289/289 testes** e as 33 situações do kit passaram no Windows.
 - Entregue desde o PR #11: Dockerfile (#12), achados AUD-05/10/11/12 (#13), gerador Power BI ampliado (#14), recriação a partir do PBIX e conversão para o Databricks (#15 e #16), kit para o computador do trabalho (#17 a #19) e correções do parecer externo (#20 e #21).
-- Tudo isso foi provado com dados fictícios. Power BI publicado, Databricks e Genie reais continuam `not-run` neste ciclo.
+- Tudo isso foi provado com dados fictícios. Em 26/12/2026 o SQL, a metric view e a Genie também passaram em um Databricks real de teste (Free Edition). Power BI publicado e dados reais continuam `not-run`.
 
 **Histórico dos primeiros PRs:**
 
@@ -93,7 +93,7 @@ Power BI original + fontes governadas
 
 ### Ordem até o piloto
 
-1. Provar em um Databricks de teste, com dados fictícios, a criação das visões e da metric view geradas pelo projeto.
+1. **Feito em 26/12/2026.** Provar em um Databricks de teste, com dados fictícios, a criação das visões e da metric view geradas pelo projeto (resultado em `docs/POWERBI-LINHAGEM-SQL-E-GENIE.md`).
 2. Rodar o `kit-databricks` no computador do trabalho com um relatório só, pelo próprio responsável, e registrar quantos itens saem iguais, diferentes e não conferidos.
 3. Aprovar as medidas, as tabelas e a página do piloto, inclusive as adições exigidas acima.
 4. Corrigir as diferenças, repetir a comparação e registrar o aceite.

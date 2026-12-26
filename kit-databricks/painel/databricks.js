@@ -4140,13 +4140,14 @@ function buildGenieSpace(plan, certified, reportFilters) {
   const identifier2 = (name) => `${plan.target.catalog}.${plan.target.schema}.${name}`;
   const left = plan.measures.filter((measure) => measure.status !== "converted");
   const visuals = certified.filter((check2) => check2.kind === "visual");
-  const examples = visuals.filter((_check2, index) => index % 2 === 0);
+  const unfiltered = certified.find((check2) => check2.kind !== "visual" && !check2.filters.length);
+  const examples = [...visuals.filter((_check2, index) => index % 2 === 0), ...unfiltered ? [unfiltered] : []];
   const benchmarks = certified.filter((check2) => !examples.includes(check2));
   const instructions = [
     `Este espaço responde sobre o relatório "${plan.report}", convertido do Power BI.`,
     "Use somente as metric views deste espaço. Calcule medidas apenas com MEASURE(nome_da_medida); não refaça a conta com SUM, COUNT ou outra agregação.",
     "Devolva as colunas com o nome da dimensão ou da medida usada, sem apelido.",
-    ...reportFilters.length ? [`O relatório original sempre aplica: ${reportFilters.join("; ")}. Aplique também, a menos que a pessoa peça sem filtro, e diga na resposta qual filtro foi usado.`] : [],
+    ...reportFilters.length ? [`O relatório original sempre aplica: ${reportFilters.join("; ")}. Aplique também e diga na resposta qual filtro foi usado. Exceção: se a pergunta disser "sem filtro" ou "sem nenhum filtro", não aplique nenhum deles, nem em parte, mesmo que os exemplos apliquem.`] : [],
     ...left.length ? [`Estas medidas do Power BI não estão disponíveis aqui: ${left.map((item) => item.name).join(", ")}. Se pedirem uma delas, diga que ela não foi convertida e não a calcule de outra forma.`] : [],
     "Quando a pergunta pedir algo que as medidas e dimensões não cobrem, diga isso. Não estime."
   ];
@@ -25818,7 +25819,7 @@ var keyCell = (value) => {
 function align(check2, result) {
   const expected = [...check2.keys.map((item) => [item.id, slug(item.name)]), ...check2.values.map((item, index) => [item.id, slug(item.name), `v${index + 1}`])];
   if (!Array.isArray(result.columns)) return result.rows.every((row) => row.length === expected.length) ? result.rows : null;
-  const names = result.columns.map((name) => slug(name));
+  const names = result.columns.map((name) => slug(/^\s*measure\s*\(\s*(?:.*\.)?([^().]+?)\s*\)\s*$/i.exec(name)?.[1] ?? name));
   const order = expected.map((options) => names.findIndex((name) => options.includes(name)));
   return order.includes(-1) || new Set(order).size !== order.length ? null : result.rows.map((row) => order.map((index) => row[index] ?? null));
 }

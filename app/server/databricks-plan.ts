@@ -127,7 +127,8 @@ const keyCell = (value: Cell): Cell => {
 function align(check: DatabricksCheck, result: TableResult): Cell[][] | null {
   const expected = [...check.keys.map((item) => [item.id, slug(item.name)]), ...check.values.map((item, index) => [item.id, slug(item.name), `v${index + 1}`])]
   if (!Array.isArray(result.columns)) return result.rows.every((row) => row.length === expected.length) ? result.rows : null
-  const names = result.columns.map((name) => slug(name))
+  // Sem apelido, o Databricks devolve a medida como `measure(receita)`: é a própria medida, não outra conta.
+  const names = result.columns.map((name) => slug(/^\s*measure\s*\(\s*(?:.*\.)?([^().]+?)\s*\)\s*$/i.exec(name)?.[1] ?? name))
   const order = expected.map((options) => names.findIndex((name) => options.includes(name)))
   return order.includes(-1) || new Set(order).size !== order.length ? null : result.rows.map((row) => order.map((index) => row[index] ?? null))
 }

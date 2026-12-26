@@ -307,6 +307,10 @@ test('comparação usa o Power BI como referência e nunca aprova o que não rod
   // A Genie pode inverter colunas; com outro nome não há como saber o que é cada número.
   assert.equal(outcome(undefined, { id, columns: ['Pedidos', 'Canal'], rows: [[101, 'Balcão'], [100, 'Telefone']] }).genie.status, 'passed')
   assert.equal(outcome(undefined, { id, columns: ['total', 'Canal'], rows: [[101, 'Balcão'], [100, 'Telefone']] }).genie.status, 'pending')
+  // Sem apelido, o Databricks real devolve `measure(pedidos)`. Outra conta com o mesmo nome dentro não vale.
+  for (const name of ['measure(pedidos)', 'MEASURE(`pedidos`)', 'measure(metricas_vendas.pedidos)']) assert.equal(outcome(undefined, { id, columns: ['vendas_canal', name], rows: [['Balcão', 101], ['Telefone', 100]] }).genie.status, 'passed')
+  assert.equal(outcome(undefined, { id, columns: ['vendas_canal', 'measure(pedidos)'], rows: [['Balcão', 101], ['Telefone', 99]] }).genie.status, 'divergent')
+  assert.equal(outcome(undefined, { id, columns: ['vendas_canal', 'sum(pedidos)'], rows: [['Balcão', 101], ['Telefone', 100]] }).genie.status, 'pending')
 })
 
 test('Genie só recebe o que passou, no formato exigido, e o selo depende do SQL', () => {
@@ -325,6 +329,13 @@ test('Genie só recebe o que passou, no formato exigido, e o selo depende do SQL
   }
   assert.equal(space.instructions.text_instructions.length, 1)
   assert.match(space.instructions.text_instructions[0].content.join(''), /Posição da Loja/)
+  assert.match(space.instructions.text_instructions[0].content.join(''), /sem nenhum filtro", não aplique nenhum deles/)
+  // Um exemplo sem filtro entra no espaço e sai das provas.
+  const semFiltro = plan.checks.find((item) => item.id === 'medidas/total/metric-view')!
+  const comExemplo = JSON.parse(buildGenieSpace(plan, [...certified, semFiltro], []).serialized_space)
+  const pergunta = (item: { question: string[] }) => /sem nenhum filtro/.test(item.question[0]!)
+  assert.equal(comExemplo.instructions.example_question_sqls.filter(pergunta).length, 1)
+  assert.equal(comExemplo.benchmarks.questions.filter(pergunta).length, 0)
   // O arquivo do aplicativo dá o mesmo selo que o plano completo e não carrega consultas DAX nem origens.
   const seal = buildGenieCertification(plan, certified, '2026-12-24T12:00:00.000Z')
   assert.doesNotMatch(JSON.stringify(seal), /SUMMARIZECOLUMNS|fato_vendas/)
