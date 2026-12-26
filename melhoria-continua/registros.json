@@ -1396,6 +1396,136 @@
       {
         "date": "2026-12-24",
         "event": "Encontrado e retirado da versão atual."
+      },
+      {
+        "date": "2026-12-25",
+        "event": "Endereço de workspace em um teste e um documento trocado por um fictício. O histórico do Git não foi reescrito."
+      }
+    ]
+  },
+  {
+    "id": "PBI-020",
+    "title": "Tabela ou coluna bloqueada para um papel aparecia na visão do Databricks",
+    "status": "validated-local",
+    "areas": [
+      "powerbi",
+      "security",
+      "databricks"
+    ],
+    "symptoms": [
+      "Um papel que não pode ver uma tabela ou coluna no Power BI teria acesso a ela pela visão",
+      "O bloqueio sumia sem aviso ao ler TMSL e TMDL"
+    ],
+    "root_cause": "O leitor guardava só o filtro de linhas. A biblioteca de TMDL também descarta metadataPermission e columnPermission sem avisar.",
+    "double_diamond": {
+      "discover": "Um modelo fictício com tabela e coluna bloqueadas gerou visão com as duas.",
+      "define": "Permissão não lida não era diferente de permissão não existente.",
+      "develop": "O leitor guarda o bloqueio, lido do texto original no TMDL; a conversão recusa a visão que usa o que está bloqueado.",
+      "deliver": "Testes de TMDL e de modelo com tabela, coluna, papel sem leitura e relacionamento com regra própria."
+    },
+    "solution": "Recusar a visão, com o papel e o motivo, quando ela entregaria algo bloqueado.",
+    "prevention": [
+      "Permissão que o conversor não sabe repetir bloqueia, nunca é ignorada",
+      "Não confiar que a biblioteca de leitura mantém todas as propriedades"
+    ],
+    "evidence": [
+      "app/server/powerbi-model.ts",
+      "app/server/databricks-sql.ts"
+    ],
+    "regression": [
+      "app/server/databricks.test.ts: tabela ou coluna bloqueada para um papel não aparece em nenhuma visão"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2026-12-25",
+        "event": "Apontado em revisão externa, reproduzido com dados fictícios e corrigido."
+      }
+    ]
+  },
+  {
+    "id": "PBI-021",
+    "title": "Conversão aprovava comparação vazia e gerava SQL que podia mudar o número",
+    "status": "validated-local",
+    "areas": [
+      "powerbi",
+      "sql",
+      "homologação"
+    ],
+    "symptoms": [
+      "Zero linhas dos dois lados saía como igual e entrava no selo da Genie",
+      "Medida com total de outra tabela filtrado por uma dimensão gerava SQL inválido",
+      "Texto com formato de país era convertido com outra regra",
+      "Chaves de texto com maiúsculas diferentes não se ligavam"
+    ],
+    "root_cause": "Casos sem número ou com regra implícita do Power BI eram tratados como o caso comum.",
+    "double_diamond": {
+      "discover": "Cada caso foi reproduzido com um modelo fictício pequeno.",
+      "define": "Faltava recusar ou traduzir a regra implícita.",
+      "develop": "Comparação vazia fica não conferida; formato de país bloqueia a origem; o total filtrado vai para consulta própria; a ligação por texto ignora maiúsculas e espaços no fim.",
+      "deliver": "Um teste por caso."
+    },
+    "solution": "Tratar cada regra implícita: traduzir quando é certa, recusar com motivo quando não é.",
+    "prevention": [
+      "Ausência de dados nunca é prova de igualdade",
+      "Toda opção de uma função do Power Query que muda o valor precisa ser lida"
+    ],
+    "evidence": [
+      "app/server/databricks-sql.ts",
+      "app/server/databricks-lineage.ts",
+      "app/server/databricks-plan.ts",
+      "app/server/powerbi-homologation.ts"
+    ],
+    "regression": [
+      "app/server/databricks.test.ts: chave de texto, total de uma tabela sem ligação, troca de tipo com formato de país e comparação vazia"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2026-12-25",
+        "event": "Apontado em revisão externa, reproduzido com dados fictícios e corrigido."
+      }
+    ]
+  },
+  {
+    "id": "KIT-003",
+    "title": "Comparação visual aprovava o que não tinha sido visto por inteiro",
+    "status": "validated-local",
+    "areas": [
+      "powerbi",
+      "homologação",
+      "testes"
+    ],
+    "symptoms": [
+      "Gráfico com valor errado passava quando as categorias batiam",
+      "Valor exportado onde o modelo está vazio era ignorado",
+      "Exportação, tabela ou consulta com parte das linhas saía como aprovada",
+      "Filtro ilegível, período publicado mais curto e réplica sem foto não impediam a aprovação"
+    ],
+    "root_cause": "As conferências comparavam só o trecho comum e não distinguiam igual de não visto.",
+    "double_diamond": {
+      "discover": "Cinco falsos aprovados foram reproduzidos nas funções de comparação.",
+      "define": "O critério de aprovação não estava escrito e aceitava ausência.",
+      "develop": "O que falta ver vira não conferido; valor estranho vira diferente; o critério exato entrou no LEIA-ME.",
+      "deliver": "Testes das regras e os cenários simulados do kit."
+    },
+    "solution": "Aprovar só o que foi visto por inteiro.",
+    "prevention": [
+      "Toda conferência parcial precisa dizer que é parcial",
+      "Testar cada regra com o erro que ela deve achar"
+    ],
+    "evidence": [
+      "kit-databricks/fonte/visual/motor.js",
+      "kit-databricks/fonte/visual/comparar.js"
+    ],
+    "regression": [
+      "app/scripts/kit-visual.test.mjs"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2026-12-25",
+        "event": "Apontado em revisão externa, reproduzido com dados fictícios e corrigido."
       }
     ]
   }

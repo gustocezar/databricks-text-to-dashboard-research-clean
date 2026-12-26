@@ -166,8 +166,8 @@ function diferencas(a: PowerBIReportSpec['model'], b: PowerBIReportSpec['model']
       ...t.columns.map((x) => [`coluna ${t.name}[${x.name}]`, `${x.dataType}|${limpo(x.expression)}`.toLowerCase()] as const),
       ...t.partitions.map((x) => [`origem de ${t.name} (${x.name})`, limpo(x.expression)] as const),
     ]),
-    ...m.relationships.map((x) => [`relacionamento ${x.fromTable}[${x.fromColumn}] com ${x.toTable}[${x.toColumn}]`, `${x.isActive}|${x.crossFilteringBehavior}`] as const),
-    ...m.roles.flatMap((x) => x.permissions.map((p) => [`regra ${x.name} em ${p.table}`, limpo(p.filterExpression)] as const)),
+    ...m.relationships.map((x) => [`relacionamento ${x.fromTable}[${x.fromColumn}] com ${x.toTable}[${x.toColumn}]`, `${x.isActive}|${x.crossFilteringBehavior}|${x.securityFilteringBehavior ?? ''}`] as const),
+    ...m.roles.flatMap((x) => x.permissions.map((p) => [`regra ${x.name} em ${p.table}`, `${limpo(p.filterExpression)}|${[...p.blocked ?? []].sort().join(',')}`] as const)),
   ])
   const x = itens(a), y = itens(b)
   return [...new Set([...x.keys(), ...y.keys()])].filter((k) => x.get(k) !== y.get(k))

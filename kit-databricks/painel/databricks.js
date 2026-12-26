@@ -24358,6 +24358,8 @@ function readM(expression2) {
     } else if (name === "Table.TransformColumnTypes") {
       const pairs = lists(args[1] || "");
       if (!pairs.length) throw new Unresolved("troca de tipos montada por fórmula");
+      const local = args[2] && args[2] !== "null" ? pairs.find(([, type]) => !/^type (?:text|logical)$/i.test(type)) : void 0;
+      if (local) throw new Unresolved(`troca de tipo com formato de país (${args[2].slice(0, 40)}) em ${local[0]}`);
       for (const [column2, type] of pairs) {
         const cast = CASTS[type.toLowerCase()];
         if (!cast) throw new Unresolved(`tipo não traduzido: ${type}`);
@@ -24549,6 +24551,7 @@ function divide(left, right, divisor) {
   const sql = `CAST(${left.sql} AS DOUBLE) / ${divisor}`;
   return fixed ? { sql: `CAST(${sql} AS DECIMAL(19,4))`, precision: "fixed" } : { sql, precision: "real" };
 }
+var sameText = (sql) => `LOWER(RTRIM(${sql}))`;
 function binary(operator, left, right) {
   if (operator === "&&" || operator === "||") return { sql: `(COALESCE(${left.sql}, FALSE) ${operator === "&&" ? "AND" : "OR"} COALESCE(${right.sql}, FALSE))`, type: "boolean" };
   const type = left.type === "blank" ? right.type : left.type;
@@ -24965,6 +24968,7 @@ var DatabricksConverter = class {
           return measured(first.table, type === "string" ? `LOWER(${sql})` : sql, (value, filter) => `NULLIF(COUNT(DISTINCT ${value})${filter} + COALESCE(MAX(CASE WHEN ${value} IS NULL THEN 1 ELSE 0 END)${filter}, 0), 0)`, [], [first]);
         }
         if (node2.name === "DISTINCTCOUNTNOBLANK") return measured(first.table, type === "string" ? `LOWER(${sql})` : sql, (value, filter) => `NULLIF(COUNT(DISTINCT ${value})${filter}, 0)`, [], [first]);
+        if (node2.name === "COUNT" && type === "boolean") throw new NotConverted("usa COUNT em um campo verdadeiro ou falso, o que o Power BI não aceita");
         if (node2.name === "COUNTBLANK") return measured(first.table, sql, (value, filter) => `NULLIF(COUNT(CASE WHEN ${value} IS NULL${type === "string" ? ` OR ${value} = ''` : ""} THEN 1 END)${filter}, 0)`, [], [first]);
         if (node2.name.startsWith("COUNT")) return measured(first.table, sql, (value, filter) => `NULLIF(COUNT(${value})${filter}, 0)`, [], [first]);
         if (type === "string" && ["MIN", "MAX"].includes(node2.name)) return measured(first.table, sql, (value, filter) => `${node2.name}_BY(${value}, ${value} COLLATE UNICODE_CI)${filter}`, [], [first], type);
@@ -25083,6 +25087,8 @@ var DatabricksConverter = class {
       const filter = leaf.filters.map((item) => this.filterSql(item, leaf.base)).join(" AND ");
       if (leaf.base === main) return leaf.aggregate(filter);
       if ([...this.reach(leaf.base).keys()].some((name) => mine.has(name))) throw new NotConverted(`combina ${main} e ${leaf.base}, que compartilham dimensões; precisa de uma consulta própria`);
+      const outside = leaf.filters.flatMap((item) => item.columns).find((column2) => !same(column2.table, leaf.base));
+      if (outside) throw new NotConverted(`filtra o total de ${leaf.base} por ${outside.table}[${outside.column}]; precisa de uma consulta própria`);
       const text3 = leaf.aggregate(filter);
       const constantKey = `${leaf.base}:${text3}`;
       const known = this.constants.get(constantKey) ?? { id: `total_${this.tableIds.get(this.table(leaf.base))}_${this.constants.size + 1}`, base: leaf.base, sql: text3 };
@@ -25150,9 +25156,21 @@ var DatabricksConverter = class {
       }
     }));
   }
+  /** Tabelas que entram na visão: as ligadas à base e as que entram só como total. */
+  usedBy(base) {
+    const totals = [...this.constants.values()].filter((item) => this.measures.some((measure) => measure.base === base && measure.sql?.includes(sqlName(item.id))));
+    return new Set([base, ...totals.map((item) => item.base)].flatMap((name) => [...this.reach(name).keys()]).map((name) => name.toLowerCase()));
+  }
   security(base) {
     if (!this.model.roles.length) return void 0;
     const reached = this.reach(base);
+    for (const role of this.model.roles) {
+      if (role.noRead) throw new NotConverted(`o papel ${role.name} não pode ler o modelo`);
+      const hidden = role.permissions.find((permission) => permission.blocked && this.usedBy(base).has(permission.table.toLowerCase()));
+      if (hidden) throw new NotConverted(`o papel ${role.name} não pode ver ${hidden.blocked.includes("*") ? `a tabela ${hidden.table}` : `${hidden.table}[${hidden.blocked.join("], [")}]`}`);
+    }
+    const special = this.model.relationships.find((item) => item.isActive && item.securityFilteringBehavior && reached.has(this.table(item.fromTable).name));
+    if (special) throw new NotConverted(`o relacionamento ${special.fromTable}–${special.toTable} aplica a regra de acesso de outra forma`);
     const roles = this.model.roles.map((role) => {
       const conditions = role.permissions.filter((permission) => permission.filterExpression.trim() && reached.has(this.table(permission.table).name)).map((permission) => {
         const value = this.row(parseDax(permission.filterExpression), permission.table, (ref) => {
@@ -25177,7 +25195,16 @@ var DatabricksConverter = class {
   baseView(base) {
     const reached = this.reach(base);
     const alias = (name) => sqlName(this.tableIds.get(this.table(name)));
-    const joins = [...reached].flatMap(([name, link]) => link ? [`LEFT JOIN ${alias(name)} ON ${alias(link.from)}.${sqlName(this.columnId({ table: link.from, column: link.fromColumn }))} = ${alias(name)}.${sqlName(this.columnId({ table: name, column: link.toColumn }))}`] : []);
+    const joins = [...reached].flatMap(([name, link]) => {
+      if (!link) return [];
+      const from = { table: link.from, column: link.fromColumn }, to = { table: name, column: link.toColumn };
+      const text3 = this.type(from) === "string" && this.type(to) === "string";
+      const side = (ref) => {
+        const sql = `${alias(ref.table)}.${sqlName(this.columnId(ref))}`;
+        return text3 ? sameText(sql) : sql;
+      };
+      return [`LEFT JOIN ${alias(name)} ON ${side(from)} = ${side(to)}`];
+    });
     const constants = [...this.constants.values()].filter((item) => this.measures.some((measure) => measure.base === base && measure.sql?.includes(sqlName(item.id))));
     let security;
     try {
@@ -25185,7 +25212,7 @@ var DatabricksConverter = class {
       const open2 = constants.flatMap((item) => [...this.reach(item.base).keys()]).find((name) => this.model.roles.some((role) => role.permissions.some((permission) => same(permission.table, name) && permission.filterExpression.trim())));
       if (open2) throw new NotConverted(`há uma regra sobre ${open2}, que entra só como total`);
     } catch (error62) {
-      if (error62 instanceof NotConverted || error62 instanceof DaxSyntaxError) throw new NotConverted(`a regra de acesso por linha não foi convertida (${error62.message}); a visão não é gerada sem ela`);
+      if (error62 instanceof NotConverted || error62 instanceof DaxSyntaxError) throw new NotConverted(`a regra de acesso não foi convertida (${error62.message}); a visão não é gerada sem ela`);
       throw error62;
     }
     return [
@@ -25425,7 +25452,8 @@ WHERE ${outputs.map((name) => `${name} IS NOT NULL`).join(" OR ")}` };
     const known = new Set(this.lineage.tables.filter((table2) => table2.status !== "unresolved").map((table2) => table2.table));
     const checks = this.model.relationships.filter((item) => item.isActive && known.has(this.table(item.toTable).name)).map((item) => {
       const table2 = this.table(item.toTable).name, id2 = sqlName(this.columnId({ table: table2, column: item.toColumn }));
-      return { id: `chave-${slug(table2)}`, title: `${table2}[${item.toColumn}] sem repetição`, sql: `SELECT COUNT(*) AS problemas FROM (SELECT ${id2} FROM (${this.relation(table2)}) GROUP BY ${id2} HAVING COUNT(*) > 1)` };
+      const value = this.type({ table: table2, column: item.toColumn }) === "string" ? sameText(id2) : id2;
+      return { id: `chave-${slug(table2)}`, title: `${table2}[${item.toColumn}] sem repetição`, sql: `SELECT COUNT(*) AS problemas FROM (SELECT ${value} FROM (${this.relation(table2)}) GROUP BY ${value} HAVING COUNT(*) > 1)` };
     });
     for (const base of this.bases()) for (const item of this.dimensions(base)) {
       if (this.type(item) !== "string" || checks.some((check2) => check2.id === `texto-${item.id}`)) continue;
@@ -25805,7 +25833,7 @@ function compareWithPowerBI(plan, runs) {
       const left = align(check2, { ...reference2, columns: void 0 }), right = align(check2, result);
       if (!left) return { status: "pending", reason: "o resultado do Power BI tem colunas inesperadas" };
       if (!right) return { status: "pending", reason: "a resposta tem colunas com outros nomes" };
-      if (!left.length && !right.length) return { status: "passed", reason: "sem linhas nos dois lados" };
+      if (!left.length && !right.length) return { status: "pending", reason: "sem linhas nos dois lados: nenhum número foi comparado" };
       const columns = [...check2.keys.map((item) => `chave ${item.id}`), ...check2.values.map((item) => `valor ${item.id}`)];
       const rows = (items) => items.map((row) => row.map((value, index) => index < check2.keys.length ? keyCell(value) : value));
       const side = (adapterId, query, items) => ({ adapterId, executionId: `${adapterId}:${check2.id}`, queryHash: sha2563(query), contextHash: sha2563(check2.dax), columns, rows: rows(items) });
@@ -28006,10 +28034,12 @@ function parseRelationships2(value) {
       fromCardinality: text(relationship.fromCardinality) || void 0,
       toCardinality: text(relationship.toCardinality) || void 0,
       crossFilteringBehavior: text(relationship.crossFilteringBehavior, "não informado"),
+      .../^(?:|oneDirection)$/i.test(text(relationship.securityFilteringBehavior)) ? {} : { securityFilteringBehavior: text(relationship.securityFilteringBehavior) },
       isActive: boolean4(relationship.isActive, true)
     };
   }).filter((relationship) => relationship.fromTable && relationship.toTable);
 }
+var isNone = (value) => /^none$/i.test(text(value));
 function parseRoles(value) {
   return asArray(value).map((item) => {
     const role = asRecord(item);
@@ -28017,12 +28047,16 @@ function parseRoles(value) {
       name: text(role.name, "Papel sem nome"),
       permissions: asArray(role.tablePermissions).map((permission) => {
         const rule = asRecord(permission);
+        const blocked = [...isNone(rule.metadataPermission) ? ["*"] : [], ...asArray(rule.columnPermissions).map(asRecord).filter((column2) => isNone(column2.metadataPermission)).map((column2) => text(column2.name))];
         return {
           // TMSL (PBIX, PBIT e model.bim) traz a tabela em `name`; sem ela a regra de acesso sumiria em silêncio.
           table: text(rule.name || rule.tableName || rule.table),
-          filterExpression: expressionText(rule.filterExpression)
+          filterExpression: expressionText(rule.filterExpression),
+          ...blocked.length ? { blocked } : {}
         };
       }).filter((permission) => permission.table),
+      // Sem o campo, vale o que o Power BI Desktop grava: leitura.
+      .../^(?:none|refresh)$/i.test(text(role.modelPermission)) ? { noRead: true } : {},
       memberCount: Array.isArray(role.members) ? role.members.length : void 0
     };
   });
@@ -28067,6 +28101,31 @@ function unquoteRelationship(relationship) {
   };
 }
 var expandInlineSource = (content) => content.replace(/^([ \t]+)source[ \t]*=[ \t]*(\S[^\r\n]*)$/gm, "$1source =\n$1		$2");
+function tmdlRole(content, node2) {
+  const role = asRecord(node2);
+  const permissions = asArray(role.tablePermissions).map((item) => ({ ...asRecord(item) }));
+  let index = -1;
+  let columns = [];
+  for (const line of content.split(/\r?\n/)) {
+    if (/^\s+tablePermission\s/.test(line)) {
+      index += 1;
+      columns = [];
+      if (permissions[index]) permissions[index].columnPermissions = columns;
+      continue;
+    }
+    const column2 = /^\s+columnPermission\s+('(?:[^']|'')*'|[^\s=]+)\s*(?:=\s*(\w+))?\s*$/.exec(line);
+    if (column2) {
+      columns.push({ name: column2[1].replace(/^'|'$/g, "").replaceAll("''", "'"), metadataPermission: column2[2] || "" });
+      continue;
+    }
+    const value = /^\s+metadataPermission\s*[:=]\s*(\w+)\s*$/.exec(line)?.[1];
+    if (!value || !permissions[index]) continue;
+    if (columns.length) columns.at(-1).metadataPermission = value;
+    else permissions[index].metadataPermission = value;
+  }
+  if (index + 1 !== permissions.length) throw new Error("papel com permissões que não foram lidas por inteiro");
+  return { ...role, tablePermissions: permissions };
+}
 function parseTmdlFiles(files) {
   const tables = [];
   const relationships = [];
@@ -28086,7 +28145,7 @@ function parseTmdlFiles(files) {
       if (result.warnings.length) warnings.push(`${file2.path}: ${result.warnings.length} aviso(s) de leitura TMDL.`);
       if (result.type === "table") tables.push(splitCalculatedColumns(parseTable2(result.node)));
       if (result.type === "relationship") relationships.push(...parseRelationships2(result.nodes).map(unquoteRelationship));
-      if (result.type === "role") roles.push(...parseRoles([result.node]));
+      if (result.type === "role") roles.push(...parseRoles([tmdlRole(file2.content, result.node)]));
       if (result.type === "database") name ||= text(asRecord(result.node).name);
       if (result.type === "model") culture ||= text(asRecord(result.node).culture);
     } catch {
@@ -31272,8 +31331,8 @@ function diferencas(a, b) {
       ...t.columns.map((x2) => [`coluna ${t.name}[${x2.name}]`, `${x2.dataType}|${limpo(x2.expression)}`.toLowerCase()]),
       ...t.partitions.map((x2) => [`origem de ${t.name} (${x2.name})`, limpo(x2.expression)])
     ]),
-    ...m.relationships.map((x2) => [`relacionamento ${x2.fromTable}[${x2.fromColumn}] com ${x2.toTable}[${x2.toColumn}]`, `${x2.isActive}|${x2.crossFilteringBehavior}`]),
-    ...m.roles.flatMap((x2) => x2.permissions.map((p) => [`regra ${x2.name} em ${p.table}`, limpo(p.filterExpression)]))
+    ...m.relationships.map((x2) => [`relacionamento ${x2.fromTable}[${x2.fromColumn}] com ${x2.toTable}[${x2.toColumn}]`, `${x2.isActive}|${x2.crossFilteringBehavior}|${x2.securityFilteringBehavior ?? ""}`]),
+    ...m.roles.flatMap((x2) => x2.permissions.map((p) => [`regra ${x2.name} em ${p.table}`, `${limpo(p.filterExpression)}|${[...p.blocked ?? []].sort().join(",")}`]))
   ]);
   const x = itens(a), y = itens(b);
   return [.../* @__PURE__ */ new Set([...x.keys(), ...y.keys()])].filter((k) => x.get(k) !== y.get(k));

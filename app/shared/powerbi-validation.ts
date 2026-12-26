@@ -97,7 +97,7 @@ export function powerBICandidateFromSpec(spec: PowerBIReportSpec): PowerBIValida
       ...spec.report.pages.flatMap((page) => [...page.filters, ...page.visuals.flatMap((visual) => visual.filters)]),
       ...spec.model.tables.flatMap((table) => table.columns.filter((column) => column.expression).map((column) => `${table.name}[${column.name}]=${column.expression}`)),
     ],
-    roles: spec.model.roles.map((role) => `${role.name}|${role.permissions.map((permission) => `${permission.table}:${permission.filterExpression}`).join(';')}`),
+    roles: spec.model.roles.map((role) => `${role.name}|${role.permissions.map((permission) => `${permission.table}:${permission.filterExpression}${permission.blocked ? `:bloqueado ${permission.blocked.join(',')}` : ''}`).join(';')}`),
     lineage: spec.model.tables.flatMap((table) => table.sources.map((source) => `${table.name}|${source.connector}|${source.catalog || ''}.${source.schema || ''}.${source.table || ''}`)),
   }
 }
