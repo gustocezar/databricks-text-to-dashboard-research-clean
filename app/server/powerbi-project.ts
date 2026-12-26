@@ -20,7 +20,7 @@ export interface PowerBIProject {
 }
 
 /** Partes do relatório que são copiadas como estão: definição, tema, imagens e visuais personalizados. */
-function reportParts(input: Uint8Array) {
+function reportParts(input: Uint8Array, maxModelBytes: number) {
   let bytes = 0
   const entries = unzipSync(input, {
     filter: (entry) => {
@@ -28,6 +28,8 @@ function reportParts(input: Uint8Array) {
       const selected = /^Report\/(?:Layout$|definition\/|StaticResources\/|CustomVisuals\/)/i.test(path) || /^(?:DataModel|DataModelSchema|Connections)$/i.test(path)
       if (!selected || path.endsWith('/')) return false
       if (path.split('/').some((segment) => segment === '..' || segment === '.' || /[<>:"|?*]/.test(segment))) throw new PowerBIImportError('O pacote contém um caminho de arquivo inválido.', 400, 'POWERBI_ARCHIVE_INVALID')
+      // Aberto, o modelo não pode passar do limite do próprio arquivo: um ZIP pequeno poderia pedir memória sem fim.
+      if (/^DataModel$/i.test(path) && entry.originalSize > maxModelBytes) throw new PowerBIImportError('O modelo dentro do arquivo é grande demais para ser lido aqui. Use um PBIT, que não leva os dados.', 413, 'POWERBI_PART_TOO_LARGE')
       if (/^Report\//i.test(path)) bytes += entry.originalSize
       if (bytes > MAX_REPORT_BYTES) throw new PowerBIImportError('O relatório excede o limite de 300 MB de um projeto Power BI.', 413, 'POWERBI_DEFINITIONS_TOO_LARGE')
       return true
@@ -63,7 +65,7 @@ export function buildPowerBIProject(input: Uint8Array, requestedFileName: string
   const fileName = safeFileName(requestedFileName)
   if (!/\.(?:pbix|pbit)$/i.test(fileName)) throw new PowerBIImportError('Envie um PBIX ou PBIT. Um projeto PBIP já está no formato editável.', 415, 'POWERBI_EXTENSION_INVALID')
   const spec = analyzePowerBIArchive(input, fileName, maxFileBytes)
-  const parts = reportParts(input)
+  const parts = reportParts(input, maxFileBytes)
   // O sufixo separa a réplica do original quando os dois estão abertos no Power BI Desktop.
   const name = `${projectName(powerBITitle(fileName))} - replica`
   const published = parts.has('DataModel') || parts.has('DataModelSchema') ? null : readPublishedModel([...parts].map(([path, bytes]) => ({ path, bytes })))

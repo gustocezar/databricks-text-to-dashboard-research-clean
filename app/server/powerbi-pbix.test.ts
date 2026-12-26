@@ -97,6 +97,16 @@ test('arquivo sem modelo, corrompido ou de outro tipo tem erro claro', async () 
   assert.throws(() => buildPowerBIProject(broken, NAME), withCode('POWERBI_MODEL_UNREADABLE'))
   assert.equal(analyzePowerBIArchive(broken, NAME).source.hasReadableModel, false)
   assert.throws(() => readMetadataDatabase(strToU8('isto não é um modelo')), PowerBIDataModelError)
+  // Cortado antes do primeiro bloco, na variante de várias linhas de execução.
+  const signature = Buffer.from('This backup was created using multithreaded XPrs9.', 'utf16le')
+  for (const extra of [0, 7, 39]) {
+    const cut = changed((files) => { files.DataModel = new Uint8Array(Buffer.concat([signature, Buffer.alloc(102 - signature.length), Buffer.alloc(extra)])) })
+    assert.equal(analyzePowerBIArchive(cut, NAME).source.hasReadableModel, false)
+    assert.throws(() => buildPowerBIProject(cut, NAME), withCode('POWERBI_MODEL_UNREADABLE'))
+  }
+  // Um arquivo pequeno não pode pedir, ao ser aberto, mais memória que o limite.
+  const huge = changed((files) => { files.DataModel = new Uint8Array(6 * 1024 * 1024) })
+  assert.throws(() => buildPowerBIProject(huge, NAME, 5 * 1024 * 1024), withCode('POWERBI_PART_TOO_LARGE'))
   assert.throws(() => buildPowerBIProject(changed((files) => { files['Report/definition/../../fora.json'] = strToU8('{}') }), NAME), withCode('POWERBI_ARCHIVE_INVALID'))
   await assert.rejects(buildPowerBIProjectInWorker(replicaZip(), 'projeto.zip'), withCode('POWERBI_EXTENSION_INVALID'))
 })
