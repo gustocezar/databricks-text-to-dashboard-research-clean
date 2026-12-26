@@ -40,7 +40,14 @@ Se o kit avisar que o computador só aceita scripts assinados, nada foi executad
 2. Extraia a réplica, abra no Power BI Desktop e publique. **O kit não publica nada por você.** Use um nome com a palavra "replica": assim ela já vem escolhida.
 3. Rode o kit de novo e escolha a réplica na tela "Comparar a tela?". Agora saem as três lado a lado.
 
-A comparação abre uma segunda janela, que passa por cada página sozinha. Deixe as duas janelas abertas até o fim. Um visual só sai como **aprovado** quando os caminhos concordam: consultas ao modelo escritas por dois leitores diferentes do PBIX, o texto que aparece na tela, os dados exportados, os filtros, a posição e a imagem. Se algum não puder ser lido, sai como **não conferido**.
+A comparação abre uma segunda janela, que passa por cada página sozinha. Deixe as duas janelas abertas até o fim. Um visual com números só sai como **aprovado** quando tudo isto dá certo:
+- as consultas ao modelo, escritas por dois leitores diferentes do PBIX, devolvem o mesmo resultado inteiro;
+- os números do original publicado batem com o modelo em pelo menos um caminho: o texto da tela, os dados exportados ou a consulta que o próprio Power BI fez;
+- os textos do HTML são os do original, ou não puderam ser lidos e a imagem é igual;
+- a posição, a imagem e, se for um filtro, a seleção são iguais;
+- se você escolheu uma réplica, ela passa pelas mesmas conferências de texto e imagem.
+
+Qualquer diferença sai como **diferente**. O que faltou ver, inclusive uma tabela ou exportação que só mostra parte das linhas, sai como **não conferido**. Em gráfico sem rótulo de valor, a forma é conferida só pela imagem.
 
 Limites da versão em HTML:
 - É uma foto dos dados do momento em que foi criada. Os filtros gravados no relatório valem, mas ao mudar um filtro nela aparece "Esta combinação de filtros não foi gravada".

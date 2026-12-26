@@ -168,7 +168,57 @@ test('regra de acesso por linha entra na visão, e sem tradução a visão não 
   const blocked = planOf(source('databricks', (files) => { const path = 'LojaFicticia.SemanticModel/definition/roles/Regional Sul.tmdl'; files.set(path, files.get(path)!.replace('Lojas[Região] = "Sul"', 'Lojas[Região] = USERPRINCIPALNAME()')) }))
   assert.equal(blocked.metricViews.length, 0)
   assert.ok(blocked.checks.every((item) => !item.sql))
-  assert.match(blocked.baseViews[0]!.reason!, /acesso por linha/)
+  assert.match(blocked.baseViews[0]!.reason!, /regra de acesso não foi convertida/)
+})
+
+test('tabela ou coluna bloqueada para um papel não aparece em nenhuma visão', () => {
+  const role = 'LojaFicticia.SemanticModel/definition/roles/Regional Sul.tmdl'
+  const withRole = (lines: string[]) => source('databricks', (files) => { files.set(role, ["role 'Regional Sul'", '\tmodelPermission: read', '', ...lines].join('\n')) })
+  const rule = '\ttablePermission Lojas = Lojas[Região] = "Sul"'
+  const table = withRole([rule, '', '\ttablePermission Produtos', '\t\tmetadataPermission: none'])
+  assert.deepEqual(table.spec.model.roles[0]!.permissions.map((item) => [item.table, item.blocked]), [['Lojas', undefined], ['Produtos', ['*']]])
+  assert.match(planOf(table).baseViews.find((item) => item.base === 'Vendas')!.reason!, /Regional Sul não pode ver a tabela Produtos/)
+  for (const line of ["\t\tcolumnPermission 'Região' = none", '\t\tcolumnPermission Região\n\t\t\tmetadataPermission: none']) {
+    const column = withRole([rule, '', line])
+    assert.deepEqual(column.spec.model.roles[0]!.permissions[0]!.blocked, ['Região'])
+    const result = planOf(column)
+    assert.match(result.baseViews.find((item) => item.base === 'Vendas')!.reason!, /não pode ver Lojas\[Região\]/)
+    assert.equal(result.metricViews.length, 0)
+  }
+  const views = (change: (model: Model) => void) => { const model = small({ M: 'SUM(F[v])' }); change(model); const converter = new DatabricksConverter(model, target); return () => converter.baseView('F') }
+  assert.throws(views((model) => { model.roles.push({ name: 'P', permissions: [], noRead: true }) }), /não pode ler o modelo/)
+  assert.throws(views((model) => { model.roles.push({ name: 'P', permissions: [] }); model.relationships[0]!.securityFilteringBehavior = 'bothDirections' }), /aplica a regra de acesso de outra forma/)
+  // Uma tabela que a visão não usa não impede a visão.
+  assert.doesNotThrow(views((model) => { model.roles.push({ name: 'P', permissions: [{ table: 'Outra', filterExpression: '', blocked: ['*'] }] }) }))
+})
+
+test('chave de texto liga sem diferenciar maiúsculas nem espaços no fim, e a verificação usa a mesma regra', () => {
+  const model = small({ M: 'SUM(F[v])' })
+  for (const table of model.tables) table.columns[0]!.dataType = 'string'
+  const converter = new DatabricksConverter(model, target)
+  assert.match(converter.baseView('F'), /ON LOWER\(RTRIM\([^)]+\)\) = LOWER\(RTRIM\([^)]+\)\)/)
+  assert.doesNotMatch(new DatabricksConverter(small({ M: 'SUM(F[v])' }), target).baseView('F'), /RTRIM/)
+})
+
+test('total de uma tabela sem ligação não vira SQL inválido quando a fórmula filtra pela dimensão', () => {
+  const model = (expression: string) => {
+    const item = small({ M: expression })
+    item.tables.push({ name: 'G', isHidden: false, columns: [column('g', 'decimal'), column('k')], measures: [], partitions: [{ name: 'G', mode: 'import', sourceType: 'm', expression: origin('g') }], sources: [] })
+    item.relationships.push({ name: 'g', fromTable: 'G', fromColumn: 'k', toTable: 'D', toColumn: 'k', crossFilteringBehavior: 'não informado', isActive: true })
+    return new DatabricksConverter(item, target).measures[0]!
+  }
+  const result = model('DIVIDE(SUM(F[v]), CALCULATE(SUM(G[g]), D[r] = "a"))')
+  assert.notEqual(result.status, 'converted'); assert.ok(result.reason)
+  const flag = small({ M: 'COUNT(F[b])' }); flag.tables[0]!.columns.push(column('b', 'boolean'))
+  assert.match(new DatabricksConverter(flag, target).measures[0]!.reason!, /COUNT em um campo verdadeiro ou falso/)
+})
+
+test('troca de tipo com formato de país bloqueia a origem; sem cultura ou só com texto, não', () => {
+  const status = (step: string) => { const model = small({ M: 'SUM(F[v])' }); model.tables[0]!.partitions[0]!.expression = origin('f').replace(' in T', `, U = ${step} in U`); return traceDatabricksLineage(model).tables[0]! }
+  const local = status('Table.TransformColumnTypes(T, {{"v", type number}}, "pt-BR")')
+  assert.equal(local.status, 'unresolved'); assert.match(local.reason!, /formato de país/)
+  assert.notEqual(status('Table.TransformColumnTypes(T, {{"v", type number}})').status, 'unresolved')
+  assert.notEqual(status('Table.TransformColumnTypes(T, {{"t", type text}}, "pt-BR")').status, 'unresolved')
 })
 
 test('primeiro e último de um texto seguem a ordem do alfabeto, sem diferenciar maiúsculas', () => {
@@ -200,6 +250,9 @@ test('comparação usa o Power BI como referência e nunca aprova o que não rod
   assert.equal(outcome({ id, columns: [], rows: [], error: 'falhou' }).sql.status, 'divergent')
   assert.equal(outcome().sql.status, 'pending')
   assert.equal(outcome({ id, columns: ['vendas_canal', 'v1'], rows: [] }, undefined, run([])).sql.status, 'pending')
+  // Nenhuma linha dos dois lados não prova nada: não pode entrar no selo da Genie.
+  const empty = outcome({ id, columns: ['vendas_canal', 'v1'], rows: [] }, undefined, run([{ id, columns: 2, rows: [] }])).sql
+  assert.equal(empty.status, 'pending'); assert.match(empty.reason!, /nenhum número foi comparado/)
   const text = (value: string) => { const total = check('medidas/total').values.map((item) => item.name === 'Situação' ? value : 1); return { id: 'medidas/total', columns: total.length, rows: [total] } }
   const total = (value: string) => compareWithPowerBI(plan, { powerbi: run([text('Normal')]), sql: run([{ ...text(value), columns: check('medidas/total').values.map((_item, index) => `v${index + 1}`) }]) }).find((item) => item.id === 'medidas/total')!.routes.sql.status
   assert.deepEqual([total('Normal'), total('Alto')], ['passed', 'divergent'])

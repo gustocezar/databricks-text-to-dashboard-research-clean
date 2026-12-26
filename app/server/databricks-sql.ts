@@ -94,6 +94,9 @@ function divide(left: Value, right: Value, divisor: string): { sql: string; prec
   return fixed ? { sql: `CAST(${sql} AS DECIMAL(19,4))`, precision: 'fixed' } : { sql, precision: 'real' }
 }
 
+/** No relacionamento, o Power BI não diferencia maiúsculas nem espaços no fim do texto; o Databricks diferencia. */
+const sameText = (sql: string) => `LOWER(RTRIM(${sql}))`
+
 /** Regras de vazio do DAX: em soma e comparação, BLANK vale zero, texto vazio ou 30/12/1899. */
 function binary(operator: string, left: Value, right: Value): Value {
   if (operator === '&&' || operator === '||') return { sql: `(COALESCE(${left.sql}, FALSE) ${operator === '&&' ? 'AND' : 'OR'} COALESCE(${right.sql}, FALSE))`, type: 'boolean' }
@@ -462,6 +465,7 @@ export class DatabricksConverter {
           return measured(first!.table, type === 'string' ? `LOWER(${sql})` : sql, (value, filter) => `NULLIF(COUNT(DISTINCT ${value})${filter} + COALESCE(MAX(CASE WHEN ${value} IS NULL THEN 1 ELSE 0 END)${filter}, 0), 0)`, [], [first!])
         }
         if (node.name === 'DISTINCTCOUNTNOBLANK') return measured(first!.table, type === 'string' ? `LOWER(${sql})` : sql, (value, filter) => `NULLIF(COUNT(DISTINCT ${value})${filter}, 0)`, [], [first!])
+        if (node.name === 'COUNT' && type === 'boolean') throw new NotConverted('usa COUNT em um campo verdadeiro ou falso, o que o Power BI não aceita')
         if (node.name === 'COUNTBLANK') return measured(first!.table, sql, (value, filter) => `NULLIF(COUNT(CASE WHEN ${value} IS NULL${type === 'string' ? ` OR ${value} = ''` : ''} THEN 1 END)${filter}, 0)`, [], [first!])
         if (node.name.startsWith('COUNT')) return measured(first!.table, sql, (value, filter) => `NULLIF(COUNT(${value})${filter}, 0)`, [], [first!])
         // É o "Primeiro" e o "Último" de um campo de texto. A ordem do DAX não diferencia maiúsculas e segue o alfabeto, com acentos.
@@ -570,6 +574,9 @@ export class DatabricksConverter {
       const filter = leaf.filters.map((item) => this.filterSql(item, leaf.base)).join(' AND ')
       if (leaf.base === main) return leaf.aggregate(filter)
       if ([...this.reach(leaf.base).keys()].some((name) => mine.has(name))) throw new NotConverted(`combina ${main} e ${leaf.base}, que compartilham dimensões; precisa de uma consulta própria`)
+      // O total sai só da própria tabela, sem as dimensões dela.
+      const outside = leaf.filters.flatMap((item) => item.columns).find((column) => !same(column.table, leaf.base))
+      if (outside) throw new NotConverted(`filtra o total de ${leaf.base} por ${outside.table}[${outside.column}]; precisa de uma consulta própria`)
       const text = leaf.aggregate(filter)
       const constantKey = `${leaf.base}:${text}`
       const known = this.constants.get(constantKey) ?? { id: `total_${this.tableIds.get(this.table(leaf.base))}_${this.constants.size + 1}`, base: leaf.base, sql: text }
@@ -618,9 +625,23 @@ export class DatabricksConverter {
     }))
   }
 
+  /** Tabelas que entram na visão: as ligadas à base e as que entram só como total. */
+  private usedBy(base: string): Set<string> {
+    const totals = [...this.constants.values()].filter((item) => this.measures.some((measure) => measure.base === base && measure.sql?.includes(sqlName(item.id))))
+    return new Set([base, ...totals.map((item) => item.base)].flatMap((name) => [...this.reach(name).keys()]).map((name) => name.toLowerCase()))
+  }
+
   private security(base: string): string | undefined {
     if (!this.model.roles.length) return undefined
     const reached = this.reach(base)
+    // A visão entrega todas as colunas das tabelas alcançadas; ela não sabe esconder uma tabela ou uma coluna de um papel.
+    for (const role of this.model.roles) {
+      if (role.noRead) throw new NotConverted(`o papel ${role.name} não pode ler o modelo`)
+      const hidden = role.permissions.find((permission) => permission.blocked && this.usedBy(base).has(permission.table.toLowerCase()))
+      if (hidden) throw new NotConverted(`o papel ${role.name} não pode ver ${hidden.blocked!.includes('*') ? `a tabela ${hidden.table}` : `${hidden.table}[${hidden.blocked!.join('], [')}]`}`)
+    }
+    const special = this.model.relationships.find((item) => item.isActive && item.securityFilteringBehavior && reached.has(this.table(item.fromTable).name))
+    if (special) throw new NotConverted(`o relacionamento ${special.fromTable}–${special.toTable} aplica a regra de acesso de outra forma`)
     const roles = this.model.roles.map((role) => {
       const conditions = role.permissions.filter((permission) => permission.filterExpression.trim() && reached.has(this.table(permission.table).name)).map((permission) => {
         const value = this.row(parseDax(permission.filterExpression), permission.table, (ref) => { if (!same(ref.table, permission.table)) throw new NotConverted('usa outra tabela'); return sqlName(this.columnId(ref)) })
@@ -642,7 +663,13 @@ export class DatabricksConverter {
   baseView(base: string): string {
     const reached = this.reach(base)
     const alias = (name: string) => sqlName(this.tableIds.get(this.table(name))!)
-    const joins = [...reached].flatMap(([name, link]) => link ? [`LEFT JOIN ${alias(name)} ON ${alias(link.from)}.${sqlName(this.columnId({ table: link.from, column: link.fromColumn }))} = ${alias(name)}.${sqlName(this.columnId({ table: name, column: link.toColumn }))}`] : [])
+    const joins = [...reached].flatMap(([name, link]) => {
+      if (!link) return []
+      const from = { table: link.from, column: link.fromColumn }, to = { table: name, column: link.toColumn }
+      const text = this.type(from) === 'string' && this.type(to) === 'string'
+      const side = (ref: ColumnRef) => { const sql = `${alias(ref.table)}.${sqlName(this.columnId(ref))}`; return text ? sameText(sql) : sql }
+      return [`LEFT JOIN ${alias(name)} ON ${side(from)} = ${side(to)}`]
+    })
     const constants = [...this.constants.values()].filter((item) => this.measures.some((measure) => measure.base === base && measure.sql?.includes(sqlName(item.id))))
     let security: string | undefined
     try {
@@ -650,7 +677,7 @@ export class DatabricksConverter {
       const open = constants.flatMap((item) => [...this.reach(item.base).keys()]).find((name) => this.model.roles.some((role) => role.permissions.some((permission) => same(permission.table, name) && permission.filterExpression.trim())))
       if (open) throw new NotConverted(`há uma regra sobre ${open}, que entra só como total`)
     } catch (error) {
-      if (error instanceof NotConverted || error instanceof DaxSyntaxError) throw new NotConverted(`a regra de acesso por linha não foi convertida (${error.message}); a visão não é gerada sem ela`)
+      if (error instanceof NotConverted || error instanceof DaxSyntaxError) throw new NotConverted(`a regra de acesso não foi convertida (${error.message}); a visão não é gerada sem ela`)
       throw error
     }
     return [
@@ -846,7 +873,8 @@ export class DatabricksConverter {
     const known = new Set(this.lineage.tables.filter((table) => table.status !== 'unresolved').map((table) => table.table))
     const checks = this.model.relationships.filter((item) => item.isActive && known.has(this.table(item.toTable).name)).map((item) => {
       const table = this.table(item.toTable).name, id = sqlName(this.columnId({ table, column: item.toColumn }))
-      return { id: `chave-${slug(table)}`, title: `${table}[${item.toColumn}] sem repetição`, sql: `SELECT COUNT(*) AS problemas FROM (SELECT ${id} FROM (${this.relation(table)}) GROUP BY ${id} HAVING COUNT(*) > 1)` }
+      const value = this.type({ table, column: item.toColumn }) === 'string' ? sameText(id) : id
+      return { id: `chave-${slug(table)}`, title: `${table}[${item.toColumn}] sem repetição`, sql: `SELECT COUNT(*) AS problemas FROM (SELECT ${value} FROM (${this.relation(table)}) GROUP BY ${value} HAVING COUNT(*) > 1)` }
     })
     for (const base of this.bases()) for (const item of this.dimensions(base)) {
       if (this.type(item) !== 'string' || checks.some((check) => check.id === `texto-${item.id}`)) continue

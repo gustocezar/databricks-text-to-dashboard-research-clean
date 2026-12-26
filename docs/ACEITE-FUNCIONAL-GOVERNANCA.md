@@ -4,7 +4,7 @@
 
 **Aplicativo:** `text-to-dashboard` no Databricks Apps
 
-**Workspace:** `dbc-xxxx.cloud.databricks.com`
+**Workspace:** `dbc-00000000-0000.cloud.databricks.com` (endereço fictício; o real não é versionado)
 
 **Fonte:** Genie Space `Bakehouse Sales Starter Space` (`01f1f715aab513c3a4aa84087e1bdfe2`)
 
@@ -311,7 +311,7 @@ Esses resultados validam os contratos locais desta versão, não o comportamento
 
 - Em 16 de dezembro de 2026, o produto **Databricks Genie**, publicado por **Databricks Inc.**, foi localizado no Microsoft Marketplace em `WA200011036`, como gratuito e compatível com Teams e Microsoft 365 Copilot. A página informa envio de dados pela Internet e acesso a informações pessoais da mensagem ativa; o aceite dos termos e a política do fornecedor permanecem uma ação pessoal do usuário/administrador.
 - O usuário autorizou com `CRIAR` um recorte limitado a instalação em ambiente de teste, vínculo OAuth/OBO, Agent Bakehouse fixado e pergunta controlada em DM. Login Microsoft, consentimento administrativo e aceite dos termos não foram delegados ao agente.
-- No workspace `dbc-xxxx.cloud.databricks.com`, foi confirmado em **Settings → Security → External access** que **Allowed collaboration platforms = Allow all**. Portanto, não foi necessário habilitar o Teams e nenhuma configuração do workspace foi alterada.
+- No workspace `dbc-00000000-0000.cloud.databricks.com`, foi confirmado em **Settings → Security → External access** que **Allowed collaboration platforms = Allow all**. Portanto, não foi necessário habilitar o Teams e nenhuma configuração do workspace foi alterada.
 - **Allow public messages in collaboration platforms** estava habilitado. Esse estado foi apenas observado; o primeiro teste continua restrito a DM e nenhum canal público/privado está autorizado neste recorte.
 - **Estado após o login:** a sessão foi autenticada em uma conta identificada pelo Teams como **Personal**, na superfície `teams.live.com`. A interface não apresentou o item **Apps** na barra lateral exigido pelo procedimento oficial, e a ação **Actions and apps** da conversa consigo mesma ofereceu somente formatação e opções de entrega; nenhuma DM do Databricks Genie foi localizada.
 - O e-mail dessa conta pessoal é diferente do e-mail do usuário Databricks. A documentação oficial exige correspondência para o vínculo OAuth/OBO; os endereços não são reproduzidos aqui por minimização de dados pessoais.

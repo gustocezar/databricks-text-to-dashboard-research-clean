@@ -1,6 +1,6 @@
 // Segunda janela do kit: desenha o original, a réplica e a versão em HTML, lê e fotografa a tela de cada um, compara e grava o parecer.
 // Os números já vieram do modelo na janela principal. Aqui eles só são pedidos de novo quando algo diverge.
-import { compararConsultas, compararTextos, conferirLinhas, conferirPosicao, conferirSegmentacao, conferirTela, diferencaImagem, lerAnalisador, lerCsv, lerResposta, LIMITES, parecer, res } from './motor.js'
+import { compararConsultas, compararTextos, conferirLinhas, conferirPosicao, conferirSegmentacao, conferirTela, diferencaImagem, fimSoNaTela, lerAnalisador, lerCsv, lerResposta, LIMITES, parecer, res } from './motor.js'
 import { montarHtml } from './pagina-html.js'
 import { montarRelatorio } from './relatorio.js'
 import lerTextos from './textos.js'
@@ -220,6 +220,14 @@ async function compararFotos(pagina, foto1, foto2, { fator, limiar, limite }, ar
   }
 }
 
+/** A última data do campo de um filtro de período, para saber se o fim mostrado na tela é só o limite dos dados. */
+async function maiorData(plano, s) {
+  const campo = `'${s.tabela.replaceAll("'", "''")}'[${s.campo.replaceAll(']', ']]')}]`
+  const r = lerResposta(await api('consulta', { area: plano.area, modelo: plano.modelo, dax: `EVALUATE ROW("v", MAX(${campo}))` }).catch((e) => ({ error: { message: e.message } })))
+  const v = r.linhas?.[0]?.['[v]']
+  return typeof v === 'string' ? v.slice(0, 10) : null
+}
+
 async function comparar(plano, respostas, original, replica, html, analisador, avisos) {
   const itens = [], paginas = []
   const comBotao = new Set(plano.paginas.flatMap((p) => p.cenarios.flatMap((c) => (c.novos || []).map((id) => `${p.id}/${id}`))))
@@ -232,12 +240,14 @@ async function comparar(plano, respostas, original, replica, html, analisador, a
     const semFoto = (motivo) => ({ fracao: null, visuais: Object.fromEntries(pagina.visuais.map((v) => [v.id, v.oculto ? res('na', 'oculto ao abrir') : res('falta', motivo)])) })
     const porque = o?.erro || 'sem a foto do original'
     const imgHtml = o?.foto && h?.foto ? await compararFotos(pagina, o.foto, h.foto, { fator: 2, limiar: 48, limite: LIMITES.imagemHtml }, dif('html'), 'HTML') : semFoto(porque)
-    const imgReplica = o?.foto && r?.foto ? await compararFotos(pagina, o.foto, r.foto, { fator: 1, limiar: 24, limite: LIMITES.imagemReplica }, dif('replica'), 'réplica') : null
-    paginas.push({ id: pagina.id, nome: pagina.nome, cenario, botao: c.nome, original: o?.foto, replica: r?.foto, html: h?.foto, difHtml: imgHtml.fracao === null ? null : dif('html'), difReplica: imgReplica && dif('replica'), fracaoHtml: imgHtml.fracao, fracaoReplica: imgReplica?.fracao, erro: o?.erro || h?.erro })
+    const imgReplica = o?.foto && r?.foto ? await compararFotos(pagina, o.foto, r.foto, { fator: 1, limiar: 24, limite: LIMITES.imagemReplica }, dif('replica'), 'réplica') : replica ? semFoto(r?.erro || (o?.foto ? 'sem a foto da réplica' : porque)) : null
+    paginas.push({ id: pagina.id, nome: pagina.nome, cenario, botao: c.nome, original: o?.foto, replica: r?.foto, html: h?.foto, difHtml: imgHtml.fracao === null ? null : dif('html'), difReplica: imgReplica && imgReplica.fracao !== null ? dif('replica') : null, fracaoHtml: imgHtml.fracao, fracaoReplica: imgReplica?.fracao, erro: o?.erro || h?.erro })
     const extras = o?.visuais ? Object.entries(o.visuais).filter(([id, v]) => v.tipo !== 'group' && !pagina.visuais.some((x) => x.id === id)).map(([, v]) => v.titulo || v.tipo) : []
     if (extras.length) avisos.push(`${pagina.nome}: o original publicado tem visual que não está no PBIX enviado (${extras.join('; ')}). O arquivo pode ser de outra versão.`)
     // Cada visual entra uma vez por situação: os ocultos só na tela do botão que os mostra.
     const entram = pagina.visuais.filter((v) => c.novos ? c.novos.includes(v.id) : !v.oculto || (cenario === 'salvo' && !comBotao.has(`${pagina.id}/${v.id}`)))
+    const ultimoDia = {}
+    for (const s of pagina.segmentacoes) if (fimSoNaTela(s, o?.segmentacoes?.[s.id])) ultimoDia[s.id] = await maiorData(plano, s)
     for (const v of entram) {
       const c = v.conferencias?.[inteira.cenarios.find((x) => x.id === cenario).dados], caminhos = {}, seg = pagina.segmentacoes.find((s) => s.id === v.id)
       if (c) {
@@ -256,7 +266,7 @@ async function comparar(plano, respostas, original, replica, html, analisador, a
       }
       // Tem números, mas um dos leitores não soube perguntar por eles: posição e imagem iguais não bastam para aprovar.
       if (!c && v.pendente) caminhos.consultas = res('falta', `o primeiro leitor não montou a consulta: ${v.pendente}`)
-      if (seg && cenario !== 'periodo') caminhos.filtro = conferirSegmentacao(seg, o?.segmentacoes?.[v.id])
+      if (seg && cenario !== 'periodo') caminhos.filtro = conferirSegmentacao(seg, o?.segmentacoes?.[v.id], ultimoDia[v.id])
       if (seg && cenario === 'periodo' && seg.teste) caminhos.filtro = conferirSegmentacao({ ...seg, salvo: seg.teste }, o?.segmentacoes?.[v.id])
       if (o && !o.erro) {
         const p = o.visuais[v.id]

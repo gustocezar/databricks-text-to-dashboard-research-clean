@@ -48,6 +48,8 @@ No Power BI, decimal fixo (moeda) dividido por inteiro ou por número aproximado
 
 Uma origem com etapa não traduzida bloqueia todas as medidas que dependem dela. Uma regra de acesso não traduzida bloqueia a visão inteira, para não expor linhas.
 
+Tabela ou coluna bloqueada para um papel (OLS) também bloqueia toda visão que a usa: a visão entrega todas as colunas e não sabe esconder uma delas. O motivo mostra o papel e o que ele não pode ver.
+
 ## Selo das respostas da Genie
 
 O selo vem do SQL devolvido, não do texto da resposta.
@@ -67,5 +69,8 @@ Para mostrar o selo no aplicativo, aponte `GENIE_CERTIFICATION_FILE` para o `gen
 - Databricks, Unity Catalog e Genie reais: não testados.
 - Primeiro e último valor de um texto (`MIN` e `MAX`) são convertidos na ordem alfabética sem diferenciar maiúsculas. Falta comparar com o Power BI: aceite só onde a comparação der igual.
 - Tabela em modo Import mostra os dados da última atualização. Compare logo após atualizar, ou com a versão da tabela naquele horário.
-- Regras de segurança por coluna ou objeto (OLS) e membros dos papéis não são lidos. Confira antes de dar acesso.
+- Os membros dos papéis não são lidos. Confira antes de dar acesso.
+- Consulta sem nenhuma linha dos dois lados fica como não conferida e não entra no selo da Genie.
+- Troca de tipo com formato de país (`"pt-BR"`, por exemplo) bloqueia a origem. Sem o formato escrito na etapa, texto que vira número ou data segue a cultura do arquivo no Power BI e a do Databricks no SQL: confira esses campos.
+- Relacionamento por texto ignora maiúsculas e espaços no fim, como no Power BI.
 - A visão base substitui as tabelas para o usuário final: não conceda acesso direto às tabelas de origem se houver regra por linha.
