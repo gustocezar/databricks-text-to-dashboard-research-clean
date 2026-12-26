@@ -1,6 +1,6 @@
 # Plano de evolução — versão madura do produto, harness e framework
 
-**Data de consolidação:** 23 de dezembro de 2026
+**Data de consolidação:** 23 de dezembro de 2026; critério de encerramento revisto em 25 de dezembro de 2026
 
 **Natureza:** plano executivo de evolução e gates; não é evidência de aceite nem autorização para ações externas
 
@@ -8,7 +8,9 @@
 
 > Este plano consolida as pendências atuais e aponta para os roteiros detalhados. Ele não substitui as evidências históricas nem altera seus resultados. O projeto continua sendo um MVP controlado até que os gates aplicáveis sejam executados e aprovados.
 
-## 1. Estado atual e consolidação Git
+> **Decisão do proprietário (25/12/2026):** a versão madura termina com **um relatório piloto** em `approved-scope`. A seção 6 separa o que esse encerramento exige do que vem depois. As ondas 2 e 4 e a migração dos outros três relatórios continuam planejadas, mas não bloqueiam a versão. A `main` está em `b8eadf3`; a lista de trabalho atual está em `TODO.md`.
+
+## 1. Consolidação Git até o PR #11
 
 A branch `feat/p1-session-resilience-harness` contém o trabalho local que ainda precisa ser integrado à `main`:
 
@@ -44,15 +46,16 @@ Nenhum desses itens deve ser apresentado como cobertura universal de Genie, DAX,
 | Prioridade | Frente | Pendência restante | Estado atual | Gate para concluir |
 |---|---|---|---|---|
 | P0 | Consolidação da release | Integrar o hardening e os planos à `main`, com CI e higiene de branches | `done` — PR #5 / `275f0a4` | PR mesclado, checks verdes, `main` local/remota sincronizada e branches mescladas removidas |
-| P0 | Aceite P1 real | Executar a matriz P1-REL-01 a P1-VIS-20 no ambiente aplicável | `not-run`/`blocked` por caso | Casos obrigatórios aprovados; bloqueios explícitos; nenhum teste simulado promovido a real |
+| P0 | Aceite P1 real | Executar os casos da matriz P1 que o piloto usa; os demais ficam para depois | `not-run`/`blocked` por caso | Casos obrigatórios aprovados; bloqueios explícitos; nenhum teste simulado promovido a real |
 | P0 | CI da release | Confirmar workflows de app e experimentos no commit integrado | `passed` no merge `275f0a4` | Jobs concluídos com comandos corretos, sem falhas ocultas ou recursos criados |
-| P0 | GOV-001 | Store real, duas réplicas, reinício, revogação, três identidades e auditoria | `validated-local` com simulação | Provedor/topologia aprovados e matriz real completa, sem fallback inseguro |
+| Depois da versão | GOV-001 | Store real, duas réplicas, reinício, revogação, três identidades e auditoria | `validated-local` com simulação | Provedor/topologia aprovados e matriz real completa, sem fallback inseguro |
 | P0 | PBI-005 | Adaptadores governados de origem/destino e reconciliação real no recorte | `validated-local` somente comparador | Aquisição independente, mesma baseline/contexto e números reconciliados sem cópia |
-| P1 | Power BI as Code | Implementar escritor cirúrgico TMDL/PBIR em cópia PBIP | `merged` P0 no PR #8 / `7603d67`; `validated-local` ENV-03 macOS | Windows sem MCP, Desktop/DAX/visual, demais gates do handoff e P2 por visual |
-| P1 | Migração Power BI | Decisões semânticas, arquitetura, piloto e homologação PBI-A/B/C/D | `pending` | Escopos homologados ou exclusões formais; originais preservados |
-| P1 | Harness Whyloom | G04–G06 reais, revisão e campanha autorizada | `blocked`/`not-run` | Nove smokes, limpeza, readiness, campanha e decisão C6 registrada |
-| P1 | Qualidade Genie | Ampliar eval semântico, segunda identidade, negação upstream e calendário fiscal | `partial`/`blocked` | Casos reais aplicáveis, reconciliação independente e responsável de dados |
-| P2 | Arquivos grandes | Processar PBIX/PBIT acima de 100 MB sem elevar limites cegamente | `not-run` | Spike local/streaming com memória, disco, segurança e cobertura medidos |
+| P1 | Power BI as Code | Completar o que o piloto exigir (filtros, temas e interações novos) | P0 e P2 integrados nos PRs #8 e #14 | Windows e Desktop aprovados com dados sintéticos; falta o relatório do piloto |
+| P0 | Piloto Power BI | Decisões semânticas, arquitetura e homologação de um relatório | `pending` | `approved-scope`; original preservado |
+| Depois da versão | Outros três relatórios | Repetir o ciclo do piloto em cada um | `pending` | Escopos homologados ou exclusões formais; originais preservados |
+| Depois da versão | Harness Whyloom | G04–G06 reais, revisão e campanha autorizada | `blocked`/`not-run` | Nove smokes, limpeza, readiness, campanha e decisão C6 registrada |
+| Depois da versão | Qualidade Genie | Ampliar eval semântico, segunda identidade, negação upstream e calendário fiscal | `partial`/`blocked` | Casos reais aplicáveis, reconciliação independente e responsável de dados |
+| Depois da versão | Arquivos grandes | Processar PBIX/PBIT acima de 100 MB sem elevar limites cegamente | `not-run` | Spike local/streaming com memória, disco, segurança e cobertura medidos |
 | P2 | Operação/release | Publicar somente o candidato aprovado, com rollback, observabilidade e runbooks | `pending` | Deploy separadamente autorizado e smoke real do mesmo commit |
 | P2 | Hardening Git | Proteção da `main`, checks obrigatórios e convenção de release/tag | `proposed` | Revisão de configuração e aceite do proprietário, sem bloquear trabalho legítimo |
 
@@ -83,7 +86,7 @@ Executar a matriz da seção 29 de `docs/ACEITE-FUNCIONAL-GOVERNANCA.md`, manten
 
 **Gate:** todos os casos obrigatórios com evidência real aplicável; bloqueios de ambiente identificados; falhas registradas em `melhoria-continua`; nenhuma divergência numérica ou exposição de segredo.
 
-### Onda 2 — governança multiusuário real
+### Onda 2 — governança multiusuário real (depois da versão)
 
 1. Escolher e revisar provedor, rede, TLS, criptografia, retenção, backup, custo e rollback em ADR operacional.
 2. Provisionar somente após autorização específica.
@@ -116,7 +119,7 @@ Executar duas trilhas locais independentes antes de uni-las ao piloto:
 
 **Piloto obrigatório ponta a ponta:** somente após decisões semânticas e arquitetura do recorte, executar **análise → recriação/atualização → aprimoramento → reconciliação** em uma nova cópia PBIP/Power BI. O piloto deve acrescentar dados, indicadores e gráficos aprovados e gerar React/HTML dos mesmos escopos suportados com dados governados da origem. A homologação compara **original × novo Power BI × React/HTML** no mesmo filtro, período, moeda, granularidade e identidade. Indicadores novos exigem evidência independente da fonte; não podem ser validados copiando o resultado do próprio destino. Estrutura, números, visuais, interações, refresh, RLS/OLS, desempenho, rastreabilidade e rollback precisam de evidência ou exclusão formal. Expandir para os demais relatórios somente após `approved-scope`; simulação sintética não fecha este gate.
 
-### Onda 4 — harness e framework reais
+### Onda 4 — harness e framework reais (depois da versão)
 
 Whyloom é o candidato preferencial, não uma dependência adotada. Manter os gates existentes:
 
@@ -141,49 +144,60 @@ Whyloom é o candidato preferencial, não uma dependência adotada. Manter os ga
 ## 5. Dependências e caminho crítico
 
 ```text
-Consolidação Git + CI
+Prova com dados fictícios em Databricks de teste
         ↓
-Aceite P1 real ────────────────┐
-        ↓                      │
-GOV-001 real                   │
-        ↓                      ├── release candidate controlada
-PBI-005 + P0 PBIP as Code      │
-        ↓                      │
-Piloto Power BI homologado     │
-        ↓                      │
-Expansão PBI-A/B/C/D ──────────┘
-
-G04 → G05 → G06 → readiness → campanha → C6
-                                      ↓
-                         adoção controlada ou baseline
+Kit no computador do trabalho, com um relatório
+        ↓
+Escopo do piloto aprovado (medidas, tabelas e página)
+        ↓
+Piloto reconciliado: original × novo Power BI × React/HTML
+        ↓
+Casos P1 usados pelo piloto + regressão do commit final
+        ↓
+VERSÃO MADURA
+        ↓
+Outros três relatórios · GOV-001 · G04 → C6
 ```
 
 O harness pode avançar em paralelo ao produto, mas não deve se tornar dependência da migração antes de C6. A release controlada e a migração completa têm escopos distintos: uma não deve ser usada para declarar a outra concluída.
 
 ## 6. Definição objetiva de versão madura
 
-### Produto e governança
+### Exigido para encerrar
 
-- [ ] Candidato integrado à `main`, CI verde e branches obsoletas encerradas.
-- [ ] Matriz P1 real executada, com desvios e bloqueios registrados.
-- [ ] Store persistente, réplicas, reinício, revogação e três identidades aprovados.
-- [ ] Aquisição/reconciliação independente aprovada no escopo real escolhido.
-- [ ] Qualidade Genie avaliada em conjunto representativo, incluindo erros e acesso negado.
-- [ ] Regressão, lint, build, audit, Chrome e revisão de segurança aprovados no commit final.
-- [ ] Deploy autorizado do mesmo commit, smoke e rollback verificados.
-
-### Power BI
+**Piloto Power BI, com um relatório**
 
 - [ ] Decisões semânticas e escopo do piloto registrados.
 - [ ] Escrita PBIP cirúrgica aprovada nas fixtures e ambientes obrigatórios.
+- [ ] Aquisição/reconciliação independente aprovada no escopo real escolhido.
 - [ ] Novo Power BI recriado/atualizado em cópia, com dados, indicadores e gráficos adicionais aprovados e original preservado.
 - [ ] React/HTML gerados para os mesmos escopos suportados com dados governados da origem, sem evidência sintética no aceite real.
 - [ ] Original × novo Power BI × React/HTML reconciliados no mesmo contexto; novos indicadores validados contra a fonte independente.
-- [ ] Piloto homologado em estrutura, números, visuais, interações, refresh, RLS/OLS, desempenho, rastreabilidade, rollback e operação.
-- [ ] PBI-A/B/C/D homologados no escopo aprovado ou com exclusões formais.
+- [ ] Piloto homologado em estrutura, números, visuais, interações, refresh, RLS/OLS, desempenho, rastreabilidade, rollback e operação, ou com exclusões formais.
 - [ ] Nenhum original modificado e nenhum identificador/dado real publicado.
 
-### Harness e framework
+**Produto**
+
+- [ ] Candidato integrado à `main`, com CI verde.
+- [ ] Casos da matriz P1 que o piloto usa executados no ambiente real, com desvios e bloqueios registrados; os demais ficam `not-run`.
+- [ ] Regressão, lint, build, audit, Chrome e revisão de segurança aprovados no commit final.
+- [ ] Se o piloto usar o app publicado: deploy autorizado do mesmo commit, smoke e rollback verificados.
+
+Encerrar a versão não libera o app para várias pessoas; essa liberação depende de GOV-001.
+
+### Etapas seguintes, que não bloqueiam a versão
+
+**Uso por várias pessoas e operação**
+
+- [ ] Store persistente, réplicas, reinício, revogação e três identidades aprovados (GOV-001).
+- [ ] Restante da matriz P1 real.
+- [ ] Qualidade Genie avaliada em conjunto representativo, incluindo erros e acesso negado.
+
+**Outros relatórios**
+
+- [ ] Os três relatórios restantes homologados no escopo aprovado ou com exclusões formais.
+
+**Harness e framework**
 
 - [ ] G04–G06 reais e readiness aprovado.
 - [ ] Campanha e revisão cega concluídas ou adoção formalmente bloqueada/incompleta.
@@ -192,15 +206,7 @@ O harness pode avançar em paralelo ao produto, mas não deve se tornar dependê
 
 ## 7. Próximo pacote executável
 
-Depois da consolidação Git, o próximo pacote sem novos recursos externos é:
-
-1. preservar o PR #8/`7603d67` e o CI verde como baseline integrada, sem reescrever o P0;
-2. preparar a matriz P1 com candidato/commit e responsáveis, sem marcar casos reais como aprovados;
-3. preservar ENV-01 (`passed` estrutural) e ENV-06 (`passed` com fixture sintética) e repetir ENV-06 a cada novo tipo de visual, conforme `docs/ROTEIRO-VALIDACAO-EXTERNA.md`, sem relatórios reais;
-4. conduzir o teste formativo de usabilidade com pessoas não técnicas, registrar achados e repetir os bloqueios após correção;
-5. ampliar P2 por modelo, dados e tipo visual somente após os gates P0 e preparar a revisão operacional de GOV-001 e o preflight G04 como pacotes separados de autorização.
-
-O P0 PBIP as Code já passou em ENV-03/macOS e ENV-09/Docker Linux/arm64, com 215/215 testes, e em ENV-01/runner Windows, com 216/216, preflight dos ponteiros PBIP/PBIR/PBISM, lint, build e auditoria aprovados; os resultados e limites estão em `docs/POWERBI-AS-CODE-EVIDENCIAS.md`. Docker é evidência complementar de portabilidade e, como o runner Windows, não substitui ENV-06/Desktop. A prioridade seguinte é a validação ENV-06 com Desktop, mantendo o trabalho local, isolado, reversível e sem credenciais, deploy ou dados empresariais.
+Segue a "Ordem até o piloto", na seção 4 de `TODO.md`. ENV-01 e ENV-06 já passaram com dados sintéticos; repita ENV-06 a cada novo tipo de visual, conforme `docs/ROTEIRO-VALIDACAO-EXTERNA.md`. Os resultados e limites estão em `docs/POWERBI-AS-CODE-EVIDENCIAS.md`. Runner Windows e Docker não substituem o Desktop.
 
 ## 8. Fontes de verdade relacionadas
 
