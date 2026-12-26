@@ -24573,7 +24573,7 @@ function binary(operator, left, right) {
   const literal3 = (sql) => /^(?:-?\d[\d.]*|'(?:[^'\\]|\\.)+'|DATE'[^']+')$/.test(sql);
   const side = (item) => {
     const value = literal3(item.sql) ? item.sql : `COALESCE(${item.sql}, ${BLANK[type]})`;
-    return type === "string" ? literal3(item.sql) ? item.sql.toLocaleLowerCase("pt-BR") : `LOWER(${value})` : value;
+    return type === "string" ? literal3(item.sql) ? item.sql.toLocaleLowerCase("pt-BR") : sameText(value) : value;
   };
   return { sql: `${side(left)} ${operator} ${side(right)}`, type: "boolean" };
 }
@@ -24970,9 +24970,9 @@ var DatabricksConverter = class {
         const { sql, type, precision } = rowSql(first.table, first);
         if (node2.name === "DISTINCTCOUNT") {
           if (this.model.relationships.some((item) => same(item.toTable, first.kind === "column" ? first.table : ""))) throw new NotConverted("conta valores distintos em uma tabela de cadastro, onde o Power BI pode acrescentar uma linha vazia");
-          return measured(first.table, type === "string" ? `LOWER(${sql})` : sql, (value, filter) => `NULLIF(COUNT(DISTINCT ${value})${filter} + COALESCE(MAX(CASE WHEN ${value} IS NULL THEN 1 ELSE 0 END)${filter}, 0), 0)`, [], [first]);
+          return measured(first.table, type === "string" ? sameText(sql) : sql, (value, filter) => `NULLIF(COUNT(DISTINCT ${value})${filter} + COALESCE(MAX(CASE WHEN ${value} IS NULL THEN 1 ELSE 0 END)${filter}, 0), 0)`, [], [first]);
         }
-        if (node2.name === "DISTINCTCOUNTNOBLANK") return measured(first.table, type === "string" ? `LOWER(${sql})` : sql, (value, filter) => `NULLIF(COUNT(DISTINCT ${value})${filter}, 0)`, [], [first]);
+        if (node2.name === "DISTINCTCOUNTNOBLANK") return measured(first.table, type === "string" ? sameText(sql) : sql, (value, filter) => `NULLIF(COUNT(DISTINCT ${value})${filter}, 0)`, [], [first]);
         if (node2.name === "COUNT" && type === "boolean") throw new NotConverted("usa COUNT em um campo verdadeiro ou falso, o que o Power BI não aceita");
         if (node2.name === "COUNTBLANK") return measured(first.table, sql, (value, filter) => `NULLIF(COUNT(CASE WHEN ${value} IS NULL${type === "string" ? ` OR ${value} = ''` : ""} THEN 1 END)${filter}, 0)`, [], [first]);
         if (node2.name.startsWith("COUNT")) return measured(first.table, sql, (value, filter) => `NULLIF(COUNT(${value})${filter}, 0)`, [], [first]);
@@ -25167,6 +25167,7 @@ var DatabricksConverter = class {
     return new Set([base, ...totals.map((item) => item.base)].flatMap((name) => [...this.reach(name).keys()]).map((name) => name.toLowerCase()));
   }
   security(base) {
+    if (this.model.unreadSecurity?.length) throw new NotConverted(`não foi lida por inteiro em ${this.model.unreadSecurity.join(", ")}`);
     if (!this.model.roles.length) return void 0;
     const reached = this.reach(base);
     for (const role of this.model.roles) {
@@ -25174,7 +25175,7 @@ var DatabricksConverter = class {
       const hidden = role.permissions.find((permission) => permission.blocked && this.usedBy(base).has(permission.table.toLowerCase()));
       if (hidden) throw new NotConverted(`o papel ${role.name} não pode ver ${hidden.blocked.includes("*") ? `a tabela ${hidden.table}` : `${hidden.table}[${hidden.blocked.join("], [")}]`}`);
     }
-    const special = this.model.relationships.find((item) => item.isActive && item.securityFilteringBehavior && reached.has(this.table(item.fromTable).name));
+    const special = this.model.relationships.find((item) => item.isActive && item.securityFilteringBehavior && [item.fromTable, item.toTable].some((name) => [...reached.keys()].some((table2) => same(table2, name))));
     if (special) throw new NotConverted(`o relacionamento ${special.fromTable}–${special.toTable} aplica a regra de acesso de outra forma`);
     const roles = this.model.roles.map((role) => {
       const conditions = role.permissions.filter((permission) => permission.filterExpression.trim() && reached.has(this.table(permission.table).name)).map((permission) => {
@@ -25455,7 +25456,7 @@ WHERE ${outputs.map((name) => `${name} IS NOT NULL`).join(" OR ")}` };
   /** O que o Power BI garante no modelo e o Databricks não garante sozinho. Cada consulta precisa devolver zero. */
   integrityChecks() {
     const known = new Set(this.lineage.tables.filter((table2) => table2.status !== "unresolved").map((table2) => table2.table));
-    const checks = this.model.relationships.filter((item) => item.isActive && known.has(this.table(item.toTable).name)).map((item) => {
+    const checks = this.model.relationships.filter((item) => item.isActive && this.model.tables.some((table2) => same(table2.name, item.toTable)) && known.has(this.table(item.toTable).name)).map((item) => {
       const table2 = this.table(item.toTable).name, id2 = sqlName(this.columnId({ table: table2, column: item.toColumn }));
       const value = this.type({ table: table2, column: item.toColumn }) === "string" ? sameText(id2) : id2;
       return { id: `chave-${slug(table2)}`, title: `${table2}[${item.toColumn}] sem repetição`, sql: `SELECT COUNT(*) AS problemas FROM (SELECT ${value} FROM (${this.relation(table2)}) GROUP BY ${value} HAVING COUNT(*) > 1)` };
@@ -25810,7 +25811,7 @@ ORDER BY ${group}` : ""}`;
 }
 var sha2563 = (value) => createHash("sha256").update(value).digest("hex");
 var keyCell = (value) => {
-  if (value === null || value === "") return null;
+  if (value === null) return null;
   const text3 = String(value);
   return /^\d{4}-\d{2}-\d{2}[T ]00:00:00(?:\.0+)?(?:Z)?$/.test(text3) ? text3.slice(0, 10) : text3;
 };
@@ -28072,13 +28073,15 @@ function parseDataModelSchema(value) {
   const tables = asArray(model.tables).map(parseTable2);
   const relationships = parseRelationships2(model.relationships);
   const roles = parseRoles(model.roles);
+  const unreadSecurity = asArray(model.roles).map(asRecord).filter((role) => asArray(role.tablePermissions).some((item) => !text(asRecord(item).name || asRecord(item).tableName || asRecord(item).table))).map((role) => `papel ${text(role.name, "sem nome")}`);
   return {
     model: {
       name: text(model.name || root.name) || void 0,
       culture: text(model.culture) || void 0,
       tables,
       relationships,
-      roles
+      roles,
+      ...unreadSecurity.length ? { unreadSecurity } : {}
     },
     readable: tables.length > 0 || Boolean(model.name || model.culture),
     warnings: []
@@ -28106,36 +28109,58 @@ function unquoteRelationship(relationship) {
   };
 }
 var expandInlineSource = (content) => content.replace(/^([ \t]+)source[ \t]*=[ \t]*(\S[^\r\n]*)$/gm, "$1source =\n$1		$2");
+var indentOf = (line) => /^\s*/.exec(line)[0].replaceAll("    ", "	").length;
+var withoutSpaces = (value) => value.replace(/\s+/g, "");
 function tmdlRole(content, node2) {
   const role = asRecord(node2);
   const permissions = asArray(role.tablePermissions).map((item) => ({ ...asRecord(item) }));
-  let index = -1;
+  const written = [];
   let columns = [];
   for (const line of content.split(/\r?\n/)) {
-    if (/^\s+tablePermission\s/.test(line)) {
-      index += 1;
+    const header = /^\s+tablePermission\s+(?:'(?:[^']|'')*'|[^\s=]+)\s*(?:=(.*))?$/.exec(line);
+    if (header) {
+      written.push({ indent: indentOf(line), expression: header[1] ?? "", open: header[1] !== void 0, hasBlock: false });
       columns = [];
-      if (permissions[index]) permissions[index].columnPermissions = columns;
+      if (permissions[written.length - 1]) permissions[written.length - 1].columnPermissions = columns;
       continue;
     }
+    if (/^\s+tablePermission\b/.test(line)) throw new Error("permissão sem tabela");
+    const current = written.at(-1);
+    if (!current || !line.trim()) continue;
+    if (current.open && indentOf(line) >= current.indent + 2) {
+      current.expression += `
+${line}`;
+      continue;
+    }
+    current.open = false;
+    const permission = permissions[written.length - 1];
     const column2 = /^\s+columnPermission\s+('(?:[^']|'')*'|[^\s=]+)\s*(?:=\s*(\w+))?\s*$/.exec(line);
     if (column2) {
+      current.hasBlock = true;
       columns.push({ name: column2[1].replace(/^'|'$/g, "").replaceAll("''", "'"), metadataPermission: column2[2] || "" });
       continue;
     }
     const value = /^\s+metadataPermission\s*[:=]\s*(\w+)\s*$/.exec(line)?.[1];
-    if (!value || !permissions[index]) continue;
+    if (!value || !permission) continue;
+    current.hasBlock = true;
     if (columns.length) columns.at(-1).metadataPermission = value;
-    else permissions[index].metadataPermission = value;
+    else permission.metadataPermission = value;
   }
-  if (index + 1 !== permissions.length) throw new Error("papel com permissões que não foram lidas por inteiro");
+  const whole = written.length === permissions.length && written.every((item, index) => {
+    const permission = permissions[index];
+    return text(permission.tableName) && withoutSpaces(item.expression) === withoutSpaces(expressionText(permission.filterExpression)) && (item.expression.trim() || item.hasBlock);
+  });
+  if (!whole) throw new Error("papel com permissões que não foram lidas por inteiro");
   return { ...role, tablePermissions: permissions };
 }
+var declared = (content, kind) => content.split(/\r?\n/).filter((line) => new RegExp(`^(?:\\t| {1,4})?${kind}\\s+\\S`).test(line)).length;
 function parseTmdlFiles(files) {
   const tables = [];
   const relationships = [];
   const roles = [];
   const warnings = [];
+  const unreadRoles = [];
+  const unreadStructure = [];
   let name = "";
   let culture = "";
   for (const file2 of files) {
@@ -28144,21 +28169,38 @@ function parseTmdlFiles(files) {
     const parent = segments.at(-2);
     const parserPath = parent === "tables" || parent === "roles" ? `${parent}/${baseName}` : baseName;
     const fileType = detectFileType(parserPath);
-    if (!fileType) continue;
-    try {
+    let readRoles = 0;
+    let readRelationships = 0;
+    let failed = false;
+    if (fileType) try {
       const result = parseTmdl(fileType === "table" ? expandInlineSource(file2.content) : file2.content, fileType, file2.path);
       if (result.warnings.length) warnings.push(`${file2.path}: ${result.warnings.length} aviso(s) de leitura TMDL.`);
-      if (result.type === "table") tables.push(splitCalculatedColumns(parseTable2(result.node)));
-      if (result.type === "relationship") relationships.push(...parseRelationships2(result.nodes).map(unquoteRelationship));
-      if (result.type === "role") roles.push(...parseRoles([tmdlRole(file2.content, result.node)]));
+      if (result.type === "table") {
+        tables.push(splitCalculatedColumns(parseTable2(result.node)));
+        failed = result.warnings.length > 0;
+      }
+      if (result.type === "relationship") {
+        const found = parseRelationships2(result.nodes).map(unquoteRelationship);
+        relationships.push(...found);
+        readRelationships = found.length;
+        failed = !found.length && Boolean(file2.content.trim());
+      }
+      if (result.type === "role") {
+        roles.push(...parseRoles([tmdlRole(file2.content, result.node)]));
+        readRoles = 1;
+      }
       if (result.type === "database") name ||= text(asRecord(result.node).name);
       if (result.type === "model") culture ||= text(asRecord(result.node).culture);
     } catch {
+      failed = true;
       warnings.push(`${file2.path}: não foi possível interpretar esta parte do TMDL; revise o item manualmente.`);
     }
+    if (parent === "roles" ? declared(file2.content, "role") !== 1 || readRoles !== 1 : declared(file2.content, "role") !== readRoles) unreadRoles.push(file2.path);
+    if (failed && (fileType === "table" || fileType === "relationship") || declared(file2.content, "relationship") !== readRelationships) unreadStructure.push(file2.path);
   }
+  const unreadSecurity = uniqueStrings([...unreadRoles, ...roles.length || unreadRoles.length ? unreadStructure : []], 40);
   return {
-    model: { name: name || void 0, culture: culture || void 0, tables, relationships, roles },
+    model: { name: name || void 0, culture: culture || void 0, tables, relationships, roles, ...unreadSecurity.length ? { unreadSecurity } : {} },
     readable: tables.length > 0 || Boolean(name || culture),
     warnings: uniqueStrings(warnings, 40)
   };
@@ -28176,8 +28218,9 @@ function mergeModelResults(results) {
     for (const relationship of result.model.relationships) relationships.set(relationship.name, relationship);
     for (const role of result.model.roles) roles.set(role.name, role);
   }
+  const unreadSecurity = uniqueStrings(results.flatMap((result) => result.model.unreadSecurity ?? []), 40);
   return {
-    model: { name: name || void 0, culture: culture || void 0, tables: [...tables.values()], relationships: [...relationships.values()], roles: [...roles.values()] },
+    model: { name: name || void 0, culture: culture || void 0, tables: [...tables.values()], relationships: [...relationships.values()], roles: [...roles.values()], ...unreadSecurity.length ? { unreadSecurity } : {} },
     readable: results.some((result) => result.readable),
     warnings: uniqueStrings(results.flatMap((result) => result.warnings), 50)
   };
@@ -29026,6 +29069,7 @@ function* decompressed(dataModel) {
     return;
   }
   if (signature.startsWith(MULTI_THREAD)) {
+    if (position2 + 40 > dataModel.byteLength) throw new PowerBIDataModelError("O modelo do PBIX terminou antes do esperado.");
     const number5 = () => {
       const value = Number(view.getBigUint64(position2, true));
       position2 += 8;
@@ -30649,7 +30693,7 @@ var SCHEMA = "https://developer.microsoft.com/json-schemas/fabric";
 var MAX_REPORT_BYTES = 300 * 1024 * 1024;
 var json3 = (value) => strToU8(`${JSON.stringify(value, null, 2)}
 `);
-function reportParts(input2) {
+function reportParts(input2, maxModelBytes) {
   let bytes2 = 0;
   const entries = unzipSync(input2, {
     filter: (entry) => {
@@ -30657,6 +30701,7 @@ function reportParts(input2) {
       const selected = /^Report\/(?:Layout$|definition\/|StaticResources\/|CustomVisuals\/)/i.test(path) || /^(?:DataModel|DataModelSchema|Connections)$/i.test(path);
       if (!selected || path.endsWith("/")) return false;
       if (path.split("/").some((segment) => segment === ".." || segment === "." || /[<>:"|?*]/.test(segment))) throw new PowerBIImportError("O pacote contém um caminho de arquivo inválido.", 400, "POWERBI_ARCHIVE_INVALID");
+      if (/^DataModel$/i.test(path) && entry.originalSize > maxModelBytes) throw new PowerBIImportError("O modelo dentro do arquivo é grande demais para ser lido aqui. Use um PBIT, que não leva os dados.", 413, "POWERBI_PART_TOO_LARGE");
       if (/^Report\//i.test(path)) bytes2 += entry.originalSize;
       if (bytes2 > MAX_REPORT_BYTES) throw new PowerBIImportError("O relatório excede o limite de 300 MB de um projeto Power BI.", 413, "POWERBI_DEFINITIONS_TOO_LARGE");
       return true;
@@ -30686,7 +30731,7 @@ function buildPowerBIProject(input2, requestedFileName, maxFileBytes = POWERBI_M
   const fileName = safeFileName(requestedFileName);
   if (!/\.(?:pbix|pbit)$/i.test(fileName)) throw new PowerBIImportError("Envie um PBIX ou PBIT. Um projeto PBIP já está no formato editável.", 415, "POWERBI_EXTENSION_INVALID");
   const spec = analyzePowerBIArchive(input2, fileName, maxFileBytes);
-  const parts = reportParts(input2);
+  const parts = reportParts(input2, maxFileBytes);
   const name = `${projectName(powerBITitle(fileName))} - replica`;
   const published = parts.has("DataModel") || parts.has("DataModelSchema") ? null : readPublishedModel([...parts].map(([path, bytes2]) => ({ path, bytes: bytes2 })));
   const model = published ? null : readModel(parts, name);
@@ -31337,6 +31382,8 @@ function diferencas(a, b) {
       ...t.partitions.map((x2) => [`origem de ${t.name} (${x2.name})`, limpo(x2.expression)])
     ]),
     ...m.relationships.map((x2) => [`relacionamento ${x2.fromTable}[${x2.fromColumn}] com ${x2.toTable}[${x2.toColumn}]`, `${x2.isActive}|${x2.crossFilteringBehavior}|${x2.securityFilteringBehavior ?? ""}`]),
+    ...(m.unreadSecurity ?? []).map((x2) => [`regra de acesso que não foi lida por inteiro em ${x2}`, "sim"]),
+    ...m.roles.map((x2) => [`papel ${x2.name}`, `${x2.noRead ?? ""}`]),
     ...m.roles.flatMap((x2) => x2.permissions.map((p) => [`regra ${x2.name} em ${p.table}`, `${limpo(p.filterExpression)}|${[...p.blocked ?? []].sort().join(",")}`]))
   ]);
   const x = itens(a), y = itens(b);
@@ -31354,8 +31401,8 @@ async function converter(r, entrada, modelo, c) {
   const alvo = { catalog: c.catalogo || "catalogo_a_definir", schema: c.esquema || "esquema_a_definir", groups: c.gruposPorPapel, fullAccessGroup: c.grupoAcessoTotal || void 0 };
   const entregue = { ...planDatabricks(fonte.spec, verificacoes, alvo), report: r.nome };
   let comparado = entregue;
-  if (fonte.spec.model.roles.length) {
-    comparado = { ...planDatabricks({ ...fonte.spec, model: { ...fonte.spec.model, roles: [] } }, verificacoes, alvo), report: r.nome };
+  if (fonte.spec.model.roles.length || fonte.spec.model.unreadSecurity) {
+    comparado = { ...planDatabricks({ ...fonte.spec, model: { ...fonte.spec.model, roles: [], unreadSecurity: void 0 } }, verificacoes, alvo), report: r.nome };
     avisos.push("O modelo tem regras de acesso por linha. Os números foram comparados sem elas, como uma conta que edita o modelo os vê. As regras convertidas estão em 1-visoes-base.sql e precisam ser testadas com uma pessoa de cada papel.");
   }
   if (comparado.checks.some((x) => x.sql?.includes("UNICODE_CI"))) avisos.push("Há visuais com o primeiro ou o último valor de um texto. Essa tradução ainda não foi comprovada contra um Power BI de verdade: vale só onde a comparação abaixo der igual.");

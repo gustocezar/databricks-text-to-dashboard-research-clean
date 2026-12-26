@@ -34,6 +34,10 @@ Todas as mudanças relevantes deste projeto são registradas aqui. O versionamen
 
 ### Corrigido e limites
 
+- PBI-024: papel do Power BI que não podia ser lido por inteiro sumia, e a visão do Databricks saía sem a regra de acesso. Agora a visão não é gerada, com o arquivo no motivo. Vale também para papel fora da pasta `roles`, regra lida pela metade, relacionamento ilegível e regra de outra tabela de fatos que chega pela dimensão em comum.
+- PBI-025: textos são comparados e contados sem os espaços do fim, como no Power BI; antes, uma regra como `[Região] <> "Sul"` liberaria o texto gravado como `Sul` com espaço no fim. Na comparação, texto vazio e sem valor passam a ser chaves diferentes.
+- PBI-026: PBIX cortado dá erro claro, e o modelo dentro do arquivo respeita o limite de tamanho ao gerar o projeto.
+- KIT-005: o kit renova sozinho o acesso ao Databricks e ao Fabric, que dura cerca de uma hora. O login passa a pedir também `offline_access`; o código de renovação fica só na memória. Falta provar nos serviços de verdade.
 - Critério de encerramento: por decisão do proprietário em 25/12/2026, a versão madura termina com um relatório piloto aprovado. `TODO.md` e os planos separam o que é exigido do que vem depois.
 - KIT-004: o kit configura o proxy da empresa antes do login, avisa quando está em pasta de rede, só de leitura ou dentro do ZIP e lê respostas grandes no PowerShell 5.1. Falta testar em uma rede com proxy de verdade.
 - PBI-022: `powerbi:consultar`, `powerbi:modelos` e `powerbi:homologar` respeitam a regra de scripts do Windows, sem `Bypass`.

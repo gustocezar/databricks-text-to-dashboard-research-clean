@@ -82,7 +82,12 @@ const rotas = [
     const q = new URLSearchParams(m[1]); desafio = q.get('code_challenge')
     return [302, null, { Location: `${q.get('redirect_uri')}/?${falha === 'login' ? 'error=access_denied&error_description=bloqueado' : 'code=abc'}&state=${encodeURIComponent(q.get('state'))}` }]
   }],
-  [/^POST \/oidc\/v1\/token$/, (_m, _c, texto) => createHash('sha256').update(new URLSearchParams(texto).get('code_verifier')).digest('base64url') === desafio ? [200, { access_token: 'ficticio-dbx', expires_in: 3600 }] : [400, { error: 'invalid_grant' }]],
+  // Na situação "renovar", o acesso do login vence no meio e só o código de renovação, usado uma vez, dá outro.
+  [/^POST \/oidc\/v1\/token$/, (_m, _c, texto) => {
+    const q = new URLSearchParams(texto)
+    if (q.get('grant_type') === 'refresh_token') return falha === 'renovar' && q.get('refresh_token') === `ficticio-renovar-${renovado}` ? [200, { access_token: `ficticio-dbx-${++renovado}`, refresh_token: `ficticio-renovar-${renovado}`, expires_in: 3600 }] : [400, { error: 'invalid_grant' }]
+    return createHash('sha256').update(q.get('code_verifier')).digest('base64url') === desafio && q.get('scope') === 'all-apis offline_access' ? [200, { access_token: 'ficticio-dbx', refresh_token: 'ficticio-renovar-0', expires_in: 3600 }] : [400, { error: 'invalid_grant' }]
+  }],
   [/^POST \/api\/2\.0\/sql\/statements$/, async (_m, corpo) => [200, await executar(corpo.statement)]],
   [/^GET \/api\/2\.0\/sql\/statements\/([\w-]+)$/, (m) => [200, comandos.get(m[1])]],
   [/^GET \/api\/2\.0\/sql\/statements\/([\w-]+)\/result\/chunks\/(\d+)$/, (m) => [200, comandos.get(`${m[1]}/${m[2]}`)]],
@@ -110,6 +115,9 @@ const rotas = [
     return [200, { statement_response: comando('g', r) }]
   }],
 ]
+// O acesso vence depois de 30 e de 60 chamadas ao Databricks.
+let renovado = 0, chamadasDbx = 0
+const acessoDbx = () => { const vencidos = falha === 'renovar' ? Math.min(2, Math.floor(++chamadasDbx / 30)) : 0; return vencidos > renovado ? 'vencido' : `Bearer ficticio-dbx${renovado ? `-${renovado}` : ''}` }
 http.createServer(async (req, res) => {
   let texto = ''
   for await (const p of req) texto += p
@@ -120,7 +128,7 @@ http.createServer(async (req, res) => {
   if (u.pathname === '/reportEmbed') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(desenhar(pastaDe(), readFileSync(join(kit, 'painel/relatorio-modelo.html'), 'utf8'), Object.fromEntries(u.searchParams), erroDaTela)); return }
   if (u.pathname === '/simular') { res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }).end(JSON.stringify(simular(texto))); return }
   // Cada serviço só pode receber o acesso dele.
-  if (!/oidc/.test(req.url) && acesso !== (dbx ? 'Bearer ficticio-dbx' : 'Bearer ficticio')) { res.writeHead(401).end('{"error":{"message":"acesso trocado"}}'); return }
+  if (!/oidc/.test(req.url) && acesso !== (dbx ? acessoDbx() : 'Bearer ficticio')) { res.writeHead(401).end('{"error":{"message":"acesso trocado"}}'); return }
   for (const [padrao, responder] of rotas) {
     const m = padrao.exec(rota)
     if (!m) continue

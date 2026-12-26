@@ -26,7 +26,7 @@ $raiz = $PSScriptRoot
 
 # Resumo (SHA-256) de INTEGRIDADE.json, que lista o resumo de cada arquivo do kit. Como fica dentro deste script,
 # a assinatura do script protege o kit inteiro. Preenchido por fonte/selar.mjs.
-$selo = 'e27f33ddf2ecadfa9c6e8f4c6eb7725c1df90a33254c91ef60165b84e34747fe'
+$selo = '475a9721fed154af4f6912b9c52f54a53df8db9272b205eef46e880c909f4a8a'
 
 function Parar($texto) { Write-Host ''; Write-Host $texto -ForegroundColor Yellow; exit 1 }
 
@@ -75,7 +75,7 @@ $fazer = @{ databricks = $true; copia = $true }
 # Permissão para gravar no Databricks: vale só para esta execução e nunca é guardada.
 $podeCriarVisoes = $false; $podeCriarGenie = $false
 
-function ConvertTo-Tabela($objeto) { $t = @{}; if ($objeto) { foreach ($x in $objeto.PSObject.Properties) { $t[$x.Name] = [string]$x.Value } }; return $t }
+function ConvertTo-Tabela($objeto) { $t = @{}; if ($objeto -is [Collections.IDictionary]) { foreach ($k in $objeto.Keys) { $t[$k] = [string]$objeto[$k] } } elseif ($objeto) { foreach ($x in $objeto.PSObject.Properties) { $t[$x.Name] = [string]$x.Value } }; return $t }
 function Get-EnderecoDatabricks([string]$texto) {
   $texto = $texto.Trim()
   if ($texto -notmatch '^https?://') { $texto = "https://$texto" }
@@ -217,13 +217,17 @@ function Invoke-Consulta($area, $modelo, $dax) {
 }
 
 # ---------- definição do modelo publicado ----------
-$acessoFabric = ''
+$acessoFabric = ''; $entrouNoFabric = $false
 function Get-AcessoFabric {
   # Só quando o login do Power BI não tem o escopo do Fabric, e só se a empresa já tiver o módulo oficial Az.Accounts.
   if (-not (Get-Module -ListAvailable Az.Accounts)) { return '' }
   Import-Module Az.Accounts
-  Write-Host '  O Fabric pediu outro login da Microsoft. Entre com a mesma conta.'
-  Connect-AzAccount | Out-Null
+  # Depois do primeiro login, o módulo renova o acesso sozinho; basta pedir de novo.
+  if (-not $script:entrouNoFabric) {
+    Write-Host '  O Fabric pediu outro login da Microsoft. Entre com a mesma conta.'
+    Connect-AzAccount | Out-Null
+    $script:entrouNoFabric = $true
+  }
   $t = (Get-AzAccessToken -ResourceUrl 'https://api.fabric.microsoft.com').Token
   if ($t -is [securestring]) { $t = (New-Object System.Net.NetworkCredential '', $t).Password }
   return [string]$t
@@ -233,6 +237,8 @@ function New-Recusa([int]$codigo, [string]$texto) { return (@{ recusa = @{ codig
 function Get-Modelo($area, $modelo, $formato) {
   if ("$area" -notmatch '^[0-9a-fA-F-]{36}$' -or "$modelo" -notmatch '^[0-9a-fA-F-]{36}$' -or $formato -notin 'TMSL', 'TMDL') { return '{"erro":"Área ou modelo inválido."}' }
   $pedido = "$ApiFabric/v1/workspaces/$area/semanticModels/$modelo/getDefinition?format=$formato"
+  # O acesso dura cerca de uma hora, e entre um relatório e outro pode passar mais que isso.
+  if ($script:entrouNoFabric) { $script:acessoFabric = Get-AcessoFabric }
   $r = Invoke-Servico 'POST' $pedido '' $script:acessoFabric
   if (-not $script:acessoFabric -and ($r.Codigo -eq 401 -or $r.Texto -match 'InsufficientScopes')) {
     $script:acessoFabric = Get-AcessoFabric
@@ -295,10 +301,11 @@ function Get-Entrada($id) {
 }
 
 # ---------- Databricks ----------
-$acessoDbx = ''; $falhaDbx = ''; $venceDbx = [DateTime]::MinValue
+$acessoDbx = ''; $renovacaoDbx = ''; $falhaDbx = ''; $venceDbx = [DateTime]::MinValue
 # Login oficial da pessoa no navegador (OAuth U2M com PKCE), como documentado pelo Databricks. Nada é gravado e não há senha no script.
 function Get-AcessoDatabricks {
   if ($script:acessoDbx -and [DateTime]::UtcNow -lt $script:venceDbx) { return $script:acessoDbx }
+  if (Update-Databricks) { return $script:acessoDbx }
   # Um login recusado não é tentado de novo a cada consulta.
   if ($script:falhaDbx) { throw $script:falhaDbx }
   try { return Connect-Databricks } catch { $script:falhaDbx = $_.Exception.Message; throw }
@@ -306,7 +313,7 @@ function Get-AcessoDatabricks {
 # O acesso obtido em um endereço nunca é usado em outro.
 function Enter-Databricks([string]$texto) {
   $novo = Get-EnderecoDatabricks $texto
-  if ($novo -ne $dbx.endereco) { $script:acessoDbx = ''; $script:venceDbx = [DateTime]::MinValue }
+  if ($novo -ne $dbx.endereco) { $script:acessoDbx = ''; $script:renovacaoDbx = ''; $script:venceDbx = [DateTime]::MinValue }
   $script:falhaDbx = ''; $dbx.endereco = $novo
   Get-AcessoDatabricks | Out-Null
   Save-Escolhas
@@ -324,7 +331,7 @@ function Connect-Databricks {
   try { $ouvinte.Start() } catch { throw 'Não consegui receber o login do Databricks: o endereço local localhost:8020 está em uso ou bloqueado.' }
   try {
     $chegada = $ouvinte.BeginGetContext($null, $null)
-    $entrar = "$($dbx.endereco)/oidc/v1/authorize?client_id=databricks-cli&redirect_uri=$([Uri]::EscapeDataString($volta))&response_type=code&state=$estado&code_challenge=$desafio&code_challenge_method=S256&scope=all-apis"
+    $entrar = "$($dbx.endereco)/oidc/v1/authorize?client_id=databricks-cli&redirect_uri=$([Uri]::EscapeDataString($volta))&response_type=code&state=$estado&code_challenge=$desafio&code_challenge_method=S256&scope=$([Uri]::EscapeDataString('all-apis offline_access'))"
     Write-Host '  Entre no Databricks com a sua conta, na janela do navegador que abriu.'
     if ($teste) { $http.GetAsync($entrar) | Out-Null } else { Start-Process $entrar }
     $prazo = [DateTime]::UtcNow.AddMinutes(5); $codigo = ''
@@ -341,18 +348,41 @@ function Connect-Databricks {
       if (-not $codigo) { $chegada = $ouvinte.BeginGetContext($null, $null) }
     }
   } finally { $ouvinte.Close() }
-  $campos = "client_id=databricks-cli&grant_type=authorization_code&scope=all-apis&redirect_uri=$([Uri]::EscapeDataString($volta))&code_verifier=$verificador&code=$([Uri]::EscapeDataString($codigo))"
+  $campos = "client_id=databricks-cli&grant_type=authorization_code&scope=$([Uri]::EscapeDataString('all-apis offline_access'))&redirect_uri=$([Uri]::EscapeDataString($volta))&code_verifier=$verificador&code=$([Uri]::EscapeDataString($codigo))"
   $r = $http.PostAsync("$($dbx.endereco)/oidc/v1/token", (New-Object System.Net.Http.StringContent $campos, $utf8, 'application/x-www-form-urlencoded')).GetAwaiter().GetResult()
   $texto = $r.Content.ReadAsStringAsync().GetAwaiter().GetResult()
   if (-not $r.IsSuccessStatusCode) { throw "O Databricks não liberou o acesso ($([int]$r.StatusCode)). Peça ao administrador para permitir o login do aplicativo oficial databricks-cli." }
-  $j = $texto | ConvertFrom-Json
-  $script:acessoDbx = [string]$j.access_token
-  $script:venceDbx = [DateTime]::UtcNow.AddSeconds([Math]::Max(60, [int]$j.expires_in - 300))
+  Set-AcessoDatabricks ($texto | ConvertFrom-Json)
   return $script:acessoDbx
+}
+# O acesso e o código que o renova ficam só na memória desta execução.
+function Set-AcessoDatabricks($j) {
+  $script:acessoDbx = [string]$j.access_token
+  if ($j.refresh_token) { $script:renovacaoDbx = [string]$j.refresh_token }
+  $script:venceDbx = [DateTime]::UtcNow.AddSeconds([Math]::Max(60, [int]$j.expires_in - 300))
+}
+# O acesso dura cerca de uma hora. Renovar evita parar uma execução longa à espera de outro login. Se a renovação for recusada, o login é pedido de novo.
+function Update-Databricks {
+  if (-not $script:renovacaoDbx) { return $false }
+  $campos = "client_id=databricks-cli&grant_type=refresh_token&refresh_token=$([Uri]::EscapeDataString($script:renovacaoDbx))"
+  # Cada código de renovação é usado uma vez só; o serviço pode mandar outro na resposta.
+  $anterior = $script:renovacaoDbx; $script:renovacaoDbx = ''
+  try {
+    $r = $http.PostAsync("$($dbx.endereco)/oidc/v1/token", (New-Object System.Net.Http.StringContent $campos, $utf8, 'application/x-www-form-urlencoded')).GetAwaiter().GetResult()
+    if (-not $r.IsSuccessStatusCode) { return $false }
+    $j = $r.Content.ReadAsStringAsync().GetAwaiter().GetResult() | ConvertFrom-Json
+    if (-not $j.access_token) { return $false }
+    if (-not $j.refresh_token) { $script:renovacaoDbx = $anterior }
+    Set-AcessoDatabricks $j
+    return $true
+  } catch { return $false }
 }
 function Invoke-Databricks([string]$metodo, [string]$caminho, [string]$corpo = '', [string]$versao = '2.0') {
   if (-not $dbx.endereco) { return [pscustomobject]@{ Codigo = 400; Texto = '{"erro":"Falta o endereço do Databricks."}' } }
-  return Invoke-Servico $metodo "$($dbx.endereco)/api/$versao/$caminho" $corpo (Get-AcessoDatabricks)
+  $r = Invoke-Servico $metodo "$($dbx.endereco)/api/$versao/$caminho" $corpo (Get-AcessoDatabricks)
+  # Recusado por acesso vencido: o serviço não executou nada, então dá para repetir uma vez com o acesso renovado.
+  if ($r.Codigo -eq 401 -and (Update-Databricks)) { $r = Invoke-Servico $metodo "$($dbx.endereco)/api/$versao/$caminho" $corpo $script:acessoDbx }
+  return $r
 }
 
 # O que a conta da pessoa enxerga, para ela escolher na tela em vez de digitar.
@@ -371,7 +401,7 @@ function Get-Lista([string]$tipo, [string]$catalogo) {
   for ($i = 0; $i -lt 20; $i++) {
     $r = Invoke-Databricks 'GET' "$caminho$proxima" '' $versao
     if ($r.Codigo -ne 200) { $falta = "a sua conta não pôde listar ($($r.Codigo))."; break }
-    $j = $r.Texto | ConvertFrom-Json
+    $j = Read-Json $r.Texto
     $lidos = @($j.$campo | Where-Object { $_ })
     foreach ($x in $lidos) {
       if ($tipo -eq 'catalogos' -and $x.name -in 'system', 'samples') { continue }
