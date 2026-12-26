@@ -4188,12 +4188,17 @@ var LABELS = {
   "certified-measures": "Medidas homologadas, recorte novo",
   outside: "Fora do que foi homologado"
 };
+function withoutBlankRows(sql) {
+  const name = "(?:`(?:[^`]|``)+`|[A-Za-z_]\\w*)", column2 = `(?:${name}\\.)?${name}`;
+  return new RegExp(`^SELECT \\* FROM \\( ?(SELECT .+?) ?\\)(?: (?:AS )?(?!WHERE\\b)${name})? WHERE ${column2} IS NOT NULL(?: OR ${column2} IS NOT NULL)*(?: ORDER BY ${column2}(?: ASC| DESC)?(?:, ?${column2}(?: ASC| DESC)?)*)?(?: LIMIT \\d+)?$`, "i").exec(sql)?.[1] ?? sql;
+}
 function labelGenieAnswer(plan, certified, sql) {
   const result = (trust, reason, checkId) => ({ trust, label: LABELS[trust], reason, checkId });
   if (!sql?.trim()) return result("outside", "a resposta veio sem consulta aos dados");
-  const text3 = canonical(sql);
+  let text3 = canonical(sql);
   const exact = certified.find((check2) => [canonical(check2.metricView), canonical(naturalSql(check2))].includes(text3));
   if (exact) return result("homologated", `é a mesma consulta conferida em "${exact.title}"`, exact.id);
+  text3 = withoutBlankRows(text3);
   const code2 = text3.replace(/'(?:\\.|''|[^'\\])*'/g, "''");
   const ident = "(?:`(?:[^`]|``)+`|[A-Za-z_]\\w*)";
   const shape = new RegExp(`^SELECT (.+?) FROM (${ident}(?: ?\\. ?${ident}){2})((?: (?:AS )?(?!WHERE\\b|GROUP\\b|ORDER\\b|LIMIT\\b|HAVING\\b)${ident})?)(?: WHERE (.+?))?(?: GROUP BY (.+?))?(?: ORDER BY (.+?))?(?: LIMIT \\d+)?$`, "i").exec(code2);

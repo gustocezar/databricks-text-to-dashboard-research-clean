@@ -87,6 +87,12 @@ const LABELS: Record<GenieTrust, string> = {
   outside: 'Fora do que foi homologado',
 }
 
+/** `SELECT * FROM (consulta) WHERE coluna IS NOT NULL OR …`: devolve a consulta de dentro. Qualquer outro formato volta como veio. */
+function withoutBlankRows(sql: string): string {
+  const name = '(?:`(?:[^`]|``)+`|[A-Za-z_]\\w*)', column = `(?:${name}\\.)?${name}`
+  return new RegExp(`^SELECT \\* FROM \\( ?(SELECT .+?) ?\\)(?: (?:AS )?(?!WHERE\\b)${name})? WHERE ${column} IS NOT NULL(?: OR ${column} IS NOT NULL)*(?: ORDER BY ${column}(?: ASC| DESC)?(?:, ?${column}(?: ASC| DESC)?)*)?(?: LIMIT \\d+)?$`, 'i').exec(sql)?.[1] ?? sql
+}
+
 /**
  * O selo é decidido pelo SQL que a Genie devolveu, nunca pelo que ela diz no texto.
  * Tudo o que não for reconhecido como seguro cai em "fora do que foi homologado".
@@ -94,10 +100,12 @@ const LABELS: Record<GenieTrust, string> = {
 export function labelGenieAnswer(plan: Pick<GenieCertification, 'target' | 'metricViews' | 'dimensions'>, certified: CertifiedCheck[], sql: string | undefined): GenieLabel {
   const result = (trust: GenieTrust, reason: string, checkId?: string): GenieLabel => ({ trust, label: LABELS[trust], reason, checkId })
   if (!sql?.trim()) return result('outside', 'a resposta veio sem consulta aos dados')
-  const text = canonical(sql)
+  let text = canonical(sql)
   const exact = certified.find((check) => [canonical(check.metricView!), canonical(naturalSql(check))].includes(text))
   if (exact) return result('homologated', `é a mesma consulta conferida em "${exact.title}"`, exact.id)
 
+  // As consultas ensinadas à Genie só cercam a consulta para tirar as linhas vazias. Com outro filtro, vale a de dentro, conferida abaixo por inteiro.
+  text = withoutBlankRows(text)
   // Sem os textos literais, para que o conteúdo de um filtro não seja lido como comando.
   const code = text.replace(/'(?:\\.|''|[^'\\])*'/g, "''")
   const ident = '(?:`(?:[^`]|``)+`|[A-Za-z_]\\w*)'

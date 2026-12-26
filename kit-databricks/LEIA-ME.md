@@ -17,6 +17,8 @@ Precisa de Windows com PowerShell e Microsoft Edge. Não precisa de Node, Python
 
 Na próxima vez, as telas já vêm preenchidas com as suas respostas.
 
+Use uma pasta deste computador em que você possa gravar, como Documentos. Aberto de uma pasta de rede, de dentro do ZIP ou de uma pasta só de leitura, o kit para e diz o que fazer.
+
 Se o kit avisar que o computador só aceita scripts assinados, nada foi executado. Envie a pasta `kit-databricks` para a TI: `PARA-A-TI.md` explica o que revisar e como assinar.
 
 ## O que cada tela pede
@@ -88,4 +90,5 @@ Com Node 22 e `npm ci` já feito em `app`, na raiz do repositório:
 
 - `node kit-databricks/fonte/montar.mjs`: empacota as regras do projeto e a versão em HTML em `painel` e sela o kit. Rode depois de mudar `app/server`, `homologar.ps1`, qualquer arquivo de `fonte` (menos `fonte/teste`) ou de `painel`.
 - `node kit-databricks/fonte/teste/testar.mjs`: roda as situações de teste em uma cópia do kit, clicando nas telas como uma pessoa. Aceita nomes de situações ou uma parte delas, como `1/4`.
+- `fonte/teste/funcoes.ps1`: confere partes do `homologar.ps1` que as situações não exercitam. Rode no Windows PowerShell.
 - `fonte/teste/spark.py`: só é preciso para regravar as respostas do Databricks simulado, quando uma consulta muda.

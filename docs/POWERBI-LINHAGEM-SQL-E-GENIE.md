@@ -55,12 +55,13 @@ Tabela ou coluna bloqueada para um papel (OLS) também bloqueia toda visão que 
 O selo vem do SQL devolvido, não do texto da resposta.
 
 1. **Homologado com o Power BI:** é uma das consultas já conferidas.
-2. **Medidas homologadas, recorte novo:** usa só medidas conferidas, em outra combinação de campos ou filtros.
+2. **Medidas homologadas, recorte novo:** usa só medidas conferidas, em outra combinação de campos ou filtros. Também vale para o exemplo ensinado à Genie com o filtro trocado.
 3. **Fora do que foi homologado:** todo o resto, inclusive o que o leitor não reconhece.
 
 Para mostrar o selo no aplicativo, aponte `GENIE_CERTIFICATION_FILE` para o `genie-selo.json`. Ele aparece no topo do resultado, em cada consulta e no HTML exportado; na apresentação, entra nos limites. Sem o arquivo, nenhum selo aparece; com um arquivo inválido, o servidor não sobe.
 
 - Com várias consultas, a resposta recebe o selo da menos confiável. Só texto, SQL ausente ou mais de três consultas ficam fora do homologado.
+- Se o resultado veio cortado, uma consulta homologada passa a "Medidas homologadas, resultado cortado".
 - O selo vale para a consulta, não para o texto da Genie, e mostra a data da conferência. Se a medida ou os dados mudarem, compare de novo e troque o arquivo.
 
 ## Limites

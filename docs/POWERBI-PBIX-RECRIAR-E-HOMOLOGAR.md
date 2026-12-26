@@ -58,7 +58,7 @@ A comparação cobre definição, filtros e números. A aparência final precisa
 - O arquivo é lido em memória. Só a definição do modelo é aproveitada; as linhas de dados são descartadas.
 - O script usa apenas o Power BI Desktop aberto no mesmo computador e só aceita consultas `EVALUATE`.
 - `evidencia.json` e `relatorio.md` contêm nomes, filtros e, nas diferenças, valores do relatório. Não os envie para o repositório.
-- Se a empresa bloqueia scripts do PowerShell, peça a liberação de `app/scripts/powerbi-desktop.ps1`; não contorne a política.
+- Se a empresa bloqueia scripts do PowerShell, peça a liberação de `app/scripts/powerbi-desktop.ps1`; não contorne a política. O comando lê a regra do computador e a respeita; só quando nenhuma foi definida usa `RemoteSigned`, e só naquela execução.
 
 ## Limites
 

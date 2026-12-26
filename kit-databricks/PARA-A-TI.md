@@ -44,6 +44,7 @@ Só abre se a pessoa pedir a comparação.
 - Exportar dados do visual depende da permissão que a empresa já deu. Sem ela, esse ponto fica como não conferido.
 
 ## Cuidados embutidos
+- Se a rede usa proxy com autenticação, o script responde com a conta do Windows da pessoa, só para esta execução.
 - A senha nunca passa pelo script. O código de acesso temporário fica só na memória e não é gravado.
 - No Power BI só aceita consultas que começam com `DEFINE` ou `EVALUATE`. No Databricks, só um `SELECT` por vez; comandos que gravam são recusados.
 - Criar visões e criar um espaço da Genie vêm desligados na tela. A pessoa precisa marcar a cada execução, e uma tela de resumo mostra o que será gravado antes de começar. O kit nunca troca uma visão que já exista e só usa o esquema escolhido.
