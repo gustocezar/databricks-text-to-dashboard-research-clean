@@ -1,6 +1,9 @@
 @echo off
 setlocal
+set "PASTA=%~dp0"
+if "%PASTA:~0,2%"=="\\" goto rede
 cd /d "%~dp0"
+if not exist "%~dp0homologar.ps1" goto incompleto
 rem Aberto pelo PowerShell 7 ou pelo VS Code, este arquivo herda ajustes que impedem o Windows PowerShell de ler a regra. Aqui ele volta ao padrao do Windows.
 set "PSModulePath="
 set "PSExecutionPolicyPreference="
@@ -22,6 +25,14 @@ goto fim
 :padrao
 rem Nenhuma regra definida: permite scripts locais so nesta execucao.
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File "%~dp0homologar.ps1" %*
+goto fim
+:rede
+echo O kit esta em uma pasta de rede, e o Windows nao roda este arquivo de la. Nada foi executado.
+echo Copie a pasta inteira para este computador, por exemplo para Documentos, e abra de novo.
+goto fim
+:incompleto
+echo Falta o homologar.ps1 ao lado deste arquivo. Nada foi executado.
+echo Se voce abriu de dentro do .zip, extraia o .zip inteiro para uma pasta deste computador e abra de novo.
 goto fim
 :assinar
 echo Este computador so aceita scripts assinados, e o homologar.ps1 ainda nao tem assinatura valida.

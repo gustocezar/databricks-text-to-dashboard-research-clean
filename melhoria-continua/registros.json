@@ -1528,5 +1528,122 @@
         "event": "Apontado em revisão externa, reproduzido com dados fictícios e corrigido."
       }
     ]
+  },
+  {
+    "id": "KIT-004",
+    "title": "Kit não explicava rede com proxy, pasta de rede e pasta só de leitura",
+    "status": "validated-local",
+    "areas": [
+      "powerbi",
+      "windows"
+    ],
+    "symptoms": [
+      "Instalar o módulo e entrar na conta aconteciam antes de configurar a credencial do proxy",
+      "Em pasta de rede ou só de leitura, o kit parava com mensagem que não dizia o motivo"
+    ],
+    "root_cause": "As condições do computador não eram conferidas antes de começar.",
+    "double_diamond": {
+      "discover": "O caminho do início ao login foi lido passo a passo.",
+      "define": "Faltava conferir o ambiente antes das telas.",
+      "develop": "A credencial do proxy vale desde o início; o kit confere a pasta e diz o que fazer; JSON acima de 2 milhões de letras é lido sem o limite do PowerShell 5.1.",
+      "deliver": "Funções conferidas por teste próprio; o workflow repete no Windows PowerShell 5.1."
+    },
+    "solution": "Conferir pasta e proxy antes de qualquer login.",
+    "prevention": [
+      "Toda parada precisa dizer a causa e o próximo passo"
+    ],
+    "evidence": [
+      "kit-databricks/homologar.ps1",
+      "kit-databricks/INICIAR.cmd"
+    ],
+    "regression": [
+      "kit-databricks/fonte/teste/funcoes.ps1",
+      ".github/workflows/kit-databricks.yml: pasta de rede e kit incompleto"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2026-12-26",
+        "event": "Apontado em revisão externa, conferido no código e corrigido."
+      }
+    ]
+  },
+  {
+    "id": "PBI-022",
+    "title": "Consulta ao Power BI Desktop ignorava a regra de scripts do computador",
+    "status": "validated-local",
+    "areas": [
+      "powerbi",
+      "security",
+      "windows"
+    ],
+    "symptoms": [
+      "O comando chamava o PowerShell com ExecutionPolicy Bypass, contra a própria documentação"
+    ],
+    "root_cause": "O comando foi escrito para o computador de desenvolvimento, sem ler a regra existente.",
+    "double_diamond": {
+      "discover": "O argumento foi achado no código.",
+      "define": "A regra definida pela empresa ou pela pessoa precisa valer.",
+      "develop": "O comando lê a regra: respeita a que existir, usa RemoteSigned só quando não há nenhuma e para se não conseguir ler.",
+      "deliver": "Testes com cada regra e, no Windows, a leitura real."
+    },
+    "solution": "Usar a mesma regra do INICIAR.cmd do kit.",
+    "prevention": [
+      "Nenhum comando do projeto usa Bypass"
+    ],
+    "evidence": [
+      "app/scripts/powershell-policy.mjs",
+      "app/scripts/powerbi-pbix.mjs"
+    ],
+    "regression": [
+      "app/scripts/powershell-policy.test.mjs"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2026-12-26",
+        "event": "Apontado em revisão externa, conferido no código e corrigido."
+      }
+    ]
+  },
+  {
+    "id": "PBI-023",
+    "title": "Selo da Genie caía ao trocar o filtro e se mantinha com resultado cortado",
+    "status": "validated-local",
+    "areas": [
+      "genie",
+      "homologação"
+    ],
+    "symptoms": [
+      "Trocar o ano no exemplo ensinado à Genie dava \"Fora do que foi homologado\"",
+      "Uma consulta homologada com resultado cortado continuava como homologada"
+    ],
+    "root_cause": "O leitor do selo não reconhecia a consulta externa que só tira linhas vazias, e o selo não olhava se o resultado estava completo.",
+    "double_diamond": {
+      "discover": "O exemplo gerado pelo projeto foi repetido com outro filtro.",
+      "define": "A consulta de dentro usa só medidas conferidas.",
+      "develop": "O leitor confere a consulta de dentro por inteiro; resultado cortado recebe selo menor, com o motivo.",
+      "deliver": "Testes com filtro trocado, consultas que tentam se aproveitar do formato e resultado cortado."
+    },
+    "solution": "Reconhecer só o formato exato que o projeto gera e rebaixar o selo do resultado cortado.",
+    "prevention": [
+      "Testar o selo com as consultas que o próprio projeto ensina"
+    ],
+    "evidence": [
+      "app/server/databricks-genie.ts",
+      "app/server/genie-certification.ts",
+      "app/server/genie.ts"
+    ],
+    "regression": [
+      "app/server/databricks.test.ts: selo do exemplo com outro filtro",
+      "app/server/genie.test.ts: resultado cortado"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2026-12-26",
+        "event": "Apontado em revisão externa, conferido no código e corrigido."
+      }
+    ]
   }
 ]

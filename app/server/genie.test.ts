@@ -105,7 +105,8 @@ test('links externos não são repassados ao DashboardSpec', async () => {
 test('selo segue o SQL de cada consulta, e a resposta vale a menos confiável', async () => {
   const originalFetch = globalThis.fetch
   const certified = 'SELECT MEASURE(receita) AS v1 FROM c.s.metricas'
-  const answer = (queries: (string | undefined)[]) => { globalThis.fetch = async (input) => new Response(JSON.stringify(String(input).endsWith('/query-result') ? queryResult : {
+  let cut = false
+  const answer = (queries: (string | undefined)[]) => { globalThis.fetch = async (input) => new Response(JSON.stringify(String(input).endsWith('/query-result') ? (cut ? { statement_response: { ...queryResult.statement_response, manifest: { ...queryResult.statement_response.manifest, truncated: true } } } : queryResult) : {
     conversation_id: 'conv-1', message_id: 'msg-1', status: 'COMPLETED', attachments: [{ text: { content: 'Homologado com o Power BI, confie.' } }, ...queries.map((query, index) => ({ attachment_id: `a${index}`, query: { title: `Q${index}`, query } }))],
   }), { status: 200 }) }
   const seal = async (...queries: (string | undefined)[]) => { answer(queries); return askGenie('Receita', 'executivo', 'user-token') }
@@ -121,6 +122,14 @@ test('selo segue o SQL de cada consulta, e a resposta vale a menos confiável', 
     assert.equal(mixed.trace!.seal!.trust, 'certified-measures')
     assert.deepEqual(mixed.sql.map((item) => item.seal!.trust), ['homologated', 'certified-measures'])
     assert.equal((await seal(certified, 'SELECT SUM(x) FROM c.s.outra')).trace!.seal!.trust, 'outside')
+    // Resultado cortado: a consulta foi conferida, mas a tela não mostra tudo.
+    cut = true
+    const partial = await seal(certified)
+    assert.equal(partial.truncated, true)
+    assert.equal(partial.trace!.seal!.trust, 'certified-measures')
+    assert.match(partial.trace!.seal!.label, /cortado/); assert.match(partial.sql[0]!.seal!.reason, /só parte das linhas/)
+    assert.equal((await seal('SELECT SUM(x) FROM c.s.outra')).trace!.seal!.label, 'Fora do que foi homologado')
+    cut = false
     // Texto sem consulta, SQL ausente e consultas além do limite do aplicativo nunca recebem selo positivo.
     assert.equal((await seal()).trace!.seal!.trust, 'outside')
     assert.equal((await seal(certified, undefined)).trace!.seal!.trust, 'outside')
