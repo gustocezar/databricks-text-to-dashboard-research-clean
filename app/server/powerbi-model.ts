@@ -217,38 +217,63 @@ const withoutSpaces = (value: string) => value.replace(/\s+/g, '')
 function tmdlRole(content: string, node: unknown): unknown {
   const role = asRecord(node)
   const permissions = asArray(role.tablePermissions).map((item) => ({ ...asRecord(item) }))
-  const written: { indent: number; expression: string; open: boolean; hasBlock: boolean }[] = []
+  const written: { expression: string; open: boolean; hasBlock: boolean }[] = []
   let columns: { name: string; metadataPermission: string }[] = []
+  let start = -1
+  let canRead = false
+  // Item cujas linhas de dentro não mudam o acesso (anotação, membro) ou a coluna que recebe a permissão de baixo.
+  let inside: { level: number; kind: 'free' | 'column' | 'closed' } | undefined
   for (const line of content.split(/\r?\n/)) {
-    const header = /^\s+tablePermission\s+(?:'(?:[^']|'')*'|[^\s=]+)\s*(?:=(.*))?$/.exec(line)
-    if (header) {
-      written.push({ indent: indentOf(line), expression: header[1] ?? '', open: header[1] !== undefined, hasBlock: false })
-      columns = []
-      if (permissions[written.length - 1]) permissions[written.length - 1]!.columnPermissions = columns
+    if (!line.trim() || /^\s*\/\/\//.test(line)) continue
+    if (start < 0) { if (/^\s*role\s/.test(line)) start = indentOf(line); continue }
+    const level = indentOf(line) - start
+    const current = written.at(-1)
+    // A regra em várias linhas fica dois níveis abaixo da permissão; as propriedades ficam um nível abaixo.
+    if (current?.open && level >= 3) { current.expression += `\n${line}`; continue }
+    if (inside && level > inside.level && inside.kind === 'free') continue
+    const free = /^\s*(?:annotation|extendedProperty|changedProperty)\b/.test(line)
+    if (level === 1) {
+      const header = /^\s+tablePermission\s+(?:'(?:[^']|'')*'|[^\s=]+)\s*(?:=(.*))?$/.exec(line)
+      if (header) {
+        written.push({ expression: header[1] ?? '', open: header[1] !== undefined, hasBlock: false })
+        columns = []
+        if (permissions[written.length - 1]) permissions[written.length - 1]!.columnPermissions = columns
+        inside = undefined
+        continue
+      }
+      if (/^\s*modelPermission\s*:\s*\w+\s*$/.test(line)) { canRead = true; inside = { level, kind: 'closed' }; continue }
+      if (!free && !/^\s*(?:member\s|description\s*:|lineageTag\s*:|sourceLineageTag\s*:)/.test(line)) throw new Error('linha desconhecida no papel')
+      if (current) current.open = false
+      inside = { level, kind: 'free' }
       continue
     }
-    if (/^\s+tablePermission\b/.test(line)) throw new Error('permissão sem tabela')
-    const current = written.at(-1)
-    if (!current || !line.trim()) continue
-    // A regra em várias linhas fica dois níveis abaixo da permissão; as propriedades ficam um nível abaixo.
-    if (current.open && indentOf(line) >= current.indent + 2) { current.expression += `\n${line}`; continue }
-    current.open = false
     const permission = permissions[written.length - 1]
-    const column = /^\s+columnPermission\s+('(?:[^']|'')*'|[^\s=]+)\s*(?:=\s*(\w+))?\s*$/.exec(line)
-    if (column) { current.hasBlock = true; columns.push({ name: column[1]!.replace(/^'|'$/g, '').replaceAll("''", "'"), metadataPermission: column[2] || '' }); continue }
+    // Um filtro escrito de outra forma, como `filterExpression = …`, não pode passar por permissão sem filtro.
+    if (level < 1 || !current || !permission || inside?.level === 1) throw new Error('linha fora do lugar no papel')
+    current.open = false
     const value = /^\s+metadataPermission\s*[:=]\s*(\w+)\s*$/.exec(line)?.[1]
-    if (!value || !permission) continue
-    current.hasBlock = true
-    if (columns.length) columns.at(-1)!.metadataPermission = value
-    else permission.metadataPermission = value
+    if (level === 2) {
+      const column = /^\s+columnPermission\s+('(?:[^']|'')*'|[^\s=]+)\s*(?:=\s*(\w+))?\s*$/.exec(line)
+      if (column) columns.push({ name: column[1]!.replace(/^'|'$/g, '').replaceAll("''", "'"), metadataPermission: column[2] || '' })
+      else if (value) permission.metadataPermission = value
+      else if (!free) throw new Error('linha desconhecida na permissão')
+      if (!free) current.hasBlock = true
+      inside = { level, kind: column ? 'column' : free ? 'free' : 'closed' }
+      continue
+    }
+    if (inside?.kind !== 'column' || level !== 3 || !(value || free)) throw new Error('linha desconhecida na permissão')
+    if (value) columns.at(-1)!.metadataPermission = value
   }
-  const whole = written.length === permissions.length && written.every((item, index) => {
+  const whole = canRead && written.length === permissions.length && written.every((item, index) => {
     const permission = permissions[index]!
     return text(permission.tableName) && withoutSpaces(item.expression) === withoutSpaces(expressionText(permission.filterExpression)) && (item.expression.trim() || item.hasBlock)
   })
   if (!whole) throw new Error('papel com permissões que não foram lidas por inteiro')
   return { ...role, tablePermissions: permissions }
 }
+
+/** O TMDL aceita a regra cercada por três crases; o leitor externo só entende a forma recuada, que é equivalente. */
+const unfenceRules = (content: string) => content.replace(/^(\s*tablePermission[^\n=]*=)[ \t]*```[ \t]*\r?\n([\s\S]*?)\r?\n[ \t]*```[ \t]*$/gm, '$1\n$2')
 
 /** Declarações no primeiro nível do arquivo, inclusive dentro de `model`, onde o TMDL também aceita papéis. */
 const declared = (content: string, kind: 'role' | 'relationship') => content.split(/\r?\n/).filter((line) => new RegExp(`^(?:\\t| {1,4})?${kind}\\s+\\S`).test(line)).length
@@ -264,7 +289,8 @@ export function parseTmdlFiles(files: { path: string; content: string }[]): Powe
   let name = ''
   let culture = ''
 
-  for (const file of files) {
+  for (const { path, content } of files) {
+    const file = { path, content: unfenceRules(content) }
     const segments = file.path.split('/')
     const baseName = segments.at(-1) || file.path
     const parent = segments.at(-2)
@@ -285,9 +311,10 @@ export function parseTmdlFiles(files: { path: string; content: string }[]): Powe
         const found = parseRelationships(result.nodes).map(unquoteRelationship)
         relationships.push(...found)
         readRelationships = found.length
-        failed = !found.length && Boolean(file.content.trim())
+        failed = result.warnings.length > 0 || (!found.length && Boolean(file.content.trim()))
       }
       if (result.type === 'role') {
+        if (result.warnings.length) throw new Error('papel lido com avisos')
         roles.push(...parseRoles([tmdlRole(file.content, result.node)]))
         readRoles = 1
       }

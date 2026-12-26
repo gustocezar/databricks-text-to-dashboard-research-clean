@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import type { GenieTrust } from '../shared/dashboard'
 import type { DatabricksCheck, DatabricksPlan, ThreeWayOutcome } from './databricks-plan'
+import { isAdditiveExpression } from './sql-additive'
 
 const id = (value: string) => createHash('md5').update(value).digest('hex')
 const list = (items: string[]) => items.length > 1 ? `${items.slice(0, -1).join(', ')} e ${items.at(-1)}` : items[0] ?? ''
@@ -68,6 +69,8 @@ export interface GenieCertification {
   metricViews: { base: string; name: string }[]
   dimensions: { base: string; id: string }[]
   checks: CertifiedCheck[]
+  /** Medidas que podem ser somadas entre linhas. Em arquivo antigo não vem, e o painel não soma nenhuma. */
+  additive?: string[]
 }
 
 export function buildGenieCertification(plan: DatabricksPlan, certified: DatabricksCheck[], generatedAt: string): GenieCertification {
@@ -77,6 +80,7 @@ export function buildGenieCertification(plan: DatabricksPlan, certified: Databri
     metricViews: plan.metricViews.map(({ base, name }) => ({ base, name })),
     dimensions: plan.dimensions.map(({ base, id }) => ({ base, id })),
     checks: certified.map(({ id, title, metricView, values }) => ({ id, title, metricView, values: values.map((item) => ({ id: item.id })) })),
+    additive: plan.measures.filter((item) => item.status === 'converted' && isAdditiveExpression(item.sql!)).map((item) => item.id),
   }
 }
 

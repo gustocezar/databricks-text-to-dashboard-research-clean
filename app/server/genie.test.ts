@@ -12,7 +12,7 @@ const message = {
   conversation_id: 'conv-1', message_id: 'msg-1', status: 'COMPLETED',
   attachments: [
     { text: { content: 'A região Sudeste lidera a receita no recorte.' } },
-    { attachment_id: 'att-1', query: { title: 'Receita por região', query: 'SELECT region, revenue FROM sales', description: 'Receita agregada' }, suggested_questions: { questions: ['Compare com a meta'] } },
+    { attachment_id: 'att-1', query: { title: 'Receita por região', query: 'SELECT region, SUM(value) AS revenue FROM sales GROUP BY region', description: 'Receita agregada' }, suggested_questions: { questions: ['Compare com a meta'] } },
   ],
 }
 const queryResult = {
@@ -41,7 +41,7 @@ test('normaliza resposta Genie sem expor token e sem aceitar opções visuais ar
     assert.equal(dashboard.table.rows[0][1], 120.5)
     assert.equal(dashboard.table.rows[2][1], null)
     assert.equal(dashboard.charts[0].kind, 'bar')
-    assert.equal(dashboard.sql[0].query, 'SELECT region, revenue FROM sales')
+    assert.equal(dashboard.sql[0].query, 'SELECT region, SUM(value) AS revenue FROM sales GROUP BY region')
     assert.equal(dashboard.sql[0].description, 'Receita agregada')
     assert.deepEqual(dashboard.sql[0].sources, ['sales'])
     assert.deepEqual(dashboard.trace, {

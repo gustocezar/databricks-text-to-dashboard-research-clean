@@ -3,6 +3,7 @@ import type { Cell, ChartSpec, DashboardQuerySpec, DashboardSpec, ModelId } from
 import { extractSqlSources } from '../shared/genie-trace'
 import { config } from './config'
 import { sealAnswer, sealCutResult, sealQuery } from './genie-certification'
+import { additiveColumns } from './sql-additive'
 
 interface GenieAttachment {
   attachment_id?: string
@@ -49,7 +50,8 @@ const isIdentifier = (column: ResultColumn) => isIdentifierName(column.name)
 const isTimePart = (column: ResultColumn) => isTimePartName(column.name)
 const isRankingColumn = (column: ResultColumn) => /(^|_)(rank|ranking|rnk|row_number|ordem|position|posicao)($|_)/.test(normalizedName(column.name))
 const isMeasure = (column: ResultColumn) => isNumericColumn(column) && !isIdentifier(column) && !isTimePart(column) && !isRankingColumn(column)
-const isAdditiveMeasure = (column: ResultColumn) => !/(^|_)(avg|average|mean|media|rate|taxa|percent|pct|percentual|ratio|margem|margin|rank|ranking|score|share|min|max|median|mediana|preco|price|unitario|cumulative|acumulado|running)($|_)/.test(normalizedName(column.name))
+/** Segunda barreira: a conta pode ser uma soma e ainda assim não valer entre linhas, como um saldo por mês. Quem decide primeiro é `additiveColumns`. */
+const hasAdditiveName = (column: ResultColumn) => !/(^|_)(avg|average|mean|media|rate|taxa|percent|pct|percentual|ratio|margem|margin|rank|ranking|score|share|min|max|median|mediana|preco|price|unitario|cumulative|acumulado|running|saldo|estoque|balance|inventory)($|_)/.test(normalizedName(column.name))
 const timeRole = (column: ResultColumn) => {
   const name = normalizedName(column.name)
   if (/(ano|year)($|_)/.test(name) || /fiscalyear$/.test(name)) return 1
@@ -244,7 +246,7 @@ export async function askGenie(question: string, modelId: ModelId, token: string
 
   const attachments = message.attachments || []
   const queryAttachments = attachments.filter((attachment) => attachment.query).slice(0, 3)
-  const tableResults: { columns: ResultColumn[]; rows: Cell[][]; truncated: boolean; totalRows: number }[] = []
+  const tableResults: { query?: string; columns: ResultColumn[]; rows: Cell[][]; truncated: boolean; totalRows: number }[] = []
   const charts: ChartSpec[] = []
   const sql: DashboardQuerySpec[] = []
   let externalLinksOnly = false
@@ -274,13 +276,14 @@ export async function askGenie(question: string, modelId: ModelId, token: string
     if (truncated && asked?.seal) asked.seal = sealCutResult(asked.seal)
     const normalizedRows = normalizeRows(columns, rawRows)
     const rows = sortRowsForRanking(columns, normalizedRows, `${question} ${title} ${attachment.query?.description || ''}`).slice(0, config.maxResultRows)
-    tableResults.push({ columns, rows, truncated, totalRows: statement?.manifest?.total_row_count || rawRows.length })
+    tableResults.push({ query: attachment.query?.query, columns, rows, truncated, totalRows: statement?.manifest?.total_row_count || rawRows.length })
     const chart = chartFromResult(`query-${index + 1}`, title, `${question} ${title} ${attachment.query?.description || ''}`, modelId, columns, rows)
     if (chart) charts.push(chart)
   }
 
   const first = tableResults[0]
   const measureColumns = (first?.columns || []).filter(isMeasure)
+  const additive = additiveColumns(first?.query, (first?.columns || []).map((column) => column.name), config.genieCertification?.additive)
   const kpis = measureColumns.slice(0, 4).map((column) => {
     const index = first!.columns.indexOf(column)
     const label = column.name.replaceAll('_', ' ')
@@ -288,7 +291,7 @@ export async function askGenie(question: string, modelId: ModelId, token: string
     const values = first!.rows.map((row) => row[index]).filter((value): value is number => typeof value === 'number' && Number.isFinite(value))
     if (!first!.rows.length) return { label, value: '—', delta: 'Nenhuma linha retornada' }
     if (first!.rows.length === 1) return { label, value: typeof firstValue === 'number' ? firstValue : String(firstValue ?? '—'), delta: '1 linha retornada' }
-    if (isAdditiveMeasure(column) && values.length) {
+    if (additive[index] && hasAdditiveName(column) && values.length) {
       return {
         label: `Soma de ${label}`,
         value: values.reduce((total, value) => total + value, 0),

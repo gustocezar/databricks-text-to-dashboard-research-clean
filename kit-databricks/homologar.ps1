@@ -26,7 +26,7 @@ $raiz = $PSScriptRoot
 
 # Resumo (SHA-256) de INTEGRIDADE.json, que lista o resumo de cada arquivo do kit. Como fica dentro deste script,
 # a assinatura do script protege o kit inteiro. Preenchido por fonte/selar.mjs.
-$selo = 'd9d3c3f75dcc05ef7c01f6c967da8135b7eb168a9350f3178c887f4d6cc2e8ba'
+$selo = 'd52565bcefb438215243662bb316b81f01343266a3c280083f74c5025cd8eadf'
 
 function Parar($texto) { Write-Host ''; Write-Host $texto -ForegroundColor Yellow; exit 1 }
 
@@ -173,7 +173,7 @@ if (-not $pedidos.Count) { $pedidos = @($entradas.Keys) }
 
 # ---------- login ----------
 if (-not (Get-Module -ListAvailable MicrosoftPowerBIMgmt.Profile)) {
-  Write-Host 'Falta o módulo oficial da Microsoft para o Power BI. Ele será instalado só para o seu usuário; o Windows pode pedir confirmação.'
+  Write-Host 'Falta o módulo oficial da Microsoft para o Power BI. Ele será instalado só para o seu usuário; o Windows pode pedir confirmação aqui nesta janela, às vezes em inglês: digite Y (ou S) e aperte Enter.'
   try { Install-Module MicrosoftPowerBIMgmt.Profile -Scope CurrentUser } catch { Parar "Não consegui instalar o módulo MicrosoftPowerBIMgmt.Profile. Peça à TI para instalá-lo. Detalhe: $($_.Exception.Message)" }
 }
 Import-Module MicrosoftPowerBIMgmt.Profile

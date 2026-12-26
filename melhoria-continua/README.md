@@ -74,7 +74,7 @@ O arquivo `registros.json` é a fonte de verdade legível por pessoas e agentes.
 
 `npm test` e `npm run build` validam automaticamente o esquema, IDs duplicados, estados, fases e histórico. Ao adicionar um registro, execute também uma busca para confirmar que ele pode ser encontrado pelos sintomas prováveis.
 
-## Índice — 63 registros
+## Índice — 66 registros
 
 | ID | Problema | Estado |
 |---|---|---|
@@ -141,3 +141,6 @@ O arquivo `registros.json` é a fonte de verdade legível por pessoas e agentes.
 | KIT-005 | Execução longa do kit parava para outro login | validated-local |
 | PBI-027 | Resposta certa da Genie ficava sem conferência pelo nome da coluna | validated-local |
 | PBI-028 | Genie aplicava o filtro do relatório em pergunta sem nenhum filtro | validated-local |
+| PBI-029 | Linha não reconhecida no papel TMDL abria todas as linhas | validated-local |
+| PBI-030 | Painel da Genie somava médias e contagens distintas | validated-local |
+| PBI-031 | Texto terminado em espaço na fórmula nunca batia no Databricks | validated-local |
