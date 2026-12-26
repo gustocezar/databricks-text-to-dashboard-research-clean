@@ -74,7 +74,7 @@ O arquivo `registros.json` é a fonte de verdade legível por pessoas e agentes.
 
 `npm test` e `npm run build` validam automaticamente o esquema, IDs duplicados, estados, fases e histórico. Ao adicionar um registro, execute também uma busca para confirmar que ele pode ser encontrado pelos sintomas prováveis.
 
-## Índice — 46 registros
+## Índice — 63 registros
 
 | ID | Problema | Estado |
 |---|---|---|
@@ -84,14 +84,14 @@ O arquivo `registros.json` é a fonte de verdade legível por pessoas e agentes.
 | GENIE-004 | Descrição original do Genie divergia da pergunta, do SQL e dos dados | published |
 | PBI-001 | Assessment perdia estado ao alternar abas | validated-local |
 | PBI-002 | Mensagem de truncamento confundia amostra sintética e limite do BFF | validated-local |
-| PBI-003 | Nomes truncados e desalinhamento nas prévias | published |
+| PBI-003 | Nomes truncados e desalinhamento nas prévias | validated-local |
 | PBI-004 | Blueprint chamava `.catch()` em função síncrona | validated-local |
 | PBI-005 | Aquisição autônoma de valores e reconciliação completa ainda ausentes | open |
 | SETUP-001 | Ausência do Databricks CLI bloqueava a configuração | validated-local |
 | DEPLOY-001 | Perfil padrão apontava para outro workspace | published |
 | DEPLOY-002 | Código enviado sem ativação e deploy direto sem variáveis | published |
 | DEPLOY-003 | JSON com vírgulas rejeitado por `--var` do bundle | published |
-| DEPLOY-004 | Aplicativo publicado parado impedia o login gerenciado | published |
+| DEPLOY-004 | Aplicativo publicado parado impedia o login gerenciado | reopened |
 | DEPLOY-005 | Build do Apps exigia histórico fora do pacote do aplicativo | published |
 | DEPLOY-006 | Bundle do Apps não declarava o aceite obrigatório de sessão volátil | published |
 | GOV-001 | Governança multiusuário e persistência de sessões incompletas | open |
@@ -127,3 +127,17 @@ O arquivo `registros.json` é a fonte de verdade legível por pessoas e agentes.
 | PBI-019 | Regra de acesso por linha sumia ao ler o modelo em TMSL | validated-local |
 | OPS-001 | Contratos 413 ambíguos e logs 500 podiam expor detalhes internos | validated-local |
 | VIS-001 | Gráficos perdiam valores duplicados e heatmap dependia de posições fixas | validated-local |
+| KIT-001 | INICIAR.cmd aberto pelo PowerShell 7 ignorava a exigência de assinatura | validated-local |
+| GOV-002 | Análises de relatórios reais estavam versionadas | validated-local |
+| PBI-020 | Tabela ou coluna bloqueada para um papel aparecia na visão do Databricks | validated-local |
+| PBI-021 | Conversão aprovava comparação vazia e gerava SQL que podia mudar o número | validated-local |
+| KIT-003 | Comparação visual aprovava o que não tinha sido visto por inteiro | validated-local |
+| KIT-004 | Kit não explicava rede com proxy, pasta de rede e pasta só de leitura | validated-local |
+| PBI-022 | Consulta ao Power BI Desktop ignorava a regra de scripts do computador | validated-local |
+| PBI-023 | Selo da Genie caía ao trocar o filtro e se mantinha com resultado cortado | validated-local |
+| PBI-024 | Papel que não podia ser lido sumia e a visão saía sem regra de acesso | validated-local |
+| PBI-025 | Espaço no fim do texto e texto vazio eram tratados de forma diferente do Power BI | validated-local |
+| PBI-026 | PBIX cortado dava erro interno e o modelo aberto não tinha limite | validated-local |
+| KIT-005 | Execução longa do kit parava para outro login | validated-local |
+| PBI-027 | Resposta certa da Genie ficava sem conferência pelo nome da coluna | validated-local |
+| PBI-028 | Genie aplicava o filtro do relatório em pergunta sem nenhum filtro | validated-local |

@@ -39,6 +39,7 @@ Todas as mudanças relevantes deste projeto são registradas aqui. O versionamen
 - PBI-025: textos são comparados e contados sem os espaços do fim, como no Power BI; antes, uma regra como `[Região] <> "Sul"` liberaria o texto gravado como `Sul` com espaço no fim. Na comparação, texto vazio e sem valor passam a ser chaves diferentes.
 - PBI-026: PBIX cortado dá erro claro, e o modelo dentro do arquivo respeita o limite de tamanho ao gerar o projeto.
 - KIT-005: o kit renova sozinho o acesso ao Databricks e ao Fabric, que dura cerca de uma hora. O login passa a pedir também `offline_access`; o código de renovação fica só na memória. Falta provar nos serviços de verdade.
+- Os commits citados nos documentos foram atualizados para os identificadores atuais, depois da reorganização do histórico do Git em 26/12/2026.
 - Critério de encerramento: por decisão do proprietário em 25/12/2026, a versão madura termina com um relatório piloto aprovado. `TODO.md` e os planos separam o que é exigido do que vem depois.
 - KIT-004: o kit configura o proxy da empresa antes do login, avisa quando está em pasta de rede, só de leitura ou dentro do ZIP e lê respostas grandes no PowerShell 5.1. Falta testar em uma rede com proxy de verdade.
 - PBI-022: `powerbi:consultar`, `powerbi:modelos` e `powerbi:homologar` respeitam a regra de scripts do Windows, sem `Bypass`.
@@ -46,8 +47,8 @@ Todas as mudanças relevantes deste projeto são registradas aqui. O versionamen
 - PBI-020: tabela ou coluna bloqueada para um papel no Power BI era ignorada, e a visão do Databricks a entregaria. Agora a visão não é gerada, com o motivo.
 - PBI-021: comparação sem nenhuma linha dos dois lados deixa de contar como igual; troca de tipo com formato de país bloqueia a origem; total de outra tabela filtrado por dimensão não gera mais SQL inválido; chaves de texto se ligam sem diferenciar maiúsculas.
 - KIT-003: a comparação visual do kit só aprova o que foi visto por inteiro. Rótulo trocado sai como diferente; exportação parcial, filtro ilegível e réplica sem foto saem como não conferidos.
-- O endereço de workspace usado em um teste e em um documento foi trocado por um fictício. O histórico do Git não foi reescrito.
-- GOV-002: retiradas de `powerbi-models/analysis` as análises de relatórios reais, com nomes de tabelas, medidas e páginas. Os documentos deixaram de citar nomes, contagens e fingerprints deles. O histórico do Git não foi reescrito.
+- O endereço de workspace usado em um teste e em um documento foi trocado por um fictício.
+- GOV-002: retiradas de `powerbi-models/analysis` as análises de relatórios reais, com nomes de tabelas, medidas e páginas. Os documentos deixaram de citar nomes, contagens e fingerprints deles.
 - KIT-002: o kit pedia para editar `config.json`. Agora tudo é pedido em tela, com listas do que a conta vê no Databricks, e as respostas ficam guardadas para a próxima vez. Permissão para gravar no Databricks é pedida a cada execução. Nomes de catálogo e esquema com hífen, antes recusados, são aceitos.
 - KIT-001: o `INICIAR.cmd`, aberto pelo PowerShell 7, ignorava a exigência de assinatura; agora para quando não consegue ler a regra.
 - PBI-017: a origem de uma tabela escrita na mesma linha do TMDL era perdida sem aviso; agora é lida.

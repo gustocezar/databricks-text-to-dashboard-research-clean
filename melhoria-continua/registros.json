@@ -921,8 +921,8 @@
     "history": [
       {"date": "2026-12-23", "event": "Primeiro runner Windows do PR #11 revelou duas asserções CRLF e uma premissa POSIX no encerramento do setup:auto; P0 não executou porque a suíte falhou antes."},
       {"date": "2026-12-23", "event": "Harness corrigido sem alterar o produto; 22/22 testes focados no macOS e nova verificação de porta fechada. Validação Windows da correção ainda pendente."},
-      {"date": "2026-12-23", "event": "Run 51461070692 do PR #11, commit 4a5216e, aprovou a correção no Windows com 216/216 testes e o P0 ENV-01."},
-      {"date": "2026-12-23", "event": "Reincidência no run 51464067062, commit c35198f: 215/216, com taskkill 128 no setup:auto. O harness passou a verificar o estado final e ganhou um teste determinístico; o produto não foi alterado."}
+      {"date": "2026-12-23", "event": "Run 51461070692 do PR #11, commit e39e38d, aprovou a correção no Windows com 216/216 testes e o P0 ENV-01."},
+      {"date": "2026-12-23", "event": "Reincidência no run 51464067062, commit 0d617de: 215/216, com taskkill 128 no setup:auto. O harness passou a verificar o estado final e ganhou um teste determinístico; o produto não foi alterado."}
     ]
   },
   {
@@ -1380,7 +1380,7 @@
       "develop": "As análises saíram da versão atual, e os documentos perderam nomes, contagens e fingerprints.",
       "deliver": "A busca por nomes e fingerprints não encontra mais nada na versão atual."
     },
-    "solution": "Retirar as análises e os scripts presos a elas. O histórico do Git ainda guarda as versões antigas; reescrevê-lo depende de decisão do proprietário.",
+    "solution": "Retirar as análises e os scripts presos a elas. O histórico do Git foi reescrito em 26/12/2026, por decisão do proprietário.",
     "prevention": [
       "Análises de relatórios reais ficam fora do Git, com regra no .gitignore",
       "Conferir o repositório inteiro, e não só as linhas novas"

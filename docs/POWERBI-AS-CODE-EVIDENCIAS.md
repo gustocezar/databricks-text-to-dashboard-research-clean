@@ -65,7 +65,7 @@ O harness aceita `POWERBI_AS_CODE_SCENARIO=ENV-01`, `ENV-03` ou `ENV-09`; o padr
 
 ## Validação ENV-01 — Windows sem MCP
 
-Em 23 de dezembro de 2026, o workflow `.github/workflows/powerbi-windows.yml` executou o PR #11, commit `4a5216e`, em runner Windows real do GitHub Actions, no [run 51461070692](https://github.com/gustocezar/databricks-text-to-dashboard-research-clean/actions/runs/51461070692).
+Em 23 de dezembro de 2026, o workflow `.github/workflows/powerbi-windows.yml` executou o PR #11, commit `e39e38d`, em runner Windows real do GitHub Actions, no [run 51461070692](https://github.com/gustocezar/databricks-text-to-dashboard-research-clean/actions/runs/51461070692).
 
 | Item | Observado |
 |---|---|
