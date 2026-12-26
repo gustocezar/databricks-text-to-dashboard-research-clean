@@ -65,7 +65,7 @@ function compararConsultas(c, respostas, parametros) {
   }
   if (!limitado) for (const l of mapa.values()) dif.push(`${texto(l)}: só no resultado 1`);
   if (dif.length) return res("diverge", `${dif.length} diferença(s) entre os dois resultados`, dif);
-  return res("ok", limitado ? `${lb.length} primeiras linhas iguais` : `${la.length} linha(s) iguais`);
+  return limitado ? res("falta", `só as ${lb.length} primeiras de ${la.length} linhas foram comparadas`) : res("ok", `${la.length} linha(s) iguais`);
 }
 var UNIDADES = { mil: 1e3, k: 1e3, mi: 1e6, m: 1e6, bi: 1e9, bn: 1e9, b: 1e9, tri: 1e12, t: 1e12 };
 var NUMERO = /(?<![\p{L}\d])(\()?\s*([-−]\s*)?(?:R\$|US\$|\$|€)?\s*([-−]\s*)?(\d{1,3}(?:[.\u00a0\u202f ]\d{3})+(?:,\d+)?|\d+(?:,\d+)?)\s*(%|mil\b|mi\b|bi\b|tri\b)?(?!\p{L})/giu;
@@ -184,11 +184,12 @@ function conferirLinhas(cabecalho, linhas, c, respostas, origem) {
   const colunas = a.medidas.map((m) => {
     const alvo = nomeCurto(m.expr);
     const i = cabecalho.map(nomeCurto).indexOf(alvo);
-    return i;
+    return i >= 0 ? i : cabecalho.map(nomeCurto).indexOf(nomeCurto(a.nomes?.[a.medidas.indexOf(m)] ?? m.expr));
   });
   const deles = linhas.map((l) => ({ celulas: l, textos: l.map((x) => normal(dataCelula(x))) }));
+  const preenchida = (x) => x !== null && x !== void 0 && String(x).trim() !== "";
   const dif = [];
-  let achadas = 0;
+  let achadas = 0, semLugar = 0;
   for (const l of minhas) {
     const chaves = l.chaves.map((x) => normal(dataCelula(dataTela(x ?? ""))));
     const pares = deles.filter((d) => chaves.every((k) => d.textos.some((t) => t === k || k === "" && t === "(em branco)")));
@@ -198,7 +199,13 @@ function conferirLinhas(cabecalho, linhas, c, respostas, origem) {
     }
     achadas++;
     l.valores.forEach((v, i) => {
-      if (v === null) return;
+      if (v === null) {
+        if (colunas[i] >= 0) {
+          const x = pares[0].celulas[colunas[i]];
+          if (preenchida(x)) dif.push(`${texto(l)}, ${a.nomes[i]}: modelo (vazio); ${origem} ${x}`);
+        } else if (pares[0].celulas.filter(preenchida).length > chaves.filter(Boolean).length + l.valores.filter((x) => x !== null).length) semLugar++;
+        return;
+      }
       const candidatas = colunas[i] >= 0 ? [pares[0].celulas[colunas[i]]] : pares[0].celulas;
       const ok = typeof v === "number" ? candidatas.some((x) => leituras(x).some((n) => casa(n, v))) : candidatas.some((x) => normal(dataCelula(x)) === normal(dataTela(v)));
       if (!ok) dif.push(`${texto(l)}, ${a.nomes[i]}: modelo ${mostrar(v)}; ${origem} ${candidatas.map(String).join(" | ")}`);
@@ -208,7 +215,9 @@ function conferirLinhas(cabecalho, linhas, c, respostas, origem) {
   if (!achadas) return minhas.length || !deles.length ? res("falta", `não reconheci as linhas de ${origem}`) : res("diverge", `${origem} traz linhas que o modelo não devolveu`);
   if (achadas < minhas.length && deles.length >= minhas.length) return res("diverge", `${minhas.length - achadas} linha(s) do modelo não estão em ${origem}`);
   if (deles.length > achadas + 1 && c.b.length < 2) return res("diverge", `${origem} traz ${deles.length} linha(s) e o modelo ${minhas.length}`);
-  return res("ok", achadas < minhas.length ? `${achadas} de ${minhas.length} linhas conferidas em ${origem}` : `${achadas} linha(s) iguais em ${origem}`);
+  if (achadas < minhas.length) return res("falta", `só ${achadas} de ${minhas.length} linhas aparecem em ${origem}`);
+  if (semLugar) return res("falta", `${semLugar} linha(s) de ${origem} têm um valor que o modelo devolveu vazio, em coluna não reconhecida`);
+  return res("ok", `${achadas} linha(s) iguais em ${origem}`);
 }
 function lerAnalisador(json) {
   const eventos = json?.events || [], porId = new Map(eventos.map((e2) => [e2.id, e2])), saida = /* @__PURE__ */ new Map();
@@ -227,7 +236,8 @@ function lerAnalisador(json) {
 }
 var dia = (v) => typeof v === "string" ? v.slice(0, 10) : v instanceof Date ? v.toISOString().slice(0, 10) : null;
 var andar = (d, n) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
-function conferirSegmentacao(seg, estado) {
+var fimSoNaTela = (seg, estado) => seg.periodo && !seg.salvo?.ate ? conferirSegmentacao(seg, estado).fim : void 0;
+function conferirSegmentacao(seg, estado, ultimoDia = null) {
   if (!estado) return res("falta", "a seleção não pôde ser lida");
   const filtros = estado.filters || [];
   if (seg.periodo) {
@@ -241,7 +251,8 @@ function conferirSegmentacao(seg, estado) {
     if (filtros.length && !de && !ate) return res("falta", "período em formato não reconhecido (por exemplo, data relativa)");
     const br = (x) => x ? x.split("-").reverse().join("/") : "aberto";
     const s = seg.salvo || {};
-    const ok = (s.de || null) === de && ((s.ate || null) === ate || !s.ate && Boolean(ate));
+    if ((s.de || null) === de && !s.ate && ate && ate !== ultimoDia) return { ...res("falta", `o PBIX deixa o fim aberto e o publicado para em ${br(ate)}${ultimoDia ? `; os dados vão até ${br(ultimoDia)}` : ""}`), fim: ate };
+    const ok = (s.de || null) === de && ((s.ate || null) === ate || !s.ate);
     return ok ? res("ok", `${br(de)} a ${br(ate)}`) : res("diverge", `publicado com ${br(de)} a ${br(ate)}; no PBIX, ${br(s.de)} a ${br(s.ate)}`);
   }
   const deles = filtros.filter((f) => f.operator !== "All").flatMap((f) => f.values || []).map(normal).sort();
@@ -275,16 +286,35 @@ function compararTextos(tipo2, original, outra, c, respostas, nome) {
     const comuns = p.categorias.filter((x) => q.categorias.includes(x));
     if (!comuns.length) return res("falta", "as categorias não puderam ser lidas nas duas versões");
     const mesma = JSON.stringify(comuns) === JSON.stringify(q.categorias.filter((x) => p.categorias.includes(x)));
-    return mesma ? res("ok", `${comuns.length} categoria(s) na mesma ordem`) : res("diverge", "as categorias estão em outra ordem", [`original: ${comuns.slice(0, 8).join(", ")}`, `${nome}: ${q.categorias.slice(0, 8).join(", ")}`]);
+    if (mesma) return compararRotulos(p.numeros, q.numeros, linhas, `${comuns.length} categoria(s) na mesma ordem`, nome);
+    return res("diverge", "as categorias estão em outra ordem", [`original: ${comuns.slice(0, 8).join(", ")}`, `${nome}: ${q.categorias.slice(0, 8).join(", ")}`]);
   }
   const n = ehTabela(tipo2) ? Math.min(p.numeros.length, q.numeros.length) : Math.max(p.numeros.length, q.numeros.length);
   if (!n) return res(p.numeros.length ? "diverge" : "falta", p.numeros.length ? `${nome} não mostra os números do original` : "sem números na tela");
   const dif = [];
+  const umaLinha = c ? c.a.medidas.length : 0;
   for (let i = 0; i < n; i++) {
     const x = p.numeros[i], y = q.numeros[i];
     if (!x || !y || semSinal(x.texto) !== semSinal(y.texto)) dif.push(`original ${x?.texto ?? "(nada)"}; ${nome} ${y?.texto ?? "(nada)"}`);
   }
-  return dif.length ? res("diverge", "número, formato ou ordem diferente", dif) : res("ok", `${n} número(s) escritos do mesmo jeito`);
+  if (dif.length) return res("diverge", "número, formato ou ordem diferente", dif);
+  if (p.numeros.length - q.numeros.length > umaLinha) return { ...res("falta", `${nome} mostra ${q.numeros.length} de ${p.numeros.length} números do original`), parcial: true };
+  return res("ok", `${n} número(s) escritos do mesmo jeito`);
+}
+function compararRotulos(original, outra, linhas, categorias, nome) {
+  const principais = linhas.filter((l) => l.principal).flatMap((l) => l.valores).filter((v) => typeof v === "number");
+  const tirar = (lista, serve) => {
+    const i = lista.findIndex(serve);
+    return i < 0 ? null : lista.splice(i, 1)[0];
+  };
+  const livres = [...original], rotulosDaTela = principais.map((v) => tirar(livres, (n) => casa(n, v))).filter(Boolean);
+  if (!rotulosDaTela.length || rotulosDaTela.length * 2 < principais.length) return res("ok", `${categorias}; sem rótulo de valor para comparar`);
+  const restantes = [...outra], faltam = rotulosDaTela.filter((n) => !tirar(restantes, (m) => Math.abs(m.valor - n.valor) <= Math.max(m.folga, n.folga)));
+  if (!faltam.length) return res("ok", `${categorias} e ${rotulosDaTela.length} rótulo(s) iguais`);
+  const estranhos = restantes.filter((m) => !principais.some((v) => casa(m, v)) && !original.some((n) => Math.abs(m.valor - n.valor) <= Math.max(m.folga, n.folga)));
+  const detalhes = faltam.map((n) => `original ${n.texto}; não aparece em ${nome}`);
+  if (rotulosDaTela.length === principais.length && estranhos.length) return res("diverge", "rótulo de valor diferente", [...detalhes, `só em ${nome}: ${estranhos.map((m) => m.texto).join(", ")}`]);
+  return { ...res("falta", `${faltam.length} rótulo(s) do original não aparecem em ${nome}`, detalhes), parcial: true };
 }
 function diferencaImagem(a, b, limiar) {
   let n = 0;
@@ -308,9 +338,10 @@ function parecer(caminhos, comNumeros, oculto) {
   else if (comNumeros) {
     if (!ok("consultas")) faltam.push("consultas");
     if (!["tela", "exportacao", "analisador"].some(ok)) faltam.push("original");
-    if (!ok("textos") && !ok("imagem")) faltam.push("textos");
+    if (caminhos.textos?.parcial || !ok("textos") && !ok("imagem")) faltam.push("textos");
+    if (caminhos.textosReplica && (caminhos.textosReplica.parcial || !ok("textosReplica") && !ok("imagemReplica"))) faltam.push("textosReplica");
   }
-  for (const k of ["posicao", "posicaoHtml", "imagem"]) if (caminhos[k] && !["ok", "na"].includes(caminhos[k].estado)) faltam.push(k);
+  for (const k of ["filtro", "posicao", "posicaoHtml", "imagem", "imagemReplica"]) if (caminhos[k] && !["ok", "na"].includes(caminhos[k].estado)) faltam.push(k);
   return faltam.length ? { estado: "falta", por: faltam } : { estado: "ok", por: lista.filter(([, r]) => r.estado === "ok").map(([k]) => k) };
 }
 
@@ -684,6 +715,12 @@ async function compararFotos(pagina, foto1, foto2, { fator, limiar, limite }, ar
     }))
   };
 }
+async function maiorData(plano, s) {
+  const campo = `'${s.tabela.replaceAll("'", "''")}'[${s.campo.replaceAll("]", "]]")}]`;
+  const r = lerResposta(await api("consulta", { area: plano.area, modelo: plano.modelo, dax: `EVALUATE ROW("v", MAX(${campo}))` }).catch((e2) => ({ error: { message: e2.message } })));
+  const v = r.linhas?.[0]?.["[v]"];
+  return typeof v === "string" ? v.slice(0, 10) : null;
+}
 async function comparar(plano, respostas, original, replica, html, analisador, avisos) {
   const itens = [], paginas = [];
   const comBotao = new Set(plano.paginas.flatMap((p) => p.cenarios.flatMap((c) => (c.novos || []).map((id) => `${p.id}/${id}`))));
@@ -696,11 +733,13 @@ async function comparar(plano, respostas, original, replica, html, analisador, a
     const semFoto = (motivo) => ({ fracao: null, visuais: Object.fromEntries(pagina.visuais.map((v) => [v.id, v.oculto ? res("na", "oculto ao abrir") : res("falta", motivo)])) });
     const porque = o?.erro || "sem a foto do original";
     const imgHtml = o?.foto && h?.foto ? await compararFotos(pagina, o.foto, h.foto, { fator: 2, limiar: 48, limite: LIMITES.imagemHtml }, dif("html"), "HTML") : semFoto(porque);
-    const imgReplica = o?.foto && r?.foto ? await compararFotos(pagina, o.foto, r.foto, { fator: 1, limiar: 24, limite: LIMITES.imagemReplica }, dif("replica"), "réplica") : null;
-    paginas.push({ id: pagina.id, nome: pagina.nome, cenario, botao: c.nome, original: o?.foto, replica: r?.foto, html: h?.foto, difHtml: imgHtml.fracao === null ? null : dif("html"), difReplica: imgReplica && dif("replica"), fracaoHtml: imgHtml.fracao, fracaoReplica: imgReplica?.fracao, erro: o?.erro || h?.erro });
+    const imgReplica = o?.foto && r?.foto ? await compararFotos(pagina, o.foto, r.foto, { fator: 1, limiar: 24, limite: LIMITES.imagemReplica }, dif("replica"), "réplica") : replica ? semFoto(r?.erro || (o?.foto ? "sem a foto da réplica" : porque)) : null;
+    paginas.push({ id: pagina.id, nome: pagina.nome, cenario, botao: c.nome, original: o?.foto, replica: r?.foto, html: h?.foto, difHtml: imgHtml.fracao === null ? null : dif("html"), difReplica: imgReplica && imgReplica.fracao !== null ? dif("replica") : null, fracaoHtml: imgHtml.fracao, fracaoReplica: imgReplica?.fracao, erro: o?.erro || h?.erro });
     const extras = o?.visuais ? Object.entries(o.visuais).filter(([id, v]) => v.tipo !== "group" && !pagina.visuais.some((x) => x.id === id)).map(([, v]) => v.titulo || v.tipo) : [];
     if (extras.length) avisos.push(`${pagina.nome}: o original publicado tem visual que não está no PBIX enviado (${extras.join("; ")}). O arquivo pode ser de outra versão.`);
     const entram = pagina.visuais.filter((v) => c.novos ? c.novos.includes(v.id) : !v.oculto || cenario === "salvo" && !comBotao.has(`${pagina.id}/${v.id}`));
+    const ultimoDia = {};
+    for (const s of pagina.segmentacoes) if (fimSoNaTela(s, o?.segmentacoes?.[s.id])) ultimoDia[s.id] = await maiorData(plano, s);
     for (const v of entram) {
       const c2 = v.conferencias?.[inteira.cenarios.find((x) => x.id === cenario).dados], caminhos = {}, seg = pagina.segmentacoes.find((s) => s.id === v.id);
       if (c2) {
@@ -718,7 +757,7 @@ async function comparar(plano, respostas, original, replica, html, analisador, a
         }
       }
       if (!c2 && v.pendente) caminhos.consultas = res("falta", `o primeiro leitor não montou a consulta: ${v.pendente}`);
-      if (seg && cenario !== "periodo") caminhos.filtro = conferirSegmentacao(seg, o?.segmentacoes?.[v.id]);
+      if (seg && cenario !== "periodo") caminhos.filtro = conferirSegmentacao(seg, o?.segmentacoes?.[v.id], ultimoDia[v.id]);
       if (seg && cenario === "periodo" && seg.teste) caminhos.filtro = conferirSegmentacao({ ...seg, salvo: seg.teste }, o?.segmentacoes?.[v.id]);
       if (o && !o.erro) {
         const p = o.visuais[v.id];

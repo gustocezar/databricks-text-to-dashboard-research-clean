@@ -65,7 +65,7 @@ export function compararConsultas(c, respostas, parametros) {
   }
   if (!limitado) for (const l of mapa.values()) dif.push(`${texto(l)}: só no resultado 1`)
   if (dif.length) return res('diverge', `${dif.length} diferença(s) entre os dois resultados`, dif)
-  return res('ok', limitado ? `${lb.length} primeiras linhas iguais` : `${la.length} linha(s) iguais`)
+  return limitado ? res('falta', `só as ${lb.length} primeiras de ${la.length} linhas foram comparadas`) : res('ok', `${la.length} linha(s) iguais`)
 }
 
 // ---------- números escritos na tela ----------
@@ -176,9 +176,10 @@ export function conferirLinhas(cabecalho, linhas, c, respostas, origem) {
   if (!a.medidas.length) return res('falta', 'visual sem números')
   const minhas = linhasDe(a, ra, a.chavesDax, a.medidas).filter((l) => !vazia(l))
   const nomeCurto = (n) => normal(n).replace(/^.*\[|\]$/g, '').replace(/[^\p{L}\p{N}]+/gu, '_')
-  const colunas = a.medidas.map((m) => { const alvo = nomeCurto(m.expr); const i = cabecalho.map(nomeCurto).indexOf(alvo); return i })
+  const colunas = a.medidas.map((m) => { const alvo = nomeCurto(m.expr); const i = cabecalho.map(nomeCurto).indexOf(alvo); return i >= 0 ? i : cabecalho.map(nomeCurto).indexOf(nomeCurto(a.nomes?.[a.medidas.indexOf(m)] ?? m.expr)) })
   const deles = linhas.map((l) => ({ celulas: l, textos: l.map((x) => normal(dataCelula(x))) }))
-  const dif = []; let achadas = 0
+  const preenchida = (x) => x !== null && x !== undefined && String(x).trim() !== ''
+  const dif = []; let achadas = 0, semLugar = 0
   for (const l of minhas) {
     const chaves = l.chaves.map((x) => normal(dataCelula(dataTela(x ?? ''))))
     const pares = deles.filter((d) => chaves.every((k) => d.textos.some((t) => t === k || (k === '' && t === '(em branco)'))))
@@ -186,7 +187,12 @@ export function conferirLinhas(cabecalho, linhas, c, respostas, origem) {
     if (pares.length !== 1) { if (pares.length > 1) return res('falta', `linhas repetidas em ${origem}`); continue }
     achadas++
     l.valores.forEach((v, i) => {
-      if (v === null) return
+      if (v === null) {
+        if (colunas[i] >= 0) { const x = pares[0].celulas[colunas[i]]; if (preenchida(x)) dif.push(`${texto(l)}, ${a.nomes[i]}: modelo (vazio); ${origem} ${x}`) }
+        // Sem saber qual é a coluna, um valor a mais na linha não pode ser dado como conferido.
+        else if (pares[0].celulas.filter(preenchida).length > chaves.filter(Boolean).length + l.valores.filter((x) => x !== null).length) semLugar++
+        return
+      }
       const candidatas = colunas[i] >= 0 ? [pares[0].celulas[colunas[i]]] : pares[0].celulas
       const ok = typeof v === 'number' ? candidatas.some((x) => leituras(x).some((n) => casa(n, v))) : candidatas.some((x) => normal(dataCelula(x)) === normal(dataTela(v)))
       if (!ok) dif.push(`${texto(l)}, ${a.nomes[i]}: modelo ${mostrar(v)}; ${origem} ${candidatas.map(String).join(' | ')}`)
@@ -195,9 +201,11 @@ export function conferirLinhas(cabecalho, linhas, c, respostas, origem) {
   if (dif.length) return res('diverge', `${dif.length} valor(es) diferentes em ${origem}`, dif)
   if (!achadas) return minhas.length || !deles.length ? res('falta', `não reconheci as linhas de ${origem}`) : res('diverge', `${origem} traz linhas que o modelo não devolveu`)
   if (achadas < minhas.length && deles.length >= minhas.length) return res('diverge', `${minhas.length - achadas} linha(s) do modelo não estão em ${origem}`)
-  // Topo, "mostrar mais" e janelas do Power BI devolvem só as primeiras linhas.
   if (deles.length > achadas + 1 && c.b.length < 2) return res('diverge', `${origem} traz ${deles.length} linha(s) e o modelo ${minhas.length}`)
-  return res('ok', achadas < minhas.length ? `${achadas} de ${minhas.length} linhas conferidas em ${origem}` : `${achadas} linha(s) iguais em ${origem}`)
+  // Topo, "mostrar mais" e janelas do Power BI devolvem só as primeiras linhas: o resto não foi visto.
+  if (achadas < minhas.length) return res('falta', `só ${achadas} de ${minhas.length} linhas aparecem em ${origem}`)
+  if (semLugar) return res('falta', `${semLugar} linha(s) de ${origem} têm um valor que o modelo devolveu vazio, em coluna não reconhecida`)
+  return res('ok', `${achadas} linha(s) iguais em ${origem}`)
 }
 
 /** Consultas gravadas pelo Analisador de Desempenho, a última de cada visual. */
@@ -217,8 +225,11 @@ export function lerAnalisador(json) {
 const dia = (v) => typeof v === 'string' ? v.slice(0, 10) : v instanceof Date ? v.toISOString().slice(0, 10) : null
 const andar = (d, n) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10)
 
-/** Seleção de uma segmentação no original publicado contra a que está no arquivo PBIX. */
-export function conferirSegmentacao(seg, estado) {
+/** O período publicado termina em um dia certo, e o PBIX deixa o fim aberto? Devolve esse dia. */
+export const fimSoNaTela = (seg, estado) => seg.periodo && !seg.salvo?.ate ? conferirSegmentacao(seg, estado).fim : undefined
+
+/** Seleção de uma segmentação no original publicado contra a que está no arquivo PBIX. `ultimoDia`: a última data que o modelo tem. */
+export function conferirSegmentacao(seg, estado, ultimoDia = null) {
   if (!estado) return res('falta', 'a seleção não pôde ser lida')
   const filtros = estado.filters || []
   if (seg.periodo) {
@@ -232,8 +243,9 @@ export function conferirSegmentacao(seg, estado) {
     if (filtros.length && !de && !ate) return res('falta', 'período em formato não reconhecido (por exemplo, data relativa)')
     const br = (x) => x ? x.split('-').reverse().join('/') : 'aberto'
     const s = seg.salvo || {}
-    // A tela pode preencher uma ponta aberta com o limite dos dados.
-    const ok = (s.de || null) === de && ((s.ate || null) === ate || (!s.ate && Boolean(ate)))
+    // A tela pode preencher uma ponta aberta com o limite dos dados. Outro dia pode ser um filtro que não está no PBIX.
+    if ((s.de || null) === de && !s.ate && ate && ate !== ultimoDia) return { ...res('falta', `o PBIX deixa o fim aberto e o publicado para em ${br(ate)}${ultimoDia ? `; os dados vão até ${br(ultimoDia)}` : ''}`), fim: ate }
+    const ok = (s.de || null) === de && ((s.ate || null) === ate || !s.ate)
     return ok ? res('ok', `${br(de)} a ${br(ate)}`) : res('diverge', `publicado com ${br(de)} a ${br(ate)}; no PBIX, ${br(s.de)} a ${br(s.ate)}`)
   }
   const deles = filtros.filter((f) => f.operator !== 'All').flatMap((f) => f.values || []).map(normal).sort()
@@ -274,17 +286,40 @@ export function compararTextos(tipo, original, outra, c, respostas, nome) {
     const comuns = p.categorias.filter((x) => q.categorias.includes(x))
     if (!comuns.length) return res('falta', 'as categorias não puderam ser lidas nas duas versões')
     const mesma = JSON.stringify(comuns) === JSON.stringify(q.categorias.filter((x) => p.categorias.includes(x)))
-    return mesma ? res('ok', `${comuns.length} categoria(s) na mesma ordem`) : res('diverge', 'as categorias estão em outra ordem', [`original: ${comuns.slice(0, 8).join(', ')}`, `${nome}: ${q.categorias.slice(0, 8).join(', ')}`])
+    if (mesma) return compararRotulos(p.numeros, q.numeros, linhas, `${comuns.length} categoria(s) na mesma ordem`, nome)
+    return res('diverge', 'as categorias estão em outra ordem', [`original: ${comuns.slice(0, 8).join(', ')}`, `${nome}: ${q.categorias.slice(0, 8).join(', ')}`])
   }
   const n = ehTabela(tipo) ? Math.min(p.numeros.length, q.numeros.length) : Math.max(p.numeros.length, q.numeros.length)
   if (!n) return res(p.numeros.length ? 'diverge' : 'falta', p.numeros.length ? `${nome} não mostra os números do original` : 'sem números na tela')
   const dif = []
   // Tabelas roláveis mostram quantidades diferentes de linhas; o trecho comum começa no topo.
+  // Uma linha a menos é a que ficou cortada na borda; mais que isso é conteúdo que falta.
+  const umaLinha = c ? c.a.medidas.length : 0
   for (let i = 0; i < n; i++) {
     const x = p.numeros[i], y = q.numeros[i]
     if (!x || !y || semSinal(x.texto) !== semSinal(y.texto)) dif.push(`original ${x?.texto ?? '(nada)'}; ${nome} ${y?.texto ?? '(nada)'}`)
   }
-  return dif.length ? res('diverge', 'número, formato ou ordem diferente', dif) : res('ok', `${n} número(s) escritos do mesmo jeito`)
+  if (dif.length) return res('diverge', 'número, formato ou ordem diferente', dif)
+  if (p.numeros.length - q.numeros.length > umaLinha) return { ...res('falta', `${nome} mostra ${q.numeros.length} de ${p.numeros.length} números do original`), parcial: true }
+  return res('ok', `${n} número(s) escritos do mesmo jeito`)
+}
+
+/**
+ * Em gráficos, os números dos eixos se misturam aos rótulos. Um número da tela só conta como rótulo quando é um valor do modelo,
+ * e cada valor usa um número. Quando pelo menos metade dos valores tem rótulo no original, a outra versão precisa mostrá-los.
+ */
+function compararRotulos(original, outra, linhas, categorias, nome) {
+  const principais = linhas.filter((l) => l.principal).flatMap((l) => l.valores).filter((v) => typeof v === 'number')
+  const tirar = (lista, serve) => { const i = lista.findIndex(serve); return i < 0 ? null : lista.splice(i, 1)[0] }
+  const livres = [...original], rotulosDaTela = principais.map((v) => tirar(livres, (n) => casa(n, v))).filter(Boolean)
+  if (!rotulosDaTela.length || rotulosDaTela.length * 2 < principais.length) return res('ok', `${categorias}; sem rótulo de valor para comparar`)
+  const restantes = [...outra], faltam = rotulosDaTela.filter((n) => !tirar(restantes, (m) => Math.abs(m.valor - n.valor) <= Math.max(m.folga, n.folga)))
+  if (!faltam.length) return res('ok', `${categorias} e ${rotulosDaTela.length} rótulo(s) iguais`)
+  // Um número que não está no modelo nem no original, no lugar de um rótulo que sumiu, é um valor errado.
+  const estranhos = restantes.filter((m) => !principais.some((v) => casa(m, v)) && !original.some((n) => Math.abs(m.valor - n.valor) <= Math.max(m.folga, n.folga)))
+  const detalhes = faltam.map((n) => `original ${n.texto}; não aparece em ${nome}`)
+  if (rotulosDaTela.length === principais.length && estranhos.length) return res('diverge', 'rótulo de valor diferente', [...detalhes, `só em ${nome}: ${estranhos.map((m) => m.texto).join(', ')}`])
+  return { ...res('falta', `${faltam.length} rótulo(s) do original não aparecem em ${nome}`, detalhes), parcial: true }
 }
 
 /** Diferença entre dois recortes já reduzidos e com o mesmo tamanho (RGBA). Devolve a fração de pontos diferentes. */
@@ -311,9 +346,11 @@ export function parecer(caminhos, comNumeros, oculto) {
   else if (comNumeros) {
     if (!ok('consultas')) faltam.push('consultas')
     if (!['tela', 'exportacao', 'analisador'].some(ok)) faltam.push('original')
-    if (!ok('textos') && !ok('imagem')) faltam.push('textos')
+    // Texto que não pôde ser lido é coberto pela foto; texto lido e incompleto, não.
+    if (caminhos.textos?.parcial || (!ok('textos') && !ok('imagem'))) faltam.push('textos')
+    if (caminhos.textosReplica && (caminhos.textosReplica.parcial || (!ok('textosReplica') && !ok('imagemReplica')))) faltam.push('textosReplica')
   }
-  for (const k of ['posicao', 'posicaoHtml', 'imagem']) if (caminhos[k] && !['ok', 'na'].includes(caminhos[k].estado)) faltam.push(k)
+  for (const k of ['filtro', 'posicao', 'posicaoHtml', 'imagem', 'imagemReplica']) if (caminhos[k] && !['ok', 'na'].includes(caminhos[k].estado)) faltam.push(k)
   return faltam.length ? { estado: 'falta', por: faltam } : { estado: 'ok', por: lista.filter(([, r]) => r.estado === 'ok').map(([k]) => k) }
 }
 export { canonico }
