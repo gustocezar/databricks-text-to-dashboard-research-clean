@@ -1645,5 +1645,156 @@
         "event": "Apontado em revisão externa, conferido no código e corrigido."
       }
     ]
+  },
+  {
+    "id": "PBI-024",
+    "title": "Papel que não podia ser lido sumia e a visão saía sem regra de acesso",
+    "status": "validated-local",
+    "areas": [
+      "power-bi",
+      "databricks",
+      "segurança"
+    ],
+    "symptoms": [
+      "Um arquivo de papel com erro gerava só um aviso, e a visão era criada sem WHERE",
+      "Papel fora da pasta roles ou dentro do modelo não era visto"
+    ],
+    "root_cause": "O leitor de TMDL descartava a parte com erro, e o conversor entendia a falta de papéis como modelo sem regras.",
+    "double_diamond": {
+      "discover": "Papéis fictícios estragados de várias formas foram convertidos.",
+      "define": "Na dúvida, a visão não pode existir.",
+      "develop": "Cada papel e cada permissão são conferidos com o texto do arquivo; o que faltar bloqueia a visão.",
+      "deliver": "Testes com nove formas de perda e quatro formas válidas."
+    },
+    "solution": "Marcar no modelo a parte não lida e recusar a visão.",
+    "prevention": [
+      "Falha de leitura em segurança bloqueia, nunca vira só aviso"
+    ],
+    "evidence": [
+      "app/server/powerbi-model.ts",
+      "app/server/databricks-sql.ts"
+    ],
+    "regression": [
+      "app/server/databricks.test.ts: regra de acesso que não foi lida por inteiro"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2026-12-26",
+        "event": "Apontado em revisão externa ou achado ao conferi-la, reproduzido com dados fictícios e corrigido."
+      }
+    ]
+  },
+  {
+    "id": "PBI-025",
+    "title": "Espaço no fim do texto e texto vazio eram tratados de forma diferente do Power BI",
+    "status": "validated-local",
+    "areas": [
+      "dax",
+      "homologação"
+    ],
+    "symptoms": [
+      "Texto com espaço no fim escapava de filtros e regras de acesso",
+      "Linha com texto vazio era aprovada contra linha sem valor"
+    ],
+    "root_cause": "A regra de espaços só existia nos relacionamentos, e a comparação trocava texto vazio por nulo.",
+    "double_diamond": {
+      "discover": "Os filtros gerados foram comparados com a documentação do Power BI.",
+      "define": "O texto precisa ser tratado igual em relacionamento, filtro e contagem.",
+      "develop": "A mesma função passa a ser usada nos três lugares; a comparação mantém vazio e nulo separados.",
+      "deliver": "68 consultas SQL e 22 da metric view iguais em um Spark local."
+    },
+    "solution": "Usar uma regra só para comparar textos.",
+    "prevention": [
+      "Reusar a função de texto em qualquer comparação nova"
+    ],
+    "evidence": [
+      "app/server/databricks-sql.ts",
+      "app/server/databricks-plan.ts"
+    ],
+    "regression": [
+      "app/server/databricks.test.ts",
+      "kit-databricks/fonte/teste/testar.mjs: nenhuma"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2026-12-26",
+        "event": "Apontado em revisão externa ou achado ao conferi-la, reproduzido com dados fictícios e corrigido."
+      }
+    ]
+  },
+  {
+    "id": "PBI-026",
+    "title": "PBIX cortado dava erro interno e o modelo aberto não tinha limite",
+    "status": "validated-local",
+    "areas": [
+      "power-bi"
+    ],
+    "symptoms": [
+      "RangeError ao ler um PBIX cortado",
+      "Arquivo pequeno podia pedir muita memória ao gerar o projeto"
+    ],
+    "root_cause": "O cabeçalho do modelo era lido sem conferir o tamanho, e o limite só existia na análise.",
+    "double_diamond": {
+      "discover": "Arquivos fictícios cortados e inflados foram abertos.",
+      "define": "Todo arquivo ruim precisa de um erro claro.",
+      "develop": "O tamanho é conferido antes da leitura e da descompressão.",
+      "deliver": "Testes com três cortes e um arquivo inflado."
+    },
+    "solution": "Conferir o tamanho nos dois lugares.",
+    "prevention": [
+      "Aplicar o mesmo limite em toda descompressão"
+    ],
+    "evidence": [
+      "app/server/powerbi-datamodel.ts",
+      "app/server/powerbi-project.ts"
+    ],
+    "regression": [
+      "app/server/powerbi-pbix.test.ts: arquivo sem modelo, corrompido ou de outro tipo"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2026-12-26",
+        "event": "Apontado em revisão externa ou achado ao conferi-la, reproduzido com dados fictícios e corrigido."
+      }
+    ]
+  },
+  {
+    "id": "KIT-005",
+    "title": "Execução longa do kit parava para outro login",
+    "status": "validated-local",
+    "areas": [
+      "kit",
+      "databricks"
+    ],
+    "symptoms": [
+      "Depois de cerca de uma hora, o kit abria outro login e desistia em 5 minutos"
+    ],
+    "root_cause": "O login não pedia o código de renovação, e o acesso do Fabric era guardado sem renovar.",
+    "double_diamond": {
+      "discover": "O prazo do acesso foi conferido na documentação.",
+      "define": "A execução precisa terminar sem ninguém por perto.",
+      "develop": "O kit renova o acesso pelo prazo ou quando o serviço o recusa, e repete a chamada uma vez.",
+      "deliver": "Situação em que o acesso vence duas vezes no meio, com um único login."
+    },
+    "solution": "Pedir offline_access e guardar o código de renovação só na memória.",
+    "prevention": [
+      "Testar com acesso vencido no meio da execução"
+    ],
+    "evidence": [
+      "kit-databricks/homologar.ps1"
+    ],
+    "regression": [
+      "kit-databricks/fonte/teste/testar.mjs: renovar"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2026-12-26",
+        "event": "Apontado em revisão externa ou achado ao conferi-la, reproduzido com dados fictícios e corrigido."
+      }
+    ]
   }
 ]

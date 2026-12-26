@@ -46,7 +46,7 @@ npm run powerbi:comparar   -- --plano conversao/plano.json --powerbi powerbi.jso
 
 No Power BI, decimal fixo (moeda) dividido por inteiro ou por número aproximado continua fixo, com quatro casas. O SQL repete esse arredondamento. Conta que mistura decimal fixo e aproximado, e média de decimal fixo, não são convertidas.
 
-Uma origem com etapa não traduzida bloqueia todas as medidas que dependem dela. Uma regra de acesso não traduzida bloqueia a visão inteira, para não expor linhas.
+Uma origem com etapa não traduzida bloqueia todas as medidas que dependem dela. Uma regra de acesso não traduzida bloqueia a visão inteira, para não expor linhas. O mesmo vale quando um papel não pôde ser lido por inteiro: o motivo mostra o arquivo.
 
 Tabela ou coluna bloqueada para um papel (OLS) também bloqueia toda visão que a usa: a visão entrega todas as colunas e não sabe esconder uma delas. O motivo mostra o papel e o que ele não pode ver.
 
@@ -73,5 +73,5 @@ Para mostrar o selo no aplicativo, aponte `GENIE_CERTIFICATION_FILE` para o `gen
 - Os membros dos papéis não são lidos. Confira antes de dar acesso.
 - Consulta sem nenhuma linha dos dois lados fica como não conferida e não entra no selo da Genie.
 - Troca de tipo com formato de país (`"pt-BR"`, por exemplo) bloqueia a origem. Sem o formato escrito na etapa, texto que vira número ou data segue a cultura do arquivo no Power BI e a do Databricks no SQL: confira esses campos.
-- Relacionamento por texto ignora maiúsculas e espaços no fim, como no Power BI.
+- Relacionamento, comparação e contagem de textos ignoram maiúsculas e espaços no fim, como no Power BI.
 - A visão base substitui as tabelas para o usuário final: não conceda acesso direto às tabelas de origem se houver regra por linha.

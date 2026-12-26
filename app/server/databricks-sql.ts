@@ -94,7 +94,7 @@ function divide(left: Value, right: Value, divisor: string): { sql: string; prec
   return fixed ? { sql: `CAST(${sql} AS DECIMAL(19,4))`, precision: 'fixed' } : { sql, precision: 'real' }
 }
 
-/** No relacionamento, o Power BI não diferencia maiúsculas nem espaços no fim do texto; o Databricks diferencia. */
+/** Em relacionamento, comparação e contagem, o Power BI não diferencia maiúsculas nem espaços no fim do texto; o Databricks diferencia. */
 const sameText = (sql: string) => `LOWER(RTRIM(${sql}))`
 
 /** Regras de vazio do DAX: em soma e comparação, BLANK vale zero, texto vazio ou 30/12/1899. */
@@ -114,8 +114,8 @@ function binary(operator: string, left: Value, right: Value): Value {
   const literal = (sql: string) => /^(?:-?\d[\d.]*|'(?:[^'\\]|\\.)+'|DATE'[^']+')$/.test(sql)
   const side = (item: { sql: string }) => {
     const value = literal(item.sql) ? item.sql : `COALESCE(${item.sql}, ${BLANK[type]})`
-    // O Power BI não diferencia maiúsculas de minúsculas.
-    return type === 'string' ? literal(item.sql) ? item.sql.toLocaleLowerCase('pt-BR') : `LOWER(${value})` : value
+    // Mesma regra dos relacionamentos: sem isso, uma regra como [Região] <> "Sul" liberaria o texto gravado com espaço no fim.
+    return type === 'string' ? literal(item.sql) ? item.sql.toLocaleLowerCase('pt-BR') : sameText(value) : value
   }
   return { sql: `${side(left)} ${operator} ${side(right)}`, type: 'boolean' }
 }
@@ -462,9 +462,9 @@ export class DatabricksConverter {
         if (node.name === 'DISTINCTCOUNT') {
           if (this.model.relationships.some((item) => same(item.toTable, first!.kind === 'column' ? first!.table : ''))) throw new NotConverted('conta valores distintos em uma tabela de cadastro, onde o Power BI pode acrescentar uma linha vazia')
           // DISTINCTCOUNT conta o vazio como um valor; COUNT(DISTINCT) não.
-          return measured(first!.table, type === 'string' ? `LOWER(${sql})` : sql, (value, filter) => `NULLIF(COUNT(DISTINCT ${value})${filter} + COALESCE(MAX(CASE WHEN ${value} IS NULL THEN 1 ELSE 0 END)${filter}, 0), 0)`, [], [first!])
+          return measured(first!.table, type === 'string' ? sameText(sql) : sql, (value, filter) => `NULLIF(COUNT(DISTINCT ${value})${filter} + COALESCE(MAX(CASE WHEN ${value} IS NULL THEN 1 ELSE 0 END)${filter}, 0), 0)`, [], [first!])
         }
-        if (node.name === 'DISTINCTCOUNTNOBLANK') return measured(first!.table, type === 'string' ? `LOWER(${sql})` : sql, (value, filter) => `NULLIF(COUNT(DISTINCT ${value})${filter}, 0)`, [], [first!])
+        if (node.name === 'DISTINCTCOUNTNOBLANK') return measured(first!.table, type === 'string' ? sameText(sql) : sql, (value, filter) => `NULLIF(COUNT(DISTINCT ${value})${filter}, 0)`, [], [first!])
         if (node.name === 'COUNT' && type === 'boolean') throw new NotConverted('usa COUNT em um campo verdadeiro ou falso, o que o Power BI não aceita')
         if (node.name === 'COUNTBLANK') return measured(first!.table, sql, (value, filter) => `NULLIF(COUNT(CASE WHEN ${value} IS NULL${type === 'string' ? ` OR ${value} = ''` : ''} THEN 1 END)${filter}, 0)`, [], [first!])
         if (node.name.startsWith('COUNT')) return measured(first!.table, sql, (value, filter) => `NULLIF(COUNT(${value})${filter}, 0)`, [], [first!])
@@ -632,6 +632,7 @@ export class DatabricksConverter {
   }
 
   private security(base: string): string | undefined {
+    if (this.model.unreadSecurity?.length) throw new NotConverted(`não foi lida por inteiro em ${this.model.unreadSecurity.join(', ')}`)
     if (!this.model.roles.length) return undefined
     const reached = this.reach(base)
     // A visão entrega todas as colunas das tabelas alcançadas; ela não sabe esconder uma tabela ou uma coluna de um papel.
@@ -640,7 +641,8 @@ export class DatabricksConverter {
       const hidden = role.permissions.find((permission) => permission.blocked && this.usedBy(base).has(permission.table.toLowerCase()))
       if (hidden) throw new NotConverted(`o papel ${role.name} não pode ver ${hidden.blocked!.includes('*') ? `a tabela ${hidden.table}` : `${hidden.table}[${hidden.blocked!.join('], [')}]`}`)
     }
-    const special = this.model.relationships.find((item) => item.isActive && item.securityFilteringBehavior && reached.has(this.table(item.fromTable).name))
+    // Basta uma ponta: a regra de outra tabela de fatos chegaria a esta visão pela dimensão em comum.
+    const special = this.model.relationships.find((item) => item.isActive && item.securityFilteringBehavior && [item.fromTable, item.toTable].some((name) => [...reached.keys()].some((table) => same(table, name))))
     if (special) throw new NotConverted(`o relacionamento ${special.fromTable}–${special.toTable} aplica a regra de acesso de outra forma`)
     const roles = this.model.roles.map((role) => {
       const conditions = role.permissions.filter((permission) => permission.filterExpression.trim() && reached.has(this.table(permission.table).name)).map((permission) => {
@@ -871,7 +873,7 @@ export class DatabricksConverter {
   /** O que o Power BI garante no modelo e o Databricks não garante sozinho. Cada consulta precisa devolver zero. */
   integrityChecks(): { id: string; title: string; sql: string }[] {
     const known = new Set(this.lineage.tables.filter((table) => table.status !== 'unresolved').map((table) => table.table))
-    const checks = this.model.relationships.filter((item) => item.isActive && known.has(this.table(item.toTable).name)).map((item) => {
+    const checks = this.model.relationships.filter((item) => item.isActive && this.model.tables.some((table) => same(table.name, item.toTable)) && known.has(this.table(item.toTable).name)).map((item) => {
       const table = this.table(item.toTable).name, id = sqlName(this.columnId({ table, column: item.toColumn }))
       const value = this.type({ table, column: item.toColumn }) === 'string' ? sameText(id) : id
       return { id: `chave-${slug(table)}`, title: `${table}[${item.toColumn}] sem repetição`, sql: `SELECT COUNT(*) AS problemas FROM (SELECT ${value} FROM (${this.relation(table)}) GROUP BY ${value} HAVING COUNT(*) > 1)` }

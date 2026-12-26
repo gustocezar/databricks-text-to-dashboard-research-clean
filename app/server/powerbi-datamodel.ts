@@ -78,6 +78,8 @@ function* decompressed(dataModel: Uint8Array): Generator<Uint8Array> {
     return
   }
   if (signature.startsWith(MULTI_THREAD)) {
+    // Um arquivo cortado pode acabar aqui, antes do primeiro bloco.
+    if (position + 40 > dataModel.byteLength) throw new PowerBIDataModelError('O modelo do PBIX terminou antes do esperado.')
     const number = () => { const value = Number(view.getBigUint64(position, true)); position += 8; return value }
     const mainChunks = number(), prefixChunks = number(), prefixThreads = number(), mainThreads = number()
     number()

@@ -167,6 +167,8 @@ function diferencas(a: PowerBIReportSpec['model'], b: PowerBIReportSpec['model']
       ...t.partitions.map((x) => [`origem de ${t.name} (${x.name})`, limpo(x.expression)] as const),
     ]),
     ...m.relationships.map((x) => [`relacionamento ${x.fromTable}[${x.fromColumn}] com ${x.toTable}[${x.toColumn}]`, `${x.isActive}|${x.crossFilteringBehavior}|${x.securityFilteringBehavior ?? ''}`] as const),
+    ...(m.unreadSecurity ?? []).map((x) => [`regra de acesso que não foi lida por inteiro em ${x}`, 'sim'] as const),
+    ...m.roles.map((x) => [`papel ${x.name}`, `${x.noRead ?? ''}`] as const),
     ...m.roles.flatMap((x) => x.permissions.map((p) => [`regra ${x.name} em ${p.table}`, `${limpo(p.filterExpression)}|${[...p.blocked ?? []].sort().join(',')}`] as const)),
   ])
   const x = itens(a), y = itens(b)
@@ -189,9 +191,9 @@ async function converter(r: Relatorio, entrada: Entrada, modelo: Modelo, c: Conf
   const alvo = { catalog: c.catalogo || 'catalogo_a_definir', schema: c.esquema || 'esquema_a_definir', groups: c.gruposPorPapel, fullAccessGroup: c.grupoAcessoTotal || undefined }
   const entregue = { ...planDatabricks(fonte.spec, verificacoes, alvo), report: r.nome }
   let comparado = entregue
-  if (fonte.spec.model.roles.length) {
+  if (fonte.spec.model.roles.length || fonte.spec.model.unreadSecurity) {
     // Quem pode ler a definição vê todas as linhas no Power BI. A comparação lê as tabelas direto, com a permissão da própria pessoa.
-    comparado = { ...planDatabricks({ ...fonte.spec, model: { ...fonte.spec.model, roles: [] } }, verificacoes, alvo), report: r.nome }
+    comparado = { ...planDatabricks({ ...fonte.spec, model: { ...fonte.spec.model, roles: [], unreadSecurity: undefined } }, verificacoes, alvo), report: r.nome }
     avisos.push('O modelo tem regras de acesso por linha. Os números foram comparados sem elas, como uma conta que edita o modelo os vê. As regras convertidas estão em 1-visoes-base.sql e precisam ser testadas com uma pessoa de cada papel.')
   }
   if (comparado.checks.some((x) => x.sql?.includes('UNICODE_CI'))) avisos.push('Há visuais com o primeiro ou o último valor de um texto. Essa tradução ainda não foi comprovada contra um Power BI de verdade: vale só onde a comparação abaixo der igual.')

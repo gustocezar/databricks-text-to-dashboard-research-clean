@@ -164,6 +164,7 @@ export function parseDataModelSchema(value: unknown): PowerBIModelResult {
   const tables = asArray(model.tables).map(parseTable)
   const relationships = parseRelationships(model.relationships)
   const roles = parseRoles(model.roles)
+  const unreadSecurity = asArray(model.roles).map(asRecord).filter((role) => asArray(role.tablePermissions).some((item) => !text(asRecord(item).name || asRecord(item).tableName || asRecord(item).table))).map((role) => `papel ${text(role.name, 'sem nome')}`)
   return {
     model: {
       name: text(model.name || root.name) || undefined,
@@ -171,6 +172,7 @@ export function parseDataModelSchema(value: unknown): PowerBIModelResult {
       tables,
       relationships,
       roles,
+      ...(unreadSecurity.length ? { unreadSecurity } : {}),
     },
     readable: tables.length > 0 || Boolean(model.name || model.culture),
     warnings: [],
@@ -205,30 +207,60 @@ function unquoteRelationship(relationship: PowerBIRelationship): PowerBIRelation
 // O parser externo descarta a origem escrita na mesma linha, como `source = DATATABLE(...)`.
 const expandInlineSource = (content: string) => content.replace(/^([ \t]+)source[ \t]*=[ \t]*(\S[^\r\n]*)$/gm, '$1source =\n$1\t\t$2')
 
-/** O leitor de TMDL descarta a segurança por objeto. Sem ela, um papel bloqueado pareceria ter acesso total. */
+const indentOf = (line: string) => /^\s*/.exec(line)![0].replaceAll('    ', '\t').length
+const withoutSpaces = (value: string) => value.replace(/\s+/g, '')
+
+/**
+ * O leitor de TMDL descarta a segurança por objeto e pode parar no meio de uma regra. Sem isso, um papel limitado
+ * pareceria ter acesso total. Por isso cada permissão é conferida com o texto do arquivo.
+ */
 function tmdlRole(content: string, node: unknown): unknown {
   const role = asRecord(node)
   const permissions = asArray(role.tablePermissions).map((item) => ({ ...asRecord(item) }))
-  let index = -1
+  const written: { indent: number; expression: string; open: boolean; hasBlock: boolean }[] = []
   let columns: { name: string; metadataPermission: string }[] = []
   for (const line of content.split(/\r?\n/)) {
-    if (/^\s+tablePermission\s/.test(line)) { index += 1; columns = []; if (permissions[index]) permissions[index]!.columnPermissions = columns; continue }
+    const header = /^\s+tablePermission\s+(?:'(?:[^']|'')*'|[^\s=]+)\s*(?:=(.*))?$/.exec(line)
+    if (header) {
+      written.push({ indent: indentOf(line), expression: header[1] ?? '', open: header[1] !== undefined, hasBlock: false })
+      columns = []
+      if (permissions[written.length - 1]) permissions[written.length - 1]!.columnPermissions = columns
+      continue
+    }
+    if (/^\s+tablePermission\b/.test(line)) throw new Error('permissão sem tabela')
+    const current = written.at(-1)
+    if (!current || !line.trim()) continue
+    // A regra em várias linhas fica dois níveis abaixo da permissão; as propriedades ficam um nível abaixo.
+    if (current.open && indentOf(line) >= current.indent + 2) { current.expression += `\n${line}`; continue }
+    current.open = false
+    const permission = permissions[written.length - 1]
     const column = /^\s+columnPermission\s+('(?:[^']|'')*'|[^\s=]+)\s*(?:=\s*(\w+))?\s*$/.exec(line)
-    if (column) { columns.push({ name: column[1]!.replace(/^'|'$/g, '').replaceAll("''", "'"), metadataPermission: column[2] || '' }); continue }
+    if (column) { current.hasBlock = true; columns.push({ name: column[1]!.replace(/^'|'$/g, '').replaceAll("''", "'"), metadataPermission: column[2] || '' }); continue }
     const value = /^\s+metadataPermission\s*[:=]\s*(\w+)\s*$/.exec(line)?.[1]
-    if (!value || !permissions[index]) continue
+    if (!value || !permission) continue
+    current.hasBlock = true
     if (columns.length) columns.at(-1)!.metadataPermission = value
-    else permissions[index]!.metadataPermission = value
+    else permission.metadataPermission = value
   }
-  if (index + 1 !== permissions.length) throw new Error('papel com permissões que não foram lidas por inteiro')
+  const whole = written.length === permissions.length && written.every((item, index) => {
+    const permission = permissions[index]!
+    return text(permission.tableName) && withoutSpaces(item.expression) === withoutSpaces(expressionText(permission.filterExpression)) && (item.expression.trim() || item.hasBlock)
+  })
+  if (!whole) throw new Error('papel com permissões que não foram lidas por inteiro')
   return { ...role, tablePermissions: permissions }
 }
+
+/** Declarações no primeiro nível do arquivo, inclusive dentro de `model`, onde o TMDL também aceita papéis. */
+const declared = (content: string, kind: 'role' | 'relationship') => content.split(/\r?\n/).filter((line) => new RegExp(`^(?:\\t| {1,4})?${kind}\\s+\\S`).test(line)).length
 
 export function parseTmdlFiles(files: { path: string; content: string }[]): PowerBIModelResult {
   const tables: PowerBITable[] = []
   const relationships: PowerBIRelationship[] = []
   const roles: PowerBIRole[] = []
   const warnings: string[] = []
+  // Um papel perdido abriria os dados. Uma tabela ou um relacionamento perdido só importa quando há papéis, porque a regra passa por eles.
+  const unreadRoles: string[] = []
+  const unreadStructure: string[] = []
   let name = ''
   let culture = ''
 
@@ -238,23 +270,40 @@ export function parseTmdlFiles(files: { path: string; content: string }[]): Powe
     const parent = segments.at(-2)
     const parserPath = parent === 'tables' || parent === 'roles' ? `${parent}/${baseName}` : baseName
     const fileType = detectFileType(parserPath)
-    if (!fileType) continue
-    try {
+    let readRoles = 0
+    let readRelationships = 0
+    let failed = false
+    if (fileType) try {
       // Somente leitura: os serializers deste pacote não são usados neste projeto.
       const result = parseTmdl(fileType === 'table' ? expandInlineSource(file.content) : file.content, fileType, file.path)
       if (result.warnings.length) warnings.push(`${file.path}: ${result.warnings.length} aviso(s) de leitura TMDL.`)
-      if (result.type === 'table') tables.push(splitCalculatedColumns(parseTable(result.node)))
-      if (result.type === 'relationship') relationships.push(...parseRelationships(result.nodes).map(unquoteRelationship))
-      if (result.type === 'role') roles.push(...parseRoles([tmdlRole(file.content, result.node)]))
+      if (result.type === 'table') {
+        tables.push(splitCalculatedColumns(parseTable(result.node)))
+        failed = result.warnings.length > 0
+      }
+      if (result.type === 'relationship') {
+        const found = parseRelationships(result.nodes).map(unquoteRelationship)
+        relationships.push(...found)
+        readRelationships = found.length
+        failed = !found.length && Boolean(file.content.trim())
+      }
+      if (result.type === 'role') {
+        roles.push(...parseRoles([tmdlRole(file.content, result.node)]))
+        readRoles = 1
+      }
       if (result.type === 'database') name ||= text(asRecord(result.node).name)
       if (result.type === 'model') culture ||= text(asRecord(result.node).culture)
     } catch {
+      failed = true
       warnings.push(`${file.path}: não foi possível interpretar esta parte do TMDL; revise o item manualmente.`)
     }
+    if (parent === 'roles' ? declared(file.content, 'role') !== 1 || readRoles !== 1 : declared(file.content, 'role') !== readRoles) unreadRoles.push(file.path)
+    if ((failed && (fileType === 'table' || fileType === 'relationship')) || declared(file.content, 'relationship') !== readRelationships) unreadStructure.push(file.path)
   }
+  const unreadSecurity = uniqueStrings([...unreadRoles, ...(roles.length || unreadRoles.length ? unreadStructure : [])], 40)
 
   return {
-    model: { name: name || undefined, culture: culture || undefined, tables, relationships, roles },
+    model: { name: name || undefined, culture: culture || undefined, tables, relationships, roles, ...(unreadSecurity.length ? { unreadSecurity } : {}) },
     readable: tables.length > 0 || Boolean(name || culture),
     warnings: uniqueStrings(warnings, 40),
   }
@@ -273,8 +322,9 @@ export function mergeModelResults(results: PowerBIModelResult[]): PowerBIModelRe
     for (const relationship of result.model.relationships) relationships.set(relationship.name, relationship)
     for (const role of result.model.roles) roles.set(role.name, role)
   }
+  const unreadSecurity = uniqueStrings(results.flatMap((result) => result.model.unreadSecurity ?? []), 40)
   return {
-    model: { name: name || undefined, culture: culture || undefined, tables: [...tables.values()], relationships: [...relationships.values()], roles: [...roles.values()] },
+    model: { name: name || undefined, culture: culture || undefined, tables: [...tables.values()], relationships: [...relationships.values()], roles: [...roles.values()], ...(unreadSecurity.length ? { unreadSecurity } : {}) },
     readable: results.some((result) => result.readable),
     warnings: uniqueStrings(results.flatMap((result) => result.warnings), 50),
   }

@@ -44,6 +44,8 @@ const situacoes = {
   // Cria as visões e a Genie. A Genie nova fica guardada; a permissão de criar, não.
   criar: { rotas: PARTE, escolhas: (d) => d.genies.loja === 'genie1' && !('criarVisoes' in d) },
   'sem-visoes': { rotas: [[68, 0, 0], [0, 0, 22], [0, 0, 22]] },
+  // O acesso ao Databricks vence duas vezes no meio, e o kit o renova sem pedir outro login.
+  renovar: { rotas: PARTE, vezes: [['/oidc/v1/authorize', 1], ['/oidc/v1/token', 3]] },
   // O login recusado aparece na tela, e dá para seguir sem o Databricks.
   login: { rotas: [[0, 0, 68], [0, 0, 22], [0, 0, 22]], texto: 'O Databricks recusou o login', sem: 'sql/statements' },
   'sem-permissao': { texto: 'não tem permissão de leitura e gravação no modelo', arquivo: 'loja/pedido-ao-administrador.md', sem: 'oidc' },
@@ -246,6 +248,7 @@ for (const nome of partes ? Object.keys(situacoes).filter((_, i) => i % partes =
   if (espera.escolhas && !espera.escolhas(JSON.parse(guardado).databricks)) falhas.push(`escolhas guardadas erradas: ${guardado}`)
   if (espera.arquivo && !ler(espera.arquivo)) falhas.push(`faltou o arquivo ${espera.arquivo}`)
   if (espera.sem && chamadas.some((c) => c.includes(espera.sem))) falhas.push(`fez uma chamada que não devia: ${espera.sem}`)
+  for (const [trecho, vezes] of espera.vezes ?? []) { const feitas = chamadas.filter((c) => c.includes(trecho)).length; if (feitas !== vezes) falhas.push(`${trecho}: esperava ${vezes} chamada(s), fez ${feitas}`) }
   if (espera.saida && chamadas.length) falhas.push('chamou um serviço depois de um problema que devia parar tudo')
   console.log(`${falhas.length ? 'FALHOU' : 'ok'} ${nome}`, rotas ? JSON.stringify(rotas) : '')
   if (falhas.length) { erros++; console.log(falhas.map((f) => `  - ${f}`).join('\n'), `\n${texto}`) }

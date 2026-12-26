@@ -118,7 +118,7 @@ export interface ThreeWayOutcome { id: string; title: string; reference: { rows:
 const sha256 = (value: string) => createHash('sha256').update(value).digest('hex')
 /** Chaves podem vir como data, número ou texto conforme o leitor; valores continuam numéricos. */
 const keyCell = (value: Cell): Cell => {
-  if (value === null || value === '') return null
+  if (value === null) return null
   const text = String(value)
   return /^\d{4}-\d{2}-\d{2}[T ]00:00:00(?:\.0+)?(?:Z)?$/.test(text) ? text.slice(0, 10) : text
 }
