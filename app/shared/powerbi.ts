@@ -230,6 +230,8 @@ export interface PowerBIReportSpec {
     tables: PowerBITable[]
     relationships: PowerBIRelationship[]
     roles: PowerBIRole[]
+    /** Partes que podem conter regra de acesso e não foram lidas por inteiro. Com alguma aqui, nenhuma visão pode ser gerada. */
+    unreadSecurity?: string[]
   }
   filterContext?: PowerBIFilter[]
   coverage: PowerBICoverage[]

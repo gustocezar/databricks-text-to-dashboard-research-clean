@@ -32,7 +32,7 @@ Se scripts estiverem desligados (`Restricted`), a assinatura não basta: a TI pr
 - Opção do locatário "Dataset Execute Queries REST API".
 - Leitura **e gravação** no modelo, que a Microsoft exige para entregar a definição, mesmo só para ler. Quem não quiser dar essa permissão pode entregar o arquivo do modelo, sem dados, para a pasta `entrada`.
 - Se o rótulo de confidencialidade tiver criptografia, o direito de uso que permite removê-lo (Microsoft Purview).
-- No Databricks: acesso ao SQL, "Can use" em um SQL warehouse, `SELECT` nas tabelas de origem e, para a Genie, "Can view" no espaço. O login usa o aplicativo oficial `databricks-cli` (OAuth com PKCE), que volta em `http://localhost:8020`.
+- No Databricks: acesso ao SQL, "Can use" em um SQL warehouse, `SELECT` nas tabelas de origem e, para a Genie, "Can view" no espaço. O login usa o aplicativo oficial `databricks-cli` (OAuth com PKCE), que volta em `http://localhost:8020`. Ele pede as permissões `all-apis` e `offline_access`: a segunda permite renovar o acesso, que dura cerca de uma hora, sem parar a execução. O acesso e o código de renovação ficam só na memória e nunca são gravados.
 
 ## A segunda janela, da comparação da tela
 Só abre se a pessoa pedir a comparação.

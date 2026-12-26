@@ -10,6 +10,7 @@ import { compareWithPowerBI, DatabricksPlanError, planDatabricks, type Databrick
 import { renderDatabricksReport } from './databricks-report'
 import { DatabricksConverter, NotConverted } from './databricks-sql'
 import { loadPowerBISource, planPowerBIChecks } from './powerbi-homologation'
+import { parseDataModelSchema } from './powerbi-model'
 
 const target = { catalog: 'loja_ficticia', schema: 'power_bi' }
 const source = (origin: 'importada' | 'databricks', change: (files: Map<string, string>) => void = () => {}) => {
@@ -81,7 +82,7 @@ test('medidas são convertidas, limitadas a SQL ou recusadas com motivo', () => 
 test('regras do DAX sobre vazio, maiúsculas e contagem são preservadas', () => {
   assert.equal(convert('COUNTROWS(F)').sql, 'NULLIF(COUNT(1), 0)')
   assert.match(convert('SUM(F[v]) + COUNTROWS(F)').sql!, /IS NULL AND .* IS NULL THEN NULL ELSE COALESCE/)
-  assert.match(convert('CALCULATE(SUM(F[v]), KEEPFILTERS(F[t] = "ABC"))').sql!, /FILTER \(WHERE LOWER\(COALESCE\(`f_t`, ''\)\) = 'abc'\)/)
+  assert.match(convert('CALCULATE(SUM(F[v]), KEEPFILTERS(F[t] = "ABC"))').sql!, /FILTER \(WHERE LOWER\(RTRIM\(COALESCE\(`f_t`, ''\)\)\) = 'abc'\)/)
   assert.match(convert('DISTINCTCOUNT(F[t])').sql!, /IS NULL THEN 1/)
   assert.match(convert('SUMX(F, IF(NOT F[t] = "x", F[v], 0))').sql!, /CASE WHEN NOT COALESCE/)
 })
@@ -111,7 +112,7 @@ test('CALCULATE que troca filtro descarta só o filtro da mesma coluna, ou é re
   const query = (args: string) => converter.query(`EVALUATE\nSUMMARIZECOLUMNS(${args}, "v1", 'F'[M])`)
   const swapped = query(filter("'F'[t]", 'b')).sql
   assert.match(swapped, /= 'a'/); assert.doesNotMatch(swapped, /= 'b'/)
-  assert.match(query(filter("'D'[r]", 'b')).sql, /WHERE LOWER\(COALESCE\(`d_r`, ''\)\) = 'b'/)
+  assert.match(query(filter("'D'[r]", 'b')).sql, /WHERE LOWER\(RTRIM\(COALESCE\(`d_r`, ''\)\)\) = 'b'/)
   assert.throws(() => query("'F'[t]"), NotConverted)
   assert.throws(() => query(`${filter("'F'[t]", 'b')}, ${filter("'F'[u]", 'c')}`), NotConverted)
 })
@@ -164,11 +165,51 @@ test('mudança de contexto que não dá para garantir continua recusada', () => 
 })
 
 test('regra de acesso por linha entra na visão, e sem tradução a visão não é gerada', () => {
-  assert.match(plan.baseViews.find((item) => item.base === 'Vendas')!.sql!, /is_account_group_member\('pbi_regional_sul'\) AND LOWER\(COALESCE\(`lojas_regiao`, ''\)\) = 'sul'/)
+  assert.match(plan.baseViews.find((item) => item.base === 'Vendas')!.sql!, /is_account_group_member\('pbi_regional_sul'\) AND LOWER\(RTRIM\(COALESCE\(`lojas_regiao`, ''\)\)\) = 'sul'/)
   const blocked = planOf(source('databricks', (files) => { const path = 'LojaFicticia.SemanticModel/definition/roles/Regional Sul.tmdl'; files.set(path, files.get(path)!.replace('Lojas[Região] = "Sul"', 'Lojas[Região] = USERPRINCIPALNAME()')) }))
   assert.equal(blocked.metricViews.length, 0)
   assert.ok(blocked.checks.every((item) => !item.sql))
   assert.match(blocked.baseViews[0]!.reason!, /regra de acesso não foi convertida/)
+})
+
+test('regra de acesso que não foi lida por inteiro impede a visão, em vez de sumir', () => {
+  const folder = 'LojaFicticia.SemanticModel/definition', role = `${folder}/roles/Regional Sul.tmdl`
+  const rule = 'Lojas[Região] = "Sul"', head = "role 'Regional Sul'\n\tmodelPermission: read\n\n"
+  const view = (change: (files: Map<string, string>) => void) => { const input = source('databricks', change); return { view: planOf(input).baseViews.find((item) => item.base === 'Vendas'), model: input.spec.model } }
+  const written = (content: string) => (files: Map<string, string>) => { files.set(role, content) }
+  const move = (path: string) => (files: Map<string, string>) => { const content = files.get(role)!; files.delete(role); files.set(path, `${files.get(path) ?? ''}\n${content}`) }
+  const lost: Record<string, (files: Map<string, string>) => void> = {
+    'texto que não é TMDL': written('%%%'), vazio: written(''),
+    'recuo com espaços, que o leitor não aceita': written(`role 'Regional Sul'\n    modelPermission: read\n\n    tablePermission Lojas = ${rule}\n`),
+    'dois papéis no mesmo arquivo': written(`role A\n\tmodelPermission: read\n\n${head}\ttablePermission Lojas = ${rule}\n`),
+    'permissão sem tabela': written(`${head}\ttablePermission = ${rule}\n`),
+    'permissão sem regra nem bloqueio': written(`${head}\ttablePermission Lojas\n\t\tfilterExpression: ${rule}\n`),
+    'papel fora da pasta': move(`${folder}/Regional Sul.tmdl`), 'papel dentro do modelo': move(`${folder}/model.tmdl`),
+    'relacionamentos ilegíveis': (files) => { files.set(`${folder}/relationships.tmdl`, '%%%') },
+  }
+  for (const [name, change] of Object.entries(lost)) assert.match(view(change).view?.reason ?? 'visão gerada', /não foi lida por inteiro em .+\.tmdl/, name)
+  // Sem papéis, um arquivo ilegível não vira problema de acesso.
+  assert.equal(view((files) => { files.delete(role); files.set(`${folder}/relationships.tmdl`, '%%%') }).model.unreadSecurity, undefined)
+  // Nem a tabela que faltou derruba o plano.
+  assert.doesNotThrow(() => view((files) => { files.set(`${folder}/tables/Lojas.tmdl`, '%%%') }))
+  // Formas válidas continuam aceitas, inclusive a regra em várias linhas com uma linha em branco no meio.
+  for (const lines of [`\ttablePermission Lojas = ${rule}\n\n\tmember 'pessoa@exemplo.com' = user\n\n\tannotation A = 1\n`, `\ttablePermission Lojas =\n\t\t\t${rule}\n\n\t\t\t|| Lojas[Região] = "Norte"\n`]) for (const end of ['\n', '\r\n']) {
+    const read = view(written(`${head}${lines}`.replaceAll('\n', end)))
+    assert.equal(read.model.unreadSecurity, undefined)
+    assert.match(read.view!.sql!, /= 'sul'/)
+    assert.equal(/= 'norte'/.test(read.view!.sql!), lines.includes('Norte'))
+  }
+  // No TMSL, uma permissão sem tabela também não some.
+  const loose = parseDataModelSchema({ model: { tables: [], roles: [{ name: 'Sul', tablePermissions: [{ filterExpression: rule }] }] } })
+  assert.deepEqual(loose.model.unreadSecurity, ['papel Sul'])
+})
+
+test('texto vazio e sem valor são chaves diferentes na comparação', () => {
+  const item = plan.checks.find((entry) => entry.sql && entry.keys.length === 1 && entry.values.length === 1)!
+  const run = (rows: TableResult['rows']) => ({ engine: 'teste', results: [{ id: item.id, columns: 2, rows }] })
+  const verdict = (left: TableResult['rows'], right: TableResult['rows']) => compareWithPowerBI(plan, { powerbi: run(left), sql: run(right) }).find((entry) => entry.id === item.id)!.routes.sql.status
+  assert.equal(verdict([['', 1]], [[null, 1]]), 'divergent')
+  assert.equal(verdict([['', 1], [null, 2]], [[null, 2], ['', 1]]), 'passed')
 })
 
 test('tabela ou coluna bloqueada para um papel não aparece em nenhuma visão', () => {
@@ -188,6 +229,13 @@ test('tabela ou coluna bloqueada para um papel não aparece em nenhuma visão', 
   const views = (change: (model: Model) => void) => { const model = small({ M: 'SUM(F[v])' }); change(model); const converter = new DatabricksConverter(model, target); return () => converter.baseView('F') }
   assert.throws(views((model) => { model.roles.push({ name: 'P', permissions: [], noRead: true }) }), /não pode ler o modelo/)
   assert.throws(views((model) => { model.roles.push({ name: 'P', permissions: [] }); model.relationships[0]!.securityFilteringBehavior = 'bothDirections' }), /aplica a regra de acesso de outra forma/)
+  // A regra de outra tabela de fatos chega pela dimensão em comum: também não dá para gerar a visão.
+  const shared = (securityFilteringBehavior?: string) => views((model) => {
+    model.tables.push({ ...model.tables[0]!, name: 'G', measures: [] }); model.relationships.push({ ...model.relationships[0]!, name: 'g', fromTable: 'G', ...(securityFilteringBehavior ? { securityFilteringBehavior } : {}) })
+    model.roles.push({ name: 'P', permissions: [{ table: 'G', filterExpression: 'G[t] = "a"' }] })
+  })
+  assert.throws(shared('bothDirections'), /aplica a regra de acesso de outra forma/)
+  assert.doesNotThrow(shared())
   // Uma tabela que a visão não usa não impede a visão.
   assert.doesNotThrow(views((model) => { model.roles.push({ name: 'P', permissions: [{ table: 'Outra', filterExpression: '', blocked: ['*'] }] }) }))
 })
