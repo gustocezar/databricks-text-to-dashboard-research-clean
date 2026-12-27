@@ -54,10 +54,11 @@ function paragraphHtml(paragraph: string) {
   }).join('')
 }
 
-function renderSlide(slide: PresentationSlide, index: number, total: number) {
+function renderSlide(slide: PresentationSlide, index: number, total: number, notices: string[]) {
   return `<section class="presentation-slide ${slide.tone ? `tone-${slide.tone}` : ''}" data-slide="${index}" ${index === 0 ? '' : 'hidden'} aria-labelledby="slide-title-${index}">
     <div class="slide-content">
       <p class="slide-kicker">${escapeHtml(slide.kicker)}</p>
+      ${notices.length ? `<p class="slide-notices">${notices.map(escapeHtml).join(' · ')}</p>` : ''}
       <h2 id="slide-title-${index}">${escapeHtml(slide.title)}</h2>
       ${slide.paragraphs.map((paragraph) => `<p class="slide-paragraph">${paragraphHtml(paragraph)}</p>`).join('')}
       ${renderKpis(slide)}
@@ -69,6 +70,8 @@ function renderSlide(slide: PresentationSlide, index: number, total: number) {
     <footer><span>${index + 1} / ${total}</span><span>Apresentação derivada do mesmo recorte · sem nova consulta</span></footer>
   </section>`
 }
+
+const renderCaveats = (presentation: DashboardPresentation) => `<ul>${presentation.caveats.map((caveat) => `<li>${escapeHtml(caveat)}</li>`).join('')}</ul><p>Origem: ${presentation.source === 'genie' ? 'Databricks Genie' : 'dados sintéticos'} · gerado em ${escapeHtml(presentation.generatedAt)}.</p>`
 
 export function generatePresentationHtml(presentation: DashboardPresentation, brand: BrandConfig = DEFAULT_BRAND) {
   const safeBrand = normalizeBrandConfig(brand)
@@ -133,6 +136,8 @@ export function generatePresentationHtml(presentation: DashboardPresentation, br
     .presentation-caveats { width: min(100%, 1120px); margin: 0 auto; padding: 0 24px 30px; color: #526174; font-size: 11px; }
     .presentation-caveats summary { min-height: 44px; cursor: pointer; font-weight: 700; }
     .presentation-caveats li { margin: 5px 0; font-size: 12px; }
+    .presentation-print-caveats { display: none; }
+    .slide-notices { margin: 0 0 14px; color: #8a3b12; font-size: 14px; font-weight: 700; }
     @media (max-width: 700px) {
       .presentation-toolbar, .presentation-intro, .presentation-stage, .presentation-navigation, .presentation-caveats { padding-left: 14px; padding-right: 14px; }
       .presentation-toolbar { align-items: flex-start; }
@@ -150,7 +155,7 @@ export function generatePresentationHtml(presentation: DashboardPresentation, br
       .presentation-toolbar, .presentation-intro, .presentation-navigation, .presentation-caveats { display: none !important; }
       .presentation-stage { width: 100%; margin: 0; padding: 0; }
       .presentation-slide, .presentation-slide[hidden] { display: flex !important; width: 100%; min-height: 9in; padding: .55in; border: 0; border-radius: 0; box-shadow: none; break-after: page; page-break-after: always; }
-      .presentation-slide:last-child { break-after: auto; page-break-after: auto; }
+      .presentation-print-caveats { display: block; padding: .55in; }
       h2 { font-size: 34pt; }
     }
   </style>
@@ -161,13 +166,13 @@ export function generatePresentationHtml(presentation: DashboardPresentation, br
     <div class="presentation-actions"><button class="print" type="button" data-print>Imprimir / salvar PDF</button></div>
   </header>
   <div class="presentation-intro"><p><strong>${escapeHtml(presentation.title)}</strong> · ${escapeHtml(presentation.subtitle)}</p></div>
-  <main class="presentation-stage">${presentation.slides.map((slide, index) => renderSlide(slide, index, total)).join('')}</main>
+  <main class="presentation-stage">${presentation.slides.map((slide, index) => renderSlide(slide, index, total, presentation.notices)).join('')}<section class="presentation-print-caveats"><h2>Limites, método e origem</h2>${renderCaveats(presentation)}</section></main>
   <nav class="presentation-navigation" aria-label="Navegação da apresentação">
     <button type="button" data-previous>Anterior</button>
     <div class="slide-dots">${presentation.slides.map((slide, index) => `<button type="button" data-goto="${index}" aria-label="Abrir lâmina ${index + 1}: ${escapeHtml(slide.title)}" aria-current="${index === 0}">${index + 1}</button>`).join('')}</div>
     <button type="button" data-next>Próxima</button>
   </nav>
-  <details class="presentation-caveats"><summary>Limites, método de outliers e origem</summary><ul>${presentation.caveats.map((caveat) => `<li>${escapeHtml(caveat)}</li>`).join('')}</ul><p>Origem: ${presentation.source === 'genie' ? 'Databricks Genie' : 'dados sintéticos'} · gerado em ${escapeHtml(presentation.generatedAt)}.</p></details>
+  <details class="presentation-caveats"><summary>Limites, método de outliers e origem</summary>${renderCaveats(presentation)}</details>
   <script id="presentation-data" type="application/json">${safeJson(presentation)}</script>
   <script>
     (() => {

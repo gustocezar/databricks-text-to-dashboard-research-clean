@@ -120,6 +120,20 @@ test('HTML da apresentação bloqueia rede, escapa injeção e preserva navegaç
   assert.doesNotMatch(html, /attacker\.example\/x>/)
 })
 
+test('avisos críticos aparecem em todas as lâminas e na impressão, em todos os modos', () => {
+  const dashboard = dashboardWithRows([['A', 10], ['B', 11]])
+  dashboard.truncated = true
+  dashboard.trace = { ...dashboard.trace, seal: { level: 'not-certified', label: 'Não certificada', reason: 'teste', certifiedAt: '2026-12-27T00:00:00Z' } } as unknown as typeof dashboard.trace
+  for (const { id } of PRESENTATION_MODES) {
+    const presentation = createDashboardPresentation(dashboard, { mode: id }), html = generatePresentationHtml(presentation)
+    assert.ok(presentation.notices.some((notice) => /cortado/.test(notice)) && presentation.notices.includes('Não certificada'), id)
+    assert.equal(html.match(/class="slide-notices"/g)?.length, presentation.slides.length, id)
+    const print = html.slice(html.indexOf('@media print'), html.indexOf('</style>'))
+    assert.match(print, /\.presentation-print-caveats \{ display: block/, id)
+    assert.match(html, /<section class="presentation-print-caveats">[^]*O resultado está truncado/, id)
+  }
+})
+
 test('nome da apresentação identifica modo e ênfase sem caracteres de caminho', () => {
   assert.equal(presentationFileName('Resultado e variação orçamentária', 'mista'), 'apresentacao-resultado-e-variacao-orcamentaria-mista.html')
   assert.equal(presentationFileName('../../..', 'indicador', 'risco'), 'apresentacao-dashboard-indicador-risco.html')

@@ -10,7 +10,11 @@ import type { PowerBICheckPlan } from './powerbi-homologation'
 export interface DatabricksCheck {
   id: string
   title: string
-  kind: 'visual' | 'measure'
+  /** `level`: total, subtotal ou nível fechado de uma matriz, conferido só em SQL. */
+  kind: 'visual' | 'measure' | 'level'
+  /** Em `level`: o visual a que pertence e as colunas da consulta, como `Tabela[Coluna]`. */
+  visual?: string
+  columns?: string[]
   /** Consulta executada no Power BI, que é a referência. */
   dax: string
   keys: { name: string; id: string }[]
@@ -66,11 +70,13 @@ export function planDatabricks(spec: PowerBIReportSpec, visuals: PowerBICheckPla
     try { return { name: name!, id: converter.columnId({ table: table!, column: name! }) } } catch (error) { refused(error); return { name: name!, id: slug(text) } }
   }
 
-  const checks: DatabricksCheck[] = visuals.checks.map((check) => ({
-    id: check.id, title: check.title, kind: 'visual', dax: check.dax, filters: check.filters,
-    keys: check.keys.map(column), values: check.values.map((value) => { const name = label(value)![2]!; return { name, id: / de /.test(value.split('[')[0]!) ? slug(value) : measureId(name) } }),
-    ...convert(check.dax),
-  }))
+  const valuesOf = (items: string[]) => items.map((value) => { const name = label(value)![2]!; return { name, id: / de /.test(value.split('[')[0]!) ? slug(value) : measureId(name) } })
+  const checks: DatabricksCheck[] = visuals.checks.flatMap((check): DatabricksCheck[] => [{
+    id: check.id, title: check.title, kind: 'visual', dax: check.dax, filters: check.filters, keys: check.keys.map(column), values: valuesOf(check.values), ...convert(check.dax),
+  }, ...(check.levels ?? []).map((level): DatabricksCheck => {
+    const { sql, reason } = level.reason ? { sql: undefined, reason: level.reason } : convert(level.dax)
+    return { id: `${check.id}/nivel-${level.id}`, title: `${check.title} (${level.keys.length ? `por ${level.keys.map((key) => label(key)![2]).join(' e ')}` : level.reason ? `nível ${level.id}` : 'total geral'})`, kind: 'level', visual: check.id, columns: level.keys, dax: level.dax, filters: check.filters, keys: level.keys.map(column), values: valuesOf(check.values), sql, reason, metricViewReason: 'total ou nível de matriz: conferido só em SQL' }
+  })])
 
   // Cada medida convertida também é conferida no total e por dimensão, sem os filtros da tela.
   const usable = blocked ? [] : measures.filter((measure) => measure.status !== 'not-converted')

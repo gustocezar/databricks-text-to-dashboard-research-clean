@@ -25819,19 +25819,23 @@ function planDatabricks(spec, visuals, target) {
       return { name, id: slug(text3) };
     }
   };
-  const checks = visuals.checks.map((check2) => ({
+  const valuesOf = (items) => items.map((value) => {
+    const name = label(value)[2];
+    return { name, id: / de /.test(value.split("[")[0]) ? slug(value) : measureId(name) };
+  });
+  const checks = visuals.checks.flatMap((check2) => [{
     id: check2.id,
     title: check2.title,
     kind: "visual",
     dax: check2.dax,
     filters: check2.filters,
     keys: check2.keys.map(column2),
-    values: check2.values.map((value) => {
-      const name = label(value)[2];
-      return { name, id: / de /.test(value.split("[")[0]) ? slug(value) : measureId(name) };
-    }),
+    values: valuesOf(check2.values),
     ...convert(check2.dax)
-  }));
+  }, ...(check2.levels ?? []).map((level) => {
+    const { sql, reason } = level.reason ? { sql: void 0, reason: level.reason } : convert(level.dax);
+    return { id: `${check2.id}/nivel-${level.id}`, title: `${check2.title} (${level.keys.length ? `por ${level.keys.map((key2) => label(key2)[2]).join(" e ")}` : level.reason ? `nível ${level.id}` : "total geral"})`, kind: "level", visual: check2.id, columns: level.keys, dax: level.dax, filters: check2.filters, keys: level.keys.map(column2), values: valuesOf(check2.values), sql, reason, metricViewReason: "total ou nível de matriz: conferido só em SQL" };
+  })]);
   const usable = blocked ? [] : measures.filter((measure) => measure.status !== "not-converted");
   const dimensions = bases.flatMap((base) => converter2.dimensions(base).map((item) => ({ base, id: item.id, table: item.table, column: item.column, hidden: item.hidden })));
   const visible = dimensions.filter((item, index) => !item.hidden && dimensions.findIndex((other) => other.id === item.id) === index);
@@ -25943,24 +25947,39 @@ function compareWithPowerBI(plan, runs) {
 var worst = (items) => items.includes("diverge") ? "diverge" : items.includes("falta") || !items.length ? "falta" : "ok";
 function proveVisuals(plan, outcomes, powerbi, items, answers) {
   const visuals = items.filter((item) => item.comNumeros), idOf = (item) => `${item.paginaId}/${item.id}`;
-  const queryOf = (id2) => visuals.find((item) => idOf(item) === id2 && item.cenario !== "periodo")?.consultas?.[0];
+  const saved = (id2) => visuals.find((item) => idOf(item) === id2 && item.cenario !== "periodo");
+  const rowsOf = (query) => {
+    const result = answers[query ?? ""]?.results?.[0], table2 = result?.tables?.[0];
+    return result?.error || table2?.error ? void 0 : table2?.rows;
+  };
   const second = { engine: "segunda leitura do Power BI", results: plan.checks.flatMap((check2) => {
-    const table2 = answers[queryOf(check2.id) ?? ""]?.results?.[0];
-    const rows = table2?.error || table2?.tables?.[0]?.error ? void 0 : table2?.tables?.[0]?.rows;
-    return rows ? [{ id: check2.id, columns: check2.keys.length + check2.values.length, rows: rows.map((row) => Object.values(row)) }] : [];
+    const columns = check2.keys.length + check2.values.length;
+    const result = (rows2) => [{ id: check2.id, columns, rows: rows2, truncated: rows2.length >= 1e5 || rows2.length * columns >= 1e6 }];
+    if (check2.kind !== "level") {
+      const rows2 = rowsOf(saved(check2.id)?.consultas?.[0]);
+      return rows2 ? result(rows2.map((row) => Object.values(row))) : [];
+    }
+    const wanted = [...check2.columns].sort().join("|"), level = saved(check2.visual)?.niveis?.find((item) => [...item.chaves].sort().join("|") === wanted), rows = rowsOf(level?.id);
+    if (!level || !rows || level.medidas.length !== check2.values.length || level.medidas.includes(null)) return [];
+    return result(rows.map((row) => [...check2.columns.map((name) => row[name] ?? null), ...level.medidas.map((name) => row[name] ?? null)]));
   }) };
   const link = new Map(compareWithPowerBI(plan, { powerbi, sql: second }).map((item) => [item.id, item.routes.sql]));
   const ids = /* @__PURE__ */ new Set([...visuals.map(idOf), ...plan.visuals.map((visual2) => visual2.id)]);
   return [...ids].map((id2) => {
     const seen = visuals.filter((item) => idOf(item) === id2), visual2 = plan.visuals.find((item) => item.id === id2);
     const route = outcomes.find((item) => item.id === id2)?.routes.sql, same2 = link.get(id2);
-    const source = route?.status === "passed" ? "ok" : route?.status === "divergent" ? "diverge" : "falta";
+    const state = (verdict) => verdict === "passed" ? "ok" : verdict === "divergent" ? "diverge" : "falta";
+    const levels = plan.checks.filter((check2) => check2.visual === id2).map((check2) => ({ check: check2, route: outcomes.find((item) => item.id === check2.id)?.routes.sql }));
+    const main = state(route?.status), open2 = levels.filter((item) => state(item.route?.status) !== "ok");
+    const source = worst([main, ...levels.map((item) => state(item.route?.status))]);
     const screen = worst(seen.map((item) => item.parecer.estado));
     const reasons = [];
-    if (source !== "ok") reasons.push(`Databricks: ${route?.reason ?? (route?.status === "not-converted" ? "não convertido" : visual2?.reason ?? "o kit não montou a consulta deste visual")}`);
+    if (main !== "ok") reasons.push(`Databricks: ${route?.reason ?? (route?.status === "not-converted" ? "não convertido" : visual2?.reason ?? "o kit não montou a consulta deste visual")}`);
+    if (open2.length) reasons.push(`Databricks, ${open2.length} de ${levels.length} totais e níveis da matriz: ${open2[0].route?.reason ?? "não convertido"}`);
     if (screen !== "ok") reasons.push(!seen.length ? "HTML: o visual não apareceu na comparação da tela" : screen === "diverge" ? "HTML: a comparação da tela achou diferença" : "HTML: a tela não pôde ser conferida por inteiro");
-    const linked = same2?.status === "passed";
-    if (source === "ok" && screen === "ok" && !linked) reasons.push(same2?.status === "divergent" ? "os números do Power BI mudaram entre as duas comparações; rode de novo" : "não deu para confirmar que as duas comparações usaram os mesmos números do Power BI");
+    const broken = levels.map((item) => link.get(item.check.id)).filter((item) => item?.status !== "passed");
+    const linked = same2?.status === "passed" && !broken.length;
+    if (source === "ok" && screen === "ok" && !linked) reasons.push(same2?.status === "passed" ? "os totais da matriz no HTML não foram confirmados com os da comparação do Databricks" : same2?.status === "divergent" ? "os números do Power BI mudaram entre as duas comparações; rode de novo" : "não deu para confirmar que as duas comparações usaram os mesmos números do Power BI");
     const both = worst([source, screen]);
     return { id: id2, page: seen[0]?.pagina ?? "", title: seen[0]?.titulo || visual2?.title || seen[0]?.tipo || id2, status: both === "ok" && !linked ? "falta" : both, source, screen, reason: reasons.join(". ") };
   });
@@ -29848,11 +29867,13 @@ function readRaw(parts) {
       const root = asRecord(parsePowerBIJson(part.bytes));
       const visual2 = asRecord(root.visual);
       const state = asRecord(asRecord(visual2.query).queryState);
+      const all = (role) => asArray(asRecord(state[role]).projections).map((item) => asRecord(item).field);
       visuals.push({
         page: visualPath[1],
         id: text(root.name, visualPath[2]),
         type: text(visual2.visualType, "unknown"),
         sources: /* @__PURE__ */ new Map(),
+        matrix: visual2.visualType === "pivotTable" ? { rows: all("Rows"), columns: all("Columns") } : void 0,
         fields: Object.entries(state).flatMap(([role, value]) => visibleLevels(asArray(asRecord(value).projections).map((item) => ({ role, value: asRecord(item).field, active: asRecord(item).active === true }))))
       });
     } else if (!pbir && (/(?:^|\/)Report\/Layout$/i.test(part.path) || /\.Report\/report\.json$/i.test(part.path))) {
@@ -29864,11 +29885,13 @@ function readRaw(parts) {
           const visual2 = asRecord(config2.singleVisual);
           const query = asRecord(visual2.prototypeQuery);
           const selects = new Map(asArray(query.Select).map(asRecord).map((item) => [text(item.Name), item]));
+          const all = (role) => asArray(asRecord(visual2.projections)[role]).map((item) => selects.get(text(asRecord(item).queryRef)));
           visuals.push({
             page: id2,
             id: text(config2.name) || text(container.id, `visual-${index + 1}`),
             type: text(visual2.visualType, "unknown"),
             sources: querySources(query.From),
+            matrix: visual2.visualType === "pivotTable" ? { rows: all("Rows"), columns: all("Columns") } : void 0,
             fields: Object.entries(asRecord(visual2.projections)).flatMap(([role, value]) => visibleLevels(asArray(value).map(asRecord).map((item) => ({ role, value: selects.get(text(item.queryRef)), active: item.active === true }))))
           });
         }
@@ -29881,6 +29904,23 @@ function contextFor(filters, visual2, ignored) {
   return filters.filter((filter) => filter.scope === "report" || filter.page === visual2.page && (filter.scope === "page" || filter.scope === "visual" && filter.visual === visual2.id || filter.scope === "slicer" && filter.visual !== visual2.id && !ignored.has(`${visual2.page}/${filter.visual}/${visual2.id}`)));
 }
 var contextHash = (filters) => sha2564(filters.map((filter) => filter.translated ? filter.dax.join(" ") : filter.description).sort());
+function matrixLevels(visual2, main, query) {
+  const { rows, columns } = visual2.matrix, levels = [], seen = /* @__PURE__ */ new Set([[...main].sort().join()]);
+  for (let row = 0; row <= rows.length; row++) for (let column2 = 0; column2 <= columns.length; column2++) {
+    const id2 = `${row}-${column2}`;
+    const fields = [...rows.slice(0, row), ...columns.slice(0, column2)].map((value) => JSON.stringify(value ?? null).includes('"Schema":"extension"') ? null : fieldReference(value, visual2.sources));
+    if (fields.some((field2) => field2?.kind !== "column")) {
+      levels.push({ id: id2, keys: [], dax: "", reason: "usa um campo que o leitor não traduz" });
+      continue;
+    }
+    const keys = new Map(fields.map((field2) => [daxColumn(field2.table, field2.name), `${field2.table}[${field2.name}]`]));
+    const signature = [...keys.keys()].sort().join();
+    if (seen.has(signature)) continue;
+    seen.add(signature);
+    levels.push({ id: id2, keys: [...keys.values()], dax: query([...keys.keys()]) });
+  }
+  return levels;
+}
 function planPowerBIChecks({ spec, parts }) {
   const plan = { checks: [], pending: [] };
   const { visuals, ignored } = readRaw(parts);
@@ -29918,7 +29958,11 @@ function planPowerBIChecks({ spec, parts }) {
       pend("lista colunas de tabelas diferentes sem nenhuma medida");
       continue;
     }
-    const args = [...keys.keys(), ...context.flatMap((filter) => filter.dax), ...[...values.keys()].map((expression2, index) => `"v${index + 1}", ${expression2}`)];
+    const query = (columns) => `EVALUATE
+SUMMARIZECOLUMNS(
+  ${[...columns, ...context.flatMap((filter) => filter.dax), ...[...values.keys()].map((expression2, index) => `"v${index + 1}", ${expression2}`)].join(",\n  ")}
+)${columns.length ? `
+ORDER BY ${columns.join(", ")}` : ""}`;
     plan.checks.push({
       id: id2,
       page: visual2.page,
@@ -29928,11 +29972,8 @@ function planPowerBIChecks({ spec, parts }) {
       values: [...values.values()],
       filters: context.map((filter) => filter.description),
       contextHash: contextHash(context),
-      dax: `EVALUATE
-SUMMARIZECOLUMNS(
-  ${args.join(",\n  ")}
-)${keys.size ? `
-ORDER BY ${[...keys.keys()].join(", ")}` : ""}`
+      dax: query([...keys.keys()]),
+      ...visual2.matrix && values.size ? { levels: matrixLevels(visual2, [...keys.keys()], query) } : {}
     });
   }
   return plan;

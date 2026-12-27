@@ -100,6 +100,7 @@ export function PresentationStudio({ dashboard, brand = DEFAULT_BRAND }: Props) 
       <div className="studio-preview-heading"><div><span>Prévia da lâmina {slideIndex + 1} de {presentation.slides.length}</span><strong>{presentation.title}</strong></div><button className="button secondary" type="button" onClick={download}><Download size={16} />Baixar apresentação HTML</button></div>
       <article className={`studio-slide ${currentSlide.tone ? `tone-${currentSlide.tone}` : ''}`} aria-live="polite" aria-label={`Lâmina ${slideIndex + 1}: ${currentSlide.title}`}>
         <p className="studio-slide-kicker">{currentSlide.kicker}</p>
+        {presentation.notices.length > 0 && <p className="studio-slide-notices">{presentation.notices.join(' · ')}</p>}
         <h3>{currentSlide.title}</h3>
         {currentSlide.paragraphs.map((paragraph) => <p className="studio-slide-paragraph" key={paragraph}><RestrictedMarkdown text={paragraph} /></p>)}
         {currentSlide.kpis.length > 0 && <div className="studio-kpis">{currentSlide.kpis.map((kpi) => <div key={kpi.label}><span>{kpi.label}</span><strong>{formatPresentationValue(kpi.value)}</strong>{kpi.delta && <small>{kpi.delta}</small>}</div>)}</div>}

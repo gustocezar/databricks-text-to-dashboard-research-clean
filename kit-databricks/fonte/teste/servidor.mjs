@@ -17,7 +17,7 @@ const ultimo = (nome) => ler(join(pastaDe(), nome))
 const tela = falha.startsWith('tela'), erroDaTela = falha.replace(/^tela-(?:prova-?)?/, '')
 // Nas situações "tela-prova" as duas comparações rodam juntas, e o Power BI de mentira usa os números verdadeiros da Loja Fictícia.
 const prova = falha.startsWith('tela-prova')
-const reais = () => prova ? ultimo('plano.json').checks.filter((c) => c.kind === 'visual' && powerbi.has(c.id)).map((c) => ({ dax: c.dax, rows: powerbi.get(c.id).rows })) : []
+const reais = () => prova ? ultimo('plano.json').checks.filter((c) => c.kind !== 'measure' && powerbi.has(c.id)).map((c) => ({ dax: c.dax, rows: powerbi.get(c.id).rows })) : []
 const PUBLICADOS = { original: ['aaaaaaaa-0000-4000-8000-000000000001', 'Loja'], replica: ['aaaaaaaa-0000-4000-8000-000000000002', 'Loja - replica'], outro: ['aaaaaaaa-0000-4000-8000-000000000003', 'Estoque'] }
 const publicado = (papel) => { const [id, name] = PUBLICADOS[papel]; return { id, name, datasetId: papel === 'outro' ? OP : MODELO, datasetWorkspaceId: AREA, reportType: 'PowerBIReport', embedUrl: `http://127.0.0.1:${porta}/reportEmbed?papel=${papel}` } }
 const base64 = (t) => Buffer.from(t).toString('base64')
@@ -43,6 +43,8 @@ async function executar(texto) {
   if (r.erro) return erroSql(id, 'BAD_REQUEST', r.erro)
   const pronto = comando(id, structuredClone(r))
   if (falha === 'valor' && /`base_|vendas_valor/.test(texto) && !/problemas/.test(texto)) for (const l of pronto.result.data_array) if (/^\d+\.\d+$/.test(l.at(-1))) l[l.length - 1] = String(Number(l.at(-1)) + 0.01)
+  // Só o total por região da matriz sai errado: as células continuam certas.
+  if (falha === 'tela-prova-total' && /SELECT `lojas_regiao`, SUM\(`vendas_valor`\) AS a1\n[^]*`calendario_data`/.test(texto)) pronto.result.data_array[0][1] = '1.00'
   // Uma em cada três respostas vem em duas partes, e outra ainda em andamento, como no serviço real.
   if (n % 3 === 0 && pronto.result.data_array.length > 1) { const t = pronto.result.data_array; pronto.result = { data_array: t.slice(0, 1), next_chunk_index: 1 }; comandos.set(`${id}/1`, { data_array: t.slice(1) }) }
   if (n % 7 === 0) { comandos.set(id, pronto); return { statement_id: id, status: { state: 'PENDING' } } }
@@ -70,7 +72,7 @@ const rotas = [
   [/^POST .*\/executeQueries$/, (_m, corpo) => {
     if (falha === 'sem-build') return [401, { error: { code: 'PowerBINotAuthorizedException', message: 'sem Build' } }]
     if (tela && !executou++) return [429, null, { 'Retry-After': '1' }]
-    const doPlano = prova && ultimo('plano.json').checks.some((c) => c.kind !== 'visual' && c.dax === corpo.queries[0].query)
+    const doPlano = prova && ultimo('plano.json').checks.some((c) => c.kind === 'measure' && c.dax === corpo.queries[0].query)
     if (tela && !doPlano) return erroDaTela === 'sem-build' ? [401, { error: { code: 'PowerBINotAuthorizedException' } }] : [200, simular(corpo.queries[0].query, erroDaTela, reais())]
     // Consultas da cópia, que não estão no plano da conversão.
     const daCopia = () => [200, simular(corpo.queries[0].query, 'sem-info')]

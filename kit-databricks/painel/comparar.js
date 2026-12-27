@@ -768,7 +768,24 @@ async function comparar(plano, respostas, original, replica, html, analisador, a
       const estadoHtml = h?.estados?.[v.id];
       caminhos.imagem = !v.oculto && estadoHtml && !["ok", "vazio", "nenhuma"].includes(estadoHtml) ? res("falta", "o HTML ficou sem os dados deste visual") : imgHtml.visuais[v.id];
       if (imgReplica) caminhos.imagemReplica = imgReplica.visuais[v.id];
-      itens.push({ pagina: pagina.nome, paginaId: pagina.id, cenario, id: v.id, titulo: v.titulo, tipo: v.tipo, oculto: v.oculto, comNumeros: Boolean(c2 || v.pendente), filtros: v.filtros, consultas: c2 && [c2.a.id, ...c2.b.map((x) => x.id)], caminhos });
+      itens.push({
+        pagina: pagina.nome,
+        paginaId: pagina.id,
+        cenario,
+        id: v.id,
+        titulo: v.titulo,
+        tipo: v.tipo,
+        oculto: v.oculto,
+        comNumeros: Boolean(c2 || v.pendente),
+        filtros: v.filtros,
+        consultas: c2 && [c2.a.id, ...c2.b.map((x) => x.id)],
+        // Para a prova por visual: como ler cada nível da matriz, com as medidas na ordem do primeiro leitor.
+        niveis: c2 && v.tipo === "pivotTable" ? c2.b.map((x) => ({ id: x.id, chaves: x.chaves.map(colunaResposta), medidas: c2.a.medidas.map((m) => {
+          const y = x.medidas.find((z) => z.expr === m.expr);
+          return y ? `[${y.nome}]` : null;
+        }) })) : void 0,
+        caminhos
+      });
     }
   }
   return { itens, paginas };

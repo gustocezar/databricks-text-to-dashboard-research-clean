@@ -36,18 +36,18 @@ function comBotao(partes) {
 }
 
 // iguais, diferentes e não conferidas em SQL, metric view e Genie; ou o texto que o kit precisa mostrar ao parar.
-const TUDO = [[68, 0, 0], [22, 0, 0], [22, 0, 0]], PARTE = [[68, 0, 0], [22, 0, 0], [4, 0, 18]]
+const TUDO = [[73, 0, 0], [22, 0, 0], [22, 0, 0]], PARTE = [[73, 0, 0], [22, 0, 0], [4, 0, 18]]
 const situacoes = {
   nenhuma: { rotas: TUDO, perguntas: 100, contem: ['loja/1-visoes-base.sql', "is_account_group_member('Vendas Sul')"] },
-  valor: { rotas: [[5, 63, 0], [22, 0, 0], [4, 0, 18]] },
-  genie: { rotas: [[68, 0, 0], [22, 0, 0], [0, 4, 18]] },
+  valor: { rotas: [[5, 68, 0], [22, 0, 0], [4, 0, 18]] },
+  genie: { rotas: [[73, 0, 0], [22, 0, 0], [0, 4, 18]] },
   // Cria as visões e a Genie. A Genie nova fica guardada; a permissão de criar, não.
   criar: { rotas: PARTE, escolhas: (d) => d.genies.loja === 'genie1' && !('criarVisoes' in d) },
-  'sem-visoes': { rotas: [[68, 0, 0], [0, 0, 22], [0, 0, 22]] },
+  'sem-visoes': { rotas: [[73, 0, 0], [0, 0, 22], [0, 0, 22]] },
   // O acesso ao Databricks vence duas vezes no meio, e o kit o renova sem pedir outro login.
   renovar: { rotas: PARTE, vezes: [['/oidc/v1/authorize', 1], ['/oidc/v1/token', 3]] },
   // O login recusado aparece na tela, e dá para seguir sem o Databricks.
-  login: { rotas: [[0, 0, 68], [0, 0, 22], [0, 0, 22]], texto: 'O Databricks recusou o login', sem: 'sql/statements' },
+  login: { rotas: [[0, 0, 73], [0, 0, 22], [0, 0, 22]], texto: 'O Databricks recusou o login', sem: 'sql/statements' },
   'sem-permissao': { texto: 'não tem permissão de leitura e gravação no modelo', arquivo: 'loja/pedido-ao-administrador.md', sem: 'oidc' },
   'sem-area': { texto: 'Não encontrei a área "Loja Teste"', sem: 'oidc' },
   // Sem a área, a pessoa cola o endereço do relatório: primeiro errado, depois certo.
@@ -55,7 +55,7 @@ const situacoes = {
   'modelo-em-arquivo': { rotas: PARTE, sem: 'getDefinition' },
   // O Fabric recusa, e a pessoa escolhe na tela o arquivo que o administrador mandou.
   'modelo-pela-tela': { rotas: PARTE, telas: ['não foi entregue'], entrada: 'loja/modelo da região.bim' },
-  'sem-endereco': { rotas: [[0, 0, 68], [0, 0, 22], [0, 0, 22]], texto: 'As medidas foram convertidas, mas os números não foram comparados', sem: 'executeQueries' },
+  'sem-endereco': { rotas: [[0, 0, 73], [0, 0, 22], [0, 0, 22]], texto: 'As medidas foram convertidas, mas os números não foram comparados', sem: 'executeQueries' },
   // O modelo que vem dentro do exemplo tem os dados digitados, sem Databricks: nada pode ser convertido, e o kit precisa dizer isso.
   'origem-fora-do-databricks': { rotas: [[0, 0, 0], [0, 0, 0], [0, 0, 0]], texto: 'Nenhuma consulta pôde ser convertida', sem: 'executeQueries' },
   'pasta-vazia': { rotas: PARTE },
@@ -76,8 +76,9 @@ const situacoes = {
   'tela-consulta': { tela: { diferentes: ['ticket'] } },
   'tela-replica': { tela: { diferentes: ['titulo'] } },
   // As duas comparações na mesma execução saem juntas, em um resultado por visual.
-  'tela-prova': { rotas: [[70, 0, 0], [24, 0, 0], [4, 0, 20]], tela: { diferentes: [] }, prova: { ok: 12, falta: ['mapaDeArvore'] } },
-  'tela-prova-valor': { rotas: [[70, 0, 0], [24, 0, 0], [4, 0, 20]], tela: { diferentes: ['pedidos'] }, prova: { ok: 11, falta: ['mapaDeArvore'], diverge: ['pedidos'] } },
+  'tela-prova': { rotas: [[75, 0, 0], [24, 0, 0], [4, 0, 20]], tela: { diferentes: [] }, prova: { ok: 12, falta: ['mapaDeArvore'] } },
+  'tela-prova-valor': { rotas: [[75, 0, 0], [24, 0, 0], [4, 0, 20]], tela: { diferentes: ['pedidos'] }, prova: { ok: 11, falta: ['mapaDeArvore'], diverge: ['pedidos'] } },
+  'tela-prova-total': { rotas: [[74, 1, 0], [24, 0, 0], [4, 0, 20]], tela: { diferentes: [] }, prova: { ok: 11, falta: ['mapaDeArvore'], diverge: ['detalhe'] } },
   // A lista de relatórios não vem: os dois endereços são colados.
   'tela-sem-lista': { tela: { diferentes: [] }, telas: ['Comparar a tela', 'Comparar a tela'] },
   'tela-sem-build': { texto: 'O HTML ficou sem números', arquivo: 'loja/relatorio-em-html.html', sem: 'reportEmbed' },
