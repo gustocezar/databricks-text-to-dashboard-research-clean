@@ -35,14 +35,21 @@ const porta = await new Promise((ok, erro) => {
 
 /** Abre um endereço e devolve o que cada página do relatório mostra. */
 async function ver(endereco) {
-  const { webSocketDebuggerUrl } = await (await fetch(`http://127.0.0.1:${porta}/json/new?${endereco}`, { method: 'PUT' })).json()
+  const { webSocketDebuggerUrl } = await (await fetch(`http://127.0.0.1:${porta}/json/new?about:blank`, { method: 'PUT' })).json()
   const canal = new WebSocket(webSocketDebuggerUrl), espera = new Map(), erros = []
   let n = 0
   await new Promise((ok, erro) => { canal.onopen = ok; canal.onerror = erro })
   canal.onmessage = ({ data }) => { const m = JSON.parse(data); if (m.method === 'Runtime.exceptionThrown') erros.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text); espera.get(m.id)?.(m) }
   const pedir = (method, params = {}) => new Promise((ok) => { espera.set(++n, ok); canal.send(JSON.stringify({ id: n, method, params })) })
   await pedir('Runtime.enable')
-  const { result } = await pedir('Runtime.evaluate', { awaitPromise: true, returnByValue: true, expression: `(async () => {
+  // Só pergunta depois de carregar: no Edge, a pergunta feita antes se perde quando a página troca.
+  await pedir('Page.navigate', { url: endereco })
+  for (let i = 0; i < 150; i++) {
+    const r = await pedir('Runtime.evaluate', { returnByValue: true, expression: `location.protocol === 'http:' && document.readyState === 'complete'` })
+    if (r.result?.result?.value) break
+    await new Promise((ok) => setTimeout(ok, 200))
+  }
+  const { result, error } = await pedir('Runtime.evaluate', { awaitPromise: true, returnByValue: true, expression: `(async () => {
     const pausa = (ms) => new Promise((ok) => setTimeout(ok, ms)), saida = {}
     for (let i = 0; i < 100 && !document.querySelector('.pagina'); i++) await pausa(100)
     const lista = document.querySelector('.barra select'), paginas = lista ? [...lista.options].map((o) => o.value) : ['unica']
@@ -56,7 +63,7 @@ async function ver(endereco) {
     return saida
   })()` })
   canal.close()
-  if (!result?.result?.value) throw new Error(`a página não abriu: ${JSON.stringify(result)}`)
+  if (!result?.result?.value) throw new Error(`a página não abriu: ${JSON.stringify(error ?? result)}`)
   return { paginas: result.result.value, erros }
 }
 
