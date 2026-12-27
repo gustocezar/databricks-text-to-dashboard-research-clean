@@ -27,7 +27,7 @@ interface QueryResult {
   statement_response?: {
     status?: { state?: string; error?: { message?: string } }
     manifest?: { schema?: { columns?: ResultColumn[] }; truncated?: boolean; total_row_count?: number }
-    result?: { data_array?: Cell[][]; external_links?: unknown[] }
+    result?: { data_array?: Cell[][]; external_links?: unknown[]; next_chunk_index?: number }
   }
 }
 
@@ -271,7 +271,9 @@ export async function askGenie(question: string, modelId: ModelId, token: string
     const columns = statement?.manifest?.schema?.columns || []
     const rawRows = statement?.result?.data_array || []
     if (!rawRows.length && statement?.result?.external_links?.length) externalLinksOnly = true
-    const truncated = Boolean(statement?.manifest?.truncated) || rawRows.length > config.maxResultRows
+    // Um resultado grande chega em partes ou por links. Só a primeira parte é lida; sem este aviso, ela pareceria o total.
+    const partial = Boolean(statement?.result?.external_links?.length) || typeof statement?.result?.next_chunk_index === 'number' || (statement?.manifest?.total_row_count ?? 0) > rawRows.length
+    const truncated = Boolean(statement?.manifest?.truncated) || partial || rawRows.length > config.maxResultRows
     const asked = attachment.query?.query ? sql.at(-1) : undefined
     if (truncated && asked?.seal) asked.seal = sealCutResult(asked.seal)
     const normalizedRows = normalizeRows(columns, rawRows)
@@ -289,8 +291,8 @@ export async function askGenie(question: string, modelId: ModelId, token: string
     const label = column.name.replaceAll('_', ' ')
     const firstValue = first!.rows[0]?.[index]
     const values = first!.rows.map((row) => row[index]).filter((value): value is number => typeof value === 'number' && Number.isFinite(value))
-    if (!first!.rows.length) return { label, value: '—', delta: 'Nenhuma linha retornada' }
-    if (first!.rows.length === 1) return { label, value: typeof firstValue === 'number' ? firstValue : String(firstValue ?? '—'), delta: '1 linha retornada' }
+    if (!first!.rows.length) return { label, value: '—', delta: first!.truncated ? 'As linhas não foram incorporadas' : 'Nenhuma linha retornada' }
+    if (first!.rows.length === 1 && !first!.truncated) return { label, value: typeof firstValue === 'number' ? firstValue : String(firstValue ?? '—'), delta: '1 linha retornada' }
     if (additive[index] && hasAdditiveName(column) && values.length) {
       return {
         label: `Soma de ${label}`,

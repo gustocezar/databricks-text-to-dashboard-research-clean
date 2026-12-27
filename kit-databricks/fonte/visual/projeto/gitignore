@@ -1,0 +1,4 @@
+node_modules
+dist
+# Números reais do relatório: não vão para o Git.
+dados/numeros.json

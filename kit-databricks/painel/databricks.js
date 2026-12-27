@@ -25939,25 +25939,69 @@ function compareWithPowerBI(plan, runs) {
   });
 }
 
+// app/server/databricks-proof.ts
+var worst = (items) => items.includes("diverge") ? "diverge" : items.includes("falta") || !items.length ? "falta" : "ok";
+function proveVisuals(plan, outcomes, powerbi, items, answers) {
+  const visuals = items.filter((item) => item.comNumeros), idOf = (item) => `${item.paginaId}/${item.id}`;
+  const queryOf = (id2) => visuals.find((item) => idOf(item) === id2 && item.cenario !== "periodo")?.consultas?.[0];
+  const second = { engine: "segunda leitura do Power BI", results: plan.checks.flatMap((check2) => {
+    const table2 = answers[queryOf(check2.id) ?? ""]?.results?.[0];
+    const rows = table2?.error || table2?.tables?.[0]?.error ? void 0 : table2?.tables?.[0]?.rows;
+    return rows ? [{ id: check2.id, columns: check2.keys.length + check2.values.length, rows: rows.map((row) => Object.values(row)) }] : [];
+  }) };
+  const link = new Map(compareWithPowerBI(plan, { powerbi, sql: second }).map((item) => [item.id, item.routes.sql]));
+  const ids = /* @__PURE__ */ new Set([...visuals.map(idOf), ...plan.visuals.map((visual2) => visual2.id)]);
+  return [...ids].map((id2) => {
+    const seen = visuals.filter((item) => idOf(item) === id2), visual2 = plan.visuals.find((item) => item.id === id2);
+    const route = outcomes.find((item) => item.id === id2)?.routes.sql, same2 = link.get(id2);
+    const source = route?.status === "passed" ? "ok" : route?.status === "divergent" ? "diverge" : "falta";
+    const screen = worst(seen.map((item) => item.parecer.estado));
+    const reasons = [];
+    if (source !== "ok") reasons.push(`Databricks: ${route?.reason ?? (route?.status === "not-converted" ? "não convertido" : visual2?.reason ?? "o kit não montou a consulta deste visual")}`);
+    if (screen !== "ok") reasons.push(!seen.length ? "HTML: o visual não apareceu na comparação da tela" : screen === "diverge" ? "HTML: a comparação da tela achou diferença" : "HTML: a tela não pôde ser conferida por inteiro");
+    const linked = same2?.status === "passed";
+    if (source === "ok" && screen === "ok" && !linked) reasons.push(same2?.status === "divergent" ? "os números do Power BI mudaram entre as duas comparações; rode de novo" : "não deu para confirmar que as duas comparações usaram os mesmos números do Power BI");
+    const both = worst([source, screen]);
+    return { id: id2, page: seen[0]?.pagina ?? "", title: seen[0]?.titulo || visual2?.title || seen[0]?.tipo || id2, status: both === "ok" && !linked ? "falta" : both, source, screen, reason: reasons.join(". ") };
+  });
+}
+var html = (value) => String(value ?? "").replace(/[&<>"']/g, (character) => `&#${character.charCodeAt(0)};`);
+var NAMES = { ok: "Aprovado", diverge: "Diferente", falta: "Não conferido" };
+function renderVisualProof(report, proofs, generatedAt) {
+  const count = (status) => proofs.filter((item) => item.status === status).length;
+  const cell2 = (status) => `<td class="${status}">${NAMES[status]}</td>`;
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${html(report)}: resultado por visual</title><style>
+:root{color-scheme:light dark;--ok:#1b6b45;--diverge:#a4281b;--falta:#8a5a00}@media(prefers-color-scheme:dark){:root{--ok:#7fd3a8;--diverge:#ff9d8f;--falta:#f0c169}}
+body{font:16px/1.55 "Segoe UI",system-ui,sans-serif;max-width:1100px;margin:auto;padding:40px 20px}h1{font-size:1.8rem;margin:0 0 8px}p{max-width:72ch}.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}td,th{text-align:left;vertical-align:top;padding:8px 14px 8px 0;border-bottom:1px solid #8886}td small{display:block}
+.ok,.diverge,.falta{font-weight:600;white-space:nowrap}.ok{color:var(--ok)}.diverge{color:var(--diverge)}.falta{color:var(--falta)}</style></head><body>
+<h1>${html(report)}: resultado por visual</h1>
+<p><strong>${count("ok")} de ${proofs.length} visuais com números aprovados.</strong> ${count("diverge")} diferentes e ${count("falta")} não conferidos.</p>
+<p>Um visual só é aprovado quando os números do Databricks são iguais aos do Power BI, o HTML é igual ao original e as duas comparações viram os mesmos números do Power BI. O HTML lê o modelo publicado do Power BI, não o Databricks. O projeto React entregue junto usa o mesmo código e os mesmos números do HTML. Gerado em ${html(generatedAt)}.</p>
+<div class="scroll"><table><thead><tr><th scope="col">Visual</th><th scope="col">Resultado</th><th scope="col">Databricks igual ao Power BI</th><th scope="col">HTML igual ao original</th><th scope="col">Motivo</th></tr></thead><tbody>
+${proofs.map((item) => `<tr><td>${html(item.title)}${item.page ? `<small>${html(item.page)}</small>` : ""}</td>${cell2(item.status)}${cell2(item.source)}${cell2(item.screen)}<td>${html(item.reason)}</td></tr>`).join("\n")}
+</tbody></table></div></body></html>
+`;
+}
+
 // app/server/databricks-report.ts
-var html = (value) => String(value ?? "").replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
+var html2 = (value) => String(value ?? "").replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
 var VERDICTS = { passed: ["ok", "Igual"], divergent: ["bad", "Diferente"], pending: ["wait", "Não conferido"], "not-converted": ["off", "Não convertido"] };
 var MEASURES = { converted: ["ok", "Convertida"], "sql-only": ["wait", "Só em SQL"], "not-converted": ["off", "Não convertida"] };
 var badge = ([tone, text3]) => `<span class="tag ${tone}">${text3}</span>`;
 var table = (head, rows) => `<div class="scroll"><table><thead><tr>${head.map((item) => `<th scope="col">${item}</th>`).join("")}</tr></thead><tbody>${rows.map((row) => `<tr>${row.map((cell2) => `<td>${cell2}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
-var code = (items) => items.map((item) => `<code>${html(item).replaceAll(".", ".<wbr>")}</code>`).join("<br>") || "—";
+var code = (items) => items.map((item) => `<code>${html2(item).replaceAll(".", ".<wbr>")}</code>`).join("<br>") || "—";
 function renderDatabricksReport(plan, outcomes, context) {
   const measures = (status) => plan.measures.filter((item) => item.status === status).length;
   const count = (route2, status) => outcomes.filter((item) => item.routes[route2].status === status).length;
-  const route = (name, title) => [title, context.engines[name] ? html(context.engines[name]) : "não executado", ...["passed", "divergent", "pending", "not-converted"].map((status) => String(count(name, status)))];
+  const route = (name, title) => [title, context.engines[name] ? html2(context.engines[name]) : "não executado", ...["passed", "divergent", "pending", "not-converted"].map((status) => String(count(name, status)))];
   const cell2 = (item, name) => {
     const { status, reason } = item.routes[name];
-    return `${badge(VERDICTS[status])}${reason && status !== "passed" ? `<small>${html(reason)}</small>` : ""}`;
+    return `${badge(VERDICTS[status])}${reason && status !== "passed" ? `<small>${html2(reason)}</small>` : ""}`;
   };
   const divergent = outcomes.some((item) => Object.values(item.routes).some((value) => value.status === "divergent"));
   const headline = !context.engines.powerbi ? "Ainda sem os valores do Power BI: nada foi homologado." : divergent ? "Há resultados diferentes do Power BI. Veja a comparação." : `${count("sql", "passed")} de ${plan.checks.filter((check2) => check2.sql).length} consultas convertidas para SQL deram o mesmo resultado do Power BI${count("sql", "pending") ? `; ${count("sql", "pending")} ainda não foram conferidas` : ""}.`;
   return `<!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${html(plan.report)}: do Power BI ao Databricks</title>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${html2(plan.report)}: do Power BI ao Databricks</title>
 <style>
 :root{--bg:#fbfaf7;--ink:#1d2522;--soft:#5b6762;--line:#dcdfd9;--ok:#1b6b45;--bad:#a4281b;--wait:#8a5a00;--off:#5b6762}
 @media(prefers-color-scheme:dark){:root{--bg:#151a18;--ink:#e8ece9;--soft:#a3aea9;--line:#323a36;--ok:#7fd3a8;--bad:#ff9d8f;--wait:#f0c169;--off:#a3aea9}}
@@ -25967,19 +26011,19 @@ h1{font-size:1.9rem;line-height:1.2;margin:0 0 8px;text-wrap:balance}h2{font-siz
 td{min-width:88px}td:has(code){min-width:210px}code{font:0.85em/1.5 ui-monospace,Consolas,monospace;overflow-wrap:break-word}small{display:block;color:var(--soft);max-width:44ch}.tag{font-weight:600;white-space:nowrap}
 .ok{color:var(--ok)}.bad{color:var(--bad)}.wait{color:var(--wait)}.off{color:var(--off)}
 </style></head><body><main>
-<h1>${html(plan.report)}: do Power BI ao Databricks</h1>
-<p class="lead">${html(headline)}</p>
-<p>${measures("converted")} medida(s) convertida(s), ${measures("sql-only")} só em SQL e ${measures("not-converted")} não convertida(s). O Power BI é a referência; os outros caminhos são comparados com ele. Gerado em ${html(context.generatedAt)}.</p>
+<h1>${html2(plan.report)}: do Power BI ao Databricks</h1>
+<p class="lead">${html2(headline)}</p>
+<p>${measures("converted")} medida(s) convertida(s), ${measures("sql-only")} só em SQL e ${measures("not-converted")} não convertida(s). O Power BI é a referência; os outros caminhos são comparados com ele. Gerado em ${html2(context.generatedAt)}.</p>
 <h2>Onde cada caminho rodou</h2>
-${table(["Caminho", "Onde rodou", "Iguais", "Diferentes", "Não conferidos", "Não convertidos"], [["Power BI (referência)", context.engines.powerbi ? html(context.engines.powerbi) : "não executado", "—", "—", "—", "—"], route("sql", "SQL"), route("metricView", "Metric view"), route("genie", "Genie")])}
+${table(["Caminho", "Onde rodou", "Iguais", "Diferentes", "Não conferidos", "Não convertidos"], [["Power BI (referência)", context.engines.powerbi ? html2(context.engines.powerbi) : "não executado", "—", "—", "—", "—"], route("sql", "SQL"), route("metricView", "Metric view"), route("genie", "Genie")])}
 <h2>Medidas</h2>
-${table(["Medida", "Situação", "Fórmula no Power BI", "No Databricks", "De onde vem"], plan.measures.map((item) => [html(item.name), `${badge(MEASURES[item.status])}${item.reason ? `<small>${html(item.reason)}</small>` : ""}`, code([item.expression.replace(/\s+/g, " ").trim()]), item.sql ? code([item.sql]) : "—", `${code(item.sources)}${item.complete ? "" : "<small>origem incompleta</small>"}`]))}
+${table(["Medida", "Situação", "Fórmula no Power BI", "No Databricks", "De onde vem"], plan.measures.map((item) => [html2(item.name), `${badge(MEASURES[item.status])}${item.reason ? `<small>${html2(item.reason)}</small>` : ""}`, code([item.expression.replace(/\s+/g, " ").trim()]), item.sql ? code([item.sql]) : "—", `${code(item.sources)}${item.complete ? "" : "<small>origem incompleta</small>"}`]))}
 <h2>Tabelas</h2>
-${table(["Tabela no Power BI", "Origem", "Observações"], plan.tables.map((item) => [html(item.table), item.status === "mapped" ? code(item.objects) : badge(item.status === "unresolved" ? ["bad", "Origem não mapeada"] : ["wait", "Só no Power BI"]), html([item.reason, ...item.notes, ...item.where.map((value) => `filtro da origem: ${value}`)].filter(Boolean).join("; ")) || "—"]))}
+${table(["Tabela no Power BI", "Origem", "Observações"], plan.tables.map((item) => [html2(item.table), item.status === "mapped" ? code(item.objects) : badge(item.status === "unresolved" ? ["bad", "Origem não mapeada"] : ["wait", "Só no Power BI"]), html2([item.reason, ...item.notes, ...item.where.map((value) => `filtro da origem: ${value}`)].filter(Boolean).join("; ")) || "—"]))}
 <h2>Visuais</h2>
-${table(["Visual", "Campos", "Colunas físicas"], plan.visuals.map((item) => [html(item.title), code(item.fields), item.reason ? html(item.reason) : `${code(item.sources)}${item.complete ? "" : "<small>origem incompleta</small>"}`]))}
+${table(["Visual", "Campos", "Colunas físicas"], plan.visuals.map((item) => [html2(item.title), code(item.fields), item.reason ? html2(item.reason) : `${code(item.sources)}${item.complete ? "" : "<small>origem incompleta</small>"}`]))}
 <h2>Comparação com o Power BI</h2>
-${table(["Consulta", "Linhas", "SQL", "Metric view", "Genie"], outcomes.map((item) => [html(item.title), item.reference ? String(item.reference.rows) : "—", cell2(item, "sql"), cell2(item, "metricView"), cell2(item, "genie")]))}
+${table(["Consulta", "Linhas", "SQL", "Metric view", "Genie"], outcomes.map((item) => [html2(item.title), item.reference ? String(item.reference.rows) : "—", cell2(item, "sql"), cell2(item, "metricView"), cell2(item, "genie")]))}
 </main></body></html>
 `;
 }
@@ -28251,7 +28295,12 @@ ${line}`;
   if (!whole) throw new Error("papel com permissões que não foram lidas por inteiro");
   return { ...role, tablePermissions: permissions };
 }
-var unfenceRules = (content) => content.replace(/^(\s*tablePermission[^\n=]*=)[ \t]*```[ \t]*\r?\n([\s\S]*?)\r?\n[ \t]*```[ \t]*$/gm, "$1\n$2");
+var unfenceRules = (content) => content.replace(
+  /^([ \t]*)(tablePermission[^\n=]*=)[ \t]*```[ \t]*\r?\n([\s\S]*?)\r?\n[ \t]*```[ \t]*$/gm,
+  // Entre crases qualquer recuo vale, então o texto ganha o recuo que a forma comum exige.
+  (_all, indent, header, rule) => `${indent}${header}
+${rule.replace(/^(?=[ \t]*\S)/gm, `${indent}		`)}`
+);
 var declared = (content, kind) => content.split(/\r?\n/).filter((line) => new RegExp(`^(?:\\t| {1,4})?${kind}\\s+\\S`).test(line)).length;
 function parseTmdlFiles(files) {
   const tables = [];
@@ -31106,7 +31155,7 @@ function montarPlano(rel, dados, arquivo) {
       }
       return { ...base, filtros: check2.filters, conferencias };
     });
-    const html3 = {};
+    const html4 = {};
     for (const cenario of cenarios) {
       const ids = /* @__PURE__ */ new Set();
       for (const v of pagina2.visuais) {
@@ -31120,7 +31169,7 @@ function montarPlano(rel, dados, arquivo) {
           if (c) ids.add(guardar(c.dax));
         }
       }
-      html3[cenario.id] = [...ids];
+      html4[cenario.id] = [...ids];
     }
     return {
       id: pagina2.id,
@@ -31129,7 +31178,7 @@ function montarPlano(rel, dados, arquivo) {
       a: pagina2.a,
       oculta: Boolean(pagina2.oculta),
       visuais,
-      html: html3,
+      html: html4,
       cenarios: [...cenarios.map((c) => ({ id: c.id, dados: c.id, selecoes: c.id === "salvo" ? void 0 : c.selecoes, ocultos: visuais.filter((v) => v.oculto).map((v) => v.id) })), ...comBotao(rel, pagina2, visuais)],
       segmentacoes: segmentacoes.map((s) => {
         const c = s.papeis.Values[0];
@@ -31212,6 +31261,11 @@ async function copiar(p, a) {
   const comNumeros = Object.keys(brutas).length > 0;
   await a.salvar(`${p.id}/relatorio-em-html.html`, montarHtml(modelo, relatorio, brutas));
   saida.html = true;
+  const projeto = await (await fetch("projeto-react.json")).json();
+  projeto["dados/relatorio.json"] = `${JSON.stringify(relatorio, null, 1)}
+`;
+  if (comNumeros) projeto["dados/numeros.json"] = JSON.stringify({ atualizadoEm: (/* @__PURE__ */ new Date()).toISOString(), resultados: brutas });
+  await a.gravar(`${p.id}/projeto-react.zip`, zipSync(Object.fromEntries(Object.entries(projeto).map(([n, t]) => [`projeto-react/${n}`, strToU8(t)]))));
   if (!p.comparacao.original) return saida;
   if (!comNumeros) {
     saida.avisos.push("A comparação da tela não foi feita, porque ela depende dos números do modelo.");
@@ -31344,7 +31398,7 @@ var Parada = class extends Error {
 var SemModelo = class extends Parada {
 };
 var $ = (id2) => document.getElementById(id2);
-var html2 = (valor) => String(valor ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+var html3 = (valor) => String(valor ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 var pausa = (ms) => new Promise((ok) => setTimeout(ok, ms));
 var agora = () => (/* @__PURE__ */ new Date()).toLocaleString("pt-BR");
 var mensagem = (e) => e instanceof Error ? e.message : String(e);
@@ -31747,11 +31801,22 @@ async function criarVisoes(plano, avisos) {
   }
 }
 function pagina(plano, resultado, motores, modelo, avisos, origem) {
-  const extra = `<h2>Como o modelo foi obtido</h2><p>${html2(modelo)}.</p>
-${avisos.length ? `<h2>Leia antes de concluir</h2><ul>${avisos.map((a) => `<li>${html2(a)}</li>`).join("")}</ul>` : ""}
-${origem.length ? `<h2>Dados de origem no Databricks</h2><div class="scroll"><table><thead><tr><th scope="col">Verificação</th><th scope="col">Resultado</th></tr></thead><tbody>${origem.map((o) => `<tr><td>${html2(o.titulo)}</td><td class="${o.tom}">${html2(o.valor)}</td></tr>`).join("")}</tbody></table></div>` : ""}
+  const extra = `<h2>Como o modelo foi obtido</h2><p>${html3(modelo)}.</p>
+${avisos.length ? `<h2>Leia antes de concluir</h2><ul>${avisos.map((a) => `<li>${html3(a)}</li>`).join("")}</ul>` : ""}
+${origem.length ? `<h2>Dados de origem no Databricks</h2><div class="scroll"><table><thead><tr><th scope="col">Verificação</th><th scope="col">Resultado</th></tr></thead><tbody>${origem.map((o) => `<tr><td>${html3(o.titulo)}</td><td class="${o.tom}">${html3(o.valor)}</td></tr>`).join("")}</tbody></table></div>` : ""}
 `;
   return renderDatabricksReport(plano, resultado, { engines: motores, generatedAt: agora() }).replace("<h2>Onde cada caminho rodou</h2>", (t) => `${extra}${t}`);
+}
+var primeiras = /* @__PURE__ */ new Map();
+async function provar(r) {
+  const primeira = primeiras.get(r.id);
+  if (!primeira) return "";
+  const ler = async (nome) => (await fetch(`../resultados/${r.id}/${nome}`)).json();
+  const { itens } = await ler("comparacao-visual.json");
+  const provas = proveVisuals(primeira.plano, primeira.resultado, primeira.powerbi, itens, await ler("valores-visual.json"));
+  await salvar(`${r.id}/prova-por-visual.json`, { kind: "PowerBIVisualProof", version: 1, generatedAt: (/* @__PURE__ */ new Date()).toISOString(), report: r.nome, visuals: provas });
+  await salvar(`${r.id}/prova-por-visual.html`, renderVisualProof(r.nome, provas, agora()));
+  return `Por visual: ${provas.filter((x) => x.status === "ok").length} de ${provas.length} aprovados no Databricks e na tela.`;
 }
 async function tratar({ r, entrada, avisos: doEndereco }, modelo, c) {
   passo(`${r.nome}: convertendo as medidas`);
@@ -31818,6 +31883,7 @@ async function tratar({ r, entrada, avisos: doEndereco }, modelo, c) {
     registrar(`${r.nome}: ${parada}`);
   }
   const { resultado } = await gravar2();
+  if (corridas.sql && corridas.powerbi) primeiras.set(r.id, { plano: comparado, resultado, powerbi: corridas.powerbi });
   const rota = (k, s) => resultado.filter((o) => o.routes[k].status === s).length;
   const linha = [["sql", "SQL"], ["metricView", "Metric view"], ["genie", "Genie"]].map(([k, t]) => `${t}: ${rota(k, "passed")} iguais, ${rota(k, "divergent")} diferentes, ${rota(k, "pending")} não conferidas`).join(". ");
   registrar(`${r.nome}: ${linha}`);
@@ -31828,7 +31894,7 @@ async function tratar({ r, entrada, avisos: doEndereco }, modelo, c) {
 var indice = (itens) => `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Do Power BI ao Databricks</title><style>
 :root{color-scheme:light dark}body{font:16px/1.55 "Segoe UI",system-ui,sans-serif;max-width:880px;margin:auto;padding:40px 20px}h1{font-size:1.8rem;margin:0 0 8px}article{border-top:1px solid #8886;padding:18px 0}h2{font-size:1.15rem;margin:0}p{margin:4px 0;max-width:72ch}</style></head><body>
 <h1>Do Power BI ao Databricks</h1><p>Rodado em ${agora()}. O Power BI é a referência. Estes arquivos têm dados internos e ficam só nesta pasta.</p>
-${itens.map((i) => `<article><h2>${html2(i.nome)}</h2><p><strong>${html2(i.estado)}</strong></p><p>${html2(i.detalhe)}</p>${i.paginas.length ? `<p>${i.paginas.map(([arquivo, nome]) => `<a href="${i.id}/${arquivo}">${html2(nome)}</a>`).join(" · ")}</p>` : ""}</article>`).join("")}</body></html>`;
+${itens.map((i) => `<article><h2>${html3(i.nome)}</h2><p><strong>${html3(i.estado)}</strong></p><p>${html3(i.detalhe)}</p>${i.paginas.length ? `<p>${i.paginas.map(([arquivo, nome]) => `<a href="${i.id}/${arquivo}">${html3(nome)}</a>`).join(" · ")}</p>` : ""}</article>`).join("")}</body></html>`;
 var CRIAR = "criar";
 async function tabelasDoModelo({ r, entrada, modelo }) {
   let partes = modelo?.principal ?? entrada.modelo;
@@ -32096,7 +32162,7 @@ function resumirCopia(r, c, tela2) {
   const estado = !c.replica && !c.html ? "O relatório não foi recriado" : tela2?.erro ? "Parou antes do fim" : tela2?.diverge ? "A tela tem diferenças" : tela2 ? tela2.falta ? "Tela conferida em parte" : "Tela igual à do original" : "Relatório recriado";
   return { id: r.id, nome: r.nome, estado, detalhe: [replica, comparada, ...tela2 ? [] : c.avisos].filter(Boolean).join(" "), paginas: [
     ...tela2 && !tela2.erro ? [["comparacao-visual.html", "Abrir a comparação da tela"]] : [],
-    ...c.html ? [["relatorio-em-html.html", "Abrir o relatório em HTML"]] : [],
+    ...c.html ? [["relatorio-em-html.html", "Abrir o relatório em HTML"], ["projeto-react.zip", "Projeto React do relatório"]] : [],
     ...c.replica ? [["replica-power-bi.zip", "Réplica para o Power BI Desktop"]] : []
   ] };
 }
@@ -32148,7 +32214,15 @@ async function principal() {
   const trabalhos = copias.flatMap(([, x]) => x.trabalho ?? []);
   const telas = trabalhos.length ? await compararTelas(trabalhos).catch((e) => trabalhos.map((t) => ({ id: t.id, erro: mensagem(e) }))) : [];
   for (const [p, x] of copias) {
-    const resumo2 = resumirCopia(p.r, x, telas.find((t) => t.id === p.r.id));
+    const vista = telas.find((t) => t.id === p.r.id), resumo2 = resumirCopia(p.r, x, vista);
+    const prova = vista && !vista.erro ? await provar(p.r).catch((e) => {
+      registrar(`${p.r.nome}: o resultado por visual não foi gravado. ${mensagem(e)}`);
+      return "";
+    }) : "";
+    if (prova) {
+      resumo2.detalhe += ` ${prova}`;
+      resumo2.paginas.unshift(["prova-por-visual.html", "Abrir o resultado por visual"]);
+    }
     registrar(`${p.r.nome}: ${resumo2.estado}. ${resumo2.detalhe}`);
     resumos.push(resumo2);
   }

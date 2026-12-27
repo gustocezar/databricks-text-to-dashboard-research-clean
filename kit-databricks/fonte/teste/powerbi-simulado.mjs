@@ -16,10 +16,22 @@ const valor = (expr, chaves, filtros) => {
   const h = soma(expr + JSON.stringify(chaves) + JSON.stringify(filtros))
   return /%/.test(expr) ? (h % 9000) / 10000 + 0.05 : /Pedidos/.test(expr) ? 100 + h % 900 : 10000 + h % 900000 + (h % 97) / 100
 }
+const nome = (c) => { const m = c.match(/^'(.+)'\[(.+)\]$/); return `${m[1]}[${m[2]}]` }
 const linhas = (rows) => ({ results: [{ tables: [{ rows }] }] })
 
+/** Respostas reais do Power BI para as consultas do plano, para as situações que também comparam com o Databricks. */
+const igual = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort())
+function daReferencia(q, reais) {
+  for (const { dax, rows } of reais) {
+    const r = canonico(dax)
+    if (!r || !igual(r.chaves, q.chaves) || !igual(r.filtros.map((f) => f.condicao), q.filtros.map((f) => f.condicao))) continue
+    const colunas = [...q.chaves.map((c) => r.chaves.indexOf(c)), ...q.medidas.map((m) => { const i = r.medidas.findIndex((x) => x.expr === m.expr); return i < 0 ? i : r.chaves.length + i })]
+    if (colunas.every((i) => i >= 0)) return rows.map((l) => colunas.map((i) => l[i]))
+  }
+}
+
 /** O mesmo pedido, escrito de qualquer jeito, recebe sempre o mesmo número. */
-export function responder(dax, erro = '') {
+export function responder(dax, erro = '', reais = []) {
   if (erro === 'sem-info' && /INFO\./.test(dax)) return { error: { code: 'DatasetExecuteQueriesError', message: 'INFO não é aceita aqui' } }
   if (/INFO\.VIEW\.MEASURES/.test(dax)) return linhas(Object.entries(FORMATOS).map(([m, f]) => ({ '[medida]': m, '[formato]': f })))
   if (/INFO\.VIEW\.COLUMNS/.test(dax)) return linhas([{ '[tabela]': 'Calendario', '[coluna]': 'Mês', '[formato]': null, '[ordem]': 'Mês Ordem' }])
@@ -27,13 +39,14 @@ export function responder(dax, erro = '') {
   if (/ROW\("min"/.test(dax)) return linhas([{ '[min]': '2026-01-01T00:00:00', '[max]': '2026-12-31T00:00:00' }])
   const q = canonico(dax)
   if (!q) return { error: { code: 'consulta não suportada pelo simulador' } }
+  const achadas = daReferencia(q, reais)
+  if (achadas) return linhas(achadas.map((l) => Object.fromEntries([...q.chaves.map(nome), ...q.medidas.map((m) => `[${m.nome}]`)].map((c, i) => [c, l[i]]))))
   let combinacoes = [[]]
   for (const c of q.chaves) {
     const lista = DOMINIOS[c].filter((x) => q.filtros.every((f) => f.colunas[0] !== c || !/IN\{/.test(f.condicao) || f.condicao.includes(`"${x}"`) !== f.condicao.startsWith('NOT(')))
     combinacoes = combinacoes.flatMap((p) => lista.map((x) => [...p, x]))
   }
   const filtros = q.filtros.map((f) => f.condicao).sort(), ordem = q.chaves.map((c, i) => [c, i]).sort()
-  const nome = (c) => { const m = c.match(/^'(.+)'\[(.+)\]$/); return `${m[1]}[${m[2]}]` }
   const r = linhas(combinacoes.map((k) => ({ ...Object.fromEntries(q.chaves.map((c, i) => [nome(c), k[i]])), ...Object.fromEntries(q.medidas.map((m) => [`[${m.nome}]`, valor(m.expr, ordem.map(([, i]) => k[i]), filtros)])) })))
   // Duas consultas para o mesmo visual que discordam: só a segunda escrita recebe o erro.
   if (erro === 'consulta' && /DEFINE/.test(dax) && !q.chaves.length && /\[Ticket Médio\]/.test(dax)) r.results[0].tables[0].rows[0]['[m0]'] += 1
@@ -49,13 +62,13 @@ const NO_ORIGINAL = {
 const NA_REPLICA = { replica: `document.querySelector('[data-visual="titulo"]').style.background='#ffd0d0'` }
 
 /** A página publicada, na situação pedida. */
-export function desenhar(resultados, modelo, { pagina: paginaId, cenario, papel }, erro) {
+export function desenhar(resultados, modelo, { pagina: paginaId, cenario, papel }, erro, reais) {
   const ler = (nome) => JSON.parse(readFileSync(join(resultados, nome), 'utf8'))
   const plano = ler('plano-visual.json'), rel = ler('relatorio.json'), pagina = plano.paginas.find((p) => p.id === paginaId), c = pagina.cenarios.find((x) => x.id === cenario)
   rel.paginaInicial = paginaId
   if (c.selecoes) rel.selecoes = c.selecoes
   if (c.marcador) for (const v of rel.paginas.find((p) => p.id === paginaId).visuais) if (v.id in c.visivel) v.oculto = !c.visivel[v.id]
-  const respostas = Object.fromEntries([...pagina.html[c.dados].map((id) => [id, plano.consultas[id]]), ...plano.consultasModelo.map((x) => [x.id, x.dax]), ['ordem:Calendario|Mês', '"valor"']].map(([id, dax]) => [id, responder(dax)]))
+  const respostas = Object.fromEntries([...pagina.html[c.dados].map((id) => [id, plano.consultas[id]]), ...plano.consultasModelo.map((x) => [x.id, x.dax]), ['ordem:Calendario|Mês', '"valor"']].map(([id, dax]) => [id, responder(dax, '', reais)]))
   const mudanca = (papel === 'original' ? NO_ORIGINAL : NA_REPLICA)[erro] ?? ''
   return montarHtml(modelo, rel, respostas).replace('</head>', () => '<style>.barra{display:none!important}</style></head>')
     .replace('</body>', () => `<script>const pronto=()=>document.querySelector('.pagina')?setTimeout(()=>{try{${mudanca}}catch(e){}parent.postMessage('desenhado','*')},900):setTimeout(pronto,50);pronto()</script></body>`)

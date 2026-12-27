@@ -3,5 +3,6 @@ kit-databricks/** -text
 kit-databricks/painel/databricks.js linguist-generated -diff
 kit-databricks/painel/comparar.js linguist-generated -diff
 kit-databricks/painel/textos.js linguist-generated -diff
+kit-databricks/painel/projeto-react.json linguist-generated -diff
 kit-databricks/painel/relatorio-modelo.html linguist-generated -diff
 kit-databricks/painel/powerbi.min.js linguist-generated -diff

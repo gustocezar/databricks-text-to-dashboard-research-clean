@@ -2,7 +2,7 @@
 
 **Atualizado em:** 26 de dezembro de 2026
 
-**Base de referência:** `main` em `09d1ac2`, com os PRs #1 a #25 mesclados
+**Base de referência:** `main` em `f241d41`, com os PRs #1 a #26 mesclados
 
 **Decisão do proprietário (25/12/2026):** a versão madura termina com **um relatório piloto aprovado**, no gate da seção 4. Os outros três relatórios, o uso por várias pessoas (GOV-001) e a campanha Graphify/Whyloom são etapas seguintes e não bloqueiam esse encerramento.
 
@@ -83,7 +83,7 @@ Power BI original + fontes governadas
 
 - [ ] Preservar o original e gerar **outro relatório Power BI**, nunca uma regravação binária do PBIX/PBIT original.
 - [ ] Recriar o escopo suportado e acrescentar fontes/tabelas/colunas/medidas e visuais aprovados, com diff e análise de impacto.
-- [ ] Gerar React e HTML dos mesmos indicadores/páginas suportados, usando dados governados da origem; números sintéticos não contam para este aceite.
+- [ ] Gerar HTML **e projeto React** (os dois são obrigatórios, decisão de 26/12/2026) dos mesmos indicadores/páginas suportados, com a origem dos números provada em duas partes por visual (decisão de 26/12/2026): Databricks igual ao Power BI e HTML igual ao original, com os mesmos números do Power BI nas duas. O HTML do kit continua lendo o Power BI, o projeto React sai do mesmo código e dos mesmos números, e só vale o visual aprovado em `prova-por-visual.html`. Números sintéticos não contam para este aceite.
 - [ ] Comparar indicadores preservados entre original, novo Power BI e React/HTML no mesmo filtro, período, moeda, granularidade e identidade.
 - [ ] Validar indicadores e dados novos contra consultas/evidências independentes da fonte, sem copiar o resultado produzido pelo próprio destino.
 - [ ] Homologar estrutura, valores, visuais, interações, refresh, RLS/OLS e desempenho no escopo escolhido; ausências ficam `pending`/`blocked`.
@@ -134,4 +134,4 @@ Os itens marcados **depois da versão** não bloqueiam o encerramento.
 
 ## 7. Prompt curto para a próxima LLM
 
-> Leia `AGENTS.md`, `TODO.md` e `docs/ROTEIRO-VALIDACAO-EXTERNA.md`. A `main` está em `09d1ac2`, com os PRs #1 a #25 mesclados; não refaça o que eles entregaram. A versão madura termina com um relatório piloto em `approved-scope`, conforme a seção 4: original, novo Power BI e React/HTML reconciliados com a origem. Outros relatórios, GOV-001 e a campanha Whyloom ficam para depois. A prova em um Databricks de teste com dados fictícios já passou. O próximo passo é o responsável rodar o kit no computador do trabalho, com um relatório só. Não use relatórios reais, MCP, nuvem ou deploy sem autorização específica, e nunca leve dados ou nomes dos relatórios reais ao Git.
+> Leia `AGENTS.md`, `TODO.md` e `docs/ROTEIRO-VALIDACAO-EXTERNA.md`. A `main` está em `f241d41`, com os PRs #1 a #26 mesclados; não refaça o que eles entregaram. A versão madura termina com um relatório piloto em `approved-scope`, conforme a seção 4: original, novo Power BI e React/HTML reconciliados com a origem. Outros relatórios, GOV-001 e a campanha Whyloom ficam para depois. A prova em um Databricks de teste com dados fictícios já passou. O próximo passo é o responsável rodar o kit no computador do trabalho, com um relatório só. Não use relatórios reais, MCP, nuvem ou deploy sem autorização específica, e nunca leve dados ou nomes dos relatórios reais ao Git.

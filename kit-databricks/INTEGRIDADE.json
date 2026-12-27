@@ -13,7 +13,7 @@
  },
  {
   "arquivo": "painel/databricks.js",
-  "sha256": "bff6709340f819a07e64ac10e437407c5f7bbf8ebf39dad735c2d61a67b5afa0"
+  "sha256": "a0e0271989218dcd9a7929abf5efe01605dd8faf528fd89ddecd755e61871af1"
  },
  {
   "arquivo": "painel/powerbi-client-LICENSE.txt",
@@ -22,6 +22,10 @@
  {
   "arquivo": "painel/powerbi.min.js",
   "sha256": "82473b7278feb614d0aef2b2fdb1981a32c9a457c916e33536cfa3d6c63dfcf8"
+ },
+ {
+  "arquivo": "painel/projeto-react.json",
+  "sha256": "079bd8fa8e7c441421bd85d15ca6882bd3abb56ff90fbdf3513128db2271235f"
  },
  {
   "arquivo": "painel/relatorio-modelo.html",

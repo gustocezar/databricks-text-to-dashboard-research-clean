@@ -1871,5 +1871,35 @@
     "regression": ["app/server/databricks.test.ts: texto com espaço no fim"],
     "occurrences": 1,
     "history": [{"date": "2026-12-26", "event": "Apontado no terceiro parecer externo, reproduzido com dados fictícios e corrigido."}]
+  },
+  {
+    "id": "PBI-032",
+    "title": "Resposta da Genie em partes aparecia como completa",
+    "status": "validated-local",
+    "areas": ["databricks"],
+    "symptoms": ["Com 2 de 5 linhas recebidas, o painel mostrava \"Soma de 2 valores em 2 linhas retornadas\", sem aviso de corte."],
+    "root_cause": "O aplicativo só olhava o aviso de corte do manifesto e o limite local, e ignorava next_chunk_index e o total de linhas.",
+    "double_diamond": {"discover": "Apontado no quarto parecer externo e reproduzido com resposta simulada.", "define": "Mostrar só uma parte é aceitável; mostrá-la como total não é.", "develop": "Tratar parte seguinte, total maior que o recebido e links externos como resultado cortado.", "deliver": "Testes com cada sinal e com o resultado completo."},
+    "solution": "Marcar o resultado como cortado, o que também rebaixa o selo.",
+    "prevention": ["Conferir o total de linhas informado pela origem com o que foi recebido"],
+    "evidence": ["app/server/genie.ts"],
+    "regression": ["app/server/genie-limits.test.ts: resultado que chega em partes"],
+    "occurrences": 1,
+    "history": [{"date": "2026-12-26", "event": "Reproduzido com dados fictícios e corrigido."}]
+  },
+  {
+    "id": "KIT-006",
+    "title": "Kit sem resultado único por visual",
+    "status": "validated-local",
+    "areas": ["kit", "databricks"],
+    "symptoms": ["Para saber se um visual passou no Databricks e na tela, era preciso cruzar duas páginas à mão."],
+    "root_cause": "As duas comparações foram feitas em momentos diferentes e nunca foram juntadas.",
+    "double_diamond": {"discover": "Achado ao conferir o critério de aceite do piloto.", "define": "O HTML lê o Power BI, então a origem é provada em duas partes, visual por visual.", "develop": "Juntar os dois resultados e comparar as duas leituras do Power BI, que são o elo entre eles.", "deliver": "Página por visual e duas situações do kit que rodam as duas comparações juntas."},
+    "solution": "Aprovar só o visual igual no Databricks, igual na tela e com os mesmos números do Power BI nas duas.",
+    "prevention": ["Prova em partes precisa conferir o elo entre as partes"],
+    "evidence": ["app/server/databricks-proof.ts", "kit-databricks/fonte/pagina.ts"],
+    "regression": ["app/server/databricks-proof.test.ts", "kit-databricks/fonte/teste/testar.mjs: tela-prova e tela-prova-valor"],
+    "occurrences": 1,
+    "history": [{"date": "2026-12-26", "event": "Critério decidido pelo dono do projeto e junção feita com dados fictícios."}]
   }
 ]

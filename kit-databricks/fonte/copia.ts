@@ -1,5 +1,6 @@
 // Recria o relatório a partir do PBIX, como projeto do Power BI Desktop e como página HTML, e pede a comparação da tela com o original.
 import type { PowerBIReportSpec } from '@app/shared/powerbi'
+import { strToU8, zipSync } from 'fflate'
 import { lerResposta } from './visual/motor.js'
 import { converterRelatorio } from './visual/converter.js'
 import { montarHtml } from './visual/pagina-html.js'
@@ -84,6 +85,11 @@ export async function copiar(p: Pedido, a: Ajuda): Promise<Copia> {
   const comNumeros = Object.keys(brutas).length > 0
   await a.salvar(`${p.id}/relatorio-em-html.html`, montarHtml(modelo, relatorio, brutas))
   saida.html = true
+  // Mesmos componentes e mesmos números da versão em HTML, que é a comparada com o original.
+  const projeto: Record<string, string> = await (await fetch('projeto-react.json')).json()
+  projeto['dados/relatorio.json'] = `${JSON.stringify(relatorio, null, 1)}\n`
+  if (comNumeros) projeto['dados/numeros.json'] = JSON.stringify({ atualizadoEm: new Date().toISOString(), resultados: brutas })
+  await a.gravar(`${p.id}/projeto-react.zip`, zipSync(Object.fromEntries(Object.entries(projeto).map(([n, t]) => [`projeto-react/${n}`, strToU8(t)]))))
   if (!p.comparacao.original) return saida
   if (!comNumeros) { saida.avisos.push('A comparação da tela não foi feita, porque ela depende dos números do modelo.'); return saida }
   await a.salvar(`${p.id}/plano-visual.json`, JSON.stringify({ ...plano, area: p.area, modelo: p.modelo, avisos: saida.avisos }))

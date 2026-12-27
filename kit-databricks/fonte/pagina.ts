@@ -5,6 +5,7 @@ import { unzipSync, zipSync } from 'fflate'
 import type { PowerBIPublishedModel, PowerBIReportSpec } from '@app/shared/powerbi'
 import { buildGenieCertification, buildGenieSpace, certifiedChecks, genieQuestion, labelGenieAnswer } from '@app/server/databricks-genie'
 import { compareWithPowerBI, DatabricksPlanError, planDatabricks, type Cell, type DatabricksPlan, type SourceRun, type TableResult, type ThreeWayOutcome } from '@app/server/databricks-plan'
+import { proveVisuals, renderVisualProof } from '@app/server/databricks-proof'
 import { renderDatabricksReport } from '@app/server/databricks-report'
 import { loadPowerBISource, planPowerBIChecks } from '@app/server/powerbi-homologation'
 import { PowerBIImportError } from '@app/server/powerbi'
@@ -393,6 +394,22 @@ ${origem.length ? `<h2>Dados de origem no Databricks</h2><div class="scroll"><ta
   return renderDatabricksReport(plano, resultado, { engines: motores, generatedAt: agora() }).replace('<h2>Onde cada caminho rodou</h2>', (t) => `${extra}${t}`)
 }
 
+/** O que a comparação com o Databricks deixou pronto para ser juntado à da tela. */
+interface Primeira { plano: DatabricksPlan; resultado: ThreeWayOutcome[]; powerbi: SourceRun }
+const primeiras = new Map<string, Primeira>()
+
+/** Junta as duas comparações em um resultado só por visual. Precisa das duas feitas nesta execução. */
+async function provar(r: Relatorio): Promise<string> {
+  const primeira = primeiras.get(r.id)
+  if (!primeira) return ''
+  const ler = async (nome: string) => (await fetch(`../resultados/${r.id}/${nome}`)).json()
+  const { itens } = await ler('comparacao-visual.json')
+  const provas = proveVisuals(primeira.plano, primeira.resultado, primeira.powerbi, itens, await ler('valores-visual.json'))
+  await salvar(`${r.id}/prova-por-visual.json`, { kind: 'PowerBIVisualProof', version: 1, generatedAt: new Date().toISOString(), report: r.nome, visuals: provas })
+  await salvar(`${r.id}/prova-por-visual.html`, renderVisualProof(r.nome, provas, agora()))
+  return `Por visual: ${provas.filter((x) => x.status === 'ok').length} de ${provas.length} aprovados no Databricks e na tela.`
+}
+
 async function tratar({ r, entrada, avisos: doEndereco }: Preparado, modelo: Modelo, c: Config): Promise<Resumo> {
   passo(`${r.nome}: convertendo as medidas`)
   const { entregue, comparado, filtros, avisos } = await converter(r, entrada, modelo, c)
@@ -447,6 +464,7 @@ async function tratar({ r, entrada, avisos: doEndereco }: Preparado, modelo: Mod
     }
   } catch (e) { parada = mensagem(e); avisos.unshift(parada); registrar(`${r.nome}: ${parada}`) }
   const { resultado } = await gravar()
+  if (corridas.sql && corridas.powerbi) primeiras.set(r.id, { plano: comparado, resultado, powerbi: corridas.powerbi })
   const rota = (k: Caminho, s: string) => resultado.filter((o) => o.routes[k].status === s).length
   const linha = ([['sql', 'SQL'], ['metricView', 'Metric view'], ['genie', 'Genie']] as const).map(([k, t]) => `${t}: ${rota(k, 'passed')} iguais, ${rota(k, 'divergent')} diferentes, ${rota(k, 'pending')} não conferidas`).join('. ')
   registrar(`${r.nome}: ${linha}`)
@@ -701,7 +719,7 @@ function resumirCopia(r: Relatorio, c: Copia, tela?: Json): Resumo {
   const comparada = !tela ? '' : tela.erro ? `Tela não comparada: ${tela.erro}.` : `Tela: ${tela.ok} itens iguais, ${tela.diverge} diferentes, ${tela.falta} não conferidos.`
   const estado = !c.replica && !c.html ? 'O relatório não foi recriado' : tela?.erro ? 'Parou antes do fim' : tela?.diverge ? 'A tela tem diferenças' : tela ? tela.falta ? 'Tela conferida em parte' : 'Tela igual à do original' : 'Relatório recriado'
   return { id: r.id, nome: r.nome, estado, detalhe: [replica, comparada, ...(tela ? [] : c.avisos)].filter(Boolean).join(' '), paginas: [
-    ...(tela && !tela.erro ? [['comparacao-visual.html', 'Abrir a comparação da tela']] : []), ...(c.html ? [['relatorio-em-html.html', 'Abrir o relatório em HTML']] : []), ...(c.replica ? [['replica-power-bi.zip', 'Réplica para o Power BI Desktop']] : []),
+    ...(tela && !tela.erro ? [['comparacao-visual.html', 'Abrir a comparação da tela']] : []), ...(c.html ? [['relatorio-em-html.html', 'Abrir o relatório em HTML'], ['projeto-react.zip', 'Projeto React do relatório']] : []), ...(c.replica ? [['replica-power-bi.zip', 'Réplica para o Power BI Desktop']] : []),
   ] as [string, string][] }
 }
 
@@ -746,7 +764,9 @@ async function principal() {
   const trabalhos = copias.flatMap(([, x]) => x.trabalho ?? [])
   const telas = trabalhos.length ? await compararTelas(trabalhos).catch((e) => trabalhos.map((t) => ({ id: t.id, erro: mensagem(e) }))) : []
   for (const [p, x] of copias) {
-    const resumo = resumirCopia(p.r, x, telas.find((t) => t.id === p.r.id))
+    const vista = telas.find((t) => t.id === p.r.id), resumo = resumirCopia(p.r, x, vista)
+    const prova = vista && !vista.erro ? await provar(p.r).catch((e) => { registrar(`${p.r.nome}: o resultado por visual não foi gravado. ${mensagem(e)}`); return '' }) : ''
+    if (prova) { resumo.detalhe += ` ${prova}`; resumo.paginas.unshift(['prova-por-visual.html', 'Abrir o resultado por visual']) }
     registrar(`${p.r.nome}: ${resumo.estado}. ${resumo.detalhe}`)
     resumos.push(resumo)
   }

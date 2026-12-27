@@ -14,7 +14,10 @@ const gravadas = join(dados, 'spark.json'), respostas = existsSync(gravadas) ? l
 const pastaDe = () => { const p = join(kit, 'resultados'); return join(p, readdirSync(p).sort().at(-1), 'loja') }
 const ultimo = (nome) => ler(join(pastaDe(), nome))
 // Situações da comparação da tela: "tela" sem erro, ou "tela-" e o erro plantado.
-const tela = falha.startsWith('tela'), erroDaTela = falha.slice(5)
+const tela = falha.startsWith('tela'), erroDaTela = falha.replace(/^tela-(?:prova-?)?/, '')
+// Nas situações "tela-prova" as duas comparações rodam juntas, e o Power BI de mentira usa os números verdadeiros da Loja Fictícia.
+const prova = falha.startsWith('tela-prova')
+const reais = () => prova ? ultimo('plano.json').checks.filter((c) => c.kind === 'visual' && powerbi.has(c.id)).map((c) => ({ dax: c.dax, rows: powerbi.get(c.id).rows })) : []
 const PUBLICADOS = { original: ['aaaaaaaa-0000-4000-8000-000000000001', 'Loja'], replica: ['aaaaaaaa-0000-4000-8000-000000000002', 'Loja - replica'], outro: ['aaaaaaaa-0000-4000-8000-000000000003', 'Estoque'] }
 const publicado = (papel) => { const [id, name] = PUBLICADOS[papel]; return { id, name, datasetId: papel === 'outro' ? OP : MODELO, datasetWorkspaceId: AREA, reportType: 'PowerBIReport', embedUrl: `http://127.0.0.1:${porta}/reportEmbed?papel=${papel}` } }
 const base64 = (t) => Buffer.from(t).toString('base64')
@@ -67,7 +70,8 @@ const rotas = [
   [/^POST .*\/executeQueries$/, (_m, corpo) => {
     if (falha === 'sem-build') return [401, { error: { code: 'PowerBINotAuthorizedException', message: 'sem Build' } }]
     if (tela && !executou++) return [429, null, { 'Retry-After': '1' }]
-    if (tela) return erroDaTela === 'sem-build' ? [401, { error: { code: 'PowerBINotAuthorizedException' } }] : [200, simular(corpo.queries[0].query, erroDaTela)]
+    const doPlano = prova && ultimo('plano.json').checks.some((c) => c.kind !== 'visual' && c.dax === corpo.queries[0].query)
+    if (tela && !doPlano) return erroDaTela === 'sem-build' ? [401, { error: { code: 'PowerBINotAuthorizedException' } }] : [200, simular(corpo.queries[0].query, erroDaTela, reais())]
     // Consultas da cópia, que não estão no plano da conversão.
     const daCopia = () => [200, simular(corpo.queries[0].query, 'sem-info')]
     if (falha === 'copia-sem-modelo') return daCopia()
@@ -125,8 +129,8 @@ http.createServer(async (req, res) => {
   chamadas.push(rota); writeFileSync(join(kit, 'chamadas.json'), JSON.stringify(chamadas))
   // O quadro do relatório publicado e as consultas do visual, como no Power BI, não levam o acesso do kit.
   const u = new URL(req.url, 'http://x')
-  if (u.pathname === '/reportEmbed') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(desenhar(pastaDe(), readFileSync(join(kit, 'painel/relatorio-modelo.html'), 'utf8'), Object.fromEntries(u.searchParams), erroDaTela)); return }
-  if (u.pathname === '/simular') { res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }).end(JSON.stringify(simular(texto))); return }
+  if (u.pathname === '/reportEmbed') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(desenhar(pastaDe(), readFileSync(join(kit, 'painel/relatorio-modelo.html'), 'utf8'), Object.fromEntries(u.searchParams), erroDaTela, reais())); return }
+  if (u.pathname === '/simular') { res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }).end(JSON.stringify(simular(texto, '', reais()))); return }
   // Cada serviço só pode receber o acesso dele.
   if (!/oidc/.test(req.url) && acesso !== (dbx ? acessoDbx() : 'Bearer ficticio')) { res.writeHead(401).end('{"error":{"message":"acesso trocado"}}'); return }
   for (const [padrao, responder] of rotas) {

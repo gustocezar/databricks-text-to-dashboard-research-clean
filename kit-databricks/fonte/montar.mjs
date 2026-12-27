@@ -1,9 +1,9 @@
 // Empacota as páginas do kit em painel/, para rodarem no Edge, sem Node no computador do trabalho.
-// databricks.js: telas, conversão e réplica. comparar.js: comparação da tela. relatorio-modelo.html: versão em HTML dos relatórios, ainda sem relatório.
+// databricks.js: telas, conversão e réplica. comparar.js: comparação da tela. relatorio-modelo.html: versão em HTML dos relatórios, ainda sem relatório. projeto-react.json: o código dela.
 // Uso, na raiz do repositório e com `npm ci` já feito em app: node kit-databricks/fonte/montar.mjs
 import { createRequire } from 'node:module'
-import { copyFileSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { copyFileSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { selar } from './selar.mjs'
 
@@ -50,6 +50,20 @@ const parte = (fim) => outputFiles.find((f) => f.path.endsWith(fim)).text.trim()
 writeFileSync(join(kit, 'painel/relatorio-modelo.html'), `<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Relatório</title><style>${parte('.css')}</style></head><body><div id="raiz"></div><!--relatorio--><script type="module">${parte('.js').replaceAll('</script', '<\\/script')}</script></body></html>
 `)
+// O mesmo código da versão em HTML, como projeto para continuar em React. O kit junta o relatório e os números.
+const textoDe = (p) => readFileSync(p, 'utf8').replaceAll('\r', ''), projeto = {}
+for (const [pasta, destino] of [[join(visual, 'react'), 'src/'], [join(visual, 'projeto'), '']]) for (const e of readdirSync(pasta, { recursive: true, withFileTypes: true })) {
+  if (!e.isFile() || /node_modules|dist/.test(e.parentPath)) continue
+  const nome = destino + relative(pasta, join(e.parentPath, e.name)).replaceAll('\\', '/')
+  projeto[nome === 'gitignore' ? '.gitignore' : nome] = textoDe(join(e.parentPath, e.name))
+}
+// As mesmas versões do aplicativo, que são as usadas para montar a versão em HTML.
+const { dependencies, devDependencies } = JSON.parse(projeto['package.json'])
+for (const [nome, versao] of Object.entries({ ...dependencies, ...devDependencies })) {
+  const usada = JSON.parse(readFileSync(join(app, 'node_modules', nome, 'package.json'), 'utf8')).version
+  if (usada !== versao) throw new Error(`visual/projeto/package.json pede ${nome} ${versao}, e o aplicativo usa ${usada}. Atualize o projeto e o package-lock.json dele.`)
+}
+writeFileSync(join(kit, 'painel/projeto-react.json'), `${JSON.stringify(Object.fromEntries(Object.entries(projeto).sort(([a], [b]) => a < b ? -1 : 1)), null, 1)}\n`)
 // Biblioteca oficial da Microsoft que desenha o relatório publicado.
 for (const [de, para] of [['dist/powerbi.min.js', 'powerbi.min.js'], ['LICENSE.txt', 'powerbi-client-LICENSE.txt']]) copyFileSync(join(app, 'node_modules/powerbi-client', de), join(kit, 'painel', para))
 console.log(selar(kit), 'arquivos selados')

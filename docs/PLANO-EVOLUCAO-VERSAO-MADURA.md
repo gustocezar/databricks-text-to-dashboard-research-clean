@@ -117,7 +117,7 @@ Executar duas trilhas locais independentes antes de uni-las ao piloto:
 - executar a matriz Windows/macOS, com MCP e sem MCP, sem contornar bloqueios;
 - testar PBI-A/B/C/D somente em cópias PBIP e após o gate sintético.
 
-**Piloto obrigatório ponta a ponta:** somente após decisões semânticas e arquitetura do recorte, executar **análise → recriação/atualização → aprimoramento → reconciliação** em uma nova cópia PBIP/Power BI. O piloto deve acrescentar dados, indicadores e gráficos aprovados e gerar React/HTML dos mesmos escopos suportados com dados governados da origem. A homologação compara **original × novo Power BI × React/HTML** no mesmo filtro, período, moeda, granularidade e identidade. Indicadores novos exigem evidência independente da fonte; não podem ser validados copiando o resultado do próprio destino. Estrutura, números, visuais, interações, refresh, RLS/OLS, desempenho, rastreabilidade e rollback precisam de evidência ou exclusão formal. Expandir para os demais relatórios somente após `approved-scope`; simulação sintética não fecha este gate.
+**Piloto obrigatório ponta a ponta:** somente após decisões semânticas e arquitetura do recorte, executar **análise → recriação/atualização → aprimoramento → reconciliação** em uma nova cópia PBIP/Power BI. O piloto deve acrescentar dados, indicadores e gráficos aprovados e gerar React/HTML dos mesmos escopos suportados, com a origem dos números provada em duas partes por visual (decisão de 26/12/2026): Databricks igual ao Power BI e HTML igual ao original, com os mesmos números do Power BI nas duas. A homologação compara **original × novo Power BI × React/HTML** no mesmo filtro, período, moeda, granularidade e identidade. Indicadores novos exigem evidência independente da fonte; não podem ser validados copiando o resultado do próprio destino. Estrutura, números, visuais, interações, refresh, RLS/OLS, desempenho, rastreabilidade e rollback precisam de evidência ou exclusão formal. Expandir para os demais relatórios somente após `approved-scope`; simulação sintética não fecha este gate.
 
 ### Onda 4 — harness e framework reais (depois da versão)
 
@@ -171,7 +171,7 @@ O harness pode avançar em paralelo ao produto, mas não deve se tornar dependê
 - [ ] Escrita PBIP cirúrgica aprovada nas fixtures e ambientes obrigatórios.
 - [ ] Aquisição/reconciliação independente aprovada no escopo real escolhido.
 - [ ] Novo Power BI recriado/atualizado em cópia, com dados, indicadores e gráficos adicionais aprovados e original preservado.
-- [ ] React/HTML gerados para os mesmos escopos suportados com dados governados da origem, sem evidência sintética no aceite real.
+- [ ] HTML e projeto React, os dois obrigatórios (decisão de 26/12/2026), gerados para os mesmos escopos suportados, com a origem dos números provada em duas partes por visual (decisão de 26/12/2026): Databricks igual ao Power BI e HTML igual ao original, com os mesmos números do Power BI nas duas, sem evidência sintética no aceite real.
 - [ ] Original × novo Power BI × React/HTML reconciliados no mesmo contexto; novos indicadores validados contra a fonte independente.
 - [ ] Piloto homologado em estrutura, números, visuais, interações, refresh, RLS/OLS, desempenho, rastreabilidade, rollback e operação, ou com exclusões formais.
 - [ ] Nenhum original modificado e nenhum identificador/dado real publicado.

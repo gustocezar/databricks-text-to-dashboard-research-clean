@@ -7,7 +7,7 @@ O kit lê a definição de um modelo publicado no Power BI, converte as medidas 
 
 **Opção 2: a empresa exige assinatura (AllSigned) ou desliga scripts.** O `INICIAR.cmd` para sem executar nada. Para liberar:
 1. Revise `homologar.ps1` (o único script) e a pasta `painel` (a página local).
-   `databricks.js`, `comparar.js`, `textos.js` e `relatorio-modelo.html` são gerados por `fonte/montar.mjs` a partir de `fonte` e de `app/server`, neste mesmo repositório. `powerbi.min.js` é a biblioteca oficial da Microsoft (`powerbi-client`), sem alteração.
+   `databricks.js`, `comparar.js`, `textos.js`, `relatorio-modelo.html` e `projeto-react.json` são gerados por `fonte/montar.mjs` a partir de `fonte` e de `app/server`, neste mesmo repositório. `powerbi.min.js` é a biblioteca oficial da Microsoft (`powerbi-client`), sem alteração.
 2. Assine com o certificado de código da empresa:
    `Set-AuthenticodeSignature .\homologar.ps1 -Certificate <certificado> -TimestampServer <servidor da empresa>`
 3. Confira: `(Get-AuthenticodeSignature .\homologar.ps1).Status` deve responder `Valid`.
