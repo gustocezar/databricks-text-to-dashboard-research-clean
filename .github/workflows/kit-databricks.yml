@@ -53,6 +53,15 @@ jobs:
         working-directory: app
       - name: Rodar com a Loja Fictícia e serviços simulados
         run: node kit-databricks/fonte/teste/testar.mjs ${{ matrix.parte }}/4
+      - name: Compilar o projeto React entregue pelo kit e conferir com o HTML
+        if: matrix.parte == 1
+        shell: pwsh
+        run: |
+          $env:PROJETO = (New-Item -ItemType Directory (Join-Path $env:RUNNER_TEMP 'projeto')).FullName
+          node kit-databricks/fonte/teste/testar.mjs tela
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node kit-databricks/fonte/teste/projeto-react.mjs $env:PROJETO
+          exit $LASTEXITCODE
       - name: Conferir a pasta sem gravação, o JSON grande e a ordem do proxy
         if: matrix.parte == 1
         shell: cmd

@@ -30,10 +30,14 @@ Todas as mudanças relevantes deste projeto são registradas aqui. O versionamen
 
 - O kit também recria o relatório a partir do PBIX: réplica para o Power BI Desktop, versão em HTML em um arquivo só e comparação da tela das duas com o original publicado, por consultas, texto, exportação, filtros, posição e imagem. Nove erros plantados são detectados com serviços simulados; o Power BI real não foi testado.
 
+- O kit entrega também o relatório como projeto React (`projeto-react.zip`), com o mesmo código e os mesmos números da versão em HTML. Um teste compila o projeto e confere que cada página mostra o mesmo que o HTML.
+
 - Power BI as Code P2: tabela nova com linhas digitadas, coluna calculada, relacionamento e visuais de barras, colunas, linhas, tabela, matriz e segmentação, com bloqueios antes da escrita e cenário sintético próprio. Conferido no Desktop em ENV-06.
 
 ### Corrigido e limites
 
+- KIT-006: a comparação com o Databricks e a da tela saíam em páginas separadas, sem dizer quais visuais passaram nas duas. Quando rodam juntas, o kit grava `prova-por-visual.html`, com um resultado por visual, e confirma que as duas usaram os mesmos números do Power BI.
+- PBI-032: resposta da Genie que chega em partes ou por links aparecia como completa, e o indicador somava só a primeira parte. Agora sai como resultado cortado. As outras partes ainda não são buscadas. A regra de acesso entre três crases passa a ser lida com qualquer recuo.
 - PBI-029: linha desconhecida no arquivo do papel, ou filtro escrito como propriedade, deixava o papel sem regra e o grupo dele via todas as linhas. Agora a visão não é gerada. A regra cercada por três crases, que é válida, passa a ser lida.
 - PBI-030: o painel da Genie somava médias, contagens distintas e índices cujo nome não estava em uma lista. Agora só soma quando a conta da consulta permite; na dúvida, mostra a primeira linha. O `genie-selo.json` gerado antes desta versão não traz as medidas que podem ser somadas: gere de novo.
 - PBI-031: fórmula que compara com um texto terminado em espaço é recusada com motivo, em vez de gerar uma comparação que nunca bate. Metric view só com medidas sai sem a seção de campos vazia.

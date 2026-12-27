@@ -200,7 +200,7 @@ test('regra de acesso que não foi lida por inteiro impede a visão, em vez de s
   // Nem a tabela que faltou derruba o plano.
   assert.doesNotThrow(() => view((files) => { files.set(`${folder}/tables/Lojas.tmdl`, '%%%') }))
   // Formas válidas continuam aceitas, inclusive a regra em várias linhas com uma linha em branco no meio.
-  for (const lines of [`\ttablePermission Lojas = ${rule}\n\n\tmember 'pessoa@exemplo.com' = user\n\n\tannotation A = 1\n`, `\ttablePermission Lojas =\n\t\t\t${rule}\n\n\t\t\t|| Lojas[Região] = "Norte"\n`, `\ttablePermission Lojas = \`\`\`\n\t\t\t${rule}\n\n\t\t\t|| Lojas[Região] = "Norte"\n\t\t\t\`\`\`\n`, `\ttablePermission Lojas = ${rule}\n\t\tmetadataPermission: read\n\n\t\tannotation A =\n\t\t\t\tfilterExpression = 1\n\n\tmember 'pessoa@exemplo.com'\n\t\tidentityProvider = AzureAD\n`]) for (const end of ['\n', '\r\n']) {
+  for (const lines of [`\ttablePermission Lojas = ${rule}\n\n\tmember 'pessoa@exemplo.com' = user\n\n\tannotation A = 1\n`, `\ttablePermission Lojas =\n\t\t\t${rule}\n\n\t\t\t|| Lojas[Região] = "Norte"\n`, `\ttablePermission Lojas = \`\`\`\n\t\t\t${rule}\n\n\t\t\t|| Lojas[Região] = "Norte"\n\t\t\t\`\`\`\n`, `\ttablePermission Lojas = \`\`\`\n\t\t${rule}\n\t\t|| Lojas[Região] = "Norte"\n\t\t\`\`\`\n`, `\ttablePermission Lojas = ${rule}\n\t\tmetadataPermission: read\n\n\t\tannotation A =\n\t\t\t\tfilterExpression = 1\n\n\tmember 'pessoa@exemplo.com'\n\t\tidentityProvider = AzureAD\n`]) for (const end of ['\n', '\r\n']) {
     const read = view(written(`${head}${lines}`.replaceAll('\n', end)))
     assert.equal(read.model.unreadSecurity, undefined)
     assert.match(read.view!.sql!, /= 'sul'/)

@@ -63,7 +63,9 @@ A Microsoft só entrega a definição a quem tem leitura **e gravação** no mod
 ## O que sai em `resultados\<data>\<relatorio>\`
 - `replica-power-bi.zip`: a réplica para abrir no Power BI Desktop.
 - `relatorio-em-html.html`: o relatório em um arquivo só, que abre sem internet. **Leva os números dentro dele.**
+- `projeto-react.zip`: o mesmo painel como projeto React, para a equipe continuar. Precisa do Node, que não é usado pelo kit. Usa o mesmo código e os mesmos números da versão em HTML, que é a comparada com o original. **Leva os números em `dados/numeros.json`**, que o `.gitignore` dele deixa fora do Git.
 - `comparacao-visual.html`: original, réplica e HTML lado a lado, com o que está igual, diferente ou sem conferir.
+- `prova-por-visual.html`: um resultado só por visual, quando a conversão e a comparação da tela rodam juntas. O visual é aprovado quando o Databricks é igual ao Power BI, o HTML é igual ao original e as duas comparações viram os mesmos números do Power BI. O HTML lê o Power BI, não o Databricks. Visuais só de texto ficam em `comparacao-visual.html`.
 - `relatorio.html`: medidas, linhagem até a coluna de origem e a comparação de cada visual.
 - `nao-converte.md`: o que não converte, com o motivo.
 - `1` a `5`, em `.sql`: visões, metric views, verificações, linhagem no Unity Catalog e consultas.
@@ -83,6 +85,8 @@ O Power BI é a referência. O SQL roda direto nas tabelas de origem, sem criar 
 ## O que já foi provado
 O caminho completo, com todas as telas, roda com um relatório fictício e serviços simulados. Na comparação da tela, nove erros plantados de propósito são achados no visual certo: valor, cor, tabela, formato, posição, filtro, exportação, consulta e réplica. Nesse teste o "original" é desenhado pelo próprio kit, então ele prova que o kit acha diferenças, e não que o HTML fica igual ao Power BI.
 
+O projeto React foi compilado e mostra, em todas as páginas do relatório fictício, o mesmo texto, a mesma estrutura e as mesmas posições e cores que o HTML.
+
 Ainda falta rodar com Power BI, Fabric, Databricks e Genie de verdade e com o script assinado por uma empresa.
 
 ## Para quem mantém o kit
@@ -90,5 +94,6 @@ Com Node 22 e `npm ci` já feito em `app`, na raiz do repositório:
 
 - `node kit-databricks/fonte/montar.mjs`: empacota as regras do projeto e a versão em HTML em `painel` e sela o kit. Rode depois de mudar `app/server`, `homologar.ps1`, qualquer arquivo de `fonte` (menos `fonte/teste`) ou de `painel`.
 - `node kit-databricks/fonte/teste/testar.mjs`: roda as situações de teste em uma cópia do kit, clicando nas telas como uma pessoa. Aceita nomes de situações ou uma parte delas, como `1/4`.
+- `fonte/teste/projeto-react.mjs`: compila o projeto React entregue pelo kit e confere, página por página, se ele mostra o mesmo que o HTML.
 - `fonte/teste/funcoes.ps1`: confere partes do `homologar.ps1` que as situações não exercitam. Rode no Windows PowerShell.
 - `fonte/teste/spark.py`: só é preciso para regravar as respostas do Databricks simulado, quando uma consulta muda.

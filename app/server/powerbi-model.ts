@@ -273,7 +273,9 @@ function tmdlRole(content: string, node: unknown): unknown {
 }
 
 /** O TMDL aceita a regra cercada por três crases; o leitor externo só entende a forma recuada, que é equivalente. */
-const unfenceRules = (content: string) => content.replace(/^(\s*tablePermission[^\n=]*=)[ \t]*```[ \t]*\r?\n([\s\S]*?)\r?\n[ \t]*```[ \t]*$/gm, '$1\n$2')
+const unfenceRules = (content: string) => content.replace(/^([ \t]*)(tablePermission[^\n=]*=)[ \t]*```[ \t]*\r?\n([\s\S]*?)\r?\n[ \t]*```[ \t]*$/gm,
+  // Entre crases qualquer recuo vale, então o texto ganha o recuo que a forma comum exige.
+  (_all, indent: string, header: string, rule: string) => `${indent}${header}\n${rule.replace(/^(?=[ \t]*\S)/gm, `${indent}\t\t`)}`)
 
 /** Declarações no primeiro nível do arquivo, inclusive dentro de `model`, onde o TMDL também aceita papéis. */
 const declared = (content: string, kind: 'role' | 'relationship') => content.split(/\r?\n/).filter((line) => new RegExp(`^(?:\\t| {1,4})?${kind}\\s+\\S`).test(line)).length
