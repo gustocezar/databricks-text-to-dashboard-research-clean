@@ -2,7 +2,7 @@
 
 **Atualizado em:** 26 de dezembro de 2026
 
-**Base de referência:** `main` em `f241d41`, com os PRs #1 a #26 mesclados
+**Base de referência:** `main` em `2aea589`, com os PRs #1 a #27 mesclados
 
 **Decisão do proprietário (25/12/2026):** a versão madura termina com **um relatório piloto aprovado**, no gate da seção 4. Os outros três relatórios, o uso por várias pessoas (GOV-001) e a campanha Graphify/Whyloom são etapas seguintes e não bloqueiam esse encerramento.
 
@@ -134,4 +134,4 @@ Os itens marcados **depois da versão** não bloqueiam o encerramento.
 
 ## 7. Prompt curto para a próxima LLM
 
-> Leia `AGENTS.md`, `TODO.md` e `docs/ROTEIRO-VALIDACAO-EXTERNA.md`. A `main` está em `f241d41`, com os PRs #1 a #26 mesclados; não refaça o que eles entregaram. A versão madura termina com um relatório piloto em `approved-scope`, conforme a seção 4: original, novo Power BI e React/HTML reconciliados com a origem. Outros relatórios, GOV-001 e a campanha Whyloom ficam para depois. A prova em um Databricks de teste com dados fictícios já passou. O próximo passo é o responsável rodar o kit no computador do trabalho, com um relatório só. Não use relatórios reais, MCP, nuvem ou deploy sem autorização específica, e nunca leve dados ou nomes dos relatórios reais ao Git.
+> Leia `AGENTS.md`, `TODO.md` e `docs/ROTEIRO-VALIDACAO-EXTERNA.md`. A `main` está em `2aea589`, com os PRs #1 a #27 mesclados; não refaça o que eles entregaram. A versão madura termina com um relatório piloto em `approved-scope`, conforme a seção 4: original, novo Power BI e React/HTML reconciliados com a origem. Outros relatórios, GOV-001 e a campanha Whyloom ficam para depois. A prova em um Databricks de teste com dados fictícios já passou. O próximo passo é o responsável rodar o kit no computador do trabalho, com um relatório só. Não use relatórios reais, MCP, nuvem ou deploy sem autorização específica, e nunca leve dados ou nomes dos relatórios reais ao Git.

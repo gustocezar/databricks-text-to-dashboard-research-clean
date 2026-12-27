@@ -65,7 +65,7 @@ A Microsoft só entrega a definição a quem tem leitura **e gravação** no mod
 - `relatorio-em-html.html`: o relatório em um arquivo só, que abre sem internet. **Leva os números dentro dele.**
 - `projeto-react.zip`: o mesmo painel como projeto React, para a equipe continuar. Precisa do Node, que não é usado pelo kit. Usa o mesmo código e os mesmos números da versão em HTML, que é a comparada com o original. **Leva os números em `dados/numeros.json`**, que o `.gitignore` dele deixa fora do Git.
 - `comparacao-visual.html`: original, réplica e HTML lado a lado, com o que está igual, diferente ou sem conferir.
-- `prova-por-visual.html`: um resultado só por visual, quando a conversão e a comparação da tela rodam juntas. O visual é aprovado quando o Databricks é igual ao Power BI, o HTML é igual ao original e as duas comparações viram os mesmos números do Power BI. O HTML lê o Power BI, não o Databricks. Visuais só de texto ficam em `comparacao-visual.html`.
+- `prova-por-visual.html`: um resultado só por visual, quando a conversão e a comparação da tela rodam juntas. O visual é aprovado quando o Databricks é igual ao Power BI, o HTML é igual ao original e as duas comparações viram os mesmos números do Power BI. Na matriz, os totais, os subtotais e os níveis que se abrem também precisam bater. O HTML lê o Power BI, não o Databricks. Visuais só de texto ficam em `comparacao-visual.html`.
 - `relatorio.html`: medidas, linhagem até a coluna de origem e a comparação de cada visual.
 - `nao-converte.md`: o que não converte, com o motivo.
 - `1` a `5`, em `.sql`: visões, metric views, verificações, linhagem no Unity Catalog e consultas.

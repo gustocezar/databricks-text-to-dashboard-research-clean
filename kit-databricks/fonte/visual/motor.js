@@ -24,7 +24,7 @@ export function lerResposta(r) {
   if (tabela && !erro) return { linhas: tabela.rows || [] }
   return { erro: erro?.message || erro?.['pbi.error']?.details?.[0]?.detail?.value || erro?.code || 'a consulta falhou' }
 }
-const colunaResposta = (dax) => { const m = dax.match(/^'((?:[^']|'')+)'\[((?:[^\]]|\]\])+)\]$/); return m ? `${m[1].replaceAll("''", "'")}[${m[2].replaceAll(']]', ']')}]` : dax }
+export const colunaResposta = (dax) => { const m = dax.match(/^'((?:[^']|'')+)'\[((?:[^\]]|\]\])+)\]$/); return m ? `${m[1].replaceAll("''", "'")}[${m[2].replaceAll(']]', ']')}]` : dax }
 const semParametros = (filtros, parametros) => filtros.filter((f) => !f.colunas.every((c) => parametros.includes(colunaResposta(c).replace(/\[[^[]*$/, '')))).map((f) => f.condicao).sort()
 
 /** Linhas de uma consulta como { chaves: [...], valores: [...] }, na ordem de campos do primeiro leitor. */

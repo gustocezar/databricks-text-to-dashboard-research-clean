@@ -1,6 +1,6 @@
 // Segunda janela do kit: desenha o original, a réplica e a versão em HTML, lê e fotografa a tela de cada um, compara e grava o parecer.
 // Os números já vieram do modelo na janela principal. Aqui eles só são pedidos de novo quando algo diverge.
-import { compararConsultas, compararTextos, conferirLinhas, conferirPosicao, conferirSegmentacao, conferirTela, diferencaImagem, fimSoNaTela, lerAnalisador, lerCsv, lerResposta, LIMITES, parecer, res } from './motor.js'
+import { colunaResposta, compararConsultas, compararTextos, conferirLinhas, conferirPosicao, conferirSegmentacao, conferirTela, diferencaImagem, fimSoNaTela, lerAnalisador, lerCsv, lerResposta, LIMITES, parecer, res } from './motor.js'
 import { montarHtml } from './pagina-html.js'
 import { montarRelatorio } from './relatorio.js'
 import lerTextos from './textos.js'
@@ -279,7 +279,9 @@ async function comparar(plano, respostas, original, replica, html, analisador, a
       const estadoHtml = h?.estados?.[v.id]
       caminhos.imagem = !v.oculto && estadoHtml && !['ok', 'vazio', 'nenhuma'].includes(estadoHtml) ? res('falta', 'o HTML ficou sem os dados deste visual') : imgHtml.visuais[v.id]
       if (imgReplica) caminhos.imagemReplica = imgReplica.visuais[v.id]
-      itens.push({ pagina: pagina.nome, paginaId: pagina.id, cenario, id: v.id, titulo: v.titulo, tipo: v.tipo, oculto: v.oculto, comNumeros: Boolean(c || v.pendente), filtros: v.filtros, consultas: c && [c.a.id, ...c.b.map((x) => x.id)], caminhos })
+      itens.push({ pagina: pagina.nome, paginaId: pagina.id, cenario, id: v.id, titulo: v.titulo, tipo: v.tipo, oculto: v.oculto, comNumeros: Boolean(c || v.pendente), filtros: v.filtros, consultas: c && [c.a.id, ...c.b.map((x) => x.id)],
+        // Para a prova por visual: como ler cada nível da matriz, com as medidas na ordem do primeiro leitor.
+        niveis: c && v.tipo === 'pivotTable' ? c.b.map((x) => ({ id: x.id, chaves: x.chaves.map(colunaResposta), medidas: c.a.medidas.map((m) => { const y = x.medidas.find((z) => z.expr === m.expr); return y ? `[${y.nome}]` : null }) })) : undefined, caminhos })
     }
   }
   return { itens, paginas }

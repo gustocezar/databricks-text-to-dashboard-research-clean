@@ -68,6 +68,8 @@ export interface DashboardPresentation {
   slides: PresentationSlide[]
   outliers: OutlierInsight[]
   caveats: string[]
+  /** Avisos curtos que acompanham cada lâmina, na tela e no papel. */
+  notices: string[]
 }
 
 const normalize = (value: string) => value.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR')
@@ -213,6 +215,11 @@ export function createDashboardPresentation(
     dashboard.truncated ? 'O resultado está truncado; a apresentação descreve somente o recorte recebido.' : 'A apresentação descreve somente o recorte retornado, sem reconciliação independente com a fonte.',
     dashboard.source === 'synthetic' ? 'Os dados são sintéticos e servem apenas para demonstração.' : 'Revise números, SQL e semântica antes de uma decisão crítica.',
   ]
+  const notices = [
+    ...(dashboard.source === 'synthetic' ? ['Dados sintéticos'] : []),
+    ...(dashboard.truncated ? ['Resultado cortado: faltam linhas'] : []),
+    ...(dashboard.trace?.seal ? [dashboard.trace.seal.label] : []),
+  ]
   const kpis = dashboard.kpis.slice(0, 4)
   const table = evidenceTable(evidenceChart)
   const sql = dashboard.sql.map((item) => item.query)
@@ -278,6 +285,6 @@ export function createDashboardPresentation(
     title: mode === 'indicador' && indicator ? `${indicator.label} · ${tone === 'destaque' ? 'avanço' : 'risco'}` : dashboard.title,
     subtitle: `${modeInfo.name} · ${dashboard.question}`,
     mode, tone, indicatorLabel: indicator?.label, source: dashboard.source, generatedAt: dashboard.generatedAt,
-    slides, outliers, caveats,
+    slides, outliers, caveats, notices,
   }
 }

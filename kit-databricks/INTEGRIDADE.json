@@ -5,7 +5,7 @@
  },
  {
   "arquivo": "painel/comparar.js",
-  "sha256": "b709cdc8e4ead058d47e88cd2bd8f74bfddcb3e03b753d771d0c1e6ddeaab3f4"
+  "sha256": "f6feb0cfb4aaea5e305979541738220a6928bc0e87a47f95b871932c0850b87b"
  },
  {
   "arquivo": "painel/databricks.html",
@@ -13,7 +13,7 @@
  },
  {
   "arquivo": "painel/databricks.js",
-  "sha256": "a0e0271989218dcd9a7929abf5efe01605dd8faf528fd89ddecd755e61871af1"
+  "sha256": "e64ddf2afa877774120d055571db07466a21eff7b729c51c8c4fbc9b1ab8885d"
  },
  {
   "arquivo": "painel/powerbi-client-LICENSE.txt",

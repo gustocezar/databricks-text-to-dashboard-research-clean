@@ -1901,5 +1901,80 @@
     "regression": ["app/server/databricks-proof.test.ts", "kit-databricks/fonte/teste/testar.mjs: tela-prova e tela-prova-valor"],
     "occurrences": 1,
     "history": [{"date": "2026-12-26", "event": "Critério decidido pelo dono do projeto e junção feita com dados fictícios."}]
+  },
+  {
+    "id": "PBI-033",
+    "title": "Apresentação em PDF perdia os avisos",
+    "status": "validated-local",
+    "areas": [
+      "genie"
+    ],
+    "symptoms": [
+      "O PDF não dizia que o resultado estava cortado, era sintético ou não tinha selo."
+    ],
+    "root_cause": "O estilo de impressão escondia o bloco de limites, que na tela também vinha fechado.",
+    "double_diamond": {
+      "discover": "Revisão externa.",
+      "define": "O aviso precisa acompanhar o número para onde ele for.",
+      "develop": "Aviso curto em cada lâmina e página final de limites na impressão.",
+      "deliver": "Teste em todos os modos e PDF gerado no navegador."
+    },
+    "solution": "Mostrar os avisos críticos em cada lâmina e os limites completos no fim da impressão.",
+    "prevention": [
+      "Conferir o que o estilo de impressão esconde"
+    ],
+    "evidence": [
+      "app/src/lib/presentation-html.ts",
+      "app/shared/dashboard-presentation.ts"
+    ],
+    "regression": [
+      "app/server/dashboard-presentation.test.ts: avisos críticos"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2026-12-27",
+        "event": "Apontado na quinta revisão externa, reproduzido com dados fictícios e corrigido."
+      }
+    ]
+  },
+  {
+    "id": "KIT-007",
+    "title": "Matriz aprovada sem conferir os totais no Databricks",
+    "status": "validated-local",
+    "areas": [
+      "kit",
+      "databricks"
+    ],
+    "symptoms": [
+      "Total de matriz diferente no Databricks não impedia a aprovação do visual."
+    ],
+    "root_cause": "O plano tinha uma consulta por visual, no nível das células, e a matriz mostra também totais e níveis que se abrem.",
+    "double_diamond": {
+      "discover": "A revisão apontou que só a primeira consulta era conferida.",
+      "define": "Total de média ou contagem distinta não se deduz das células.",
+      "develop": "Uma consulta por nível no Power BI e no Databricks, ligada à leitura que o HTML mostra.",
+      "deliver": "Situação do kit com um total errado e as células certas."
+    },
+    "solution": "Aprovar a matriz só com todos os níveis iguais.",
+    "prevention": [
+      "A prova precisa cobrir todo número que o visual pode mostrar"
+    ],
+    "evidence": [
+      "app/server/powerbi-homologation.ts",
+      "app/server/databricks-plan.ts",
+      "app/server/databricks-proof.ts"
+    ],
+    "regression": [
+      "app/server/databricks-proof.test.ts: matriz",
+      "kit-databricks/fonte/teste/testar.mjs: tela-prova-total"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2026-12-27",
+        "event": "Apontado na quinta revisão externa, reproduzido com dados fictícios e corrigido."
+      }
+    ]
   }
 ]

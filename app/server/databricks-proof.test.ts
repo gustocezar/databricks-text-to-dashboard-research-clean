@@ -28,6 +28,19 @@ test('visual só é aprovado com as duas partes iguais e os mesmos números do P
   for (const items of [[item()], []]) { const [proof] = proveVisuals(pending, [], powerbi, items, answer()); assert.equal(proof!.status, 'falta'); assert.match(proof!.reason, /filtro não lido/) }
 })
 
+test('matriz só é aprovada com os totais provados no Databricks e iguais aos do HTML', () => {
+  const total = { ...check('p/a/nivel-0-0'), kind: 'level' as const, visual: 'p/a', columns: [], keys: [] }
+  const matrix = { ...plan, checks: [check('p/a'), total] } as unknown as DatabricksPlan
+  const both = { ...powerbi, results: [...powerbi.results, { id: total.id, columns: 1, rows: [[30]] }] }
+  const run = (verdict: string, shown = 30, levels = [{ id: 't', chaves: [], medidas: ['[m0]'] }]) => proveVisuals(matrix, [...outcome('passed'), { ...outcome(verdict)[0]!, id: total.id }], both,
+    [item({ niveis: levels })], { ...answer(), t: { results: [{ tables: [{ rows: [{ '[m0]': shown }] }] }] } })
+  assert.equal(run('passed').length, 1)
+  assert.equal(run('passed')[0]!.status, 'ok')
+  assert.equal(run('divergent')[0]!.status, 'diverge')
+  assert.match(run('pending')[0]!.reason, /1 de 1 totais/)
+  for (const proof of [run('passed', 31)[0]!, run('passed', 30, [])[0]!]) { assert.equal(proof.status, 'falta'); assert.match(proof.reason, /totais da matriz no HTML/) }
+})
+
 test('a pior situação da tela decide, e textos sem números ficam fora', () => {
   const period = item({ cenario: 'periodo', consultas: ['outra'], parecer: { estado: 'diverge' } })
   assert.equal(status(outcome('passed'), [period, item()]).status, 'diverge')

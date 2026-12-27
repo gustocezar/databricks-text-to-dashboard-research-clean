@@ -1,7 +1,7 @@
 import { compareWithPowerBI, type Cell, type DatabricksPlan, type SourceRun, type ThreeWayOutcome } from './databricks-plan'
 
 /** Um visual, em uma situação da tela, como o kit o grava em `comparacao-visual.json`. */
-export interface ScreenItem { paginaId: string; pagina: string; id: string; titulo?: string; tipo: string; cenario: string; comNumeros: boolean; consultas?: string[]; parecer: { estado: 'ok' | 'diverge' | 'falta' } }
+export interface ScreenItem { paginaId: string; pagina: string; id: string; titulo?: string; tipo: string; cenario: string; comNumeros: boolean; consultas?: string[]; niveis?: { id: string; chaves: string[]; medidas: (string | null)[] }[]; parecer: { estado: 'ok' | 'diverge' | 'falta' } }
 export type ProofStatus = 'ok' | 'diverge' | 'falta'
 export interface VisualProof { id: string; page: string; title: string; status: ProofStatus; source: ProofStatus; screen: ProofStatus; reason: string }
 
@@ -10,30 +10,45 @@ const worst = (items: ProofStatus[]): ProofStatus => items.includes('diverge') ?
 
 /**
  * Junta as duas partes da prova, visual por visual: a origem no Databricks igual ao Power BI, e o HTML igual ao original.
+ * Na matriz, os totais, os subtotais e os níveis que se abrem também precisam estar provados.
  * As partes só valem juntas se as duas viram os mesmos números do Power BI; por isso as duas leituras são comparadas.
  */
 export function proveVisuals(plan: DatabricksPlan, outcomes: ThreeWayOutcome[], powerbi: SourceRun, items: ScreenItem[], answers: Record<string, RawAnswer>): VisualProof[] {
   const visuals = items.filter((item) => item.comNumeros), idOf = (item: ScreenItem) => `${item.paginaId}/${item.id}`
   // No período de teste a consulta é outra; a leitura que serve de elo é a dos filtros salvos.
-  const queryOf = (id: string) => visuals.find((item) => idOf(item) === id && item.cenario !== 'periodo')?.consultas?.[0]
+  const saved = (id: string) => visuals.find((item) => idOf(item) === id && item.cenario !== 'periodo')
+  const rowsOf = (query?: string) => {
+    const result = answers[query ?? '']?.results?.[0], table = result?.tables?.[0]
+    return result?.error || table?.error ? undefined : table?.rows
+  }
   const second: SourceRun = { engine: 'segunda leitura do Power BI', results: plan.checks.flatMap((check) => {
-    const table = answers[queryOf(check.id) ?? '']?.results?.[0]
-    const rows = table?.error || table?.tables?.[0]?.error ? undefined : table?.tables?.[0]?.rows
-    return rows ? [{ id: check.id, columns: check.keys.length + check.values.length, rows: rows.map((row) => Object.values(row)) }] : []
+    const columns = check.keys.length + check.values.length
+    // O serviço corta em 100 mil linhas ou 1 milhão de valores, sem dar erro.
+    const result = (rows: Cell[][]) => [{ id: check.id, columns, rows, truncated: rows.length >= 100_000 || rows.length * columns >= 1_000_000 }]
+    if (check.kind !== 'level') { const rows = rowsOf(saved(check.id)?.consultas?.[0]); return rows ? result(rows.map((row) => Object.values(row))) : [] }
+    // Nos níveis, a leitura é a que o próprio HTML mostra.
+    const wanted = [...check.columns!].sort().join('|'), level = saved(check.visual!)?.niveis?.find((item) => [...item.chaves].sort().join('|') === wanted), rows = rowsOf(level?.id)
+    if (!level || !rows || level.medidas.length !== check.values.length || level.medidas.includes(null)) return []
+    return result(rows.map((row) => [...check.columns!.map((name) => row[name] ?? null), ...level.medidas.map((name) => row[name!] ?? null)]))
   }) }
   const link = new Map(compareWithPowerBI(plan, { powerbi, sql: second }).map((item) => [item.id, item.routes.sql]))
   const ids = new Set([...visuals.map(idOf), ...plan.visuals.map((visual) => visual.id)])
   return [...ids].map((id): VisualProof => {
     const seen = visuals.filter((item) => idOf(item) === id), visual = plan.visuals.find((item) => item.id === id)
     const route = outcomes.find((item) => item.id === id)?.routes.sql, same = link.get(id)
-    const source: ProofStatus = route?.status === 'passed' ? 'ok' : route?.status === 'divergent' ? 'diverge' : 'falta'
+    const state = (verdict?: string): ProofStatus => verdict === 'passed' ? 'ok' : verdict === 'divergent' ? 'diverge' : 'falta'
+    const levels = plan.checks.filter((check) => check.visual === id).map((check) => ({ check, route: outcomes.find((item) => item.id === check.id)?.routes.sql }))
+    const main = state(route?.status), open = levels.filter((item) => state(item.route?.status) !== 'ok')
+    const source = worst([main, ...levels.map((item) => state(item.route?.status))])
     const screen = worst(seen.map((item) => item.parecer.estado))
     const reasons: string[] = []
-    if (source !== 'ok') reasons.push(`Databricks: ${route?.reason ?? (route?.status === 'not-converted' ? 'não convertido' : (visual?.reason ?? 'o kit não montou a consulta deste visual'))}`)
+    if (main !== 'ok') reasons.push(`Databricks: ${route?.reason ?? (route?.status === 'not-converted' ? 'não convertido' : (visual?.reason ?? 'o kit não montou a consulta deste visual'))}`)
+    if (open.length) reasons.push(`Databricks, ${open.length} de ${levels.length} totais e níveis da matriz: ${open[0]!.route?.reason ?? 'não convertido'}`)
     if (screen !== 'ok') reasons.push(!seen.length ? 'HTML: o visual não apareceu na comparação da tela' : screen === 'diverge' ? 'HTML: a comparação da tela achou diferença' : 'HTML: a tela não pôde ser conferida por inteiro')
     // Diferença entre as leituras não acusa o HTML nem o Databricks: só desfaz o elo entre as duas partes.
-    const linked = same?.status === 'passed'
-    if (source === 'ok' && screen === 'ok' && !linked) reasons.push(same?.status === 'divergent' ? 'os números do Power BI mudaram entre as duas comparações; rode de novo' : 'não deu para confirmar que as duas comparações usaram os mesmos números do Power BI')
+    const broken = levels.map((item) => link.get(item.check.id)).filter((item) => item?.status !== 'passed')
+    const linked = same?.status === 'passed' && !broken.length
+    if (source === 'ok' && screen === 'ok' && !linked) reasons.push(same?.status === 'passed' ? 'os totais da matriz no HTML não foram confirmados com os da comparação do Databricks' : same?.status === 'divergent' ? 'os números do Power BI mudaram entre as duas comparações; rode de novo' : 'não deu para confirmar que as duas comparações usaram os mesmos números do Power BI')
     const both = worst([source, screen])
     return { id, page: seen[0]?.pagina ?? '', title: seen[0]?.titulo || visual?.title || seen[0]?.tipo || id, status: both === 'ok' && !linked ? 'falta' : both, source, screen, reason: reasons.join('. ') }
   })
