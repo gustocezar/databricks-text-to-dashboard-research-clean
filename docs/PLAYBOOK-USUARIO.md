@@ -18,6 +18,8 @@ A ferramenta então:
 
 Você não precisa escrever SQL nem montar os gráficos manualmente.
 
+Para explicar o projeto a outras pessoas, abra no navegador a [apresentação de conceitos](../apresentacoes/conceitos-executivo/conceitos-executivo.html). Ela é animada, não usa termos técnicos e funciona sem internet.
+
 ### Se você já tem um relatório no Power BI
 
 Na parte superior da tela, escolha **Importar Power BI** em vez de **Pergunta em texto**. Essa opção serve para analisar um relatório existente e planejar sua reconstrução no Databricks, em React ou em HTML.

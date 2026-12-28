@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1440" height="960" viewBox="0 0 1440 960" fill="none" role="img" aria-labelledby="title description">
   <title id="title">Fluxo animado do Databricks Text-to-Dashboard</title>
-  <desc id="description">Duas jornadas: pergunta em texto até React, HTML e apresentações; e Power BI até assessment, simulação, cópia PBIP e homologação. Identidade, reversibilidade e aceite humano atravessam todo o fluxo.</desc>
+  <desc id="description">Duas jornadas: pergunta em texto até React, HTML e apresentações; e Power BI até leitura, planejamento, conversão, réplica e prova por visual, com o kit do trabalho. Identidade, reversibilidade e aceite humano atravessam todo o fluxo.</desc>
   <defs>
     <linearGradient id="background" x1="80" y1="20" x2="1360" y2="940" gradientUnits="userSpaceOnUse">
       <stop stop-color="#101A33"/>
@@ -188,9 +188,9 @@
       <rect x="864" y="480" width="248" height="150" rx="18" fill="url(#pbiCard)" stroke="#AB96FF" stroke-opacity="0.36"/>
       <rect x="882" y="498" width="98" height="23" rx="11.5" fill="#332958"/>
       <text class="badge" x="894" y="514" fill="#C5B8FF">ORIGINAL INTACTO</text>
-      <text class="card-title" x="882" y="555">Prévias &amp; cópia PBIP</text>
-      <text class="card-copy" x="882" y="583">React · HTML · P0 as Code</text>
-      <text class="card-note" x="882" y="609">Escrita local limitada à fixture P0.</text>
+      <text class="card-title" x="882" y="555">Converter &amp; recriar</text>
+      <text class="card-copy" x="882" y="583">SQL · réplica · HTML · React</text>
+      <text class="card-note" x="882" y="609">Tudo em cópias; nada é publicado.</text>
     </g>
 
     <g class="card">
@@ -198,7 +198,7 @@
       <rect x="1154" y="498" width="70" height="23" rx="11.5" fill="#332958"/>
       <text class="badge" x="1166" y="514" fill="#C5B8FF">EVIDÊNCIA</text>
       <text class="card-title" x="1154" y="555">Homologar &amp; decidir</text>
-      <text class="card-copy" x="1154" y="583">Valores · tempos · cobertura</text>
+      <text class="card-copy" x="1154" y="583">Prova por visual · selo da Genie</text>
       <text class="card-note" x="1154" y="609">Aprovação limitada ao escopo testado.</text>
     </g>
 
@@ -212,13 +212,13 @@
     <circle class="packet" r="4.5" fill="#D0C4FF"><animateMotion begin="-2.4s" dur="3.1s" repeatCount="indefinite" path="M1112 555H1132"/></circle>
   </g>
 
-  <g aria-label="Proteção do Power BI as Code">
-    <path d="M716 630V665H988V692" stroke="#E7B96A" stroke-opacity="0.55" stroke-width="1.5" stroke-dasharray="4 7"/>
+  <g aria-label="Prova em duas partes, feita pelo kit do trabalho">
+    <path d="M988 630V665" stroke="#E7B96A" stroke-opacity="0.55" stroke-width="1.5" stroke-dasharray="4 7"/>
     <rect x="592" y="665" width="520" height="66" rx="16" fill="#2C251A" stroke="#E7B96A" stroke-opacity="0.48"/>
     <circle cx="619" cy="698" r="10" fill="#E7B96A" fill-opacity="0.16" stroke="#E7B96A" stroke-opacity="0.65"/>
     <path d="M615 698L618 701L624 694" stroke="#F6CF8B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-    <text x="641" y="692" fill="#F7D79D" font-size="13" font-weight="750" letter-spacing="1">P0 LOCAL · CÓPIA SINTÉTICA</text>
-    <text x="641" y="714" fill="#C9B99D" font-size="13">Baseline → diff → hashes → idempotência → rollback</text>
+    <text x="641" y="692" fill="#F7D79D" font-size="13" font-weight="750" letter-spacing="1">KIT DO TRABALHO · PROVA EM DUAS PARTES</text>
+    <text x="641" y="714" fill="#C9B99D" font-size="13">Databricks = Power BI · HTML = original</text>
   </g>
 
   <g aria-label="Camada transversal de governança">
