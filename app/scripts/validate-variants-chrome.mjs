@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { formatCell } from '../shared/cell-format.ts'
 
 const appRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const repoRoot = path.dirname(appRoot)
@@ -189,7 +190,10 @@ try {
   assert.ok(payload)
   const exported = JSON.parse(payload)
   assert.equal(exported.modelId, 'analitico')
-  assert.deepEqual(exported.table.rows.map((row) => row.join('')).join(''), baseline.table.replace(/Etapa|Oportunidades/g, ''))
+  // O arquivo guarda o número puro; a tela e o HTML mostram o mesmo número em pt-BR.
+  const { columns, rows } = exported.table
+  const expectedBody = rows.map((row) => row.map((cell, index) => formatCell(cell, columns[index])).join('')).join('')
+  assert.equal(columns.join('') + expectedBody, baseline.table)
   assert.equal(exported.narrative, baseline.narrative)
   assert.equal(exported.kpis.map((kpi) => `${kpi.label}${kpi.value}${kpi.delta}`).join(''), baseline.kpis.join(''))
   assert.ok(exported.generatedAt)
@@ -230,6 +234,7 @@ try {
   assert.equal(offline.model, 'analitico')
   assert.equal(offline.canvases, 3)
   assert.equal(offline.rows, 5)
+  assert.equal(offline.table, expectedBody)
   assert.match(offline.table, /Leads/)
   assert.match(offline.table, /1\.280/)
   assert.match(offline.table, /Fechados/)

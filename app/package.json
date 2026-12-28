@@ -17,7 +17,7 @@
     "test": "node --import tsx --test server/*.test.ts scripts/*.test.mjs",
     "test:offline:chrome": "npm run build:offline && node --import tsx scripts/validate-offline-chrome.mjs",
     "test:offline:real:chrome": "npm run build:offline && node --import tsx scripts/validate-real-offline-chrome.mjs",
-    "test:variants:chrome": "node scripts/validate-variants-chrome.mjs",
+    "test:variants:chrome": "node --import tsx scripts/validate-variants-chrome.mjs",
     "test:variants:real:chrome": "node --import tsx scripts/validate-real-variants-chrome.mjs",
     "test:presentations:chrome": "node scripts/validate-presentations-chrome.mjs",
     "test:genie-trace:chrome": "node scripts/validate-genie-trace-chrome.mjs",

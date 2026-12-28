@@ -2,7 +2,7 @@
 
 Pesquisa, arquitetura e MVP controlado para transformar pedidos em linguagem natural em dashboards React interativos e relatórios HTML autocontidos, usando Databricks Genie, SQL warehouse e Unity Catalog.
 
-**Versão atual:** `0.2.0` · [notas da versão](CHANGELOG.md) · [apresentação em PPTX](apresentacoes/text-to-dashboard-v020/text-to-dashboard-v020.pptx) · [fonte editável](apresentacoes/text-to-dashboard-v020/text-to-dashboard-v020.pptd)
+**Versão atual:** `0.2.0` · [notas da versão](CHANGELOG.md) · [apresentação em PPTX](apresentacoes/text-to-dashboard-v020/text-to-dashboard-v020.pptx) · [módulos e comandos em PPTX](apresentacoes/modulos-e-comandos/modulos-e-comandos.pptx) · [fonte editável](apresentacoes/text-to-dashboard-v020/text-to-dashboard-v020.pptd)
 
 ## Entregáveis principais
 
