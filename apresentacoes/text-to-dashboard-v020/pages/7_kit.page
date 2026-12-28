@@ -78,7 +78,7 @@ elements:
     fontSize: 14
     color: $ink
     lineHeight: 1.2
-    text: <p><span style="font-size:16px;color:$green"><strong>Receber os arquivos</strong></span></p><p style="margin-top:3px"><span style="font-size:14px">Réplica do Power BI, HTML, projeto React, SQL e metric views.</span></p>
+    text: <p><span style="font-size:16px;color:$green"><strong>Receber os arquivos</strong></span></p><p style="margin-top:3px"><span style="font-size:14px">Réplica do Power BI, HTML, projeto React, SQL, metric views e mapa de tabelas.</span></p>
 - elementId: num4
   elementType: text
   bounds: [52, 378, 30, 34]

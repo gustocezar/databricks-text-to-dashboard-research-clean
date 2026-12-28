@@ -18,7 +18,7 @@ A ferramenta então:
 
 Você não precisa escrever SQL nem montar os gráficos manualmente.
 
-Para explicar o projeto a outras pessoas, abra no navegador a [apresentação de conceitos](../apresentacoes/conceitos-executivo/conceitos-executivo.html). Ela é animada, não usa termos técnicos e funciona sem internet.
+Para explicar o projeto a outras pessoas, abra no navegador a [apresentação de conceitos](../apresentacoes/conceitos-executivo/conceitos-executivo.html). Ela é animada, funciona sem internet e mostra, sem termos técnicos, o objetivo, a intenção e o ganho de cada parte.
 
 ### Se você já tem um relatório no Power BI
 
