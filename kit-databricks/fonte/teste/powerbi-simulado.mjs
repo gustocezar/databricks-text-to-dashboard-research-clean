@@ -49,7 +49,7 @@ export function responder(dax, erro = '', reais = []) {
   const filtros = q.filtros.map((f) => f.condicao).sort(), ordem = q.chaves.map((c, i) => [c, i]).sort()
   const r = linhas(combinacoes.map((k) => ({ ...Object.fromEntries(q.chaves.map((c, i) => [nome(c), k[i]])), ...Object.fromEntries(q.medidas.map((m) => [`[${m.nome}]`, valor(m.expr, ordem.map(([, i]) => k[i]), filtros)])) })))
   // Duas consultas para o mesmo visual que discordam: só a segunda escrita recebe o erro.
-  if (erro === 'consulta' && /DEFINE/.test(dax) && !q.chaves.length && /\[Ticket Médio\]/.test(dax)) r.results[0].tables[0].rows[0]['[m0]'] += 1
+  if (erro === 'consulta' && /DEFINE/.test(dax) && !q.chaves.length && q.medidas.length === 1 && /\[Ticket Médio\]/.test(dax)) r.results[0].tables[0].rows[0]['[m0]'] += 1
   return r
 }
 
@@ -57,6 +57,7 @@ const NO_ORIGINAL = {
   valor: `[...document.querySelectorAll('[data-visual="pedidos"] *')].find(e=>!e.children.length&&/^\\d+$/.test(e.textContent)).textContent='999999'`,
   cor: `document.querySelector('[data-visual="receita"]').style.background='#ffe08a'`,
   tabela: `[...document.querySelectorAll('[data-visual="lojas"] td')].find(e=>/^\\d+$/.test(e.textContent)).textContent='1'`,
+  'linha-total': `document.querySelector('[data-visual="lojas"] tr.total td:last-child').textContent='R$ 1,00'`,
   formato: `for(const x of document.querySelectorAll('[data-visual="lojas"] td'))if(/R\\$/.test(x.textContent))x.textContent=x.textContent.replace(/,\\d+$/,'')`,
 }
 const NA_REPLICA = { replica: `document.querySelector('[data-visual="titulo"]').style.background='#ffd0d0'` }

@@ -26,7 +26,7 @@ $raiz = $PSScriptRoot
 
 # Resumo (SHA-256) de INTEGRIDADE.json, que lista o resumo de cada arquivo do kit. Como fica dentro deste script,
 # a assinatura do script protege o kit inteiro. Preenchido por fonte/selar.mjs.
-$selo = 'bc4efb95a6428fa3c8e955c9d5b9f154da22ba966b1effb39cc64939000249ad'
+$selo = '2368c34e0811427078a267827b2bcf153276322b46810b665ed6a6e4a11c3382'
 
 function Parar($texto) { Write-Host ''; Write-Host $texto -ForegroundColor Yellow; exit 1 }
 
@@ -431,11 +431,27 @@ function Send-Sql([string]$sql) {
   $corpo = @{ warehouse_id = "$($dbx.warehouse)"; statement = $sql; wait_timeout = '30s'; on_wait_timeout = 'CONTINUE'; disposition = 'INLINE'; format = 'JSON_ARRAY' } | ConvertTo-Json
   return Invoke-Databricks 'POST' 'sql/statements' $corpo
 }
+# O conteúdo de uma visão nova segue a mesma regra das consultas. Na metric view, só passam as linhas que o kit escreve, e cada fórmula é conferida.
+function Test-Visao([string]$sql) {
+  if ($sql -cnotmatch '(?s)^CREATE VIEW (?<visao>(?:`(?:[^`]|``)+`\.){2}`(?<tipo>base|metricas)_\w+`)\s+(?<resto>.*)$') { return $false }
+  $tipo = $Matches.tipo; $resto = $Matches.resto
+  if ($tipo -ceq 'base') { return $resto -cmatch '(?s)^AS\s+(?<corpo>.*)$' -and (Test-Leitura $Matches.corpo) }
+  if ($resto -cnotmatch '(?s)^WITH METRICS\s+LANGUAGE YAML\s+AS \$\$\n(?<yaml>.*)\n\$\$\s*$') { return $false }
+  $yaml = $Matches.yaml
+  if ($yaml.Contains('$$')) { return $false }
+  foreach ($linha in $yaml -split '\n') {
+    if ($linha -cmatch '^    expr: (?<formula>"(?:[^"\\]|\\.)*")$') {
+      if (-not (Test-Leitura "SELECT $($Matches.formula | ConvertFrom-Json)")) { return $false }
+    } elseif ($linha -cnotmatch '^(?:version: 1\.1|fields:|measures:|  - name: \w+|(?:comment|source|    display_name|    comment): "(?:[^"\\]|\\.)*")$') { return $false }
+  }
+  return $true
+}
 function Send-Criacao([string]$sql) {
   if (-not $podeCriarVisoes) { return [pscustomobject]@{ Codigo = 400; Texto = '{"erro":"A criação de visões não foi escolhida na tela."}' } }
   $alvo = [regex]::Escape("``$($dbx.catalogo)``.``$($dbx.esquema)``.``")
   # Só visões novas, só no esquema indicado e sem trocar nenhuma que já exista.
   if (-not $dbx.catalogo -or -not $dbx.esquema -or $sql -cnotmatch "^CREATE VIEW $alvo(base|metricas)_\w+``\s") { return [pscustomobject]@{ Codigo = 400; Texto = '{"erro":"Só é permitido criar as visões do kit no esquema escolhido na tela."}' } }
+  if (-not (Test-Visao $sql)) { return [pscustomobject]@{ Codigo = 400; Texto = '{"erro":"A visão tem um comando que não é de leitura, e não foi criada."}' } }
   return Send-Sql $sql
 }
 

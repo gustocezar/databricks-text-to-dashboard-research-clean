@@ -201,7 +201,8 @@ export function conferirLinhas(cabecalho, linhas, c, respostas, origem) {
   if (dif.length) return res('diverge', `${dif.length} valor(es) diferentes em ${origem}`, dif)
   if (!achadas) return minhas.length || !deles.length ? res('falta', `não reconheci as linhas de ${origem}`) : res('diverge', `${origem} traz linhas que o modelo não devolveu`)
   if (achadas < minhas.length && deles.length >= minhas.length) return res('diverge', `${minhas.length - achadas} linha(s) do modelo não estão em ${origem}`)
-  if (deles.length > achadas + 1 && c.b.length < 2) return res('diverge', `${origem} traz ${deles.length} linha(s) e o modelo ${minhas.length}`)
+  // O total da tabela é uma consulta a mais, sem categorias; só a matriz exporta outros níveis.
+  if (deles.length > achadas + 1 && c.b.filter((b) => b.chaves.length).length < 2) return res('diverge', `${origem} traz ${deles.length} linha(s) e o modelo ${minhas.length}`)
   // Topo, "mostrar mais" e janelas do Power BI devolvem só as primeiras linhas: o resto não foi visto.
   if (achadas < minhas.length) return res('falta', `só ${achadas} de ${minhas.length} linhas aparecem em ${origem}`)
   if (semLugar) return res('falta', `${semLugar} linha(s) de ${origem} têm um valor que o modelo devolveu vazio, em coluna não reconhecida`)
@@ -262,6 +263,12 @@ export function conferirPosicao(v, achado, folga, origem) {
 }
 
 const emOrdem = (textos) => [...textos].sort((p, q) => Math.abs(p.y + p.a / 2 - q.y - q.a / 2) > 4 ? p.y - q.y : p.x - q.x)
+/** Os números na mesma altura do último texto "Total". Na matriz, "Total" também é nome de coluna, e aí não há números ao lado. */
+function linhaDeTotal(textos) {
+  const meio = (t) => t.y + t.a / 2, rotulo = textos.filter((t) => normal(t.t) === 'total').sort((a, b) => meio(b) - meio(a))[0]
+  const linha = rotulo ? emOrdem(textos.filter((t) => t !== rotulo && Math.abs(meio(t) - meio(rotulo)) <= 4)).filter((t) => numeros(t.t).length) : []
+  return linha.length ? linha : null
+}
 const semSinal = (t) => t.replace(/[\s\u00a0\u202f]+/g, ' ').replace('−', '-').toLowerCase()
 
 /** O texto desenhado pelas duas versões do mesmo visual: números com o mesmo formato e categorias na mesma ordem. */
@@ -279,7 +286,13 @@ export function compararTextos(tipo, original, outra, c, respostas, nome) {
     const o = emOrdem(lista)
     return { categorias: o.map((t) => normal(t.t)).filter((t) => nomes.has(t)), numeros: o.filter((t) => !nomes.has(normal(t.t))).flatMap((t) => numeros(t.t)) }
   }
-  const p = separar(original), q = separar(outra)
+  // A linha de Total fica presa embaixo, e cada versão mostra uma quantidade de linhas: ela é comparada à parte.
+  const [to, tq] = ehTabela(tipo) && !nomes.has('total') ? [linhaDeTotal(original), linhaDeTotal(outra)] : []
+  if (to && !tq) return res('diverge', `${nome} não mostra a linha de Total`, to.map((t) => t.t))
+  if (tq && !to) return { ...res('falta', `só ${nome} mostra a linha de Total`, tq.map((t) => t.t)), parcial: true }
+  const doTotal = (l) => l.flatMap((t) => numeros(t.t)).map((n) => semSinal(n.texto))
+  if (to && JSON.stringify(doTotal(to)) !== JSON.stringify(doTotal(tq))) return res('diverge', 'linha de Total diferente', [`original: ${doTotal(to).join('; ')}`, `${nome}: ${doTotal(tq).join('; ')}`])
+  const p = separar(to ? original.filter((t) => !to.includes(t)) : original), q = separar(tq ? outra.filter((t) => !tq.includes(t)) : outra)
   if (!p.numeros.length && !p.categorias.length) return q.numeros.length ? res('diverge', `o original não mostra número e ${nome} mostra`, q.numeros.map((n) => n.texto)) : res('falta', 'visual sem números nem categorias na tela')
   if (!ehTabela(tipo) && !ehCartao(tipo)) {
     // Gráficos: eixos podem ter divisões diferentes; compara-se a ordem das categorias que aparecem nos dois.

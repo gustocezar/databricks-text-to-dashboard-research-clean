@@ -29,7 +29,7 @@ export interface PowerBICheck {
   values: string[]
   filters: string[]
   contextHash: string
-  /** Matriz: os totais, subtotais e níveis que o usuário pode abrir, cada um com a sua consulta. */
+  /** Matriz: os totais, subtotais e níveis que o usuário pode abrir. Tabela: a linha de Total. Cada um com a sua consulta. */
   levels?: { id: string; keys: string[]; dax: string; reason?: string }[]
 }
 
@@ -43,7 +43,7 @@ export interface PowerBIQueryResult { id: string; columns: number; rows: (string
 export interface PowerBILayoutDifference { where: string; what: string; original: string; replica: string }
 
 interface RawField { role: string; value: unknown }
-interface RawVisual { page: string; id: string; type: string; fields: RawField[]; sources: Map<string, string>; matrix?: { rows: unknown[]; columns: unknown[] } }
+interface RawVisual { page: string; id: string; type: string; fields: RawField[]; sources: Map<string, string>; totals?: { rows: unknown[]; columns: unknown[] } }
 
 const sha256 = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex')
 const AGGREGATE = ['SUM', 'AVERAGE', 'DISTINCTCOUNT', 'MIN', 'MAX', 'COUNTA', 'MEDIAN', 'STDEV.P', 'VAR.P']
@@ -51,6 +51,14 @@ const AGGREGATE = ['SUM', 'AVERAGE', 'DISTINCTCOUNT', 'MIN', 'MAX', 'COUNTA', 'M
 /** Num eixo com vários níveis, só os níveis ativos aparecem antes de o usuário detalhar. */
 function visibleLevels<T extends { active: boolean }>(items: T[]) {
   return items.some((item) => item.active) ? items.filter((item) => item.active) : items
+}
+
+/** O que o visual soma por conta própria: os níveis da matriz e a linha de Total da tabela, que vem ligada no Power BI. */
+function totalsOf(visual: Json, all: (role: string) => unknown[]): RawVisual['totals'] {
+  if (visual.visualType === 'pivotTable') return { rows: all('Rows'), columns: all('Columns') }
+  if (visual.visualType !== 'tableEx') return undefined
+  const off = asArray(asRecord(visual.objects).total).some((item) => text(asRecord(asRecord(asRecord(asRecord(asRecord(item).properties).totals).expr).Literal).Value) === 'false')
+  return off ? undefined : { rows: [], columns: [] }
 }
 
 function readRaw(parts: Part[]): { visuals: RawVisual[]; ignored: Set<string> } {
@@ -69,7 +77,7 @@ function readRaw(parts: Part[]): { visuals: RawVisual[]; ignored: Set<string> } 
       const state = asRecord(asRecord(visual.query).queryState)
       const all = (role: string) => asArray(asRecord(state[role]).projections).map((item) => asRecord(item).field)
       visuals.push({
-        page: visualPath[1]!, id: text(root.name, visualPath[2]), type: text(visual.visualType, 'unknown'), sources: new Map(), matrix: visual.visualType === 'pivotTable' ? { rows: all('Rows'), columns: all('Columns') } : undefined,
+        page: visualPath[1]!, id: text(root.name, visualPath[2]), type: text(visual.visualType, 'unknown'), sources: new Map(), totals: totalsOf(visual, all),
         fields: Object.entries(state).flatMap(([role, value]) => visibleLevels(asArray(asRecord(value).projections).map((item) => ({ role, value: asRecord(item).field, active: asRecord(item).active === true })))),
       })
     } else if (!pbir && (/(?:^|\/)Report\/Layout$/i.test(part.path) || /\.Report\/report\.json$/i.test(part.path))) {
@@ -83,7 +91,7 @@ function readRaw(parts: Part[]): { visuals: RawVisual[]; ignored: Set<string> } 
           const selects = new Map(asArray(query.Select).map(asRecord).map((item) => [text(item.Name), item]))
           const all = (role: string) => asArray(asRecord(visual.projections)[role]).map((item) => selects.get(text(asRecord(item).queryRef)))
           visuals.push({
-            page: id, id: text(config.name) || text(container.id, `visual-${index + 1}`), type: text(visual.visualType, 'unknown'), sources: querySources(query.From), matrix: visual.visualType === 'pivotTable' ? { rows: all('Rows'), columns: all('Columns') } : undefined,
+            page: id, id: text(config.name) || text(container.id, `visual-${index + 1}`), type: text(visual.visualType, 'unknown'), sources: querySources(query.From), totals: totalsOf(visual, all),
             fields: Object.entries(asRecord(visual.projections)).flatMap(([role, value]) => visibleLevels(asArray(value).map(asRecord).map((item) => ({ role, value: selects.get(text(item.queryRef)), active: item.active === true })))),
           })
         }
@@ -104,8 +112,8 @@ function contextFor(filters: PowerBIFilter[], visual: { page: string; id: string
 const contextHash = (filters: PowerBIFilter[]) => sha256(filters.map((filter) => filter.translated ? filter.dax.join(' ') : filter.description).sort())
 
 /** Totais e subtotais não são a soma das linhas quando a medida é média, contagem distinta ou índice: cada nível é uma pergunta própria. */
-function matrixLevels(visual: RawVisual, main: string[], query: (columns: string[]) => string): NonNullable<PowerBICheck['levels']> {
-  const { rows, columns } = visual.matrix!, levels: NonNullable<PowerBICheck['levels']> = [], seen = new Set([[...main].sort().join()])
+function totalLevels(visual: RawVisual, main: string[], query: (columns: string[]) => string): NonNullable<PowerBICheck['levels']> {
+  const { rows, columns } = visual.totals!, levels: NonNullable<PowerBICheck['levels']> = [], seen = new Set([[...main].sort().join()])
   for (let row = 0; row <= rows.length; row++) for (let column = 0; column <= columns.length; column++) {
     const id = `${row}-${column}`
     const fields = [...rows.slice(0, row), ...columns.slice(0, column)].map((value) => JSON.stringify(value ?? null).includes('"Schema":"extension"') ? null : fieldReference(value, visual.sources))
@@ -147,9 +155,10 @@ export function planPowerBIChecks({ spec, parts }: PowerBISource): PowerBICheckP
     }
     if (!values.size && new Set(fields.map((field) => field!.table)).size > 1) { pend('lista colunas de tabelas diferentes sem nenhuma medida'); continue }
     const query = (columns: string[]) => `EVALUATE\nSUMMARIZECOLUMNS(\n  ${[...columns, ...context.flatMap((filter) => filter.dax), ...[...values.keys()].map((expression, index) => `"v${index + 1}", ${expression}`)].join(',\n  ')}\n)${columns.length ? `\nORDER BY ${columns.join(', ')}` : ''}`
+    const levels = visual.totals && values.size ? totalLevels(visual, [...keys.keys()], query) : []
     plan.checks.push({
       id, page: visual.page, visual: visual.id, title, keys: [...keys.values()], values: [...values.values()], filters: context.map((filter) => filter.description), contextHash: contextHash(context),
-      dax: query([...keys.keys()]), ...(visual.matrix && values.size ? { levels: matrixLevels(visual, [...keys.keys()], query) } : {}),
+      dax: query([...keys.keys()]), ...(levels.length ? { levels } : {}),
     })
   }
   return plan

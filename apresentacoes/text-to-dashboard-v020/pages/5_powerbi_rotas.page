@@ -1,0 +1,98 @@
+pageType: content
+background: {type: solid, color: $paper}
+notes: A aba Importar Power BI analisa e planeja. A conversão com comparação de números fica no kit do trabalho.
+elements:
+- elementId: header
+  elementType: text
+  bounds: [52, 28, 700, 16]
+  content:
+    fontFamily: Arial
+    fontSize: 10
+    color: $muted
+    lineHeight: 1.2
+    bold: true
+    letterSpacing: 1.1
+    text: <p>IMPORTAR POWER BI</p>
+- elementId: title
+  elementType: text
+  bounds: [52, 52, 856, 44]
+  content:
+    fontFamily: Arial
+    fontSize: 27
+    color: $ink
+    lineHeight: 1.2
+    text: <p>O aplicativo lê o arquivo e compara sete destinos</p>
+- elementId: intro
+  elementType: text
+  bounds: [52, 104, 856, 22]
+  content:
+    fontFamily: Arial
+    fontSize: 14
+    color: $ink
+    lineHeight: 1.2
+    text: <p>Entram PBIX, PBIT ou PBIP. Saem o inventário, a cobertura e um projeto editável para o Power BI Desktop.</p>
+- elementId: routes
+  elementType: table
+  bounds: [52, 140, 856, 310]
+  columnWidths: [0.34, 0.26, 0.4]
+  rowHeights: [0.097, 0.129, 0.129, 0.129, 0.129, 0.129, 0.129, 0.129]
+  style:
+    cellStyle: {fontFamily: Arial, fontSize: 14, color: $ink, align: [left, middle]}
+    firstRowStyle: {fill: {type: solid, color: $green}, color: $white, bold: true}
+    bodyStyles:
+    - {fill: {type: solid, color: $white}}
+    - {fill: {type: solid, color: $pale}}
+  rows:
+  - - {text: Destino}
+    - {text: No aplicativo}
+    - {text: Melhor uso}
+  - - {text: Manter Power BI + Databricks SQL, bold: true, color: $green}
+    - {text: Plano}
+    - {text: 'Conservar fórmulas, visuais e interações'}
+  - - {text: AI/BI + metric views, bold: true, color: $green}
+    - {text: Plano}
+    - {text: Painel nativo do Databricks}
+  - - {text: AI/BI publicado ou incorporado, bold: true, color: $green}
+    - {text: Plano}
+    - {text: Entregar por link ou portal}
+  - - {text: React + servidor próprio, bold: true, color: $green}
+    - {text: Prévia sem dados reais}
+    - {text: Personalizar marca e navegação}
+  - - {text: HTML em um arquivo, bold: true, color: $green}
+    - {text: Prévia sem dados reais}
+    - {text: Revisar a estrutura sem internet}
+  - - {text: Genie + vocabulário do Power BI, bold: true, color: $green}
+    - {text: Plano}
+    - {text: Perguntar com os termos do modelo}
+  - - {text: Transição por partes, bold: true, color: $green}
+    - {text: Plano}
+    - {text: Conviver até o aceite de cada parte}
+- elementId: callout
+  elementType: text
+  bounds: [52, 464, 856, 30]
+  content:
+    fontFamily: Arial
+    fontSize: 14
+    color: $red
+    lineHeight: 1.2
+    bold: true
+    text: <p>Para converter com números de verdade, use o kit do trabalho, nas próximas páginas.</p>
+- elementId: footer
+  elementType: text
+  bounds: [52, 506, 780, 16]
+  content:
+    fontFamily: Arial
+    fontSize: 10
+    color: $muted
+    lineHeight: 1.2
+    text: <p>Link online do Power BI ainda depende de login Microsoft, não implementado.</p>
+- elementId: page
+  elementType: text
+  bounds: [848, 506, 60, 16]
+  content:
+    fontFamily: Arial
+    fontSize: 10
+    color: $muted
+    lineHeight: 1.2
+    align: [right, top]
+    text: <p>05 / 11</p>

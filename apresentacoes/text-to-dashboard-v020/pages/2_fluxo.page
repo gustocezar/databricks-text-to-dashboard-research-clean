@@ -1,128 +1,225 @@
 pageType: content
-background: {type: solid, color: "$paper"}
-notes: O desenho preserva escolha humana e identidade do usuário. Teams é uma entrada por cartão e link, não uma superfície que executa React ou HTML na mensagem.
+background: {type: solid, color: $paper}
+notes: O desenho preserva a escolha humana e a identidade do usuário. O Teams é uma entrada por cartão e link; não executa React nem HTML na mensagem.
 elements:
-  - elementId: header
-    elementType: text
-    bounds: [52, 28, 500, 16]
-    content: {style: "$small", bold: true, letterSpacing: 1.1, wrap: false, text: "01 · ARQUITETURA E IDENTIDADE"}
-  - elementId: title
-    elementType: text
-    bounds: [52, 58, 850, 65]
-    content: {style: "$title", text: "A experiência é simples na tela; a fronteira de confiança permanece no BFF"}
-  - elementId: title-rule
-    elementType: shape
-    bounds: [52, 127, 856, 1]
-    shapeName: rect
-    fill: {type: solid, color: "$line"}
-  - elementId: interface-label
-    elementType: text
-    bounds: [52, 146, 340, 18]
-    content: {fontFamily: Arial, fontSize: 10, bold: true, letterSpacing: 1, color: "$muted", wrap: false, text: "INTERFACE · ESCOLHA HUMANA"}
-  - elementId: backend-label
-    elementType: text
-    bounds: [475, 146, 400, 18]
-    content: {fontFamily: Arial, fontSize: 10, bold: true, letterSpacing: 1, color: "$muted", wrap: false, text: "BFF + DATABRICKS · IDENTIDADE E DADOS"}
-  - elementId: n1
-    elementType: text
-    bounds: [52, 191, 108, 62]
-    content: {style: "$body", bold: true, text: "<p>Pergunta em texto livre</p><p style=\"margin-top:6px\"><span style=\"font-size:11px; color:$muted\">App ou Teams + link</span></p>"}
-  - elementId: a1
-    elementType: line
-    bounds: [165, 214, 28, 1]
-    viewBox: [28, 1]
-    points: "0,0 28,0"
-    curve: sharp
-    arrow: [null, stealth]
-    border: {width: 1.5, color: "$orange"}
-  - elementId: n2
-    elementType: text
-    bounds: [198, 191, 105, 62]
-    content: {style: "$body", bold: true, text: "<p>Três modelos sugeridos</p><p style=\"margin-top:6px\"><span style=\"font-size:11px; color:$muted\">Seis layouts na biblioteca</span></p>"}
-  - elementId: a2
-    elementType: line
-    bounds: [308, 214, 28, 1]
-    viewBox: [28, 1]
-    points: "0,0 28,0"
-    curve: sharp
-    arrow: [null, stealth]
-    border: {width: 1.5, color: "$orange"}
-  - elementId: n3
-    elementType: text
-    bounds: [341, 191, 102, 62]
-    content: {style: "$body", bold: true, text: "<p>Escolha do usuário</p><p style=\"margin-top:6px\"><span style=\"font-size:11px; color:$muted\">Revisão antes de gerar</span></p>"}
-  - elementId: a3
-    elementType: line
-    bounds: [448, 214, 28, 1]
-    viewBox: [28, 1]
-    points: "0,0 28,0"
-    curve: sharp
-    arrow: [null, stealth]
-    border: {width: 1.5, color: "$orange"}
-  - elementId: n4
-    elementType: text
-    bounds: [481, 183, 130, 82]
-    content: {style: "$body", bold: true, text: "<p>React + BFF ou Apps</p><p style=\"margin-top:6px\"><span style=\"font-size:11px; color:$muted\">OAuth/OBO · sessão · allowlists</span></p>"}
-  - elementId: a4
-    elementType: line
-    bounds: [616, 214, 28, 1]
-    viewBox: [28, 1]
-    points: "0,0 28,0"
-    curve: sharp
-    arrow: [null, stealth]
-    border: {width: 1.5, color: "$orange"}
-  - elementId: n5
-    elementType: text
-    bounds: [649, 183, 112, 82]
-    content: {style: "$body", bold: true, text: "<p>Genie Space / Agent</p><p style=\"margin-top:6px\"><span style=\"font-size:11px; color:$muted\">SQL + narrativa + dados</span></p>"}
-  - elementId: a5
-    elementType: line
-    bounds: [766, 214, 28, 1]
-    viewBox: [28, 1]
-    points: "0,0 28,0"
-    curve: sharp
-    arrow: [null, stealth]
-    border: {width: 1.5, color: "$orange"}
-  - elementId: n6
-    elementType: text
-    bounds: [799, 183, 109, 82]
-    content: {style: "$body", bold: true, text: "<p>DashboardSpec</p><p style=\"margin-top:6px\"><span style=\"font-size:11px; color:$muted\">Normalização validada</span></p>"}
-  - elementId: governance
-    elementType: text
-    bounds: [481, 291, 427, 46]
-    content:
-      style: "$body"
-      color: "$green"
-      text: |
-        <p><strong>SQL warehouse + Unity Catalog</strong></p><p style="margin-top:5px"><span style="font-size:12px; color:$muted">A identidade do usuário chega ao Genie; tokens e client secret não chegam ao navegador.</span></p>
-  - elementId: down
-    elementType: line
-    bounds: [850, 272, 1, 66]
-    viewBox: [1, 66]
-    points: "0,0 0,66"
-    curve: sharp
-    arrow: [null, stealth]
-    border: {width: 1.5, color: "$green"}
-  - elementId: output-rule
-    elementType: shape
-    bounds: [52, 363, 856, 1]
-    shapeName: rect
-    fill: {type: solid, color: "$line"}
-  - elementId: react
-    elementType: text
-    bounds: [120, 390, 285, 66]
-    content:
-      style: "$body"
-      text: |
-        <p><span style="font-size:20px; color:$green"><strong>React interativo</strong></span></p><p style="margin-top:7px">KPIs · gráficos · tabela · SQL · narrativa</p><p style="margin-top:4px"><span style="font-size:11px; color:$muted">Dados vivos com autenticação e permissões</span></p>
-  - elementId: html
-    elementType: text
-    bounds: [545, 390, 315, 66]
-    content:
-      style: "$body"
-      text: |
-        <p><span style="font-size:20px; color:$orange"><strong>HTML autocontido</strong></span></p><p style="margin-top:7px">Gráficos · filtros · pesquisa · offline</p><p style="margin-top:4px"><span style="font-size:11px; color:$muted">Snapshot copiável; sem revogação ou atualização</span></p>
-  - elementId: footer
-    elementType: text
-    bounds: [52, 510, 850, 13]
-    content: {style: "$small", wrap: false, text: "Fonte: arquitetura implementada em app/ · O caminho real usa Genie; a demonstração usa dados sintéticos.                         02 / 10"}
+- elementId: header
+  elementType: text
+  bounds: [52, 28, 700, 16]
+  content:
+    fontFamily: Arial
+    fontSize: 10
+    color: $muted
+    lineHeight: 1.2
+    bold: true
+    letterSpacing: 1.1
+    text: <p>PERGUNTA EM TEXTO</p>
+- elementId: title
+  elementType: text
+  bounds: [52, 52, 856, 44]
+  content:
+    fontFamily: Arial
+    fontSize: 27
+    color: $ink
+    lineHeight: 1.2
+    text: <p>A tela é simples; a segurança fica no servidor</p>
+- elementId: interface-label
+  elementType: text
+  bounds: [52, 122, 340, 18]
+  content:
+    fontFamily: Arial
+    fontSize: 10
+    color: $muted
+    lineHeight: 1.2
+    bold: true
+    letterSpacing: 1
+    text: <p>O QUE A PESSOA FAZ</p>
+- elementId: backend-label
+  elementType: text
+  bounds: [480, 122, 400, 18]
+  content:
+    fontFamily: Arial
+    fontSize: 10
+    color: $muted
+    lineHeight: 1.2
+    bold: true
+    letterSpacing: 1
+    text: <p>O QUE O SERVIDOR E O DATABRICKS FAZEM</p>
+- elementId: n0-fundo
+  elementType: shape
+  bounds: [52, 150, 112, 92]
+  shapeName: rect
+  fill: {type: solid, color: $pale}
+- elementId: n0
+  elementType: text
+  bounds: [62, 160, 96, 76]
+  content:
+    fontFamily: Arial
+    fontSize: 14
+    color: $ink
+    lineHeight: 1.2
+    text: <p><span style="font-size:14px"><strong>Pergunta</strong></span></p><p style="margin-top:5px"><span style="font-size:12px;color:$muted">App ou link do Teams</span></p>
+- elementId: a0
+  elementType: line
+  bounds: [168, 196, 24, 1]
+  viewBox: [24, 1]
+  points: 0,0 24,0
+  curve: sharp
+  arrow: [null, stealth]
+  border: {width: 1.5, color: $orange}
+- elementId: n1-fundo
+  elementType: shape
+  bounds: [196, 150, 112, 92]
+  shapeName: rect
+  fill: {type: solid, color: $pale}
+- elementId: n1
+  elementType: text
+  bounds: [206, 160, 96, 76]
+  content:
+    fontFamily: Arial
+    fontSize: 14
+    color: $ink
+    lineHeight: 1.2
+    text: <p><span style="font-size:14px"><strong>Três modelos</strong></span></p><p style="margin-top:5px"><span style="font-size:12px;color:$muted">Sugeridos entre seis</span></p>
+- elementId: a1
+  elementType: line
+  bounds: [312, 196, 24, 1]
+  viewBox: [24, 1]
+  points: 0,0 24,0
+  curve: sharp
+  arrow: [null, stealth]
+  border: {width: 1.5, color: $orange}
+- elementId: n2-fundo
+  elementType: shape
+  bounds: [340, 150, 112, 92]
+  shapeName: rect
+  fill: {type: solid, color: $pale}
+- elementId: n2
+  elementType: text
+  bounds: [350, 160, 96, 76]
+  content:
+    fontFamily: Arial
+    fontSize: 14
+    color: $ink
+    lineHeight: 1.2
+    text: <p><span style="font-size:14px"><strong>Escolha</strong></span></p><p style="margin-top:5px"><span style="font-size:12px;color:$muted">Revisão antes de gerar</span></p>
+- elementId: a2
+  elementType: line
+  bounds: [456, 196, 24, 1]
+  viewBox: [24, 1]
+  points: 0,0 24,0
+  curve: sharp
+  arrow: [null, stealth]
+  border: {width: 1.5, color: $orange}
+- elementId: n3-fundo
+  elementType: shape
+  bounds: [484, 150, 128, 92]
+  shapeName: rect
+  fill: {type: solid, color: $pale}
+- elementId: n3
+  elementType: text
+  bounds: [494, 160, 112, 76]
+  content:
+    fontFamily: Arial
+    fontSize: 14
+    color: $ink
+    lineHeight: 1.2
+    text: <p><span style="font-size:14px"><strong>Servidor</strong></span></p><p style="margin-top:5px"><span style="font-size:12px;color:$muted">Login da pessoa e tokens protegidos</span></p>
+- elementId: a3
+  elementType: line
+  bounds: [616, 196, 24, 1]
+  viewBox: [24, 1]
+  points: 0,0 24,0
+  curve: sharp
+  arrow: [null, stealth]
+  border: {width: 1.5, color: $orange}
+- elementId: n4-fundo
+  elementType: shape
+  bounds: [644, 150, 112, 92]
+  shapeName: rect
+  fill: {type: solid, color: $pale}
+- elementId: n4
+  elementType: text
+  bounds: [654, 160, 96, 76]
+  content:
+    fontFamily: Arial
+    fontSize: 14
+    color: $ink
+    lineHeight: 1.2
+    text: <p><span style="font-size:14px"><strong>Genie</strong></span></p><p style="margin-top:5px"><span style="font-size:12px;color:$muted">SQL, texto e dados</span></p>
+- elementId: a4
+  elementType: line
+  bounds: [760, 196, 24, 1]
+  viewBox: [24, 1]
+  points: 0,0 24,0
+  curve: sharp
+  arrow: [null, stealth]
+  border: {width: 1.5, color: $orange}
+- elementId: n5-fundo
+  elementType: shape
+  bounds: [788, 150, 120, 92]
+  shapeName: rect
+  fill: {type: solid, color: $pale}
+- elementId: n5
+  elementType: text
+  bounds: [798, 160, 104, 76]
+  content:
+    fontFamily: Arial
+    fontSize: 14
+    color: $ink
+    lineHeight: 1.2
+    text: <p><span style="font-size:14px"><strong>Resultado</strong></span></p><p style="margin-top:5px"><span style="font-size:12px;color:$muted">Validado e normalizado</span></p>
+- elementId: governance
+  elementType: text
+  bounds: [484, 256, 424, 52]
+  content:
+    fontFamily: Arial
+    fontSize: 14
+    color: $ink
+    lineHeight: 1.2
+    text: <p><span style="font-size:14px;color:$green"><strong>Unity Catalog decide o que cada pessoa vê</strong></span></p><p style="margin-top:5px"><span style="font-size:12px;color:$muted">Tokens e segredos não chegam ao navegador.</span></p>
+- elementId: saida1
+  elementType: text
+  bounds: [52, 346, 268, 110]
+  content:
+    fontFamily: Arial
+    fontSize: 14
+    color: $ink
+    lineHeight: 1.2
+    text: <p><span style="font-size:19px;color:$green"><strong>React interativo</strong></span></p><p style="margin-top:5px"><span style="font-size:14px">Indicadores, gráficos, tabela e SQL</span></p><p style="margin-top:5px"><span style="font-size:12px;color:$muted">Dados vivos, com login e permissões</span></p>
+- elementId: saida2
+  elementType: text
+  bounds: [346, 346, 268, 110]
+  content:
+    fontFamily: Arial
+    fontSize: 14
+    color: $ink
+    lineHeight: 1.2
+    text: <p><span style="font-size:19px;color:$green"><strong>HTML em um arquivo</strong></span></p><p style="margin-top:5px"><span style="font-size:14px">Gráficos, filtros e pesquisa sem internet</span></p><p style="margin-top:5px"><span style="font-size:12px;color:$muted">Cópia que não atualiza nem pode ser revogada</span></p>
+- elementId: saida3
+  elementType: text
+  bounds: [640, 346, 268, 110]
+  content:
+    fontFamily: Arial
+    fontSize: 14
+    color: $ink
+    lineHeight: 1.2
+    text: <p><span style="font-size:19px;color:$green"><strong>Apresentação</strong></span></p><p style="margin-top:5px"><span style="font-size:14px">Cinco narrativas, em HTML ou PDF</span></p><p style="margin-top:5px"><span style="font-size:12px;color:$muted">Mesmos números, sem nova consulta</span></p>
+- elementId: footer
+  elementType: text
+  bounds: [52, 506, 780, 16]
+  content:
+    fontFamily: Arial
+    fontSize: 10
+    color: $muted
+    lineHeight: 1.2
+    text: <p>A demonstração usa dados sintéticos; o caminho real usa a Genie.</p>
+- elementId: page
+  elementType: text
+  bounds: [848, 506, 60, 16]
+  content:
+    fontFamily: Arial
+    fontSize: 10
+    color: $muted
+    lineHeight: 1.2
+    align: [right, top]
+    text: <p>02 / 11</p>

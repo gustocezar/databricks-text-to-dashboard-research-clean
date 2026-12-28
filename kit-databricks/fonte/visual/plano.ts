@@ -5,7 +5,7 @@ import { unzipSync } from 'fflate'
 import { comparePowerBILayouts, loadPowerBISource, planPowerBIChecks } from '@app/server/powerbi-homologation'
 import { buildPowerBIProject, zipPowerBIProject } from '@app/server/powerbi-project'
 import { canonico } from './dax-canonico.js'
-import { chaveSelecao, colunasOrdenaveis, consultaParametro, consultaVisual, CONSULTAS_MODELO, ehPeriodo, ehSegmentacao, idConsulta, selecoesIniciais } from './react/dax.js'
+import { chaveSelecao, colunasOrdenaveis, consultaParametro, consultaVisual, CONSULTAS_MODELO, ehPeriodo, ehSegmentacao, idConsulta, selecoesIniciais, temTotal } from './react/dax.js'
 
 type Json = Record<string, any>
 type Arquivos = Record<string, Uint8Array>
@@ -42,9 +42,9 @@ function comBotao(rel: Json, pagina: Json, visuais: Json[]) {
   return saida
 }
 
-/** Na matriz, cada nível de linha e de coluna é uma consulta. `abertos`: só o que a tela mostra ao abrir. */
+/** Na matriz, cada nível de linha e de coluna é uma consulta; na tabela, a linha de Total. `abertos`: só o que a tela mostra ao abrir. */
 function niveis(v: Json, abertos = false): [number | null, number][] {
-  if (v.tipo !== 'pivotTable') return [[null, 1]]
+  if (v.tipo !== 'pivotTable') return temTotal(v) ? [[null, 1], [0, 0]] : [[null, 1]]
   const ate = (campos: unknown[] | undefined) => Array.from({ length: Math.min(campos?.length ?? 0, abertos ? 1 : 99) + 1 }, (_, i) => i)
   return ate(v.papeis?.Rows).flatMap((l) => ate(v.papeis?.Columns).map((c): [number, number] => [l, c]))
 }

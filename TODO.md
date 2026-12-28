@@ -1,8 +1,8 @@
 # TODO — continuação por outra LLM
 
-**Atualizado em:** 26 de dezembro de 2026
+**Atualizado em:** 28 de dezembro de 2026
 
-**Base de referência:** `main` em `2aea589`, com os PRs #1 a #27 mesclados
+**Base de referência:** `main` em `fa31f89`, com os PRs #1 a #28 mesclados
 
 **Decisão do proprietário (25/12/2026):** a versão madura termina com **um relatório piloto aprovado**, no gate da seção 4. Os outros três relatórios, o uso por várias pessoas (GOV-001) e a campanha Graphify/Whyloom são etapas seguintes e não bloqueiam esse encerramento.
 
@@ -19,8 +19,8 @@ O código é a fonte definitiva. Documentos antigos preservam histórico; não r
 
 ## 2. Baseline confirmada
 
-- `main` em `634f547`: workflows `testar` e `dry-run-e-contratos` aprovados. O PR **#24** registra 290 testes aprovados e 1 pulado, com lint e build sem erro.
-- Entregue desde o PR #11: Dockerfile (#12), achados AUD-05/10/11/12 (#13), gerador Power BI ampliado (#14), recriação a partir do PBIX e conversão para o Databricks (#15 e #16), kit para o computador do trabalho (#17 a #19) e correções dos pareceres externos (#20, #21 e #23), critério de encerramento (#22) e prova no Databricks de teste com ajustes da Genie (#24).
+- `main` em `fa31f89`: verificações do PR **#28** aprovadas, inclusive no Windows, com 301 testes aprovados e 1 pulado, lint e build sem erro.
+- Entregue desde o PR #11: Dockerfile (#12), achados AUD-05/10/11/12 (#13), gerador Power BI ampliado (#14), recriação a partir do PBIX e conversão para o Databricks (#15 e #16), kit para o computador do trabalho (#17 a #19) e correções dos pareceres externos (#20, #21 e #23), critério de encerramento (#22) prova no Databricks de teste com ajustes da Genie (#24), documentos (#25) e correções das revisões seguintes, com prova por visual e projeto React (#26 a #28).
 - Tudo isso foi provado com dados fictícios. Em 26/12/2026 o SQL, a metric view e a Genie também passaram em um Databricks real de teste (Free Edition). Power BI publicado e dados reais continuam `not-run`.
 
 **Histórico dos primeiros PRs:**
@@ -134,4 +134,4 @@ Os itens marcados **depois da versão** não bloqueiam o encerramento.
 
 ## 7. Prompt curto para a próxima LLM
 
-> Leia `AGENTS.md`, `TODO.md` e `docs/ROTEIRO-VALIDACAO-EXTERNA.md`. A `main` está em `2aea589`, com os PRs #1 a #27 mesclados; não refaça o que eles entregaram. A versão madura termina com um relatório piloto em `approved-scope`, conforme a seção 4: original, novo Power BI e React/HTML reconciliados com a origem. Outros relatórios, GOV-001 e a campanha Whyloom ficam para depois. A prova em um Databricks de teste com dados fictícios já passou. O próximo passo é o responsável rodar o kit no computador do trabalho, com um relatório só. Não use relatórios reais, MCP, nuvem ou deploy sem autorização específica, e nunca leve dados ou nomes dos relatórios reais ao Git.
+> Leia `AGENTS.md`, `TODO.md` e `docs/ROTEIRO-VALIDACAO-EXTERNA.md`. A `main` está em `fa31f89`, com os PRs #1 a #28 mesclados; não refaça o que eles entregaram. A versão madura termina com um relatório piloto em `approved-scope`, conforme a seção 4: original, novo Power BI e React/HTML reconciliados com a origem. Outros relatórios, GOV-001 e a campanha Whyloom ficam para depois. A prova em um Databricks de teste com dados fictícios já passou. O próximo passo é o responsável rodar o kit no computador do trabalho, com um relatório só. Não use relatórios reais, MCP, nuvem ou deploy sem autorização específica, e nunca leve dados ou nomes dos relatórios reais ao Git.

@@ -711,7 +711,8 @@ export class DatabricksConverter {
   metricView(base: string, version: '1.1' | '0.1' = '1.1'): string | null {
     const measures = this.measures.filter((measure) => measure.status === 'converted' && measure.base === base)
     if (!measures.length) return null
-    const text = (value: string) => JSON.stringify(value)
+    // Dois cifrões seguidos fechariam o texto da visão antes da hora.
+    const text = (value: string) => JSON.stringify(value).replaceAll('$$', '$\\u0024')
     const rich = version === '1.1', dimensions = this.dimensions(base)
     const lines = [
       `version: ${rich ? '1.1' : '"0.1"'}`, ...(rich ? [`comment: ${text(`Medidas do Power BI convertidas a partir da tabela ${base}. Só entram as que têm tradução.`)}`] : []),

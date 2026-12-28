@@ -25323,7 +25323,7 @@ var DatabricksConverter = class {
   metricView(base, version2 = "1.1") {
     const measures = this.measures.filter((measure) => measure.status === "converted" && measure.base === base);
     if (!measures.length) return null;
-    const text3 = (value) => JSON.stringify(value);
+    const text3 = (value) => JSON.stringify(value).replaceAll("$$", "$\\u0024");
     const rich = version2 === "1.1", dimensions = this.dimensions(base);
     const lines = [
       `version: ${rich ? "1.1" : '"0.1"'}`,
@@ -25834,7 +25834,7 @@ function planDatabricks(spec, visuals, target) {
     ...convert(check2.dax)
   }, ...(check2.levels ?? []).map((level) => {
     const { sql, reason } = level.reason ? { sql: void 0, reason: level.reason } : convert(level.dax);
-    return { id: `${check2.id}/nivel-${level.id}`, title: `${check2.title} (${level.keys.length ? `por ${level.keys.map((key2) => label(key2)[2]).join(" e ")}` : level.reason ? `nível ${level.id}` : "total geral"})`, kind: "level", visual: check2.id, columns: level.keys, dax: level.dax, filters: check2.filters, keys: level.keys.map(column2), values: valuesOf(check2.values), sql, reason, metricViewReason: "total ou nível de matriz: conferido só em SQL" };
+    return { id: `${check2.id}/nivel-${level.id}`, title: `${check2.title} (${level.keys.length ? `por ${level.keys.map((key2) => label(key2)[2]).join(" e ")}` : level.reason ? `nível ${level.id}` : "total geral"})`, kind: "level", visual: check2.id, columns: level.keys, dax: level.dax, filters: check2.filters, keys: level.keys.map(column2), values: valuesOf(check2.values), sql, reason, metricViewReason: "total de tabela ou nível de matriz: conferido só em SQL" };
   })]);
   const usable = blocked ? [] : measures.filter((measure) => measure.status !== "not-converted");
   const dimensions = bases.flatMap((base) => converter2.dimensions(base).map((item) => ({ base, id: item.id, table: item.table, column: item.column, hidden: item.hidden })));
@@ -25975,11 +25975,11 @@ function proveVisuals(plan, outcomes, powerbi, items, answers) {
     const screen = worst(seen.map((item) => item.parecer.estado));
     const reasons = [];
     if (main !== "ok") reasons.push(`Databricks: ${route?.reason ?? (route?.status === "not-converted" ? "não convertido" : visual2?.reason ?? "o kit não montou a consulta deste visual")}`);
-    if (open2.length) reasons.push(`Databricks, ${open2.length} de ${levels.length} totais e níveis da matriz: ${open2[0].route?.reason ?? "não convertido"}`);
+    if (open2.length) reasons.push(`Databricks, ${open2.length} de ${levels.length} totais e níveis do visual: ${open2[0].route?.reason ?? "não convertido"}`);
     if (screen !== "ok") reasons.push(!seen.length ? "HTML: o visual não apareceu na comparação da tela" : screen === "diverge" ? "HTML: a comparação da tela achou diferença" : "HTML: a tela não pôde ser conferida por inteiro");
     const broken = levels.map((item) => link.get(item.check.id)).filter((item) => item?.status !== "passed");
     const linked = same2?.status === "passed" && !broken.length;
-    if (source === "ok" && screen === "ok" && !linked) reasons.push(same2?.status === "passed" ? "os totais da matriz no HTML não foram confirmados com os da comparação do Databricks" : same2?.status === "divergent" ? "os números do Power BI mudaram entre as duas comparações; rode de novo" : "não deu para confirmar que as duas comparações usaram os mesmos números do Power BI");
+    if (source === "ok" && screen === "ok" && !linked) reasons.push(same2?.status === "passed" ? "os totais no HTML não foram confirmados com os da comparação do Databricks" : same2?.status === "divergent" ? "os números do Power BI mudaram entre as duas comparações; rode de novo" : "não deu para confirmar que as duas comparações usaram os mesmos números do Power BI");
     const both = worst([source, screen]);
     return { id: id2, page: seen[0]?.pagina ?? "", title: seen[0]?.titulo || visual2?.title || seen[0]?.tipo || id2, status: both === "ok" && !linked ? "falta" : both, source, screen, reason: reasons.join(". ") };
   });
@@ -29854,6 +29854,12 @@ var AGGREGATE = ["SUM", "AVERAGE", "DISTINCTCOUNT", "MIN", "MAX", "COUNTA", "MED
 function visibleLevels(items) {
   return items.some((item) => item.active) ? items.filter((item) => item.active) : items;
 }
+function totalsOf(visual2, all) {
+  if (visual2.visualType === "pivotTable") return { rows: all("Rows"), columns: all("Columns") };
+  if (visual2.visualType !== "tableEx") return void 0;
+  const off = asArray(asRecord(visual2.objects).total).some((item) => text(asRecord(asRecord(asRecord(asRecord(asRecord(item).properties).totals).expr).Literal).Value) === "false");
+  return off ? void 0 : { rows: [], columns: [] };
+}
 function readRaw(parts) {
   const visuals = [];
   const ignored = /* @__PURE__ */ new Set();
@@ -29873,7 +29879,7 @@ function readRaw(parts) {
         id: text(root.name, visualPath[2]),
         type: text(visual2.visualType, "unknown"),
         sources: /* @__PURE__ */ new Map(),
-        matrix: visual2.visualType === "pivotTable" ? { rows: all("Rows"), columns: all("Columns") } : void 0,
+        totals: totalsOf(visual2, all),
         fields: Object.entries(state).flatMap(([role, value]) => visibleLevels(asArray(asRecord(value).projections).map((item) => ({ role, value: asRecord(item).field, active: asRecord(item).active === true }))))
       });
     } else if (!pbir && (/(?:^|\/)Report\/Layout$/i.test(part.path) || /\.Report\/report\.json$/i.test(part.path))) {
@@ -29891,7 +29897,7 @@ function readRaw(parts) {
             id: text(config2.name) || text(container.id, `visual-${index + 1}`),
             type: text(visual2.visualType, "unknown"),
             sources: querySources(query.From),
-            matrix: visual2.visualType === "pivotTable" ? { rows: all("Rows"), columns: all("Columns") } : void 0,
+            totals: totalsOf(visual2, all),
             fields: Object.entries(asRecord(visual2.projections)).flatMap(([role, value]) => visibleLevels(asArray(value).map(asRecord).map((item) => ({ role, value: selects.get(text(item.queryRef)), active: item.active === true }))))
           });
         }
@@ -29904,8 +29910,8 @@ function contextFor(filters, visual2, ignored) {
   return filters.filter((filter) => filter.scope === "report" || filter.page === visual2.page && (filter.scope === "page" || filter.scope === "visual" && filter.visual === visual2.id || filter.scope === "slicer" && filter.visual !== visual2.id && !ignored.has(`${visual2.page}/${filter.visual}/${visual2.id}`)));
 }
 var contextHash = (filters) => sha2564(filters.map((filter) => filter.translated ? filter.dax.join(" ") : filter.description).sort());
-function matrixLevels(visual2, main, query) {
-  const { rows, columns } = visual2.matrix, levels = [], seen = /* @__PURE__ */ new Set([[...main].sort().join()]);
+function totalLevels(visual2, main, query) {
+  const { rows, columns } = visual2.totals, levels = [], seen = /* @__PURE__ */ new Set([[...main].sort().join()]);
   for (let row = 0; row <= rows.length; row++) for (let column2 = 0; column2 <= columns.length; column2++) {
     const id2 = `${row}-${column2}`;
     const fields = [...rows.slice(0, row), ...columns.slice(0, column2)].map((value) => JSON.stringify(value ?? null).includes('"Schema":"extension"') ? null : fieldReference(value, visual2.sources));
@@ -29963,6 +29969,7 @@ SUMMARIZECOLUMNS(
   ${[...columns, ...context.flatMap((filter) => filter.dax), ...[...values.keys()].map((expression2, index) => `"v${index + 1}", ${expression2}`)].join(",\n  ")}
 )${columns.length ? `
 ORDER BY ${columns.join(", ")}` : ""}`;
+    const levels = visual2.totals && values.size ? totalLevels(visual2, [...keys.keys()], query) : [];
     plan.checks.push({
       id: id2,
       page: visual2.page,
@@ -29973,7 +29980,7 @@ ORDER BY ${columns.join(", ")}` : ""}`;
       filters: context.map((filter) => filter.description),
       contextHash: contextHash(context),
       dax: query([...keys.keys()]),
-      ...visual2.matrix && values.size ? { levels: matrixLevels(visual2, [...keys.keys()], query) } : {}
+      ...levels.length ? { levels } : {}
     });
   }
   return plan;
@@ -31019,6 +31026,7 @@ function medidasDosEstilos(o) {
   andar(o);
   return achadas;
 }
+var temTotal = (v) => v.tipo === "tableEx" && v.o?.total?.base?.totals !== false;
 function consultaVisual(rel, pagina2, v, selecoes, nivel = null, camposDeColuna = 1) {
   if (!v.papeis || !Object.keys(v.papeis).length || v.parametroDe || v.impedido) return null;
   const papeis = papeisAtivos(rel, pagina2, v, selecoes);
@@ -31034,6 +31042,8 @@ function consultaVisual(rel, pagina2, v, selecoes, nivel = null, camposDeColuna 
   const unicos = (lista2) => [...new Map(lista2.map((c) => [chaveCampo(c), c])).values()];
   colunas = unicos(colunas);
   medidas = unicos(medidas);
+  const linhasDoTotal = v.tipo === "tableEx" && nivel === 0 ? colunas.splice(0) : null;
+  if (linhasDoTotal && (!linhasDoTotal.length || !medidas.length)) return null;
   if (!colunas.length && !medidas.length) return null;
   const filtros = [...v.filtros];
   for (const s of pagina2.visuais) {
@@ -31057,6 +31067,16 @@ function consultaVisual(rel, pagina2, v, selecoes, nivel = null, camposDeColuna 
   for (const f of filtros.filter((x) => x.topN)) {
     const n = `__f${nomes.length + 1}`;
     defs.push(`VAR ${n} = TOPN(${f.topN}, SUMMARIZECOLUMNS(${[nomeColuna(f.coluna), ...nomes, `"ordem", ${nomeMedida(f.por)}`].join(", ")}), [ordem], ${f.direcao})`);
+    nomes.push(n);
+  }
+  if (linhasDoTotal && medidasFiltro.length) {
+    const colunasFiltro = medidasFiltro.map((f, i) => `"f${i}", ${nomeMedida(f.campo)}`);
+    let ficam = `SUMMARIZECOLUMNS(${[...linhasDoTotal.map(nomeColuna), ...nomes, ...colunasFiltro].join(", ")})`;
+    medidasFiltro.splice(0).forEach((f, i) => {
+      ficam = `FILTER(${ficam}, ${f.predicado.replaceAll(nomeMedida(f.campo), `[f${i}]`)})`;
+    });
+    const n = `__f${nomes.length + 1}`;
+    defs.push(`VAR ${n} = ${ficam}`);
     nomes.push(n);
   }
   if (ehPeriodo(v)) {
@@ -31143,7 +31163,7 @@ function comBotao(rel, pagina2, visuais) {
   return saida;
 }
 function niveis(v, abertos = false) {
-  if (v.tipo !== "pivotTable") return [[null, 1]];
+  if (v.tipo !== "pivotTable") return temTotal(v) ? [[null, 1], [0, 0]] : [[null, 1]];
   const ate = (campos) => Array.from({ length: Math.min(campos?.length ?? 0, abertos ? 1 : 99) + 1 }, (_, i) => i);
   return ate(v.papeis?.Rows).flatMap((l) => ate(v.papeis?.Columns).map((c) => [l, c]));
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useContextoLocal } from '../contexto.js'
-import { chaveCampo, consultaVisual } from '../dax.js'
+import { chaveCampo, consultaVisual, temTotal } from '../dax.js'
 import { useConsulta } from '../dados.js'
 import { compararCategoria, formatar, rotuloCategoria } from '../formato.js'
 import { FONTE, px } from '../estilos.js'
@@ -72,13 +72,17 @@ function Nivel({ nivel, caminho, ...comum }) {
   })
 }
 
-function Simples({ v, papeis, r }) {
-  const { rel } = useContextoLocal()
+function Simples({ v, papeis, r, selecoes }) {
+  const { rel, pagina } = useContextoLocal()
+  // O total é uma pergunta própria ao modelo: média e contagem distinta não se somam.
+  const total = useConsulta(temTotal(v) ? consultaVisual(rel, pagina, v, selecoes, 0, 0) : null).linhas[0]
   const e = estilos(v, rel), cols = papeis.Values
   const ord = v.ordem || cols[0], s = v.ordem?.direcao === 'DESC' ? -1 : 1
   const linhas = [...r.linhas].sort((a, b) => s * compararCategoria(a.de(ord), b.de(ord), ord))
   return <div className="rolagem" tabIndex={0} aria-label="Tabela"><table style={{ fontFamily: FONTE }}>
     <thead><tr>{cols.map((c) => <th key={c.ref} style={{ ...e.cab, ...e.borda, width: larguraDe(v, c), minWidth: larguraDe(v, c), padding: e.pad }}>{c.nome}</th>)}</tr></thead>
-    <tbody>{linhas.map((l, i) => <tr key={i} style={{ background: e.fundo(i), color: e.cor(i) }}>{cols.map((c) => <td key={c.ref} style={{ ...e.valor, ...e.borda, padding: e.pad, textAlign: typeof l.de(c) === 'number' ? 'right' : 'left', whiteSpace: 'normal' }}>{formatar(c, l.de(c))}</td>)}</tr>)}</tbody>
+    <tbody>{linhas.map((l, i) => <tr key={i} style={{ background: e.fundo(i), color: e.cor(i) }}>{cols.map((c) => <td key={c.ref} style={{ ...e.valor, ...e.borda, padding: e.pad, textAlign: typeof l.de(c) === 'number' ? 'right' : 'left', whiteSpace: 'normal' }}>{formatar(c, l.de(c))}</td>)}</tr>)}
+      {r.estado === 'ok' && total && <tr className="total">{cols.map((c, i) => <td key={c.ref} style={{ ...e.valor, ...e.borda, padding: e.pad, textAlign: c.tipo === 'coluna' ? 'left' : 'right' }}>{c.tipo !== 'coluna' ? formatar(c, total.de(c)) : i ? '' : 'Total'}</td>)}</tr>}
+    </tbody>
   </table>{r.estado !== 'ok' && <SemDados r={r} />}</div>
 }

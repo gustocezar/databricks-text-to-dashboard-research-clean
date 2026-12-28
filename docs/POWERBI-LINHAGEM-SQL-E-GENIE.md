@@ -15,7 +15,7 @@ npm run powerbi:comparar   -- --plano conversao/plano.json --powerbi powerbi.jso
 - `--original` aceita PBIX, PBIT, ZIP ou a pasta de um PBIP. Um relatório ligado a modelo publicado não traz fórmulas nem origem: é preciso a definição do modelo (TMDL ou BIM).
 - `powerbi:databricks` só grava arquivos. Quem revisa e executa no Databricks é uma pessoa.
 - `powerbi:consultar` roda no Windows, com o relatório aberto no Power BI Desktop.
-- Os arquivos de resultado têm `engine` (onde rodou) e `results`, com `id`, `columns`, `rows` e, para a Genie, `sql`. Ainda não há comando que busque esses resultados no Databricks.
+- Os arquivos de resultado têm `engine` (onde rodou) e `results`, com `id`, `columns`, `rows` e, para a Genie, `sql`. Nenhum comando busca esses resultados no Databricks; quem faz isso é o [kit do trabalho](../kit-databricks/LEIA-ME.md).
 - `--grupos` recebe `{ "papeis": { "Papel no Power BI": "grupo_no_databricks" }, "acessoTotal": "grupo" }`.
 
 ## O que é gerado
@@ -29,6 +29,8 @@ npm run powerbi:comparar   -- --plano conversao/plano.json --powerbi powerbi.jso
 | `5-consultas-de-conferencia.sql` | A mesma consulta de cada visual, em SQL |
 | `genie-selo.json` | O que o aplicativo precisa para dar o selo; sai do `powerbi:comparar` |
 | `genie-espaco.json` | Corpo para criar o espaço da Genie; sai do `powerbi:comparar` e só leva consultas que passaram |
+
+Cada visual vira uma consulta. O Total de uma tabela e os totais, subtotais e níveis fechados de uma matriz viram consultas próprias, conferidas só em SQL.
 
 ## Situação de cada medida
 
@@ -58,7 +60,7 @@ O selo vem do SQL devolvido, não do texto da resposta.
 2. **Medidas homologadas, recorte novo:** usa só medidas conferidas, em outra combinação de campos ou filtros. Também vale para o exemplo ensinado à Genie com o filtro trocado.
 3. **Fora do que foi homologado:** todo o resto, inclusive o que o leitor não reconhece.
 
-Para mostrar o selo no aplicativo, aponte `GENIE_CERTIFICATION_FILE` para o `genie-selo.json`. Ele aparece no topo do resultado, em cada consulta e no HTML exportado; na apresentação, entra nos limites. Sem o arquivo, nenhum selo aparece; com um arquivo inválido, o servidor não sobe.
+Para mostrar o selo no aplicativo, aponte `GENIE_CERTIFICATION_FILE` para o `genie-selo.json`. Ele aparece no topo do resultado, em cada consulta e no HTML exportado; na apresentação, em cada lâmina, na tela e no PDF. Sem o arquivo, nenhum selo aparece; com um arquivo inválido, o servidor não sobe.
 
 - Com várias consultas, a resposta recebe o selo da menos confiável. Só texto, SQL ausente ou mais de três consultas ficam fora do homologado.
 - Se o resultado veio cortado, uma consulta homologada passa a "Medidas homologadas, resultado cortado".

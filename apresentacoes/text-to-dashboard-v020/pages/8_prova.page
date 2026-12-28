@@ -1,0 +1,76 @@
+pageType: content
+background: {type: solid, color: $paper}
+notes: O teste com a Loja Fictícia aprova 12 dos 13 visuais com números. O treemap fica como não conferido porque o HTML ainda não o desenha. Na versão de 28/12/2026, o Total das tabelas também é conferido.
+elements:
+- elementId: header
+  elementType: text
+  bounds: [52, 28, 700, 16]
+  content:
+    fontFamily: Arial
+    fontSize: 10
+    color: $muted
+    lineHeight: 1.2
+    bold: true
+    letterSpacing: 1.1
+    text: <p>RESULTADO DO KIT</p>
+- elementId: title
+  elementType: text
+  bounds: [52, 52, 856, 44]
+  content:
+    fontFamily: Arial
+    fontSize: 27
+    color: $ink
+    lineHeight: 1.2
+    text: <p>O resultado sai visual por visual, com totais conferidos</p>
+- elementId: prova
+  elementType: image
+  bounds: [52, 116, 500, 350]
+  src: media/kit-prova-por-visual.png
+  alt: 'Página de resultado: 12 de 13 visuais com números aprovados, nenhum diferente e um não conferido'
+  fit: {mode: cover}
+  border: {width: 1, color: $line}
+- elementId: tabela
+  elementType: image
+  bounds: [580, 116, 328, 89]
+  src: media/kit-html-tabela-total.png
+  alt: Tabela Resultado por loja com duas lojas e a linha Total
+  fit: {mode: cover}
+  border: {width: 1, color: $line}
+  crop: {bottom: 0.005}
+- elementId: destaque
+  elementType: text
+  bounds: [580, 236, 328, 180]
+  content:
+    fontFamily: Arial
+    fontSize: 14
+    color: $ink
+    lineHeight: 1.2
+    text: <p><span style="font-size:24px;color:$green"><strong>12 de 13 aprovados</strong></span></p><p style="margin-top:5px"><span style="font-size:14px">O visual que falta é um treemap, que o HTML ainda não desenha.</span></p><p style="margin-top:5px"><span style="font-size:14px">O Total das tabelas e os subtotais das matrizes também precisam bater.</span></p>
+- elementId: caption
+  elementType: text
+  bounds: [52, 474, 856, 20]
+  content:
+    fontFamily: Arial
+    fontSize: 12
+    color: $muted
+    lineHeight: 1.2
+    text: <p>Teste com a Loja Fictícia e serviços simulados.</p>
+- elementId: footer
+  elementType: text
+  bounds: [52, 506, 780, 16]
+  content:
+    fontFamily: Arial
+    fontSize: 10
+    color: $muted
+    lineHeight: 1.2
+    text: '<p>Arquivo entregue: prova-por-visual.html.</p>'
+- elementId: page
+  elementType: text
+  bounds: [848, 506, 60, 16]
+  content:
+    fontFamily: Arial
+    fontSize: 10
+    color: $muted
+    lineHeight: 1.2
+    align: [right, top]
+    text: <p>08 / 11</p>

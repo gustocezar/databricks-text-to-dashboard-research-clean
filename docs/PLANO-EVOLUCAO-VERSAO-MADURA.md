@@ -8,7 +8,7 @@
 
 > Este plano consolida as pendências atuais e aponta para os roteiros detalhados. Ele não substitui as evidências históricas nem altera seus resultados. O projeto continua sendo um MVP controlado até que os gates aplicáveis sejam executados e aprovados.
 
-> **Decisão do proprietário (25/12/2026):** a versão madura termina com **um relatório piloto** em `approved-scope`. A seção 6 separa o que esse encerramento exige do que vem depois. As ondas 2 e 4 e a migração dos outros três relatórios continuam planejadas, mas não bloqueiam a versão. A `main` está em `634f547`; a lista de trabalho atual está em `TODO.md`.
+> **Decisão do proprietário (25/12/2026):** a versão madura termina com **um relatório piloto** em `approved-scope`. A seção 6 separa o que esse encerramento exige do que vem depois. As ondas 2 e 4 e a migração dos outros três relatórios continuam planejadas, mas não bloqueiam a versão. A base atual e a lista de trabalho estão em `TODO.md`.
 
 ## 1. Consolidação Git até o PR #11
 
@@ -49,7 +49,7 @@ Nenhum desses itens deve ser apresentado como cobertura universal de Genie, DAX,
 | P0 | Aceite P1 real | Executar os casos da matriz P1 que o piloto usa; os demais ficam para depois | `not-run`/`blocked` por caso | Casos obrigatórios aprovados; bloqueios explícitos; nenhum teste simulado promovido a real |
 | P0 | CI da release | Confirmar workflows de app e experimentos no commit integrado | `passed` no merge `c7ed1b0` | Jobs concluídos com comandos corretos, sem falhas ocultas ou recursos criados |
 | Depois da versão | GOV-001 | Store real, duas réplicas, reinício, revogação, três identidades e auditoria | `validated-local` com simulação | Provedor/topologia aprovados e matriz real completa, sem fallback inseguro |
-| P0 | PBI-005 | Adaptadores governados de origem/destino e reconciliação real no recorte | `validated-local` somente comparador | Aquisição independente, mesma baseline/contexto e números reconciliados sem cópia |
+| P0 | PBI-005 | Adaptadores governados de origem/destino e reconciliação real no recorte | Comparador e kit provados com dados fictícios; relatório real `not-run` | Aquisição independente, mesma baseline/contexto e números reconciliados sem cópia |
 | P1 | Power BI as Code | Completar o que o piloto exigir (filtros, temas e interações novos) | P0 e P2 integrados nos PRs #8 e #14 | Windows e Desktop aprovados com dados sintéticos; falta o relatório do piloto |
 | P0 | Piloto Power BI | Decisões semânticas, arquitetura e homologação de um relatório | `pending` | `approved-scope`; original preservado |
 | Depois da versão | Outros três relatórios | Repetir o ciclo do piloto em cada um | `pending` | Escopos homologados ou exclusões formais; originais preservados |

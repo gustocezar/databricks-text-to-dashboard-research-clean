@@ -10,7 +10,7 @@ const worst = (items: ProofStatus[]): ProofStatus => items.includes('diverge') ?
 
 /**
  * Junta as duas partes da prova, visual por visual: a origem no Databricks igual ao Power BI, e o HTML igual ao original.
- * Na matriz, os totais, os subtotais e os níveis que se abrem também precisam estar provados.
+ * O total da tabela e, na matriz, os totais, os subtotais e os níveis que se abrem também precisam estar provados.
  * As partes só valem juntas se as duas viram os mesmos números do Power BI; por isso as duas leituras são comparadas.
  */
 export function proveVisuals(plan: DatabricksPlan, outcomes: ThreeWayOutcome[], powerbi: SourceRun, items: ScreenItem[], answers: Record<string, RawAnswer>): VisualProof[] {
@@ -43,12 +43,12 @@ export function proveVisuals(plan: DatabricksPlan, outcomes: ThreeWayOutcome[], 
     const screen = worst(seen.map((item) => item.parecer.estado))
     const reasons: string[] = []
     if (main !== 'ok') reasons.push(`Databricks: ${route?.reason ?? (route?.status === 'not-converted' ? 'não convertido' : (visual?.reason ?? 'o kit não montou a consulta deste visual'))}`)
-    if (open.length) reasons.push(`Databricks, ${open.length} de ${levels.length} totais e níveis da matriz: ${open[0]!.route?.reason ?? 'não convertido'}`)
+    if (open.length) reasons.push(`Databricks, ${open.length} de ${levels.length} totais e níveis do visual: ${open[0]!.route?.reason ?? 'não convertido'}`)
     if (screen !== 'ok') reasons.push(!seen.length ? 'HTML: o visual não apareceu na comparação da tela' : screen === 'diverge' ? 'HTML: a comparação da tela achou diferença' : 'HTML: a tela não pôde ser conferida por inteiro')
     // Diferença entre as leituras não acusa o HTML nem o Databricks: só desfaz o elo entre as duas partes.
     const broken = levels.map((item) => link.get(item.check.id)).filter((item) => item?.status !== 'passed')
     const linked = same?.status === 'passed' && !broken.length
-    if (source === 'ok' && screen === 'ok' && !linked) reasons.push(same?.status === 'passed' ? 'os totais da matriz no HTML não foram confirmados com os da comparação do Databricks' : same?.status === 'divergent' ? 'os números do Power BI mudaram entre as duas comparações; rode de novo' : 'não deu para confirmar que as duas comparações usaram os mesmos números do Power BI')
+    if (source === 'ok' && screen === 'ok' && !linked) reasons.push(same?.status === 'passed' ? 'os totais no HTML não foram confirmados com os da comparação do Databricks' : same?.status === 'divergent' ? 'os números do Power BI mudaram entre as duas comparações; rode de novo' : 'não deu para confirmar que as duas comparações usaram os mesmos números do Power BI')
     const both = worst([source, screen])
     return { id, page: seen[0]?.pagina ?? '', title: seen[0]?.titulo || visual?.title || seen[0]?.tipo || id, status: both === 'ok' && !linked ? 'falta' : both, source, screen, reason: reasons.join('. ') }
   })

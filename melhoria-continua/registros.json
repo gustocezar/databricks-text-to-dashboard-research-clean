@@ -1976,5 +1976,83 @@
         "event": "Apontado na quinta revisão externa, reproduzido com dados fictícios e corrigido."
       }
     ]
+  },
+  {
+    "id": "KIT-008",
+    "title": "Tabela do HTML saía sem a linha de Total",
+    "status": "validated-local",
+    "areas": [
+      "kit",
+      "databricks"
+    ],
+    "symptoms": [
+      "A tabela do original mostra o Total, e o HTML não; o número do Total no original seria acusado como inexistente no modelo."
+    ],
+    "root_cause": "O kit só tratava totais na matriz. Na tabela, a linha de Total vem ligada no Power BI e não era desenhada nem consultada.",
+    "double_diamond": {
+      "discover": "A revisão apontou o Total da tabela fora da prova por visual.",
+      "define": "O Total de média ou contagem distinta não se deduz das linhas.",
+      "develop": "Uma consulta própria para o Total, desenhada no HTML e conferida no Power BI, no Databricks e na tela.",
+      "deliver": "Situação do kit com só o Total errado e testes da comparação."
+    },
+    "solution": "Desenhar o Total e exigir que ele bata nas três comparações.",
+    "prevention": [
+      "Conferir no simulado o que o Power BI liga por padrão em cada tipo de visual"
+    ],
+    "evidence": [
+      "app/server/powerbi-homologation.ts",
+      "kit-databricks/fonte/visual/react/visuais/Tabela.jsx",
+      "kit-databricks/fonte/visual/motor.js"
+    ],
+    "regression": [
+      "app/scripts/kit-visual.test.mjs: linha de Total",
+      "app/server/databricks.test.ts: linha de Total",
+      "kit-databricks/fonte/teste/testar.mjs: tela-linha-total"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2026-12-28",
+        "event": "Apontado na sexta revisão externa, reproduzido com dados fictícios e corrigido."
+      }
+    ]
+  },
+  {
+    "id": "KIT-009",
+    "title": "Conteúdo da visão criada pelo kit não era conferido",
+    "status": "validated-local",
+    "areas": [
+      "kit",
+      "databricks"
+    ],
+    "symptoms": [
+      "A criação de visões olhava só o começo do comando."
+    ],
+    "root_cause": "A regra de só leitura valia para as consultas, e a criação conferia apenas o nome e o esquema da visão.",
+    "double_diamond": {
+      "discover": "A revisão comparou as duas travas.",
+      "define": "A consulta escrita dentro do Power BI entra no corpo da visão.",
+      "develop": "A mesma regra de leitura no corpo da visão base e em cada fórmula da metric view.",
+      "deliver": "Testes da função no PowerShell e a situação que cria as visões."
+    },
+    "solution": "Recusar visão com comando, função externa ou linha que o kit não escreve.",
+    "prevention": [
+      "Toda porta que envia SQL passa pela mesma trava"
+    ],
+    "evidence": [
+      "kit-databricks/homologar.ps1",
+      "app/server/databricks-sql.ts"
+    ],
+    "regression": [
+      "kit-databricks/fonte/teste/funcoes.ps1: Test-Visao",
+      "app/server/databricks.test.ts: dois cifrões"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2026-12-28",
+        "event": "Apontado na sexta revisão externa, reproduzido com dados fictícios e corrigido."
+      }
+    ]
   }
 ]

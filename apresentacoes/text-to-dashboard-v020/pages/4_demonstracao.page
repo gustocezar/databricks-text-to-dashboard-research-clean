@@ -1,0 +1,51 @@
+pageType: content
+background: {type: solid, color: $paper}
+notes: Captura gerada pelo teste no Chrome com dados sintéticos. O HTML abre sem aplicativo nem internet e contém os dados exibidos.
+elements:
+- elementId: header
+  elementType: text
+  bounds: [52, 28, 700, 16]
+  content:
+    fontFamily: Arial
+    fontSize: 10
+    color: $muted
+    lineHeight: 1.2
+    bold: true
+    letterSpacing: 1.1
+    text: <p>DEMONSTRAÇÃO</p>
+- elementId: title
+  elementType: text
+  bounds: [52, 52, 856, 44]
+  content:
+    fontFamily: Arial
+    fontSize: 27
+    color: $ink
+    lineHeight: 1.2
+    text: <p>O resultado vira um HTML com gráficos, filtros e pesquisa</p>
+- elementId: screenshot
+  elementType: image
+  bounds: [52, 116, 856, 364]
+  src: media/dashboard-offline-v020.png
+  alt: Painel comercial em HTML com quatro indicadores, aviso de dados sintéticos e gráfico de funil
+  fit: {mode: cover}
+  border: {width: 1, color: $line}
+  crop: {bottom: 0.443}
+- elementId: footer
+  elementType: text
+  bounds: [52, 506, 780, 16]
+  content:
+    fontFamily: Arial
+    fontSize: 10
+    color: $muted
+    lineHeight: 1.2
+    text: <p>Captura com dados sintéticos. Mostra a aparência, não dados de empresa.</p>
+- elementId: page
+  elementType: text
+  bounds: [848, 506, 60, 16]
+  content:
+    fontFamily: Arial
+    fontSize: 10
+    color: $muted
+    lineHeight: 1.2
+    align: [right, top]
+    text: <p>04 / 11</p>

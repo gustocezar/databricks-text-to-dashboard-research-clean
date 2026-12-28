@@ -1,0 +1,93 @@
+pageType: content
+background: {type: solid, color: $green}
+notes: 'Encerramento: um relatório piloto aprovado encerra a versão madura.'
+elements:
+- elementId: eyebrow
+  elementType: text
+  bounds: [52, 36, 500, 17]
+  content:
+    fontFamily: Arial
+    fontSize: 11
+    color: $mint
+    lineHeight: 1.2
+    bold: true
+    letterSpacing: 1.2
+    text: <p>PRÓXIMO PASSO</p>
+- elementId: title
+  elementType: text
+  bounds: [52, 72, 856, 90]
+  content:
+    fontFamily: Arial
+    fontSize: 38
+    color: $white
+    lineHeight: 1.1
+    bold: true
+    text: <p>Rodar o kit no trabalho</p><p>com um relatório só</p>
+- elementId: now-label
+  elementType: text
+  bounds: [52, 212, 340, 18]
+  content:
+    fontFamily: Arial
+    fontSize: 11
+    color: $mint
+    lineHeight: 1.2
+    bold: true
+    letterSpacing: 1
+    text: <p>JÁ ESTÁ PRONTO</p>
+- elementId: now
+  elementType: text
+  bounds: [52, 242, 390, 150]
+  content:
+    fontFamily: Arial
+    fontSize: 17
+    color: $white
+    lineHeight: 1.2
+    text: <p>Conversão com comparação de números</p><p style="margin-top:9px">Réplica, HTML e projeto React</p><p style="margin-top:9px">Resultado único por visual</p><p style="margin-top:9px">Guias para a pessoa e para a TI</p>
+- elementId: next-label
+  elementType: text
+  bounds: [500, 212, 400, 18]
+  content:
+    fontFamily: Arial
+    fontSize: 11
+    color: $mint
+    lineHeight: 1.2
+    bold: true
+    letterSpacing: 1
+    text: <p>NO COMPUTADOR DO TRABALHO</p>
+- elementId: next
+  elementType: text
+  bounds: [500, 242, 408, 150]
+  content:
+    fontFamily: Arial
+    fontSize: 17
+    color: $white
+    lineHeight: 1.2
+    text: <p>1. Escolher um relatório</p><p style="margin-top:9px">2. Rodar o kit e abrir a prova por visual</p><p style="margin-top:9px">3. Corrigir o que sair diferente</p><p style="margin-top:9px">4. Aprovar o escopo e registrar o aceite</p>
+- elementId: decision
+  elementType: text
+  bounds: [52, 428, 856, 46]
+  content:
+    fontFamily: Arial
+    fontSize: 17
+    color: $mint
+    lineHeight: 1.2
+    text: <p><strong>A versão termina </strong>quando esse relatório bater no original, no novo Power BI, no HTML e no React.</p>
+- elementId: footer
+  elementType: text
+  bounds: [52, 506, 780, 16]
+  content:
+    fontFamily: Arial
+    fontSize: 10
+    color: $mint
+    lineHeight: 1.2
+    text: '<p>Guias: kit-databricks/LEIA-ME.md · docs/PLAYBOOK-USUARIO.md, seção 17</p>'
+- elementId: page
+  elementType: text
+  bounds: [848, 506, 60, 16]
+  content:
+    fontFamily: Arial
+    fontSize: 10
+    color: $mint
+    lineHeight: 1.2
+    align: [right, top]
+    text: <p>11 / 11</p>

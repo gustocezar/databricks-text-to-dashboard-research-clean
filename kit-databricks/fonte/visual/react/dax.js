@@ -70,7 +70,10 @@ function medidasDosEstilos(o) {
   return achadas
 }
 
-// nivel: na matriz, quantos campos de linha entram (0 = total geral). camposDeColuna: quantos campos de coluna entram (0 = coluna de total).
+/** A tabela mostra a linha de Total, a não ser que o autor a tenha desligado. */
+export const temTotal = (v) => v.tipo === 'tableEx' && v.o?.total?.base?.totals !== false
+
+// nivel: na tabela, 0 é a linha de Total. Na matriz, quantos campos de linha entram (0 = total geral). camposDeColuna: quantos campos de coluna entram (0 = coluna de total).
 /** @param {number | null} [nivel] */
 export function consultaVisual(rel, pagina, v, selecoes, nivel = null, camposDeColuna = 1) {
   if (!v.papeis || !Object.keys(v.papeis).length || v.parametroDe || v.impedido) return null
@@ -83,6 +86,9 @@ export function consultaVisual(rel, pagina, v, selecoes, nivel = null, camposDeC
   if (ehSegmentacao(v)) { colunas = colunas.slice(0, 1); medidas = [] } else medidas.push(...medidasDosEstilos(v.o))
   const unicos = (lista) => [...new Map(lista.map((c) => [chaveCampo(c), c])).values()]
   colunas = unicos(colunas); medidas = unicos(medidas)
+  // Sem categoria ou sem medida, o Total não acrescenta nada.
+  const linhasDoTotal = v.tipo === 'tableEx' && nivel === 0 ? colunas.splice(0) : null
+  if (linhasDoTotal && (!linhasDoTotal.length || !medidas.length)) return null
   if (!colunas.length && !medidas.length) return null
 
   const filtros = [...v.filtros]
@@ -105,6 +111,16 @@ export function consultaVisual(rel, pagina, v, selecoes, nivel = null, camposDeC
   for (const f of filtros.filter((x) => x.topN)) {
     const n = `__f${nomes.length + 1}`
     defs.push(`VAR ${n} = TOPN(${f.topN}, SUMMARIZECOLUMNS(${[nomeColuna(f.coluna), ...nomes, `"ordem", ${nomeMedida(f.por)}`].join(', ')}), [ordem], ${f.direcao})`)
+    nomes.push(n)
+  }
+
+  // Um filtro por valor de medida escolhe as linhas da tabela, e o Total é só o das que ficaram.
+  if (linhasDoTotal && medidasFiltro.length) {
+    const colunasFiltro = medidasFiltro.map((f, i) => `"f${i}", ${nomeMedida(f.campo)}`)
+    let ficam = `SUMMARIZECOLUMNS(${[...linhasDoTotal.map(nomeColuna), ...nomes, ...colunasFiltro].join(', ')})`
+    medidasFiltro.splice(0).forEach((f, i) => { ficam = `FILTER(${ficam}, ${f.predicado.replaceAll(nomeMedida(f.campo), `[f${i}]`)})` })
+    const n = `__f${nomes.length + 1}`
+    defs.push(`VAR ${n} = ${ficam}`)
     nomes.push(n)
   }
 

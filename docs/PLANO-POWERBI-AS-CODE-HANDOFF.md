@@ -4,7 +4,7 @@
 
 **Destinatário:** próxima LLM ou desenvolvedor que continuará este repositório
 
-**Estado do plano:** P0 implementado e `validated-local` em macOS e Docker Linux/arm64 e aprovado em runner Windows; demais fases e ambientes continuam pendentes
+**Estado do plano, revisto em 28/12/2026:** P0 e a primeira parte do P2 aprovados em macOS, Docker, runner Windows e, com dados fictícios, no Desktop (ENV-06). Faltam MCP, filtros, temas e interações novos, e relatórios reais. O texto abaixo é o plano original; o estado atual está em `TODO.md`
 
 **Estado da matriz em 23/12/2026:** ENV-01/runner Windows, ENV-03/macOS e ENV-09/Docker Linux/arm64 estão `passed` para validação estrutural; os demais cenários estão `not-run`
 

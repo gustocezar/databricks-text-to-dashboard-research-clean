@@ -38,6 +38,10 @@ Todas as mudanças relevantes deste projeto são registradas aqui. O versionamen
 
 - PBI-033: a apresentação impressa ou salva em PDF perdia o selo da Genie, o aviso de resultado cortado e o de dados sintéticos. Agora os avisos aparecem em cada lâmina, na tela e no papel, e a impressão termina com a página de limites e origem.
 - KIT-007: a prova por visual podia aprovar uma matriz sem conferir no Databricks os totais, os subtotais e os níveis que se abrem. Agora cada nível vira uma consulta própria, e a matriz só é aprovada com todos iguais. `docs/DECISOES-REVISOES-EXTERNAS.md` guarda os apontamentos de revisões que já têm decisão.
+
+- KIT-008: a tabela do HTML saía sem a linha de Total que o Power BI mostra. Agora o Total é desenhado, tem consulta própria e precisa bater no Power BI, no Databricks e na tela.
+- Documentação e apresentação revistas em 28/12/2026: README, guia do app, playbook (seção 17, kit do trabalho), especificação (seção 28, conversão, kit e prova por visual), guias do Power BI e as 11 lâminas de `apresentacoes/text-to-dashboard-v020`. Evidências antigas continuam com a data em que foram obtidas.
+- KIT-009: o kit confere também o conteúdo das visões que cria: só consulta, sem função externa, e cada fórmula da metric view. No modo técnico, o PDF da apresentação não repete mais a página de limites.
 - KIT-006: a comparação com o Databricks e a da tela saíam em páginas separadas, sem dizer quais visuais passaram nas duas. Quando rodam juntas, o kit grava `prova-por-visual.html`, com um resultado por visual, e confirma que as duas usaram os mesmos números do Power BI.
 - PBI-032: resposta da Genie que chega em partes ou por links aparecia como completa, e o indicador somava só a primeira parte. Agora sai como resultado cortado. As outras partes ainda não são buscadas. A regra de acesso entre três crases passa a ser lida com qualquer recuo.
 - PBI-029: linha desconhecida no arquivo do papel, ou filtro escrito como propriedade, deixava o papel sem regra e o grupo dele via todas as linhas. Agora a visão não é gerada. A regra cercada por três crases, que é válida, passa a ser lida.
