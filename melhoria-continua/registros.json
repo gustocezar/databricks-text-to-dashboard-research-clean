@@ -2054,5 +2054,45 @@
         "event": "Apontado na sexta revisão externa, reproduzido com dados fictícios e corrigido."
       }
     ]
+  },
+  {
+    "id": "TEST-002",
+    "title": "Teste das versões no Chrome esperava número sem separador de milhar",
+    "status": "validated-local",
+    "areas": [
+      "testes",
+      "chrome",
+      "formatação"
+    ],
+    "symptoms": [
+      "test:variants:chrome falha com 1280 e 1.280",
+      "Expected values to be strictly deep-equal na tabela do HTML exportado"
+    ],
+    "root_cause": "Desde a correção UX-004, a tela mostra os números da tabela em pt-BR. O teste ainda comparava o texto da tela com o número puro guardado no arquivo exportado. A verificação automática não roda os testes no Chrome, e a falha não apareceu.",
+    "double_diamond": {
+      "discover": "Ao rodar os comandos para a apresentação de módulos, só este teste no Chrome falhou, em duas execuções.",
+      "define": "A tela e o HTML exportado mostram 1.280; o arquivo guarda 1280, como deve. O erro era só da comparação.",
+      "develop": "Tirar o ponto do texto da tela esconderia uma diferença de formato. A opção escolhida formata os dados exportados com a mesma regra da tela.",
+      "deliver": "O teste passou no Chromium com dados sintéticos e agora também compara a tabela inteira do HTML aberto sem internet."
+    },
+    "solution": "Comparar a tela e o HTML aberto com os dados exportados formatados por shared/cell-format.ts.",
+    "prevention": [
+      "Ao mudar o formato de um número na tela, rodar também os testes no Chrome",
+      "Comparar textos com a regra de formato compartilhada, e não com o valor puro"
+    ],
+    "evidence": [
+      "app/scripts/validate-variants-chrome.mjs",
+      "app/shared/cell-format.ts"
+    ],
+    "regression": [
+      "npm run test:variants:chrome"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2026-12-28",
+        "event": "Falha encontrada na main 69b58db, reproduzida e corrigida no teste."
+      }
+    ]
   }
 ]

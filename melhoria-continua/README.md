@@ -74,7 +74,7 @@ O arquivo `registros.json` é a fonte de verdade legível por pessoas e agentes.
 
 `npm test` e `npm run build` validam automaticamente o esquema, IDs duplicados, estados, fases e histórico. Ao adicionar um registro, execute também uma busca para confirmar que ele pode ser encontrado pelos sintomas prováveis.
 
-## Índice — 72 registros
+## Índice — 73 registros
 
 | ID | Problema | Estado |
 |---|---|---|
@@ -150,3 +150,4 @@ O arquivo `registros.json` é a fonte de verdade legível por pessoas e agentes.
 | KIT-007 | Matriz aprovada sem conferir os totais no Databricks | validated-local |
 | KIT-008 | Tabela do HTML saía sem a linha de Total | validated-local |
 | KIT-009 | Conteúdo da visão criada pelo kit não era conferido | validated-local |
+| TEST-002 | Teste das versões no Chrome esperava número sem separador de milhar | validated-local |
