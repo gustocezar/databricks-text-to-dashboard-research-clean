@@ -69,7 +69,9 @@ export function buildPowerBIAssessment(spec: AssessmentSource): PowerBIAssessmen
       }
     }))
   const databricksTables = new Set(databricksLineage.map((item) => item.fullyQualifiedName).filter((name): name is string => Boolean(name))).size
-  const fingerprint = createHash('sha256').update(JSON.stringify({ report: spec.report, model: spec.model })).digest('hex')
+  // Fora da conta: entraram na leitura depois, e um rascunho já salvo do mesmo arquivo precisa continuar valendo.
+  const later = new Set(['expressions', 'refreshExpression'])
+  const fingerprint = createHash('sha256').update(JSON.stringify({ report: spec.report, model: spec.model }, (key, value: unknown) => later.has(key) ? undefined : value)).digest('hex')
 
   return {
     kind: 'PowerBIMigrationAssessment',

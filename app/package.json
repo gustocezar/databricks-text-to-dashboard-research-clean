@@ -27,6 +27,7 @@
     "powerbi:alterar": "node --import tsx scripts/powerbi-pbix.mjs alterar",
     "powerbi:modelos": "node --import tsx scripts/powerbi-pbix.mjs modelos",
     "powerbi:homologar": "node --import tsx scripts/powerbi-pbix.mjs homologar",
+    "powerbi:mapa": "node --import tsx scripts/powerbi-pbix.mjs mapa",
     "powerbi:databricks": "node --import tsx scripts/powerbi-pbix.mjs databricks",
     "powerbi:consultar": "node --import tsx scripts/powerbi-pbix.mjs consultar",
     "powerbi:comparar": "node --import tsx scripts/powerbi-pbix.mjs comparar",

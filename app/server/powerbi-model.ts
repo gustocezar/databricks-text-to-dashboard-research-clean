@@ -106,15 +106,19 @@ function parseTable(value: unknown): PowerBITable {
   const table = asRecord(value)
   const partitions = parsePartitions(table.partitions)
   const sources = partitions.flatMap((partition) => sourcesFromExpression(partition.expression || ''))
+  const refreshExpression = expressionText(asRecord(table.refreshPolicy).sourceExpression)
   return {
     name: text(table.name, 'Tabela sem nome'),
     isHidden: boolean(table.isHidden),
     columns: parseColumns(table.columns),
     measures: parseMeasures(table.measures),
     partitions,
+    ...(refreshExpression ? { refreshExpression } : {}),
     sources: sources.filter((source, index, all) => all.findIndex((candidate) => JSON.stringify(candidate) === JSON.stringify(source)) === index),
   }
 }
+
+const parseExpressions = (value: unknown) => asArray(value).map((item) => ({ name: text(asRecord(item).name), expression: expressionText(asRecord(item).expression) })).filter((item) => item.name && item.expression)
 
 function parseRelationships(value: unknown): PowerBIRelationship[] {
   return asArray(value).map((item, index) => {
@@ -164,6 +168,7 @@ export function parseDataModelSchema(value: unknown): PowerBIModelResult {
   const tables = asArray(model.tables).map(parseTable)
   const relationships = parseRelationships(model.relationships)
   const roles = parseRoles(model.roles)
+  const expressions = parseExpressions(model.expressions)
   const unreadSecurity = asArray(model.roles).map(asRecord).filter((role) => asArray(role.tablePermissions).some((item) => !text(asRecord(item).name || asRecord(item).tableName || asRecord(item).table))).map((role) => `papel ${text(role.name, 'sem nome')}`)
   return {
     model: {
@@ -172,6 +177,7 @@ export function parseDataModelSchema(value: unknown): PowerBIModelResult {
       tables,
       relationships,
       roles,
+      ...(expressions.length ? { expressions } : {}),
       ...(unreadSecurity.length ? { unreadSecurity } : {}),
     },
     readable: tables.length > 0 || Boolean(model.name || model.culture),
@@ -206,6 +212,16 @@ function unquoteRelationship(relationship: PowerBIRelationship): PowerBIRelation
 
 // O parser externo descarta a origem escrita na mesma linha, como `source = DATATABLE(...)`.
 const expandInlineSource = (content: string) => content.replace(/^([ \t]+)source[ \t]*=[ \t]*(\S[^\r\n]*)$/gm, '$1source =\n$1\t\t$2')
+
+/** O parser externo também descarta a consulta da atualização incremental. */
+function refreshSource(content: string): string {
+  const lines = content.split(/\r?\n/)
+  const start = lines.findIndex((line) => /^\s+sourceExpression\s*=/.test(line))
+  if (start < 0) return ''
+  const level = indentOf(lines[start]!), body = [lines[start]!.replace(/^[^=]*=/, '')]
+  for (const line of lines.slice(start + 1)) { if (line.trim() && indentOf(line) <= level) break; body.push(line) }
+  return body.join('\n').replaceAll('```', '').trim()
+}
 
 const indentOf = (line: string) => /^\s*/.exec(line)![0].replaceAll('    ', '\t').length
 const withoutSpaces = (value: string) => value.replace(/\s+/g, '')
@@ -284,6 +300,7 @@ export function parseTmdlFiles(files: { path: string; content: string }[]): Powe
   const tables: PowerBITable[] = []
   const relationships: PowerBIRelationship[] = []
   const roles: PowerBIRole[] = []
+  const expressions: { name: string; expression: string }[] = []
   const warnings: string[] = []
   // Um papel perdido abriria os dados. Uma tabela ou um relacionamento perdido só importa quando há papéis, porque a regra passa por eles.
   const unreadRoles: string[] = []
@@ -306,7 +323,8 @@ export function parseTmdlFiles(files: { path: string; content: string }[]): Powe
       const result = parseTmdl(fileType === 'table' ? expandInlineSource(file.content) : file.content, fileType, file.path)
       if (result.warnings.length) warnings.push(`${file.path}: ${result.warnings.length} aviso(s) de leitura TMDL.`)
       if (result.type === 'table') {
-        tables.push(splitCalculatedColumns(parseTable(result.node)))
+        const refreshExpression = refreshSource(file.content)
+        tables.push({ ...splitCalculatedColumns(parseTable(result.node)), ...(refreshExpression ? { refreshExpression } : {}) })
         failed = result.warnings.length > 0
       }
       if (result.type === 'relationship') {
@@ -320,6 +338,7 @@ export function parseTmdlFiles(files: { path: string; content: string }[]): Powe
         roles.push(...parseRoles([tmdlRole(file.content, result.node)]))
         readRoles = 1
       }
+      if (result.type === 'expression') expressions.push(...parseExpressions(result.nodes).map((item) => ({ ...item, name: unquoteTmdl(item.name) })))
       if (result.type === 'database') name ||= text(asRecord(result.node).name)
       if (result.type === 'model') culture ||= text(asRecord(result.node).culture)
     } catch {
@@ -332,7 +351,7 @@ export function parseTmdlFiles(files: { path: string; content: string }[]): Powe
   const unreadSecurity = uniqueStrings([...unreadRoles, ...(roles.length || unreadRoles.length ? unreadStructure : [])], 40)
 
   return {
-    model: { name: name || undefined, culture: culture || undefined, tables, relationships, roles, ...(unreadSecurity.length ? { unreadSecurity } : {}) },
+    model: { name: name || undefined, culture: culture || undefined, tables, relationships, roles, ...(expressions.length ? { expressions } : {}), ...(unreadSecurity.length ? { unreadSecurity } : {}) },
     readable: tables.length > 0 || Boolean(name || culture),
     warnings: uniqueStrings(warnings, 40),
   }
@@ -342,6 +361,7 @@ export function mergeModelResults(results: PowerBIModelResult[]): PowerBIModelRe
   const tables = new Map<string, PowerBITable>()
   const relationships = new Map<string, PowerBIRelationship>()
   const roles = new Map<string, PowerBIRole>()
+  const expressions = new Map(results.flatMap((result) => result.model.expressions ?? []).map((item) => [item.name, item]))
   let name = ''
   let culture = ''
   for (const result of results) {
@@ -353,7 +373,7 @@ export function mergeModelResults(results: PowerBIModelResult[]): PowerBIModelRe
   }
   const unreadSecurity = uniqueStrings(results.flatMap((result) => result.model.unreadSecurity ?? []), 40)
   return {
-    model: { name: name || undefined, culture: culture || undefined, tables: [...tables.values()], relationships: [...relationships.values()], roles: [...roles.values()], ...(unreadSecurity.length ? { unreadSecurity } : {}) },
+    model: { name: name || undefined, culture: culture || undefined, tables: [...tables.values()], relationships: [...relationships.values()], roles: [...roles.values()], ...(expressions.size ? { expressions: [...expressions.values()] } : {}), ...(unreadSecurity.length ? { unreadSecurity } : {}) },
     readable: results.some((result) => result.readable),
     warnings: uniqueStrings(results.flatMap((result) => result.warnings), 50),
   }

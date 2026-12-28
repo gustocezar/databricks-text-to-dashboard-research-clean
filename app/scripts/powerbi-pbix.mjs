@@ -3,6 +3,7 @@
 //   npm run powerbi:alterar -- --projeto pasta --mudancas mudancas.json --saida pasta-nova
 //   npm run powerbi:modelos
 //   npm run powerbi:homologar -- --original relatorio.pbix --replica pasta-do-projeto --saida pasta
+//   npm run powerbi:mapa -- --original relatorio [--unity resultado.json] --saida pasta
 //   npm run powerbi:databricks -- --original relatorio --catalogo x --esquema y [--grupos grupos.json] --saida pasta
 //   npm run powerbi:consultar -- --plano pasta/plano.json --original relatorio.pbix --saida powerbi.json
 //   npm run powerbi:comparar -- --plano pasta/plano.json --powerbi powerbi.json [--sql a.json] [--metrica b.json] [--genie c.json] --saida pasta
@@ -21,6 +22,8 @@ import { comparePowerBILayouts, comparePowerBIResults, loadPowerBISource, planPo
 import { buildGenieCertification, buildGenieSpace, certifiedChecks, genieQuestion, labelGenieAnswer } from '../server/databricks-genie.ts'
 import { compareWithPowerBI, DatabricksPlanError, planDatabricks } from '../server/databricks-plan.ts'
 import { renderDatabricksReport } from '../server/databricks-report.ts'
+import { applyUnityCatalog, buildEntityMap, summarizeEntityMap, unityQueries } from '../server/powerbi-entity-map.ts'
+import { renderEntityMap } from '../server/powerbi-entity-map-html.ts'
 import { buildPowerBIProject } from '../server/powerbi-project.ts'
 import { POLICY_QUERY, policyArguments, windowsPowerShellEnv } from './powershell-policy.mjs'
 
@@ -215,6 +218,21 @@ const commands = {
     if (evidence.status !== 'passed') process.exitCode = 2
   },
 
+  /** Tabelas, relacionamentos e linhagem até o Unity Catalog. Sem `--unity`, entrega as consultas que faltam rodar. */
+  async mapa(_positionals, options) {
+    if (!options.original || !options.saida) throw new UsageError('Informe --original e --saida.')
+    const source = await loadSource(options.original), run = options.unity && await readJson(options.unity)
+    if (run && (typeof run.engine !== 'string' || !Array.isArray(run.results))) throw new UsageError(`${options.unity} precisa informar "engine" (onde rodou) e "results".`)
+    const base = buildEntityMap(source, source.name), map = run ? applyUnityCatalog(base, run) : base, queries = unityQueries(base)
+    const folder = await emptyFolder(options.saida)
+    await writeFile(join(folder, 'mapa.html'), renderEntityMap(map, new Date().toLocaleString('pt-BR')), 'utf8')
+    await writeFile(join(folder, 'mapa.json'), `${JSON.stringify(map, null, 2)}\n`, 'utf8')
+    if (queries.length) await writeFile(join(folder, 'conferir-no-unity-catalog.sql'), queries.map(({ id, title, sql }) => `-- ${title} (id: ${id})\n${sql};\n`).join('\n'), 'utf8')
+    const total = summarizeEntityMap(map)
+    console.log(`${total.tables} tabela(s): ${total.direct} do Unity Catalog, ${total.partial} em parte, ${total.derived} calculada(s) com dados de lá, ${total.none} de fora, ${total.unknown} sem origem identificada.\nMapa: ${join(folder, 'mapa.html')}`)
+    for (const entity of map.entities.filter((item) => item.link === 'unknown')) console.log(`  ${entity.name}: ${entity.notes.join('; ')}`)
+  },
+
   /** Só gera arquivos: nenhum comando é enviado ao Databricks. */
   async databricks(_positionals, options) {
     if (!options.original || !options.catalogo || !options.esquema || !options.saida) throw new UsageError('Informe --original, --catalogo, --esquema e --saida.')
@@ -283,10 +301,10 @@ const commands = {
 try {
   const { positionals, values } = parseArgs({
     allowPositionals: true,
-    options: { saida: { type: 'string' }, original: { type: 'string' }, replica: { type: 'string' }, projeto: { type: 'string' }, mudancas: { type: 'string' }, catalogo: { type: 'string' }, esquema: { type: 'string' }, grupos: { type: 'string' }, plano: { type: 'string' }, powerbi: { type: 'string' }, sql: { type: 'string' }, metrica: { type: 'string' }, genie: { type: 'string' }, 'porta-original': { type: 'string' }, 'porta-replica': { type: 'string' }, adomd: { type: 'string' }, 'so-definicao': { type: 'boolean' } },
+    options: { saida: { type: 'string' }, original: { type: 'string' }, replica: { type: 'string' }, projeto: { type: 'string' }, mudancas: { type: 'string' }, catalogo: { type: 'string' }, esquema: { type: 'string' }, grupos: { type: 'string' }, unity: { type: 'string' }, plano: { type: 'string' }, powerbi: { type: 'string' }, sql: { type: 'string' }, metrica: { type: 'string' }, genie: { type: 'string' }, 'porta-original': { type: 'string' }, 'porta-replica': { type: 'string' }, adomd: { type: 'string' }, 'so-definicao': { type: 'boolean' } },
   })
   const [command, ...rest] = positionals
-  if (!Object.hasOwn(commands, command ?? '')) throw new UsageError('Comandos: extrair, alterar, modelos, homologar, databricks, consultar, comparar.')
+  if (!Object.hasOwn(commands, command ?? '')) throw new UsageError('Comandos: extrair, alterar, modelos, homologar, mapa, databricks, consultar, comparar.')
   await commands[command](rest, values)
 } catch (error) {
   console.error(error instanceof UsageError || error instanceof PowerBIImportError || error instanceof DatabricksPlanError || error?.code?.startsWith?.('ERR_PARSE_ARGS') ? error.message : error)

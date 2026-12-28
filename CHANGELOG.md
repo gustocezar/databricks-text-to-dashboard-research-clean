@@ -26,6 +26,8 @@ Todas as mudanças relevantes deste projeto são registradas aqui. O versionamen
 
 - Do Power BI ao Databricks: linhagem de medidas e visuais até a coluna física, conversão de DAX para SQL e metric views com motivo para o que não converte, comparação com o Power BI e espaço da Genie só com consultas aprovadas. Comandos `powerbi:databricks`, `powerbi:consultar` e `powerbi:comparar`; guia em `docs/POWERBI-LINHAGEM-SQL-E-GENIE.md`. Inclui acumulado, ano anterior, % do total e posição, e o selo das respostas da Genie no app e no HTML exportado (`GENIE_CERTIFICATION_FILE`). Conferido com a Loja Fictícia: Power BI Desktop contra Spark local; Databricks e Genie reais não foram testados.
 
+- Mapa de tabelas do Power BI ligado ao Unity Catalog (`powerbi:mapa` e `mapa-de-tabelas.html` no kit): modelo de entidade e relacionamento, situação de cada tabela, caminho dos dados até as páginas e conferência de existência, colunas, chaves e origem no Unity Catalog. Testado com modelos fictícios e respostas simuladas; falta um Databricks real.
+
 - Kit para o computador do trabalho em `kit-databricks`: a pessoa escolhe o PBIX na tela, entra com a própria conta e recebe a conversão para SQL e metric views e a comparação com o Power BI e a Genie. Só PowerShell e Edge, só leitura por padrão, com o que a TI precisa para revisar e assinar. Testado com a Loja Fictícia e serviços simulados; Fabric, Databricks e Genie reais não foram testados.
 
 - O kit também recria o relatório a partir do PBIX: réplica para o Power BI Desktop, versão em HTML em um arquivo só e comparação da tela das duas com o original publicado, por consultas, texto, exportação, filtros, posição e imagem. Nove erros plantados são detectados com serviços simulados; o Power BI real não foi testado.

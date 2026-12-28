@@ -33,10 +33,21 @@ async function sql(texto) {
 const comando = (id, r) => ({ statement_id: id, status: { state: 'SUCCEEDED' }, manifest: { format: 'JSON_ARRAY', schema: { columns: r.colunas }, truncated: false }, result: { data_array: r.linhas } })
 const erroSql = (id, codigo, texto) => ({ statement_id: id, status: { state: 'FAILED', error: { error_code: codigo, message: texto } } })
 
+/** O que o Unity Catalog diz das tabelas da Loja: quatro tabelas, uma chave estrangeira e uma origem. */
+function catalogo(texto) {
+  const lugar = (t) => ['loja_ficticia', 'vendas', t], colunas = { fato_vendas: ['dt_venda', 'id_produto', 'id_loja'], dim_produto: ['id_produto'], dim_loja: ['id_loja'], dim_calendario: ['dt_dia'] }
+  const tabela = (nomes, linhas) => ({ colunas: nomes.map((name) => ({ name, type_name: 'STRING' })), linhas })
+  const local = ['table_catalog', 'table_schema', 'table_name']
+  if (/key_column_usage/.test(texto)) return tabela([...local, 'constraint_name', 'constraint_type', 'column_name', 'parent_catalog', 'parent_schema', 'parent_table', 'parent_column'], [[...lugar('dim_produto'), 'pk', 'PRIMARY KEY', 'id_produto', null, null, null, null], [...lugar('fato_vendas'), 'fk', 'FOREIGN KEY', 'id_produto', ...lugar('dim_produto'), 'id_produto']])
+  if (/information_schema\.tables t/.test(texto)) return tabela([...local, 'table_type'], Object.keys(colunas).map((t) => [...lugar(t), 'MANAGED']))
+  if (/information_schema\.columns c/.test(texto)) return tabela([...local, 'column_name', 'full_data_type'], Object.entries(colunas).flatMap(([t, nomes]) => nomes.map((x) => [...lugar(t), x, 'bigint'])))
+  if (/lower\(target_table_full_name\)/.test(texto)) return tabela(['source_table_full_name', 'target_table_full_name'], [['origem.bruta.t', 'loja_ficticia.vendas.fato_vendas']])
+}
+
 async function executar(texto) {
   const id = `cmd-${++n}`
   if (/^CREATE VIEW /.test(texto)) { if (falha === 'criar') visoes = true; return visoes ? comando(id, { colunas: [], linhas: [] }) : erroSql(id, 'PERMISSION_DENIED', 'sem CREATE') }
-  if (/information_schema|system\.access/.test(texto)) return falha === 'sem-tabela' ? erroSql(id, 'BAD_REQUEST', '[INSUFFICIENT_PERMISSIONS] User does not have USE SCHEMA') : comando(id, { colunas: [{ name: 'a', type_name: 'STRING' }, { name: 'b', type_name: 'STRING' }], linhas: [['origem.bruta.t', 'loja_ficticia.vendas.t']] })
+  if (/information_schema|system\.access/.test(texto)) return falha === 'sem-tabela' ? erroSql(id, 'BAD_REQUEST', '[INSUFFICIENT_PERMISSIONS] User does not have USE SCHEMA') : comando(id, catalogo(texto) ?? { colunas: [{ name: 'a', type_name: 'STRING' }, { name: 'b', type_name: 'STRING' }], linhas: [['origem.bruta.t', 'loja_ficticia.vendas.t']] })
   if (falha === 'sem-tabela') return erroSql(id, 'BAD_REQUEST', '[INSUFFICIENT_PERMISSIONS] Insufficient privileges: User does not have SELECT on Table fato_vendas')
   if (/MEASURE\(/.test(texto) && !visoes) return erroSql(id, 'BAD_REQUEST', '[TABLE_OR_VIEW_NOT_FOUND] The table or view cannot be found')
   const r = await sql(texto)

@@ -416,6 +416,7 @@ npm run powerbi:extrair          # PBIX → projeto PBIP editável
 npm run powerbi:alterar          # aplica um changeset em outra cópia
 npm run powerbi:modelos          # Windows: modelos abertos no Desktop
 npm run powerbi:homologar        # compara original e réplica
+npm run powerbi:mapa             # tabelas, relacionamentos e o que vem do Unity Catalog
 npm run powerbi:databricks       # gera SQL, metric views, verificações e plano
 npm run powerbi:consultar        # Windows: lê no Desktop os números de referência
 npm run powerbi:comparar         # compara SQL, metric view e Genie com o Power BI

@@ -38,7 +38,7 @@ function comBotao(partes) {
 // iguais, diferentes e não conferidas em SQL, metric view e Genie; ou o texto que o kit precisa mostrar ao parar.
 const TUDO = [[74, 0, 0], [22, 0, 0], [22, 0, 0]], PARTE = [[74, 0, 0], [22, 0, 0], [4, 0, 18]]
 const situacoes = {
-  nenhuma: { rotas: TUDO, perguntas: 100, contem: ['loja/1-visoes-base.sql', "is_account_group_member('Vendas Sul')"] },
+  nenhuma: { rotas: TUDO, mapa: [4, 4, 1], perguntas: 100, contem: ['loja/1-visoes-base.sql', "is_account_group_member('Vendas Sul')"] },
   valor: { rotas: [[5, 69, 0], [22, 0, 0], [4, 0, 18]] },
   genie: { rotas: [[74, 0, 0], [22, 0, 0], [0, 4, 18]] },
   // Cria as visões e a Genie. A Genie nova fica guardada; a permissão de criar, não.
@@ -55,7 +55,7 @@ const situacoes = {
   'modelo-em-arquivo': { rotas: PARTE, sem: 'getDefinition' },
   // O Fabric recusa, e a pessoa escolhe na tela o arquivo que o administrador mandou.
   'modelo-pela-tela': { rotas: PARTE, telas: ['não foi entregue'], entrada: 'loja/modelo da região.bim' },
-  'sem-endereco': { rotas: [[0, 0, 74], [0, 0, 22], [0, 0, 22]], texto: 'As medidas foram convertidas, mas os números não foram comparados', sem: 'executeQueries' },
+  'sem-endereco': { mapa: [4, 0, 0], rotas: [[0, 0, 74], [0, 0, 22], [0, 0, 22]], texto: 'As medidas foram convertidas, mas os números não foram comparados', sem: 'executeQueries' },
   // O modelo que vem dentro do exemplo tem os dados digitados, sem Databricks: nada pode ser convertido, e o kit precisa dizer isso.
   'origem-fora-do-databricks': { rotas: [[0, 0, 0], [0, 0, 0], [0, 0, 0]], texto: 'Nenhuma consulta pôde ser convertida', sem: 'executeQueries' },
   'pasta-vazia': { rotas: PARTE },
@@ -236,6 +236,12 @@ for (const nome of partes ? Object.keys(situacoes).filter((_, i) => i % partes =
     rotas = ['sql', 'metricView', 'genie'].map((rota) => ['passed', 'divergent', 'pending'].map((estado) => outcomes.filter((o) => o.routes[rota].status === estado).length))
   }
   if (JSON.stringify(rotas) !== JSON.stringify(espera.rotas)) falhas.push(`números: esperava ${JSON.stringify(espera.rotas)}, veio ${JSON.stringify(rotas)}`)
+  // Tabelas de origem, quantas o Unity Catalog confirmou e quantos relacionamentos também são chave lá.
+  if (espera.mapa) {
+    const { objects = [], relationships = [] } = JSON.parse(ler('loja/mapa-de-tabelas.json') || '{}'), veio = [objects.length, objects.filter((o) => o.status === 'found').length, relationships.filter((x) => x.declared === 'yes').length]
+    if (JSON.stringify(veio) !== JSON.stringify(espera.mapa)) falhas.push(`mapa de tabelas: esperava ${espera.mapa}, veio ${veio}`)
+    if (!ler('loja/mapa-de-tabelas.html').includes('<svg') || !ler('relatorio.html').includes('mapa-de-tabelas.html')) falhas.push('faltou a página do mapa de tabelas ou o caminho até ela')
+  }
   if (espera.tela) {
     const { itens, avisos } = JSON.parse(ler('loja/comparacao-visual.json') || '{"itens":[],"avisos":[]}'), por = (estado) => [...new Set(itens.filter((i) => i.parecer.estado === estado).map((i) => i.id))].sort()
     if (JSON.stringify(por('diverge')) !== JSON.stringify(espera.tela.diferentes)) falhas.push(`diferentes: esperava ${espera.tela.diferentes}, veio ${por('diverge')}: ${itens.filter((i) => i.parecer.estado === 'diverge').map((i) => `${i.id} ${i.cenario} ${i.parecer.por.map((k) => `${k} ${i.caminhos[k].motivo} ${i.caminhos[k].detalhes.join('; ')}`)}`).join(' | ')}`)
