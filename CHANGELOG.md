@@ -36,6 +36,8 @@ Todas as mudanças relevantes deste projeto são registradas aqui. O versionamen
 
 - Power BI as Code P2: tabela nova com linhas digitadas, coluna calculada, relacionamento e visuais de barras, colunas, linhas, tabela, matriz e segmentação, com bloqueios antes da escrita e cenário sintético próprio. Conferido no Desktop em ENV-06.
 
+- Licença MIT na raiz do repositório (`LICENSE`), com a lista das licenças de terceiros no README.
+
 ### Corrigido e limites
 
 - PBI-033: a apresentação impressa ou salva em PDF perdia o selo da Genie, o aviso de resultado cortado e o de dados sintéticos. Agora os avisos aparecem em cada lâmina, na tela e no papel, e a impressão termina com a página de limites e origem.
