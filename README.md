@@ -214,3 +214,11 @@ A coleta original foi realizada em 15 de dezembro de 2026 e os metadados foram a
 ## Escopo da v0.2.0
 
 Este repositório contém **pesquisa, catálogo funcional, arquitetura, galeria visual, especificação, playbook, apresentação e um MVP React + BFF**. A versão é um **MVP controlado**, não uma declaração de prontidão para produção ou governança multiusuário. Consulte o [changelog](CHANGELOG.md) e o [aceite](docs/ACEITE-FUNCIONAL-GOVERNANCA.md) antes de reutilizar ou publicar em outro workspace.
+
+## Licença
+
+O código e os documentos deste repositório estão sob a [licença MIT](LICENSE). Componentes de terceiros mantêm as próprias licenças:
+
+- ECharts: Apache 2.0 ([texto](galeria-modelos/public/vendor/echarts.LICENSE));
+- cliente do Power BI, da Microsoft: MIT ([texto](kit-databricks/painel/powerbi-client-LICENSE.txt));
+- Xpress9, da Microsoft: MIT ([texto](app/server/vendor/xpress9/LICENSE)).
