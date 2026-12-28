@@ -38,7 +38,7 @@ test('matriz só é aprovada com os totais provados no Databricks e iguais aos d
   assert.equal(run('passed')[0]!.status, 'ok')
   assert.equal(run('divergent')[0]!.status, 'diverge')
   assert.match(run('pending')[0]!.reason, /1 de 1 totais/)
-  for (const proof of [run('passed', 31)[0]!, run('passed', 30, [])[0]!]) { assert.equal(proof.status, 'falta'); assert.match(proof.reason, /totais da matriz no HTML/) }
+  for (const proof of [run('passed', 31)[0]!, run('passed', 30, [])[0]!]) { assert.equal(proof.status, 'falta'); assert.match(proof.reason, /totais no HTML/) }
 })
 
 test('a pior situação da tela decide, e textos sem números ficam fora', () => {

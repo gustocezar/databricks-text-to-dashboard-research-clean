@@ -1,0 +1,145 @@
+pageType: content
+background: {type: solid, color: $paper}
+notes: O kit roda no Windows com PowerShell e Edge, sem Node nem administrador. A captura é da Loja Fictícia, com dados inventados.
+elements:
+- elementId: header
+  elementType: text
+  bounds: [52, 28, 700, 16]
+  content:
+    fontFamily: Arial
+    fontSize: 10
+    color: $muted
+    lineHeight: 1.2
+    bold: true
+    letterSpacing: 1.1
+    text: <p>KIT DO TRABALHO</p>
+- elementId: title
+  elementType: text
+  bounds: [52, 52, 856, 44]
+  content:
+    fontFamily: Arial
+    fontSize: 27
+    color: $ink
+    lineHeight: 1.2
+    text: <p>A pessoa responde às telas e recebe o relatório pronto</p>
+- elementId: num1
+  elementType: text
+  bounds: [52, 126, 30, 34]
+  content:
+    fontFamily: Arial
+    fontSize: 24
+    color: $orange
+    lineHeight: 1.2
+    bold: true
+    text: <p>1</p>
+- elementId: passo1
+  elementType: text
+  bounds: [88, 128, 270, 74]
+  content:
+    fontFamily: Arial
+    fontSize: 14
+    color: $ink
+    lineHeight: 1.2
+    text: <p><span style="font-size:16px;color:$green"><strong>Abrir e entrar</strong></span></p><p style="margin-top:3px"><span style="font-size:14px">Windows e Edge, com a conta de trabalho. Sem instalar nada.</span></p>
+- elementId: num2
+  elementType: text
+  bounds: [52, 210, 30, 34]
+  content:
+    fontFamily: Arial
+    fontSize: 24
+    color: $orange
+    lineHeight: 1.2
+    bold: true
+    text: <p>2</p>
+- elementId: passo2
+  elementType: text
+  bounds: [88, 212, 270, 74]
+  content:
+    fontFamily: Arial
+    fontSize: 14
+    color: $ink
+    lineHeight: 1.2
+    text: <p><span style="font-size:16px;color:$green"><strong>Responder às telas</strong></span></p><p style="margin-top:3px"><span style="font-size:14px">Qual relatório, o que fazer e onde comparar.</span></p>
+- elementId: num3
+  elementType: text
+  bounds: [52, 294, 30, 34]
+  content:
+    fontFamily: Arial
+    fontSize: 24
+    color: $orange
+    lineHeight: 1.2
+    bold: true
+    text: <p>3</p>
+- elementId: passo3
+  elementType: text
+  bounds: [88, 296, 270, 74]
+  content:
+    fontFamily: Arial
+    fontSize: 14
+    color: $ink
+    lineHeight: 1.2
+    text: <p><span style="font-size:16px;color:$green"><strong>Receber os arquivos</strong></span></p><p style="margin-top:3px"><span style="font-size:14px">Réplica do Power BI, HTML, projeto React, SQL e metric views.</span></p>
+- elementId: num4
+  elementType: text
+  bounds: [52, 378, 30, 34]
+  content:
+    fontFamily: Arial
+    fontSize: 24
+    color: $orange
+    lineHeight: 1.2
+    bold: true
+    text: <p>4</p>
+- elementId: passo4
+  elementType: text
+  bounds: [88, 380, 270, 74]
+  content:
+    fontFamily: Arial
+    fontSize: 14
+    color: $ink
+    lineHeight: 1.2
+    text: '<p><span style="font-size:16px;color:$green"><strong>Ler a prova</strong></span></p><p style="margin-top:3px"><span style="font-size:14px">Um resultado por visual: aprovado, diferente ou não conferido.</span></p>'
+- elementId: screenshot
+  elementType: image
+  bounds: [390, 124, 518, 291]
+  src: media/kit-html-visao-geral.png
+  alt: Relatório da Loja Fictícia recriado em HTML, com indicadores, linha por mês, barras por categoria e rosca por canal
+  fit: {mode: cover}
+  border: {width: 1, color: $line}
+- elementId: caption
+  elementType: text
+  bounds: [390, 424, 518, 34]
+  content:
+    fontFamily: Arial
+    fontSize: 12
+    color: $muted
+    lineHeight: 1.2
+    text: <p>HTML recriado pelo kit com a Loja Fictícia. Tipos ainda não desenhados, como o treemap, aparecem com aviso.</p>
+- elementId: grava
+  elementType: text
+  bounds: [52, 470, 856, 22]
+  content:
+    fontFamily: Arial
+    fontSize: 14
+    color: $ink
+    lineHeight: 1.2
+    bold: true
+    text: <p>O kit não publica nada no Power BI e só grava no Databricks se a pessoa marcar.</p>
+- elementId: footer
+  elementType: text
+  bounds: [52, 506, 780, 16]
+  content:
+    fontFamily: Arial
+    fontSize: 10
+    color: $muted
+    lineHeight: 1.2
+    text: '<p>Guias: kit-databricks/LEIA-ME.md e PARA-A-TI.md.</p>'
+- elementId: page
+  elementType: text
+  bounds: [848, 506, 60, 16]
+  content:
+    fontFamily: Arial
+    fontSize: 10
+    color: $muted
+    lineHeight: 1.2
+    align: [right, top]
+    text: <p>07 / 11</p>

@@ -166,7 +166,7 @@ export function generatePresentationHtml(presentation: DashboardPresentation, br
     <div class="presentation-actions"><button class="print" type="button" data-print>Imprimir / salvar PDF</button></div>
   </header>
   <div class="presentation-intro"><p><strong>${escapeHtml(presentation.title)}</strong> · ${escapeHtml(presentation.subtitle)}</p></div>
-  <main class="presentation-stage">${presentation.slides.map((slide, index) => renderSlide(slide, index, total, presentation.notices)).join('')}<section class="presentation-print-caveats"><h2>Limites, método e origem</h2>${renderCaveats(presentation)}</section></main>
+  <main class="presentation-stage">${presentation.slides.map((slide, index) => renderSlide(slide, index, total, presentation.notices)).join('')}${presentation.slides.some((slide) => slide.id === 'limites') ? '' : `<section class="presentation-print-caveats"><h2>Limites, método e origem</h2>${renderCaveats(presentation)}</section>`}</main>
   <nav class="presentation-navigation" aria-label="Navegação da apresentação">
     <button type="button" data-previous>Anterior</button>
     <div class="slide-dots">${presentation.slides.map((slide, index) => `<button type="button" data-goto="${index}" aria-label="Abrir lâmina ${index + 1}: ${escapeHtml(slide.title)}" aria-current="${index === 0}">${index + 1}</button>`).join('')}</div>

@@ -153,7 +153,7 @@ O escritor não usa os serializers do pacote TMDL que estava com aviso de possí
 
 ## Recriação de dashboards no Power BI
 
-A capacidade atual **não é recriação completa de dashboards**. Ela acrescenta dados, medidas e sete tipos de visual a um PBIP existente e atualiza expressões de medida, sempre a partir de um changeset explícito. Nada lê um dashboard de origem e o converte sozinho.
+A capacidade atual **não é recriação completa de dashboards**. Ela acrescenta dados, medidas e sete tipos de visual a um PBIP existente e atualiza expressões de medida, sempre a partir de um changeset explícito. Este escritor não lê um dashboard de origem. Copiar um relatório inteiro a partir do PBIX é outro caminho: [Recriar, alterar e homologar](POWERBI-PBIX-RECRIAR-E-HOMOLOGAR.md).
 
 A recriação controlada exige incrementos posteriores para filtros, temas, bookmarks, interações e demais visuais. Cada tipo precisa de fixture, schema/validação, leitura de retorno, diff e inspeção no Desktop. Recurso não suportado deve permanecer `blocked` ou `not-run`, sem fallback destrutivo.
 

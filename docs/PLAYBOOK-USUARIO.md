@@ -43,7 +43,7 @@ Na parte superior da tela, escolha **Importar Power BI** em vez de **Pergunta em
 5. Se um número divergir, leia o diagnóstico. Ele indicará hipóteses como filtro diferente, join duplicado, perda de registros, escala/proporção ou sinal. Corrija a consulta/regra do destino, gere o relatório novamente e importe uma nova evidência.
 6. Use **Revalidar e reconciliar** para registrar outra tentativa e **Baixar matriz** para guardar o resultado. O histórico fica na tela e no download; ainda não fica salvo em um banco.
 
-**Importante:** a ferramenta automatiza a comparação, mas o app não busca sozinho os números exibidos pelo Power BI nem guarda as linhas de dados do PBIX. No Windows, com o Power BI Desktop aberto, use o [roteiro de homologação por código](POWERBI-PBIX-RECRIAR-E-HOMOLOGAR.md). “Estrutura sem divergências” não significa “valores homologados”. Os números da simulação abaixo não devem ser usados como evidência nessa matriz.
+**Importante:** o app não busca sozinho os números do Power BI. Quem faz isso, com a sua conta de trabalho, é o kit da seção 17. Outra opção no Windows, com o Power BI Desktop aberto, use o [roteiro de homologação por código](POWERBI-PBIX-RECRIAR-E-HOMOLOGAR.md). “Estrutura sem divergências” não significa “valores homologados”. Os números da simulação abaixo não devem ser usados como evidência nessa matriz.
 
 #### Como planejar e simular sem acesso às fontes
 
@@ -99,7 +99,7 @@ O tempo exibido em **analisar esta estrutura no BFF** mede apenas a importação
 
 A recomendação automática ajuda a começar, mas não toma a decisão por você. **React estrutural**, **blueprint HTML**, **JSON** e a **simulação sintética React/HTML** já são gerados nesta versão. As outras opções mostram o caminho, os prós, os contras e os requisitos; nenhuma publica recursos automaticamente.
 
-**Importante:** a baseline é estrutural, não uma cópia pronta do relatório. Ela não carrega dados reais nem migra permissões. A simulação avalia somente DAX simples sobre dados fictícios e não homologa produção. Um PBIX pode mostrar as páginas, mas deixar o modelo indisponível; nesse caso, abra-o no Power BI Desktop e exporte PBIT ou salve como PBIP para ampliar a análise.
+**Importante:** a baseline é estrutural, não uma cópia pronta do relatório. Ela não carrega dados reais nem migra permissões. A simulação avalia somente DAX simples sobre dados fictícios e não homologa produção. De um PBIX, o aplicativo lê as páginas e também o modelo: tabelas, medidas, relacionamentos e regras de acesso. As linhas de dados são descartadas. Em **Baixar projeto editável**, você recebe uma cópia em PBIP para abrir no Power BI Desktop.
 
 Se você tiver somente um link, use **Link do Power BI**. A ferramenta verificará o endereço e informará se o acesso online ainda precisa ser configurado pela empresa. Um link privado não concede acesso por si só; nunca envie senha ou token junto com ele. Para avançar imediatamente, prefira baixar o arquivo e usar a opção de upload.
 
@@ -192,7 +192,8 @@ Antes de usar os números em uma decisão, confira:
 7. **Tabela:** os valores conferem com os gráficos?
 8. **Leitura do resultado:** a explicação é coerente com os números?
 9. **Fontes e rastreabilidade:** abra esse painel para ver a descrição da consulta, as tabelas/views referenciadas no SQL, o SQL completo e os IDs técnicos. As referências são detectadas no texto do SQL; confirme a linhagem oficial no Unity Catalog quando necessário.
-10. **Resposta sem consulta:** se o Genie pedir mais contexto, a tela informará que não houve SQL, tabela ou gráfico. Detalhe domínio, métrica, período e regra desejada; isso não deve ser tratado como uma tabela vazia.
+10. **Selo da Genie**, se o responsável o ativou: **Homologado com o Power BI** é uma consulta já conferida; **Medidas homologadas, recorte novo** usa medidas conferidas em outra combinação; **Fora do que foi homologado** ainda não tem prova. O selo vale para a consulta, não para o texto da resposta.
+11. **Resposta sem consulta:** se o Genie pedir mais contexto, a tela informará que não houve SQL, tabela ou gráfico. Detalhe domínio, métrica, período e regra desejada; isso não deve ser tratado como uma tabela vazia.
 
 Para decisões críticas, valide os resultados com o responsável pelos dados. Uma resposta automática pode estar incompleta ou usar uma interpretação diferente da esperada.
 
@@ -393,7 +394,11 @@ O resultado pode não ter uma estrutura numérica adequada. Consulte a tabela e 
 
 ### Apareceu um aviso de resultado limitado
 
-A resposta tinha mais linhas do que o limite do aplicativo. Refine o pedido por período, região ou grupo. Não trate o recorte como se fosse o total completo sem validar.
+A resposta tinha mais linhas do que o limite do aplicativo. Refine o pedido por período, região ou grupo. Não trate o recorte como se fosse o total completo sem validar. O mesmo aviso aparece quando a Genie entrega a resposta em partes, porque só a primeira entra na tela.
+
+### O selo da Genie diz “Fora do que foi homologado”
+
+A consulta não bate com nenhuma das que já foram conferidas com o Power BI. O número pode estar certo, mas ninguém provou. Peça de outro jeito ou confira com o responsável antes de usar.
 
 ### Os dados estão somente em links externos
 
@@ -417,7 +422,7 @@ Ela é desativada automaticamente em produção e também pode ser desligada pel
 
 ### O PBIX mostrou páginas, mas não mostrou o modelo
 
-Esse é um limite conhecido de alguns arquivos PBIX: o modelo fica em formato binário. Abra o arquivo no Power BI Desktop e exporte **PBIT** ou salve como **PBIP**. Depois envie novamente. Não use o blueprint como prova de que medidas, RLS ou relacionamentos foram convertidos.
+Isso acontece quando o relatório usa um modelo publicado no serviço: o arquivo não traz as tabelas nem as medidas. Peça o modelo em **PBIT** ou projeto **PBIP** a quem administra a área. Se o arquivo tiver um rótulo de confidencialidade com criptografia, ele não pode ser lido. Em outros casos, abra-o no Power BI Desktop, exporte **PBIT** ou salve como **PBIP** e envie novamente. Não use o blueprint como prova de que medidas, RLS ou relacionamentos foram convertidos.
 
 ### O blueprint Power BI abriu sem números
 
@@ -444,6 +449,10 @@ A leitura online exige login Microsoft e autorização da empresa, que ainda nã
 - **Adaptive Card:** cartão do Teams com texto e botões; nesta versão, abre a interface autenticada para gerar o dashboard.
 - **Teams Tab:** guia do Teams capaz de incorporar React; não está incluída nesta versão.
 - **Dados sintéticos:** dados fictícios usados somente para demonstração.
+- **DAX:** linguagem das fórmulas do Power BI.
+- **Metric view:** medidas guardadas no Databricks, para todos usarem a mesma conta.
+- **Réplica:** cópia editável do relatório original, para abrir no Power BI Desktop.
+- **Selo da Genie:** etiqueta que diz se a consulta já foi conferida com o Power BI.
 - **Coorte:** grupo de clientes ou registros acompanhado ao longo do tempo.
 - **Resultado truncado:** resposta cortada porque ultrapassou o limite de linhas do aplicativo.
 
@@ -461,7 +470,7 @@ Antes de decidir:
 - [ ] O gráfico compara a métrica pedida, sem usar IDs como se fossem valores de negócio.
 - [ ] Em séries temporais, o eixo mostra o período completo e cada produto/região está identificado.
 - [ ] Os KPIs dizem claramente se representam total, média ou o primeiro/maior resultado.
-- [ ] Li os avisos de limitação ou truncamento.
+- [ ] Li os avisos de limitação ou truncamento e o selo da Genie, se houver.
 - [ ] Validei resultados críticos com o responsável pelos dados.
 
 Antes de compartilhar:
@@ -477,6 +486,7 @@ Antes de compartilhar:
 - Para acesso, configuração OAuth, Genie ou permissões, encaminhe ao administrador Databricks.
 - O guia técnico está em `app/README.md`; a especificação para reconstrução está em `docs/ESPECIFICACAO-RECONSTRUCAO.md`.
 - A comparação de canais, prós/contras e o plano de testes estão em `docs/ENTREGA-E-TEAMS.md`.
+- O kit do trabalho está explicado em `kit-databricks/LEIA-ME.md`; o que a TI precisa saber está em `kit-databricks/PARA-A-TI.md`.
 - Para migração de Power BI, a matriz de projetos, limites e referências está em `docs/POWERBI-PARA-DATABRICKS.md`.
 
 ## 14. O que já foi validado
@@ -502,7 +512,7 @@ Em 17 de dezembro de 2026, essas quatro limitações de apresentação foram cor
 - rankings são ordenados pela medida;
 - período completo e séries por categoria são usados quando há evolução; um único período vira barras por categoria.
 
-A suíte local da v0.2.0 aprovou **56 testes**; com o laboratório Power BI, a regressão atual aprovou **74 testes**. No Apps, as quatro perguntas retornaram HTTP 200 e os KPIs agregados foram **55.713** para produtos, **18.960** para franquias, **2.634** para clientes e **66.471** para o recorte trimestral de seis produtos. O último caso usou barras horizontais e exibiu a nota de que um único Q2 não representa evolução temporal.
+A suíte local da v0.2.0 aprovou **56 testes**; com o laboratório Power BI, naquela data, a regressão aprovou **74 testes**. No Apps, as quatro perguntas retornaram HTTP 200 e os KPIs agregados foram **55.713** para produtos, **18.960** para franquias, **2.634** para clientes e **66.471** para o recorte trimestral de seis produtos. O último caso usou barras horizontais e exibiu a nota de que um único Q2 não representa evolução temporal.
 
 O HTML desse resultado real foi baixado e abriu automaticamente no Chrome. A pesquisa `Tokyo` retornou **1 de 6 linhas**, o filtro `Tokyo Tidbits` foi aplicado e restaurado e nenhuma requisição HTTP/HTTPS foi observada. Na revisão visual, a narrativa apresentou marcadores Markdown `**` como texto; essa limitação cosmética não altera os números nem o gráfico verificados.
 
@@ -528,7 +538,11 @@ Na sequência, o caminho **Sem CLI** foi validado com processos reais sem o exec
 
 O aceite de integridade visual usou um PBIT de teste com 11 visuais e nomes propositalmente longos. React, blueprint e HTML offline apresentaram os nomes completos, quebra de linha em KPIs e gráficos e inventário dos visuais fora do canvas, em desktop de 1440 px e celular de 375 px, sem overflow horizontal nem erros de console. A regressão final passou a **106 testes**, mantendo lint, build, auditoria e Chrome offline aprovados. Detalhes na seção 18 do aceite.
 
-Esse aceite comprova a leitura estrutural, a navegação, a comparação de evidências, o planejamento e a simulação, **não** a migração de um relatório empresarial. Ainda faltam testar um arquivo real do trabalho, conectar um link com autorização Microsoft, buscar autonomamente os números, reconciliar DAX, migrar permissões e publicar/aceitar o destino escolhido. Detalhes nas seções 11 a 15 do aceite.
+Esse aceite comprova a leitura estrutural, a navegação, a comparação de evidências, o planejamento e a simulação, **não** a migração de um relatório empresarial. Ainda faltam rodar com um relatório real do trabalho, conectar um link com autorização Microsoft e publicar o destino escolhido. Detalhes nas seções 11 a 15 do aceite.
+
+### Conversão, kit e Genie, com dados fictícios
+
+Em 26 de dezembro de 2026, as medidas convertidas deram os mesmos números do Power BI em um Databricks de teste: 68 de 68 consultas SQL e 22 de 22 da metric view. A Genie acertou 24 de 24 respostas depois de um ajuste na instrução. O kit do trabalho passou em todas as situações de teste com serviços simulados. **Nada disso foi feito ainda com um relatório da sua empresa.**
 
 
 ## 15. Explorar versões do mesmo relatório
@@ -578,6 +592,38 @@ A comparação com meta aparece somente quando o resultado contém campos explí
 2. Navegue pelas lâminas na prévia e confira números, afirmações e limites.
 3. Selecione **Baixar apresentação HTML**.
 4. Abra o arquivo em um navegador moderno; ele funciona sem internet e sem nova consulta.
-5. Para gerar PDF, selecione **Imprimir / salvar PDF** e use a opção de salvar em PDF do navegador.
+5. Para gerar PDF, selecione **Imprimir / salvar PDF** e use a opção de salvar em PDF do navegador. O selo da Genie e os avisos de resultado cortado ou de dados sintéticos aparecem em cada página.
 
 O arquivo não é PPTX. Como qualquer exportação, ele contém uma cópia dos dados exibidos e deve ser compartilhado somente com pessoas autorizadas. Este recurso foi validado localmente e publicado no Databricks Apps; uma pergunta Bakehouse real confirmou as cinco narrativas, os dois tons, o outlier e o HTML offline com uma identidade. Outros números, identidades e permissões continuam exigindo aceite próprio. Detalhes nas seções 25 e 26 do aceite.
+
+## 17. Converter e recriar um relatório real no computador do trabalho
+
+A aba **Importar Power BI** serve para entender e planejar. Para converter um relatório de verdade e comparar os números, use o kit da pasta `kit-databricks`. Ele roda no seu Windows, com a sua conta, sem instalar programas e sem ser administrador.
+
+1. Extraia a pasta em um local do computador, como Documentos, e abra `INICIAR.cmd`.
+2. Entre com a sua conta de trabalho e responda às telas: qual relatório, o que fazer e onde comparar. Você não edita nenhum arquivo.
+3. Deixe as janelas abertas até o fim. O resultado abre sozinho.
+
+Comece com **um relatório só**. As consultas ligam o SQL warehouse escolhido, o que tem custo. O kit só grava no Databricks se você marcar isso na tela, e nunca publica nada no Power BI.
+
+### O que abrir primeiro
+
+| Arquivo | Para quê |
+|---|---|
+| `prova-por-visual.html` | Ver um resultado só por visual. Aparece quando a conversão e a comparação da tela rodam juntas. |
+| `comparacao-visual.html` | Ver original, réplica e HTML lado a lado. |
+| `relatorio.html` | Ver as medidas, de onde vêm os dados e a comparação dos números. |
+| `nao-converte.md` | Saber o que não foi convertido e por quê. |
+| `relatorio-em-html.html` | Usar o relatório em um arquivo só, sem internet. |
+| `projeto-react.zip` | Entregar o mesmo painel à equipe técnica, para continuar o desenvolvimento. |
+| `replica-power-bi.zip` | Abrir a cópia editável no Power BI Desktop. |
+
+### Como ler o resultado
+
+- **Aprovado:** o Databricks deu o mesmo número do Power BI, o HTML ficou igual ao original e as duas comparações usaram os mesmos números. O Total das tabelas e os totais e subtotais das matrizes também foram conferidos.
+- **Diferente:** algo não bateu. O motivo aparece ao lado.
+- **Não conferido:** faltou permissão, houve limite ou a resposta veio incompleta. Não trate como igual.
+
+Um relatório importado mostra os dados da última atualização. Rode o kit logo depois de atualizar, para não comparar dias diferentes.
+
+O HTML e o projeto React levam os números dentro deles. Valem os cuidados da seção 9: não os envie para o Git nem para quem não pode ver os dados. O passo a passo completo está em `kit-databricks/LEIA-ME.md`.

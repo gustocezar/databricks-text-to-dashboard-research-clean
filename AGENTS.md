@@ -15,6 +15,7 @@ Antes de alterar arquitetura, leia:
 - `docs/CONFIGURACAO-ASSISTIDA.md` para setup
 - `docs/ENTREGA-E-TEAMS.md` para modalidades de acesso, bot e pacote Teams
 - `docs/PLAYBOOK-USUARIO.md` para validar a experiência
+- `docs/POWERBI-LINHAGEM-SQL-E-GENIE.md` e `kit-databricks/LEIA-ME.md` para a conversão do Power BI e o kit do trabalho
 
 ## Configuração assistida
 
@@ -59,7 +60,9 @@ npm run build
 npm audit
 ```
 
-Não editar `app/offline-runtime/` manualmente; ele é gerado por `npm run build:offline`.
+Não editar `app/offline-runtime/` manualmente; ele é gerado por `npm run build:offline`. Também não editar `kit-databricks/painel/` nem `INTEGRIDADE.json`: rode `node kit-databricks/fonte/montar.mjs` depois de mudar `app/server`, `homologar.ps1` ou `fonte`.
+
+Ao mudar o comportamento, atualize no mesmo trabalho o guia da área, o playbook, a seção correspondente da especificação e o `CHANGELOG.md`.
 
 Manter os seis IDs de modelos e os contratos de `shared/dashboard.ts` compatíveis. Novos tipos visuais exigem atualização conjunta do contrato, renderizador React, runtime offline e testes.
 

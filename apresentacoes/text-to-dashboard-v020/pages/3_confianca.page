@@ -1,0 +1,78 @@
+pageType: content
+background: {type: solid, color: $paper}
+notes: As quatro primeiras correções, AF-01 a AF-04, foram confirmadas no Databricks Apps em 17/12/2026, com quatro perguntas e uma identidade. O selo e o aviso de resultado em partes vieram depois.
+elements:
+- elementId: header
+  elementType: text
+  bounds: [52, 28, 700, 16]
+  content:
+    fontFamily: Arial
+    fontSize: 10
+    color: $muted
+    lineHeight: 1.2
+    bold: true
+    letterSpacing: 1.1
+    text: <p>CONFIANÇA NOS NÚMEROS</p>
+- elementId: title
+  elementType: text
+  bounds: [52, 52, 856, 44]
+  content:
+    fontFamily: Arial
+    fontSize: 27
+    color: $ink
+    lineHeight: 1.2
+    text: <p>A tela avisa quando um número não está provado</p>
+- elementId: regras
+  elementType: table
+  bounds: [52, 120, 856, 330]
+  columnWidths: [0.32, 0.68]
+  rowHeights: [0.091, 0.152, 0.152, 0.152, 0.152, 0.152, 0.152]
+  style:
+    cellStyle: {fontFamily: Arial, fontSize: 14, color: $ink, align: [left, middle]}
+    firstRowStyle: {fill: {type: solid, color: $green}, color: $white, bold: true}
+    bodyStyles:
+    - {fill: {type: solid, color: $white}}
+    - {fill: {type: solid, color: $pale}}
+  rows:
+  - - {text: Situação}
+    - {text: O que o aplicativo faz}
+  - - {text: Coluna de código ou de posição, bold: true, color: $green}
+    - {text: Fica na tabela e não vira indicador nem eixo de valor.}
+  - - {text: Medida que não pode ser somada, bold: true, color: $green}
+    - {text: 'Mostra a primeira linha com aviso. A conta do SQL decide, não o nome da coluna.'}
+  - - {text: Resposta cortada ou em partes, bold: true, color: $green}
+    - {text: Avisa que indicadores e gráficos não são o total da fonte.}
+  - - {text: Consulta já conferida, bold: true, color: $green}
+    - {text: Recebe o selo “Homologado com o Power BI”.}
+  - - {text: Consulta ainda sem prova, bold: true, color: $green}
+    - {text: Recebe o selo “Fora do que foi homologado”.}
+  - - {text: Apresentação salva em PDF, bold: true, color: $green}
+    - {text: Leva o selo e os avisos em cada página.}
+- elementId: nota
+  elementType: text
+  bounds: [52, 464, 856, 32]
+  content:
+    fontFamily: Arial
+    fontSize: 12
+    color: $muted
+    lineHeight: 1.2
+    text: <p>O selo vale para a consulta, não para o texto que a Genie escreve. Ele só aparece quando o responsável informa o arquivo da conferência.</p>
+- elementId: footer
+  elementType: text
+  bounds: [52, 506, 780, 16]
+  content:
+    fontFamily: Arial
+    fontSize: 10
+    color: $muted
+    lineHeight: 1.2
+    text: <p>Regras em app/README.md e docs/POWERBI-LINHAGEM-SQL-E-GENIE.md.</p>
+- elementId: page
+  elementType: text
+  bounds: [848, 506, 60, 16]
+  content:
+    fontFamily: Arial
+    fontSize: 10
+    color: $muted
+    lineHeight: 1.2
+    align: [right, top]
+    text: <p>03 / 11</p>

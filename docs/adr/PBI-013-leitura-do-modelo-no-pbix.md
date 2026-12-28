@@ -32,4 +32,4 @@ Quem usa o app costuma ter só o PBIX e não sabe exportar PBIT ou PBIP. O model
 - PBIX protegido por rótulo de confidencialidade é criptografado e não é lido.
 - Data relativa, N maiores, filtro por medida e hierarquia automática de datas ficam como "não conferido"; nunca são aprovados em silêncio.
 - A imagem desenhada na tela não é julgada; a aprovação final é de uma pessoa.
-- RLS é copiada como regra, sem membros, e não é testada.
+- RLS é copiada como regra, sem membros, e não é testada na réplica.

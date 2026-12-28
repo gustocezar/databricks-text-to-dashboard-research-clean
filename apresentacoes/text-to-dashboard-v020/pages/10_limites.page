@@ -1,0 +1,79 @@
+pageType: content
+background: {type: solid, color: $paper}
+notes: A versão madura termina com um relatório piloto aprovado. Uso por várias pessoas e os outros relatórios vêm depois.
+elements:
+- elementId: header
+  elementType: text
+  bounds: [52, 28, 700, 16]
+  content:
+    fontFamily: Arial
+    fontSize: 10
+    color: $muted
+    lineHeight: 1.2
+    bold: true
+    letterSpacing: 1.1
+    text: <p>LIMITES</p>
+- elementId: title
+  elementType: text
+  bounds: [52, 52, 856, 44]
+  content:
+    fontFamily: Arial
+    fontSize: 27
+    color: $ink
+    lineHeight: 1.2
+    text: <p>Falta provar com um relatório real da empresa</p>
+- elementId: limites
+  elementType: table
+  bounds: [52, 120, 856, 310]
+  columnWidths: [0.28, 0.36, 0.36]
+  rowHeights: [0.097, 0.226, 0.226, 0.226, 0.226]
+  style:
+    cellStyle: {fontFamily: Arial, fontSize: 14, color: $ink, align: [left, middle]}
+    firstRowStyle: {fill: {type: solid, color: $green}, color: $white, bold: true}
+    bodyStyles:
+    - {fill: {type: solid, color: $white}}
+    - {fill: {type: solid, color: $pale}}
+  rows:
+  - - {text: O que falta}
+    - {text: Por que importa}
+    - {text: Como provar}
+  - - {text: Relatório real no kit, bold: true, color: $green}
+    - {text: Fórmulas e visuais reais podem fugir do que já foi testado}
+    - {text: 'Rodar no trabalho e contar igual, diferente e não conferido'}
+  - - {text: Serviços da empresa, bold: true, color: $green}
+    - {text: 'Permissões, proxy e assinatura podem bloquear'}
+    - {text: 'Login no Power BI, no Fabric e no Databricks de lá'}
+  - - {text: Indicadores e gráficos novos, bold: true, color: $green}
+    - {text: O kit copia o que existe; não acrescenta}
+    - {text: Aprovar o escopo do piloto}
+  - - {text: Várias pessoas, bold: true, color: $green}
+    - {text: Uma conta não prova que as permissões isolam os dados}
+    - {text: Segunda conta e um acesso negado}
+- elementId: nota
+  elementType: text
+  bounds: [52, 448, 856, 40]
+  content:
+    fontFamily: Arial
+    fontSize: 14
+    color: $ink
+    lineHeight: 1.2
+    text: <p>O último item não bloqueia o piloto. Ele é exigido antes de liberar o aplicativo para várias pessoas.</p>
+- elementId: footer
+  elementType: text
+  bounds: [52, 506, 780, 16]
+  content:
+    fontFamily: Arial
+    fontSize: 10
+    color: $muted
+    lineHeight: 1.2
+    text: <p>Lista completa em docs/PLANO-EVOLUCAO-VERSAO-MADURA.md.</p>
+- elementId: page
+  elementType: text
+  bounds: [848, 506, 60, 16]
+  content:
+    fontFamily: Arial
+    fontSize: 10
+    color: $muted
+    lineHeight: 1.2
+    align: [right, top]
+    text: <p>10 / 11</p>

@@ -1,0 +1,88 @@
+pageType: content
+background: {type: solid, color: $paper}
+notes: Números conferidos em 28/12/2026. O teste do aplicativo pulado só roda no Windows. A Genie pode variar entre execuções.
+elements:
+- elementId: header
+  elementType: text
+  bounds: [52, 28, 700, 16]
+  content:
+    fontFamily: Arial
+    fontSize: 10
+    color: $muted
+    lineHeight: 1.2
+    bold: true
+    letterSpacing: 1.1
+    text: <p>EVIDÊNCIAS</p>
+- elementId: title
+  elementType: text
+  bounds: [52, 52, 856, 44]
+  content:
+    fontFamily: Arial
+    fontSize: 27
+    color: $ink
+    lineHeight: 1.2
+    text: <p>As provas passaram, sempre com dados fictícios ou públicos</p>
+- elementId: provas
+  elementType: table
+  bounds: [52, 120, 856, 330]
+  columnWidths: [0.38, 0.22, 0.4]
+  rowHeights: [0.091, 0.13, 0.13, 0.13, 0.13, 0.13, 0.13, 0.13]
+  style:
+    cellStyle: {fontFamily: Arial, fontSize: 14, color: $ink, align: [left, middle]}
+    firstRowStyle: {fill: {type: solid, color: $green}, color: $white, bold: true}
+    bodyStyles:
+    - {fill: {type: solid, color: $white}}
+    - {fill: {type: solid, color: $pale}}
+  rows:
+  - - {text: O que foi testado}
+    - {text: Resultado}
+    - {text: Onde}
+  - - {text: Perguntas reais no aplicativo publicado, bold: true, color: $green}
+    - {text: 4 de 4}
+    - {text: 'Databricks Apps, 17/12, uma identidade'}
+  - - {text: Réplica criada só a partir do PBIX, bold: true, color: $green}
+    - {text: 11 de 11 visuais iguais}
+    - {text: 'Power BI Desktop, 24/12'}
+  - - {text: Consultas SQL convertidas, bold: true, color: $green}
+    - {text: 68 de 68 iguais}
+    - {text: 'Databricks gratuito, 26/12'}
+  - - {text: Consultas na metric view, bold: true, color: $green}
+    - {text: 22 de 22 iguais}
+    - {text: 'Databricks gratuito, 26/12'}
+  - - {text: Respostas da Genie, bold: true, color: $green}
+    - {text: 24 de 24 certas}
+    - {text: 'Databricks gratuito, 26/12'}
+  - - {text: Situações do kit, bold: true, color: $green}
+    - {text: 38 de 38}
+    - {text: 'Linux, serviços simulados, 28/12'}
+  - - {text: Testes do aplicativo, bold: true, color: $green}
+    - {text: '305 certos, 1 pulado'}
+    - {text: 'Linux, 28/12'}
+- elementId: nota
+  elementType: text
+  bounds: [52, 464, 856, 32]
+  content:
+    fontFamily: Arial
+    fontSize: 12
+    color: $muted
+    lineHeight: 1.2
+    text: <p>As 24 respostas da Genie vieram depois de corrigir a instrução; na primeira rodada foram 21 de 22.</p>
+- elementId: footer
+  elementType: text
+  bounds: [52, 506, 780, 16]
+  content:
+    fontFamily: Arial
+    fontSize: 10
+    color: $muted
+    lineHeight: 1.2
+    text: <p>Registros em docs/ACEITE-FUNCIONAL-GOVERNANCA.md e CHANGELOG.md.</p>
+- elementId: page
+  elementType: text
+  bounds: [848, 506, 60, 16]
+  content:
+    fontFamily: Arial
+    fontSize: 10
+    color: $muted
+    lineHeight: 1.2
+    align: [right, top]
+    text: <p>09 / 11</p>

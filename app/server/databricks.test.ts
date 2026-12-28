@@ -222,6 +222,24 @@ test('metric view só com medidas sai sem a seção de campos vazia', () => {
   assert.doesNotMatch(new DatabricksConverter(model, target).metricView('F')!, /fields:/)
 })
 
+test('dois cifrões em uma fórmula não encerram o texto da metric view', () => {
+  const view = new DatabricksConverter(small({ M: 'SUM(F[v]) /* $$$ */' }), target).metricView('F')!
+  assert.equal(view.split('$$').length, 3)
+})
+
+test('tabela tem a linha de Total conferida à parte, a não ser que ela esteja desligada', () => {
+  const totals = (value?: string) => planOf(source('databricks', (files) => {
+    const path = [...files.keys()].find((item) => item.endsWith('regional/visuals/lojas/visual.json'))!, root = JSON.parse(files.get(path)!)
+    if (value) root.visual.objects = { ...root.visual.objects, total: [{ properties: { totals: { expr: { Literal: { Value: value } } } } }] }
+    files.set(path, JSON.stringify(root))
+  })).checks.filter((check) => check.visual === 'regional/lojas')
+  const [total, ...rest] = totals()
+  assert.equal(rest.length, 0)
+  assert.deepEqual([total!.keys, total!.values.length, Boolean(total!.sql)], [[], 3, true])
+  assert.equal(totals('true').length, 1)
+  assert.equal(totals('false').length, 0)
+})
+
 test('texto vazio e sem valor são chaves diferentes na comparação', () => {
   const item = plan.checks.find((entry) => entry.sql && entry.keys.length === 1 && entry.values.length === 1)!
   const run = (rows: TableResult['rows']) => ({ engine: 'teste', results: [{ id: item.id, columns: 2, rows }] })

@@ -130,7 +130,10 @@ test('avisos críticos aparecem em todas as lâminas e na impressão, em todos o
     assert.equal(html.match(/class="slide-notices"/g)?.length, presentation.slides.length, id)
     const print = html.slice(html.indexOf('@media print'), html.indexOf('</style>'))
     assert.match(print, /\.presentation-print-caveats \{ display: block/, id)
-    assert.match(html, /<section class="presentation-print-caveats">[^]*O resultado está truncado/, id)
+    // No modo técnico a lâmina de limites já traz a mesma lista: nada se repete na impressão.
+    assert.equal(/<section class="presentation-print-caveats">/.test(html), id !== 'tecnica', id)
+    const pages = html.slice(html.indexOf('<main'), html.indexOf('</main>'))
+    assert.equal(pages.match(/O resultado está truncado/g)?.length, 1, id)
   }
 })
 

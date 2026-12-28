@@ -23,13 +23,18 @@
       }
       return false
     }
+    // No HTML do kit, a linha de Total fica presa embaixo e cobre as linhas que passam por trás dela.
+    const coberto = (el, r) => {
+      const total = el.closest('.rolagem table')?.querySelector('tr.total')
+      return Boolean(total && !total.contains(el) && r.top + r.height / 2 > total.firstElementChild.getBoundingClientRect().top)
+    }
     const intervalo = doc.createRange()
     for (let n = andar.nextNode(); n; n = andar.nextNode()) {
       const t = n.nodeValue.replace(/\s+/g, ' ').trim(), el = n.parentElement
       if (!t || !el || /^(SCRIPT|STYLE|TITLE|DESC|NOSCRIPT|OPTION)$/i.test(el.tagName) || !aparece(el)) continue
       intervalo.selectNodeContents(n)
       const r = intervalo.getBoundingClientRect()
-      if (r.width < 1 || r.height < 3 || cortado(el, r)) continue
+      if (r.width < 1 || r.height < 3 || cortado(el, r) || coberto(el, r)) continue
       saida.push({ t, x: r.left + dx, y: r.top + dy, l: r.width, a: r.height })
     }
     for (const q of doc.querySelectorAll('iframe')) {

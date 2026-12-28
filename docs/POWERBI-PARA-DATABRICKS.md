@@ -1,7 +1,10 @@
 # Power BI → Databricks: análise e reconstrução agêntica
 
-**Data de referência:** 18 de dezembro de 2026
-**Estado:** laboratório estrutural publicado em 17 de dezembro de 2026; recomendações, linhagem, performance e o estúdio de migração/gêmeo sintético são incrementos locais ainda não publicados
+**Data de referência:** 18 de dezembro de 2026, com o estado atual revisto em 28 de dezembro
+**Estado:** laboratório estrutural publicado em 17 de dezembro de 2026; recomendações, linhagem, performance e o estúdio **Planejar e simular** publicados em 19 de dezembro
+
+> Este documento descreve a aba **Importar Power BI** e a pesquisa que a orientou. A conversão de DAX para SQL e metric views, com comparação de números, está em [Do Power BI ao Databricks](POWERBI-LINHAGEM-SQL-E-GENIE.md). Para um relatório de trabalho, use o [kit](../kit-databricks/LEIA-ME.md).
+
 **Escopo:** arquivo único ou lote por pasta com PBIX, PBIT e PBIP; análise por link depende de OAuth Microsoft e consentimento no tenant
 
 ## 1. Resposta direta
@@ -193,12 +196,12 @@ Erros específicos incluem arquivo vazio, extensão inválida, ZIP inválido, ex
 ## 7. O que ainda não está implementado
 
 1. OAuth Microsoft, consentimento e chamadas `getDefinition`/Export para links privados.
-2. Extração VertiPaq por `pbixray` ou automação Windows/Desktop.
-3. Conversão DAX → SQL/metric views e aquisição autônoma de resultados para reconciliação; a matriz atual compara evidências fornecidas. O simulador avalia somente agregações DAX simples sobre massa sintética e não consulta o Power BI.
+2. Leitura das linhas de dados guardadas no PBIX. Só a definição do modelo é lida.
+3. Conversão de DAX e busca de resultados **dentro desta aba**; a matriz compara evidências fornecidas. As duas coisas existem nos comandos `powerbi:*` e no kit, com a lista do que não converte.
 4. Execução de Power Query e resolução de credenciais/fontes.
 5. Geração/publicação AI/BI a partir desta interface.
 6. Consultas React governadas ligando campos e medidas a datasets reais; a prévia sintética já funciona localmente e não é um adaptador de produção.
-7. Equivalência de RLS/OLS e mapeamento de membros para identidades Databricks.
+7. Leitura dos membros dos papéis. A regra de acesso por linha é convertida quando pode ser lida por inteiro; quem entra em cada grupo é informado pela pessoa.
 8. Bookmarks, drill-through, tooltip pages, cross-filtering, visuais customizados e formatação avançada.
 9. Aceite com um PBIX real fornecido pelo usuário e com um tenant Microsoft real.
 
@@ -220,7 +223,7 @@ Os arquivos ficam em `artifacts/powerbi/`, ignorados pelo Git, e não são apres
 
 ### Testes automatizados e aceite visual
 
-A regressão atual executou **93 testes aprovados**, lint, build e `npm audit` com 0 vulnerabilidades conhecidas. O Chrome offline manteve três canvas, pesquisa `1 de 5 linha(s) incorporadas`, filtro aplicado/restaurado e nenhuma requisição HTTP/HTTPS. O build conserva o aviso conhecido de chunk ECharts acima de 500 kB.
+A regressão daquele incremento executou **93 testes aprovados**, lint, build e `npm audit` com 0 vulnerabilidades conhecidas. O Chrome offline manteve três canvas, pesquisa `1 de 5 linha(s) incorporadas`, filtro aplicado/restaurado e nenhuma requisição HTTP/HTTPS. O build conserva o aviso conhecido de chunk ECharts acima de 500 kB.
 
 Os testes cobrem PBIT/PBIR, PBIX legado UTF-16LE, PBIP/TMDL, DAX, RLS, relacionamentos, linhagem sem endpoint, ZIP inválido, extensão incorreta, autenticação da API, link não configurado, escape e CSP do blueprint. Os novos casos verificam baseline determinística, big numbers, cobertura pendente, valores aprovados/divergentes, diagnóstico de escala e perda de registros, correção estrutural em dois ciclos, evidência inválida/desconhecida, agrupamento de pasta PBIP e limites/falhas do lote.
 
@@ -240,9 +243,9 @@ Pela interface publicada, o PBIT gerou baseline `5b1633268bcb97b8`, o inventári
 
 ## 9. Próximos incrementos recomendados
 
-1. **Fidelidade de extração:** adaptador opcional `pbixray`, com política explícita para nunca incorporar dados sem autorização.
+1. **Fidelidade de extração:** feito sem `pbixray`; o app lê o modelo do PBIX (PBI-013).
 2. **Conector online:** OAuth Microsoft por usuário, `getDefinition` e Export; consentimento e logs sem tokens.
-3. **Semântica:** mapa DAX → SQL/metric views com casos suportados, revisão humana e relatório de reconciliação.
+3. **Semântica:** feito com dados fictícios; falta um relatório real.
 4. **AI/BI:** gerar artefato nativo ou acionar o conversor em ambiente controlado, mantendo confirmação antes de publicar.
 5. **Dados React:** datasets governados, métricas revisadas, RLS/OLS e testes com duas identidades.
 6. **Aceite visual:** screenshots do original e do destino, matriz de diferenças por página/visual e aprovação do usuário.
@@ -267,7 +270,7 @@ A aba **Planejar e simular** amplia o laboratório sem alterar o `PowerBIReportS
 | Modo | Capacidade atual |
 |---|---|
 | `metadata_only` | Engenharia reversa das definições legíveis; nenhuma origem consultada. |
-| `embedded_data` | `DataModel` é tratado apenas como candidato a dados Import; não há extração VertiPaq nem confirmação de dados utilizáveis. |
+| `embedded_data` | `DataModel` é tratado apenas como candidato a dados Import; a definição do modelo é lida, as linhas de dados não. |
 | `live_readonly` | Registra necessidade de OAuth e conector online; nenhuma conexão foi configurada ou aberta. |
 | `live_full` | Registra plano de leitura/escrita controlada; exige autorização separada e não executa publicação. |
 
@@ -299,7 +302,7 @@ A amostra informa tabelas materializadas, linhas locais, medidas calculadas/não
 
 A seed é repetível **dentro de cada motor**. A amostra TypeScript e o Spark não prometem gerar valores idênticos entre si. O volume de performance no plano não é materializado integralmente no navegador. O script teve somente a sintaxe validada localmente com `python -m py_compile`; PySpark/`dbldatagen` não foram instalados e nenhuma carga foi executada no Databricks.
 
-O avaliador local reconhece apenas `SUM`, `AVERAGE`, `MIN`, `MAX`, `COUNT`, `DISTINCTCOUNT` e `COUNTROWS` sem filtros. `CALCULATE`, contexto de filtro, time intelligence e DAX complexo ficam preservados e marcados para revisão. Novas colunas calculadas recebem valores fictícios para visualização, sem executar sua expressão. Esses resultados não constituem tradução DAX→SQL.
+O avaliador local reconhece apenas `SUM`, `AVERAGE`, `MIN`, `MAX`, `COUNT`, `DISTINCTCOUNT` e `COUNTROWS` sem filtros. `CALCULATE`, contexto de filtro, time intelligence e DAX complexo ficam preservados e marcados para revisão. Novas colunas calculadas recebem valores fictícios para visualização, sem executar sua expressão. Esses resultados não constituem tradução DAX→SQL, que é feita em outro caminho.
 
 ### 11.5 Evidência e limites de homologação
 

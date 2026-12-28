@@ -47,7 +47,7 @@ A opção **Importar Power BI** na tela inicial analisa um arquivo ou uma pasta 
 
 O arquivo é processado em memória, sem persistência, com sessão e mesma origem. Limites individuais: 100 MB, 6.000 entradas, 12 MB por definição e 48 MB no total selecionado; rate limit de 24 importações por IP a cada 5 minutos. Do `DataModel` sai só o catálogo com a definição do modelo; os dados das tabelas não são mantidos. O parser TMDL é usado somente para leitura; serializers não fazem parte do projeto.
 
-**Validação local mais recente:** 212 testes, lint, build e `npm audit` aprovados, sem vulnerabilidades conhecidas. O harness `test:powerbi:guided:chrome` percorreu a fixture PBIT sintética em sete etapas, com avanço/retorno, bloqueio de etapas não visitadas, indicador adicional, revisão obrigatória, download/retomada de rascunho, rejeição de baseline incompatível e geração de plano + prévia. Desktop e 375 px ficaram sem overflow, com alvos de pelo menos 44 px e zero erros de console/HTTP; as duas capturas foram revisadas. O P0 Power BI as Code também passou em macOS sem MCP/Desktop. Esses resultados não incluem teste de usabilidade com pessoas, Power BI Desktop, execução DAX, números reais ou RLS. Detalhes anteriores estão em `docs/POWERBI-AS-CODE-EVIDENCIAS.md` e nas seções 14 a 18 de `docs/ACEITE-FUNCIONAL-GOVERNANCA.md`.
+**Validação do fluxo guiado, em 23/12/2026:** 212 testes, lint, build e `npm audit` aprovados, sem vulnerabilidades conhecidas. O harness `test:powerbi:guided:chrome` percorreu a fixture PBIT sintética em sete etapas, com avanço/retorno, bloqueio de etapas não visitadas, indicador adicional, revisão obrigatória, download/retomada de rascunho, rejeição de baseline incompatível e geração de plano + prévia. Desktop e 375 px ficaram sem overflow, com alvos de pelo menos 44 px e zero erros de console/HTTP; as duas capturas foram revisadas. O P0 Power BI as Code também passou em macOS sem MCP/Desktop. Esses resultados não incluem teste de usabilidade com pessoas, Power BI Desktop, execução DAX, números reais ou RLS. Detalhes anteriores estão em `docs/POWERBI-AS-CODE-EVIDENCIAS.md` e nas seções 14 a 18 de `docs/ACEITE-FUNCIONAL-GOVERNANCA.md`.
 
 **Verificação no Databricks Apps em 17/12/2026:** o incremento foi publicado no app existente, com configuração e recursos preservados. O PBIT público gerou baseline `5b1633268bcb97b8`, o inventário estrutural esperado e estado inicial **Aguardando evidências**. Uma evidência sintética produziu **Escopo homologado**, validando o motor publicado, não números reais. O lote PBIT + PBIP gerou duas baselines e zero falhas. Detalhes e limites na seção 13 do aceite.
 
@@ -61,6 +61,12 @@ npm run test:powerbi:as-code
 ```
 
 O harness usa somente a fixture sintética, cria cópias em `artifacts/powerbi-as-code/` e comprova preflight dos ponteiros PBIP/PBIR/PBISM, adição/atualização de medida, novo cartão com referência semântica, diff, origem preservada, idempotência e rollback. Não abre o Power BI Desktop nem executa DAX, números ou RLS. O caminho principal não depende de MCP.
+
+Os exemplos de uso dos comandos `powerbi:*` estão em [Recriar, alterar e homologar](../docs/POWERBI-PBIX-RECRIAR-E-HOMOLOGAR.md) e em [Do Power BI ao Databricks](../docs/POWERBI-LINHAGEM-SQL-E-GENIE.md).
+
+## Selo das respostas da Genie
+
+Com `GENIE_CERTIFICATION_FILE` apontando para o `genie-selo.json` da comparação com o Power BI, cada consulta da Genie recebe um selo: **Homologado com o Power BI**, **Medidas homologadas, recorte novo** ou **Fora do que foi homologado**. O selo vem do SQL, não do texto da resposta. Sem a variável, nenhum selo aparece; com arquivo inválido, o servidor não inicia. Regras em [Do Power BI ao Databricks](../docs/POWERBI-LINHAGEM-SQL-E-GENIE.md).
 
 ## Perguntas iniciais configuráveis
 
@@ -118,7 +124,7 @@ Depois de gerar um dashboard por pergunta em texto, a seção **Criar apresenta�
 - **Diretoria/executiva:** resultado, desvios e decisões para liderança.
 - **Defesa de indicador:** seleção de um indicador e tom **Exaltar avanço** ou **Sinalizar risco**.
 
-`shared/dashboard-presentation.ts` deriva até sete lâminas do mesmo `DashboardSpec`, sem mutá-lo, sem repetir Genie/`POST /api/dashboards/generate` e sem LLM adicional. Outliers usam **1,5 × IQR**, exigem quatro valores numéricos e ignoram boxplot, waterfall e gauge. Eles são pontos para investigação, não prova de erro, causa ou impacto. Realizado × meta só é comparado quando campos explícitos sustentam a operação; a diferença aritmética não presume favorabilidade.
+`shared/dashboard-presentation.ts` deriva até sete lâminas do mesmo `DashboardSpec`, sem mutá-lo, sem repetir Genie/`POST /api/dashboards/generate` e sem LLM adicional. O selo da Genie, o aviso de resultado cortado e o de dados sintéticos aparecem em cada lâmina, na tela e no PDF. Outliers usam **1,5 × IQR**, exigem quatro valores numéricos e ignoram boxplot, waterfall e gauge. Eles são pontos para investigação, não prova de erro, causa ou impacto. Realizado × meta só é comparado quando campos explícitos sustentam a operação; a diferença aritmética não presume favorabilidade.
 
 O painel de outliers oferece um exemplo e permite abrir a defesa do indicador correspondente. A prévia tem navegação paginada e o download gera HTML autocontido com teclado, impressão e CSP sem rede. Use **Imprimir / salvar PDF** no arquivo baixado para produzir o PDF pelo navegador. **Não há geração de PPTX neste incremento.**
 
@@ -395,7 +401,7 @@ Validado em 23/12/2026 em Linux x86_64. A execução no Docker Desktop do macOS 
 ## Scripts e verificações
 
 ```bash
-npm test                         # 247 testes + validação da memória de erros
+npm test                         # 306 testes (1 só roda no Windows) + validação da memória de erros
 npm run lint                     # análise estática
 npm run build                    # TypeScript + bundle de produção + memória de erros
 npm run test:offline:chrome      # HTML sintético: narrativa, gráficos, filtro, pesquisa, mobile e rede
@@ -405,7 +411,15 @@ npm run test:variants:real:chrome # mesmo aceite com snapshot real e servidor lo
 npm run test:presentations:chrome # cinco narrativas, outliers, defesa, download e offline
 npm run test:genie-trace:chrome # esclarecimento, fontes, SQL, eval, offline e mobile com Genie mockado
 npm run test:powerbi:guided:chrome # fluxo Power BI guiado, rascunho, gates e 1440/375 px
-npm run test:powerbi:as-code   # P0 PBIP sintético; ENV-03 por padrão, ENV-01/ENV-09 por variável explícita
+npm run test:powerbi:as-code   # P0 e P2 PBIP sintéticos; ENV-03 por padrão, ENV-01/ENV-09 por variável explícita
+npm run powerbi:extrair          # PBIX → projeto PBIP editável
+npm run powerbi:alterar          # aplica um changeset em outra cópia
+npm run powerbi:modelos          # Windows: modelos abertos no Desktop
+npm run powerbi:homologar        # compara original e réplica
+npm run powerbi:databricks       # gera SQL, metric views, verificações e plano
+npm run powerbi:consultar        # Windows: lê no Desktop os números de referência
+npm run powerbi:comparar         # compara SQL, metric view e Genie com o Power BI
+npm run powerbi:exemplo          # recria o projeto fictício Loja Fictícia
 npm run reconcile:table -- --evidence <entrada.json> --output <resultado.json> # reconcilia exports independentes
 npm run history:search -- "sintoma ou erro" # consulta aprendizados anteriores
 npm run history:validate    # IDs, estados, duplo diamante e linha do tempo
@@ -422,7 +436,7 @@ Os testes de Chrome requerem o navegador em `/Applications/Google Chrome.app/Con
 
 ## Limitações conhecidas
 
-- O laboratório Power BI foi publicado e verificado no Apps com uma identidade e fixtures públicos, mas continua sem dados reais conectados: não houve PBIX real do usuário, OAuth Microsoft, aquisição autônoma de valores, tradução DAX completa, publicação AI/BI ou escrita PBIP/TMDL. O estúdio local gera simulações sintéticas explícitas, não homologação de produção; PBIX binário, RLS/OLS e interações avançadas exigem adaptadores/aceite próprios.
+- O laboratório Power BI foi publicado e verificado no Apps com uma identidade e fixtures públicos, mas continua sem dados reais conectados: não há OAuth Microsoft, busca de valores nem publicação AI/BI pela interface. O estúdio gera simulações sintéticas explícitas, não homologação de produção. A conversão de DAX cobre uma lista de funções; o que fica fora sai como não convertido, com o motivo. Tudo foi provado só com dados fictícios.
 - A integração OAuth/Genie e a autorização por usuário no Databricks Apps foram exercitadas em um deploy com quatro perguntas reais e uma identidade, mas a cobertura não inclui segunda identidade, permissões negadas ou todos os formatos/erros do workspace.
 - A v0.2.0 foi publicada no Databricks Apps e revalidada com as quatro perguntas reais e uma identidade; outras identidades, permissões e formatos/erros permanecem fora dessa cobertura.
 - O `MemoryStore` continua restrito a desenvolvimento/teste e ao piloto explícito de instância única. Há um candidato Redis com TTL, TLS fora de loopback, inicialização fail closed e testes locais de duas instâncias/revogação; nenhum Redis foi provisionado e nenhuma réplica real ou aceite com três identidades foi executado. GOV-001 permanece aberto.
@@ -430,6 +444,7 @@ Os testes de Chrome requerem o navegador em `/Applications/Google Chrome.app/Con
 - Resultados disponibilizados pelo Databricks apenas por links externos assinados não são incorporados ao dashboard nesta versão.
 - O tempo máximo de espera do Genie é 90 segundos por padrão, configurável até 180 segundos. Cada chamada HTTP tem timeout próprio de 20 segundos por padrão, configurável até 60 segundos por `GENIE_REQUEST_TIMEOUT_MS`; o fixture local comprova o 504, mas o atraso real controlado continua pendente.
 - Não há exportação direta de PDF ou PPTX, compartilhamento persistente ou histórico em banco. As apresentações são HTML e podem ser impressas/salvas em PDF pelo navegador; foram publicadas e aceitas no Databricks Apps com uma identidade e o recorte Bakehouse. Outros workspaces, identidades e permissões exigem novo aceite controlado.
+- Resultado da Genie que chega em várias partes é incorporado só até a primeira, e a tela avisa que está cortado. Nesse caso o selo não passa de “Medidas homologadas, resultado cortado”.
 - O eval JSON é um download manual e não reabre conversas nem registra telemetria automaticamente. Ele exclui linhas e KPIs, mas preserva texto, schema, SQL e IDs. A matriz real aprovou sete dos oito casos e reconciliou GA-02 independentemente; GA-08 permanece bloqueado por falta de segunda identidade. Descrições originais do Genie são metadados não validados e podem divergir. As correções específicas de descrição e zero linhas foram confirmadas no deployment `deployment-final`; a tentativa GA-05 sem filtro foi rejeitada e preservada.
 - O HTML exportado é um snapshot offline: não atualiza dados, não reautentica o destinatário e não permite revogação após o download. Desde a correção UX-001, a narrativa aceita somente negrito, itálico, código inline, quebras e links HTTPS sem credenciais; HTML bruto e esquemas inseguros permanecem como texto. A correção foi publicada e o HTML analítico real passou em 1440/375 px, sem rede, com cinco negritos e sem marcadores `**` visíveis.
 - O bundle dos gráficos é carregado sob demanda e permanece relativamente grande devido ao ECharts; o build informa um aviso de chunk acima de 500 kB.
@@ -459,7 +474,12 @@ shared/powerbi-performance.ts Modelo e comparativo de tempos por baseline
 shared/powerbi-migration.ts Acesso, estratégias, seleção e evidências do plano
 shared/powerbi-synthetic.ts Gêmeo sintético, DAX simples e adaptador dbldatagen
 shared/powerbi-batch.ts Planejamento e limites da importação em lote
-server/powerbi*.ts   Leitura PBIX/PBIT/PBIP, baseline, planos e testes do laboratório
+server/powerbi*.ts   Leitura PBIX/PBIT/PBIP, projeto editável, consultas dos visuais e testes
+server/dax-expression.ts Leitor das fórmulas DAX
+server/databricks-*.ts Linhagem, SQL e metric views, comparação, prova por visual e espaço da Genie
+server/genie-certification.ts Selo das respostas da Genie
+server/sql-additive.ts Decide pela conta do SQL se um KPI pode ser somado
+scripts/powerbi-pbix.mjs Comandos powerbi:*
 src/components/PowerBI*.tsx Upload/pasta, inventário, assessment, homologação e prévia
 src/lib/powerbi-batch.ts Execução do lote e empacotamento PBIP em memória
 src/lib/powerbi-blueprint.ts Blueprint HTML offline, sem dados

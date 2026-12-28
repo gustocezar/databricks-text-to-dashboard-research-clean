@@ -1,0 +1,184 @@
+pageType: content
+background: {type: solid, color: $paper}
+notes: 'Decisão do proprietário em 26/12/2026: aceitar a prova em duas partes. O HTML do kit lê o Power BI, não o Databricks.'
+elements:
+- elementId: header
+  elementType: text
+  bounds: [52, 28, 700, 16]
+  content:
+    fontFamily: Arial
+    fontSize: 10
+    color: $muted
+    lineHeight: 1.2
+    bold: true
+    letterSpacing: 1.1
+    text: <p>DO POWER BI AO DATABRICKS</p>
+- elementId: title
+  elementType: text
+  bounds: [52, 52, 856, 44]
+  content:
+    fontFamily: Arial
+    fontSize: 27
+    color: $ink
+    lineHeight: 1.2
+    text: <p>Cada visual é provado em duas partes</p>
+- elementId: arquivo-fundo
+  elementType: shape
+  bounds: [52, 226, 136, 96]
+  shapeName: rect
+  fill: {type: solid, color: $pale}
+- elementId: arquivo
+  elementType: text
+  bounds: [66, 240, 112, 76]
+  content:
+    fontFamily: Arial
+    fontSize: 14
+    color: $ink
+    lineHeight: 1.2
+    text: <p><span style="font-size:18px;color:$green"><strong>Relatório</strong></span></p><p style="margin-top:5px"><span style="font-size:14px">PBIX e modelo publicado</span></p>
+- elementId: conv-fundo
+  elementType: shape
+  bounds: [236, 136, 190, 96]
+  shapeName: rect
+  fill: {type: solid, color: $pale}
+- elementId: conv
+  elementType: text
+  bounds: [250, 150, 166, 76]
+  content:
+    fontFamily: Arial
+    fontSize: 14
+    color: $ink
+    lineHeight: 1.2
+    text: <p><span style="font-size:18px;color:$green"><strong>Converter</strong></span></p><p style="margin-top:5px"><span style="font-size:14px">Fórmulas DAX viram SQL e metric views</span></p>
+- elementId: rec-fundo
+  elementType: shape
+  bounds: [236, 316, 190, 96]
+  shapeName: rect
+  fill: {type: solid, color: $pale}
+- elementId: rec
+  elementType: text
+  bounds: [250, 330, 166, 76]
+  content:
+    fontFamily: Arial
+    fontSize: 14
+    color: $ink
+    lineHeight: 1.2
+    text: <p><span style="font-size:18px;color:$green"><strong>Recriar</strong></span></p><p style="margin-top:5px"><span style="font-size:14px">Réplica, HTML e projeto React</span></p>
+- elementId: p1-fundo
+  elementType: shape
+  bounds: [474, 136, 206, 96]
+  shapeName: rect
+  fill: {type: solid, color: $pale}
+- elementId: p1
+  elementType: text
+  bounds: [488, 150, 182, 76]
+  content:
+    fontFamily: Arial
+    fontSize: 14
+    color: $ink
+    lineHeight: 1.2
+    text: <p><span style="font-size:18px;color:$green"><strong>Parte 1</strong></span></p><p style="margin-top:5px"><span style="font-size:14px">Databricks igual ao Power BI</span></p>
+- elementId: p2-fundo
+  elementType: shape
+  bounds: [474, 316, 206, 96]
+  shapeName: rect
+  fill: {type: solid, color: $pale}
+- elementId: p2
+  elementType: text
+  bounds: [488, 330, 182, 76]
+  content:
+    fontFamily: Arial
+    fontSize: 14
+    color: $ink
+    lineHeight: 1.2
+    text: <p><span style="font-size:18px;color:$green"><strong>Parte 2</strong></span></p><p style="margin-top:5px"><span style="font-size:14px">HTML igual ao original</span></p>
+- elementId: fim-fundo
+  elementType: shape
+  bounds: [728, 216, 180, 116]
+  shapeName: rect
+  fill: {type: solid, color: $green}
+- elementId: fim
+  elementType: text
+  bounds: [742, 230, 156, 92]
+  content:
+    fontFamily: Arial
+    fontSize: 14
+    color: $ink
+    lineHeight: 1.2
+    text: <p><span style="font-size:18px;color:$white"><strong>Visual aprovado</strong></span></p><p style="margin-top:5px"><span style="font-size:13px;color:$mint">Só quando as duas partes usam os mesmos números</span></p>
+- elementId: s0
+  elementType: line
+  bounds: [192, 190, 40, 66]
+  viewBox: [40, 66]
+  points: 0,66 40,0
+  curve: sharp
+  arrow: [null, stealth]
+  border: {width: 1.5, color: $orange}
+- elementId: s1
+  elementType: line
+  bounds: [192, 292, 40, 66]
+  viewBox: [40, 66]
+  points: 0,0 40,66
+  curve: sharp
+  arrow: [null, stealth]
+  border: {width: 1.5, color: $orange}
+- elementId: s2
+  elementType: line
+  bounds: [430, 184, 40, 1]
+  viewBox: [40, 1]
+  points: 0,0 40,0
+  curve: sharp
+  arrow: [null, stealth]
+  border: {width: 1.5, color: $orange}
+- elementId: s3
+  elementType: line
+  bounds: [430, 364, 40, 1]
+  viewBox: [40, 1]
+  points: 0,0 40,0
+  curve: sharp
+  arrow: [null, stealth]
+  border: {width: 1.5, color: $orange}
+- elementId: s4
+  elementType: line
+  bounds: [684, 190, 40, 60]
+  viewBox: [40, 60]
+  points: 0,0 40,60
+  curve: sharp
+  arrow: [null, stealth]
+  border: {width: 1.5, color: $orange}
+- elementId: s5
+  elementType: line
+  bounds: [684, 298, 40, 60]
+  viewBox: [40, 60]
+  points: 0,60 40,0
+  curve: sharp
+  arrow: [null, stealth]
+  border: {width: 1.5, color: $orange}
+- elementId: regra
+  elementType: text
+  bounds: [52, 440, 856, 50]
+  content:
+    fontFamily: Arial
+    fontSize: 14
+    color: $ink
+    lineHeight: 1.2
+    text: '<p><strong>O que não tem prova não passa: </strong>fórmula sem tradução sai como não convertida, e falta de permissão sai como não conferida.</p>'
+- elementId: footer
+  elementType: text
+  bounds: [52, 506, 780, 16]
+  content:
+    fontFamily: Arial
+    fontSize: 10
+    color: $muted
+    lineHeight: 1.2
+    text: '<p>Guia: docs/POWERBI-LINHAGEM-SQL-E-GENIE.md.</p>'
+- elementId: page
+  elementType: text
+  bounds: [848, 506, 60, 16]
+  content:
+    fontFamily: Arial
+    fontSize: 10
+    color: $muted
+    lineHeight: 1.2
+    align: [right, top]
+    text: <p>06 / 11</p>

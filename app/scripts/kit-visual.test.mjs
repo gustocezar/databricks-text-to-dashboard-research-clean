@@ -1,6 +1,7 @@
 // Regras da comparação visual do kit: o que não foi visto por inteiro nunca sai como aprovado. Só dados fictícios.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { consultaVisual, temTotal } from '../../kit-databricks/fonte/visual/react/dax.js'
 import { compararConsultas, compararTextos, conferirLinhas, conferirSegmentacao, fimSoNaTela, parecer } from '../../kit-databricks/fonte/visual/motor.js'
 
 const r = (estado, mais = {}) => ({ estado, motivo: '', detalhes: [], ...mais })
@@ -36,6 +37,32 @@ test('tabela: só a linha cortada na borda pode faltar', () => {
   assert.equal(comparar(['Sul', '10', '1', 'Norte', '20', '2']).estado, 'ok')
   const curta = comparar(['Sul', '10', '1'])
   assert.equal(curta.estado, 'falta'); assert.equal(curta.parcial, true)
+})
+
+test('tabela: a linha de Total é comparada à parte, com qualquer quantidade de linhas à vista', () => {
+  const m = modelo(['Sul', 10, 1], ['Norte', 20, 2], ['Leste', 30, 3])
+  const grade = (...linhas) => linhas.flatMap((l, i) => l.map((t, k) => ({ t, x: k * 50, y: i * 20, l: 10, a: 10 })))
+  const comparar = (a, b) => compararTextos('tableEx', grade(...a), grade(...b), c, m, 'HTML')
+  const corpo = [['Sul', '10', '1'], ['Norte', '20', '2'], ['Leste', '30', '3']], total = ['Total', '60', '4']
+  assert.equal(comparar([...corpo, total], [...corpo, total]).estado, 'ok')
+  assert.equal(comparar([...corpo, total], [...corpo.slice(0, 2), total]).estado, 'ok')
+  // A soma das linhas não serve quando a medida é média ou contagem distinta.
+  assert.equal(comparar([...corpo, total], [...corpo, ['Total', '60', '6']]).estado, 'diverge')
+  assert.match(comparar([...corpo, total], corpo).motivo, /não mostra a linha de Total/)
+  assert.equal(comparar(corpo, [...corpo, total]).estado, 'falta')
+})
+
+test('tabela: o Total é uma consulta sem categorias, e respeita o filtro por valor de medida', () => {
+  const coluna = { tipo: 'coluna', tabela: 'Lojas', campo: 'Loja', ref: 'a' }, medida = { tipo: 'medida', tabela: 'Vendas', campo: 'Pedidos', ref: 'b' }
+  const v = { id: 't', tipo: 'tableEx', o: {}, papeis: { Values: [coluna, medida] }, filtros: [], parametros: [] }, rel = { paginas: [] }, pagina = { visuais: [v] }
+  const total = (x) => consultaVisual(rel, pagina, { ...v, ...x }, {}, 0, 0)
+  assert.doesNotMatch(total({}).dax, /'Lojas'/)
+  assert.equal(total({ papeis: { Values: [medida] } }), null)
+  assert.equal(temTotal(v), true)
+  assert.equal(temTotal({ ...v, o: { total: { base: { totals: false } } } }), false)
+  const filtrada = total({ filtros: [{ campo: medida, predicado: '[Pedidos] > 5' }] }).dax
+  assert.match(filtrada, /VAR __f1 = FILTER\(SUMMARIZECOLUMNS\('Lojas'\[Loja\], "f0"/)
+  assert.doesNotMatch(filtrada.split('EVALUATE')[1], /FILTER/)
 })
 
 test('exportação: valor onde o modelo está vazio diverge, e linhas a menos não são aprovadas', () => {

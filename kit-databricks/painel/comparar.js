@@ -214,7 +214,7 @@ function conferirLinhas(cabecalho, linhas, c, respostas, origem) {
   if (dif.length) return res("diverge", `${dif.length} valor(es) diferentes em ${origem}`, dif);
   if (!achadas) return minhas.length || !deles.length ? res("falta", `não reconheci as linhas de ${origem}`) : res("diverge", `${origem} traz linhas que o modelo não devolveu`);
   if (achadas < minhas.length && deles.length >= minhas.length) return res("diverge", `${minhas.length - achadas} linha(s) do modelo não estão em ${origem}`);
-  if (deles.length > achadas + 1 && c.b.length < 2) return res("diverge", `${origem} traz ${deles.length} linha(s) e o modelo ${minhas.length}`);
+  if (deles.length > achadas + 1 && c.b.filter((b) => b.chaves.length).length < 2) return res("diverge", `${origem} traz ${deles.length} linha(s) e o modelo ${minhas.length}`);
   if (achadas < minhas.length) return res("falta", `só ${achadas} de ${minhas.length} linhas aparecem em ${origem}`);
   if (semLugar) return res("falta", `${semLugar} linha(s) de ${origem} têm um valor que o modelo devolveu vazio, em coluna não reconhecida`);
   return res("ok", `${achadas} linha(s) iguais em ${origem}`);
@@ -266,6 +266,11 @@ function conferirPosicao(v, achado, folga, origem) {
   return dif.length ? res("diverge", `posição ou tamanho diferente em ${origem}`, dif) : res("ok", `mesma posição e tamanho em ${origem}`);
 }
 var emOrdem = (textos) => [...textos].sort((p, q) => Math.abs(p.y + p.a / 2 - q.y - q.a / 2) > 4 ? p.y - q.y : p.x - q.x);
+function linhaDeTotal(textos) {
+  const meio = (t) => t.y + t.a / 2, rotulo = textos.filter((t) => normal(t.t) === "total").sort((a, b) => meio(b) - meio(a))[0];
+  const linha = rotulo ? emOrdem(textos.filter((t) => t !== rotulo && Math.abs(meio(t) - meio(rotulo)) <= 4)).filter((t) => numeros(t.t).length) : [];
+  return linha.length ? linha : null;
+}
 var semSinal = (t) => t.replace(/[\s\u00a0\u202f]+/g, " ").replace("−", "-").toLowerCase();
 function compararTextos(tipo2, original, outra, c, respostas, nome) {
   if (!original || !outra) return res("falta", "o texto da tela não pôde ser lido nas duas versões");
@@ -280,7 +285,12 @@ function compararTextos(tipo2, original, outra, c, respostas, nome) {
     const o = emOrdem(lista);
     return { categorias: o.map((t) => normal(t.t)).filter((t) => nomes.has(t)), numeros: o.filter((t) => !nomes.has(normal(t.t))).flatMap((t) => numeros(t.t)) };
   };
-  const p = separar(original), q = separar(outra);
+  const [to, tq] = ehTabela(tipo2) && !nomes.has("total") ? [linhaDeTotal(original), linhaDeTotal(outra)] : [];
+  if (to && !tq) return res("diverge", `${nome} não mostra a linha de Total`, to.map((t) => t.t));
+  if (tq && !to) return { ...res("falta", `só ${nome} mostra a linha de Total`, tq.map((t) => t.t)), parcial: true };
+  const doTotal = (l) => l.flatMap((t) => numeros(t.t)).map((n2) => semSinal(n2.texto));
+  if (to && JSON.stringify(doTotal(to)) !== JSON.stringify(doTotal(tq))) return res("diverge", "linha de Total diferente", [`original: ${doTotal(to).join("; ")}`, `${nome}: ${doTotal(tq).join("; ")}`]);
+  const p = separar(to ? original.filter((t) => !to.includes(t)) : original), q = separar(tq ? outra.filter((t) => !tq.includes(t)) : outra);
   if (!p.numeros.length && !p.categorias.length) return q.numeros.length ? res("diverge", `o original não mostra número e ${nome} mostra`, q.numeros.map((n2) => n2.texto)) : res("falta", "visual sem números nem categorias na tela");
   if (!ehTabela(tipo2) && !ehCartao(tipo2)) {
     const comuns = p.categorias.filter((x) => q.categorias.includes(x));
@@ -433,13 +443,17 @@ function lerTextos(raiz) {
       }
       return false;
     };
+    const coberto = (el, r) => {
+      const total = el.closest(".rolagem table")?.querySelector("tr.total");
+      return Boolean(total && !total.contains(el) && r.top + r.height / 2 > total.firstElementChild.getBoundingClientRect().top);
+    };
     const intervalo = doc.createRange();
     for (let n = andar2.nextNode(); n; n = andar2.nextNode()) {
       const t = n.nodeValue.replace(/\s+/g, " ").trim(), el = n.parentElement;
       if (!t || !el || /^(SCRIPT|STYLE|TITLE|DESC|NOSCRIPT|OPTION)$/i.test(el.tagName) || !aparece(el)) continue;
       intervalo.selectNodeContents(n);
       const r = intervalo.getBoundingClientRect();
-      if (r.width < 1 || r.height < 3 || cortado(el, r)) continue;
+      if (r.width < 1 || r.height < 3 || cortado(el, r) || coberto(el, r)) continue;
       saida.push({ t, x: r.left + dx, y: r.top + dy, l: r.width, a: r.height });
     }
     for (const q of doc.querySelectorAll("iframe")) {
@@ -779,8 +793,8 @@ async function comparar(plano, respostas, original, replica, html, analisador, a
         comNumeros: Boolean(c2 || v.pendente),
         filtros: v.filtros,
         consultas: c2 && [c2.a.id, ...c2.b.map((x) => x.id)],
-        // Para a prova por visual: como ler cada nível da matriz, com as medidas na ordem do primeiro leitor.
-        niveis: c2 && v.tipo === "pivotTable" ? c2.b.map((x) => ({ id: x.id, chaves: x.chaves.map(colunaResposta), medidas: c2.a.medidas.map((m) => {
+        // Para a prova por visual: como ler cada nível da matriz e o total da tabela, com as medidas na ordem do primeiro leitor.
+        niveis: c2 && ehTabela(v.tipo) ? c2.b.map((x) => ({ id: x.id, chaves: x.chaves.map(colunaResposta), medidas: c2.a.medidas.map((m) => {
           const y = x.medidas.find((z) => z.expr === m.expr);
           return y ? `[${y.nome}]` : null;
         }) })) : void 0,
