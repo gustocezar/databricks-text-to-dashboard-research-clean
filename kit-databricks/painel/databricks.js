@@ -28,13 +28,13 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   mod
 ));
 var __toBinary = Uint8Array.fromBase64 || /* @__PURE__ */ (() => {
-  var table2 = new Uint8Array(128);
-  for (var i = 0; i < 64; i++) table2[i < 26 ? i + 65 : i < 52 ? i + 71 : i < 62 ? i - 4 : i * 4 - 205] = i;
+  var table3 = new Uint8Array(128);
+  for (var i = 0; i < 64; i++) table3[i < 26 ? i + 65 : i < 52 ? i + 71 : i < 62 ? i - 4 : i * 4 - 205] = i;
   return (base643) => {
     var n = base643.length, bytes2 = new Uint8Array((n - (base643[n - 1] == "=") - (base643[n - 2] == "=")) * 3 / 4 | 0);
     for (var i2 = 0, j = 0; i2 < n; ) {
-      var c0 = table2[base643.charCodeAt(i2++)], c1 = table2[base643.charCodeAt(i2++)];
-      var c2 = table2[base643.charCodeAt(i2++)], c3 = table2[base643.charCodeAt(i2++)];
+      var c0 = table3[base643.charCodeAt(i2++)], c1 = table3[base643.charCodeAt(i2++)];
+      var c2 = table3[base643.charCodeAt(i2++)], c3 = table3[base643.charCodeAt(i2++)];
       bytes2[j++] = c0 << 2 | c1 >> 4;
       bytes2[j++] = c1 << 4 | c2 >> 2;
       bytes2[j++] = c2 << 6 | c3;
@@ -4162,7 +4162,7 @@ function columnName(tokens) {
 }
 function additive(tokens, measures, source) {
   const name = columnName(tokens);
-  if (name !== void 0) return source?.find((column2) => column2.name === name)?.additive ?? false;
+  if (name !== void 0) return source?.find((column3) => column3.name === name)?.additive ?? false;
   if (tokens[1]?.text !== "(" && tokens[0]?.text !== "(") return false;
   const open2 = tokens[0].text === "(" ? 0 : 1, end = closing(tokens, open2);
   if (end < 0) return false;
@@ -4262,8 +4262,8 @@ var LABELS = {
   outside: "Fora do que foi homologado"
 };
 function withoutBlankRows(sql) {
-  const name = "(?:`(?:[^`]|``)+`|[A-Za-z_]\\w*)", column2 = `(?:${name}\\.)?${name}`;
-  return new RegExp(`^SELECT \\* FROM \\( ?(SELECT .+?) ?\\)(?: (?:AS )?(?!WHERE\\b)${name})? WHERE ${column2} IS NOT NULL(?: OR ${column2} IS NOT NULL)*(?: ORDER BY ${column2}(?: ASC| DESC)?(?:, ?${column2}(?: ASC| DESC)?)*)?(?: LIMIT \\d+)?$`, "i").exec(sql)?.[1] ?? sql;
+  const name = "(?:`(?:[^`]|``)+`|[A-Za-z_]\\w*)", column3 = `(?:${name}\\.)?${name}`;
+  return new RegExp(`^SELECT \\* FROM \\( ?(SELECT .+?) ?\\)(?: (?:AS )?(?!WHERE\\b)${name})? WHERE ${column3} IS NOT NULL(?: OR ${column3} IS NOT NULL)*(?: ORDER BY ${column3}(?: ASC| DESC)?(?:, ?${column3}(?: ASC| DESC)?)*)?(?: LIMIT \\d+)?$`, "i").exec(sql)?.[1] ?? sql;
 }
 function labelGenieAnswer(plan, certified, sql) {
   const result = (trust, reason, checkId) => ({ trust, label: LABELS[trust], reason, checkId });
@@ -4272,10 +4272,10 @@ function labelGenieAnswer(plan, certified, sql) {
   const exact = certified.find((check2) => [canonical(check2.metricView), canonical(naturalSql(check2))].includes(text3));
   if (exact) return result("homologated", `é a mesma consulta conferida em "${exact.title}"`, exact.id);
   text3 = withoutBlankRows(text3);
-  const code2 = text3.replace(/'(?:\\.|''|[^'\\])*'/g, "''");
+  const code3 = text3.replace(/'(?:\\.|''|[^'\\])*'/g, "''");
   const ident = "(?:`(?:[^`]|``)+`|[A-Za-z_]\\w*)";
-  const shape = new RegExp(`^SELECT (.+?) FROM (${ident}(?: ?\\. ?${ident}){2})((?: (?:AS )?(?!WHERE\\b|GROUP\\b|ORDER\\b|LIMIT\\b|HAVING\\b)${ident})?)(?: WHERE (.+?))?(?: GROUP BY (.+?))?(?: ORDER BY (.+?))?(?: LIMIT \\d+)?$`, "i").exec(code2);
-  if (!shape || /\b(?:SELECT|FROM|JOIN|UNION|INTERSECT|EXCEPT|OVER|HAVING|LATERAL|WITH)\b/i.test(code2.slice(7).replace(/ FROM /i, " ").replace(/\bGROUP BY ALL\b/i, ""))) return result("outside", "a consulta tem um formato que não foi conferido");
+  const shape = new RegExp(`^SELECT (.+?) FROM (${ident}(?: ?\\. ?${ident}){2})((?: (?:AS )?(?!WHERE\\b|GROUP\\b|ORDER\\b|LIMIT\\b|HAVING\\b)${ident})?)(?: WHERE (.+?))?(?: GROUP BY (.+?))?(?: ORDER BY (.+?))?(?: LIMIT \\d+)?$`, "i").exec(code3);
+  if (!shape || /\b(?:SELECT|FROM|JOIN|UNION|INTERSECT|EXCEPT|OVER|HAVING|LATERAL|WITH)\b/i.test(code3.slice(7).replace(/ FROM /i, " ").replace(/\bGROUP BY ALL\b/i, ""))) return result("outside", "a consulta tem um formato que não foi conferido");
   const clean2 = (value) => value.trim().replaceAll("`", "").replace(/ ?\. ?/g, ".").toLowerCase();
   const view = plan.metricViews.find((item) => `${plan.target.catalog}.${plan.target.schema}.${item.name}`.toLowerCase() === clean2(shape[2]));
   if (!view) return result("outside", "lê uma tabela que não faz parte das metric views homologadas");
@@ -5624,9 +5624,9 @@ var Class = class {
   constructor(..._args) {
   }
 };
-function members(proto, table2) {
-  for (const key2 in table2) {
-    const desc = Object.getOwnPropertyDescriptor(table2, key2);
+function members(proto, table3) {
+  for (const key2 in table3) {
+    const desc = Object.getOwnPropertyDescriptor(table3, key2);
     if (desc.get)
       Object.defineProperty(proto, key2, { ...desc, enumerable: false });
     else
@@ -5641,10 +5641,10 @@ function hide(inst, key2, value) {
   return own(inst, key2, value, false);
 }
 // @__NO_SIDE_EFFECTS__
-function derived(computes, table2) {
+function derived(computes, table3) {
   for (const key2 in computes) {
     const compute = computes[key2];
-    Object.defineProperty(table2, key2, {
+    Object.defineProperty(table3, key2, {
       configurable: true,
       enumerable: true,
       get() {
@@ -5655,7 +5655,7 @@ function derived(computes, table2) {
       }
     });
   }
-  return table2;
+  return table3;
 }
 function defineBound(proto, key2, fn) {
   Object.defineProperty(proto, key2, {
@@ -7403,12 +7403,12 @@ function isIso7064Mod97(iban3) {
   let remainder = 0;
   const len = iban3.length;
   for (let i = 4; i < len; i++) {
-    const code2 = iban3.charCodeAt(i);
-    remainder = (code2 >= 65 ? remainder * 100 + (code2 - 55) : remainder * 10 + (code2 - 48)) % 97;
+    const code3 = iban3.charCodeAt(i);
+    remainder = (code3 >= 65 ? remainder * 100 + (code3 - 55) : remainder * 10 + (code3 - 48)) % 97;
   }
   for (let i = 0; i < 4; i++) {
-    const code2 = iban3.charCodeAt(i);
-    remainder = (code2 >= 65 ? remainder * 100 + (code2 - 55) : remainder * 10 + (code2 - 48)) % 97;
+    const code3 = iban3.charCodeAt(i);
+    remainder = (code3 >= 65 ? remainder * 100 + (code3 - 55) : remainder * 10 + (code3 - 48)) % 97;
   }
   return remainder === 1;
 }
@@ -15013,8 +15013,8 @@ var error43 = () => {
       case "not_multiple_of":
         return `Número inválido: deve ser múltiplo de ${issue2.divisor}`;
       case "unrecognized_keys": {
-        const plural2 = issue2.keys.length > 1 ? "s" : "";
-        return `Chave${plural2} inválida${plural2}: ${joinValues(issue2.keys, ", ")}`;
+        const plural3 = issue2.keys.length > 1 ? "s" : "";
+        return `Chave${plural3} inválida${plural3}: ${joinValues(issue2.keys, ", ")}`;
       }
       case "invalid_key":
         return `Entrada inválida n${translateOriginWithArticle(issue2.origin, "definite")}`;
@@ -15158,8 +15158,8 @@ var error44 = () => {
       case "not_multiple_of":
         return `Número inválido: deve ser múltiplo de ${issue2.divisor}`;
       case "unrecognized_keys": {
-        const plural2 = issue2.keys.length > 1 ? "s" : "";
-        return `Chave${plural2} inválida${plural2}: ${joinValues(issue2.keys, ", ")}`;
+        const plural3 = issue2.keys.length > 1 ? "s" : "";
+        return `Chave${plural3} inválida${plural3}: ${joinValues(issue2.keys, ", ")}`;
       }
       case "invalid_key":
         return `Entrada inválida n${translateOriginWithArticle(issue2.origin, "definite")}`;
@@ -17354,12 +17354,12 @@ function compileFn(schema, options) {
   doc.write(outputAccessor === null ? `return true;` : `return ${outputAccessor};`);
   const constantNames = ["INVALID", ...ctx.constants.keys()];
   const constantValues = [INVALID, ...ctx.constants.values()];
-  const code2 = doc.content.join("\n");
+  const code3 = doc.content.join("\n");
   const fullCode = options?.debug ? constantNames.length > 0 ? `// Constants: ${constantNames.join(", ")}
-${code2}` : code2 : "";
+${code3}` : code3 : "";
   const F = Function;
   const factoryCode = `return (input) => {
-${code2}
+${code3}
 }`;
   let fn;
   try {
@@ -24047,8 +24047,8 @@ var independentTableEvidenceSchema = external_exports.object({
 }).strict().superRefine((evidence, context) => {
   for (const [sideName, side] of [["source", evidence.source], ["target", evidence.target]]) {
     if (new Set(side.columns).size !== side.columns.length) context.addIssue({ code: "custom", message: `${sideName}: colunas duplicadas.` });
-    side.rows.forEach((row, index) => {
-      if (row.length !== side.columns.length) context.addIssue({ code: "custom", message: `${sideName}: linha ${index} não corresponde ao número de colunas.` });
+    side.rows.forEach((row2, index) => {
+      if (row2.length !== side.columns.length) context.addIssue({ code: "custom", message: `${sideName}: linha ${index} não corresponde ao número de colunas.` });
     });
     for (const field2 of [...evidence.keyFields, ...evidence.numericColumns]) {
       if (!side.columns.includes(field2)) context.addIssue({ code: "custom", message: `${sideName}: campo de comparação ausente: ${field2}` });
@@ -24070,7 +24070,7 @@ function canonical2(value) {
 }
 function normalizedRows(side, evidence) {
   const numericIndexes = new Set(evidence.numericColumns.map((name) => side.columns.indexOf(name)).filter((index) => index >= 0));
-  const rows = side.rows.map((row) => row.map((value, index) => {
+  const rows = side.rows.map((row2) => row2.map((value, index) => {
     if (!numericIndexes.has(index) || value === null || typeof value === "boolean") return value;
     const number5 = typeof value === "number" ? value : Number(value);
     return Number.isFinite(number5) && String(value).trim() !== "" ? number5 : value;
@@ -24080,7 +24080,7 @@ function normalizedRows(side, evidence) {
 function uniqueKeys(side, keyFields) {
   if (!keyFields.length) return true;
   const indexes = keyFields.map((field2) => side.columns.indexOf(field2));
-  const keys = side.rows.map((row) => canonical2(indexes.map((index) => row[index])));
+  const keys = side.rows.map((row2) => canonical2(indexes.map((index) => row2[index])));
   return new Set(keys).size === keys.length;
 }
 function reconcileIndependentTable(input2) {
@@ -24347,7 +24347,7 @@ var CASTS = {
   "type text": { sql: (value) => `CAST(${value} AS STRING)`, note: "o texto de números e datas pode ter outro formato" },
   "type logical": { sql: (value) => `CAST(${value} AS BOOLEAN)` }
 };
-function rowFilter(expression2, column2) {
+function rowFilter(expression2, column3) {
   const body = expression2.replace(/^each\s+/, "").trim();
   const either = body.split(/\s+or\s+/), every = body.split(/\s+and\s+/);
   if (either.length > 1 && every.length > 1) throw new Unresolved('filtro de linhas com "and" e "or" juntos');
@@ -24357,7 +24357,7 @@ function rowFilter(expression2, column2) {
     const [, name, operator, raw] = match;
     const date5 = /^#date\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/.exec(raw);
     const value = raw.startsWith('"') ? sqlText(mText(raw)) : date5 ? `DATE'${date5[1].padStart(4, "0")}-${date5[2].padStart(2, "0")}-${date5[3].padStart(2, "0")}'` : raw.toUpperCase();
-    const left = column2(name.replace(/^#"|"$/g, ""));
+    const left = column3(name.replace(/^#"|"$/g, ""));
     if (operator === "=") return `${left} <=> ${value}`;
     if (operator === "<>") return `NOT (${left} <=> ${value})`;
     if (value === "NULL") throw new Unresolved("comparação de ordem com null");
@@ -24367,9 +24367,7 @@ function rowFilter(expression2, column2) {
 }
 var IDENT = "(?:`(?:[^`]|``)+`|[A-Za-z_]\\w*)";
 var cleanIdent = (value) => value.startsWith("`") ? value.slice(1, -1).replaceAll("``", "`") : value;
-function nativeQuery(sql, defaultCatalog) {
-  const text3 = sql.trim().replace(/;\s*$/, "");
-  if (!/^(?:select|with)\b/i.test(text3) || /;/.test(text3.replace(/'(?:[^']|'')*'/g, ""))) throw new Unresolved("a consulta SQL da origem não é um único SELECT");
+function sqlObjects(text3, defaultCatalog) {
   const clean2 = text3.replace(/'(?:''|[^'])*'/g, "''").replace(/--[^\r\n]*|\/\*[\s\S]*?\*\//g, " ");
   const complete = (name) => {
     const parts = [...name.matchAll(new RegExp(IDENT, "g"))].map((match) => cleanIdent(match[0]));
@@ -24377,6 +24375,12 @@ function nativeQuery(sql, defaultCatalog) {
   };
   const ctes = new Set([...clean2.matchAll(new RegExp(`(?:\\bwith|,)\\s*(${IDENT})\\s+as\\s*\\(`, "gi"))].map((match) => cleanIdent(match[1]).toLowerCase()));
   const objects = [...new Set([...clean2.matchAll(new RegExp(`\\b(?:from|join)\\s+(${IDENT}(?:\\s*\\.\\s*${IDENT}){0,2})`, "gi"))].map((match) => complete(match[1])).filter((name) => !ctes.has(name.toLowerCase())))];
+  return { clean: clean2, objects };
+}
+function nativeQuery(sql, defaultCatalog) {
+  const text3 = sql.trim().replace(/;\s*$/, "");
+  if (!/^(?:select|with)\b/i.test(text3) || /;/.test(text3.replace(/'(?:[^']|'')*'/g, ""))) throw new Unresolved("a consulta SQL da origem não é um único SELECT");
+  const { clean: clean2, objects } = sqlObjects(text3, defaultCatalog);
   if (!objects.length || objects.some((name) => name.split(".").length !== 3)) throw new Unresolved("a consulta SQL da origem não informa catálogo, esquema e tabela");
   const simple = new RegExp(`^select\\s+([\\s\\S]+?)\\s+from\\s+${IDENT}(?:\\s*\\.\\s*${IDENT}){1,2}(?:\\s+where\\s[\\s\\S]*)?$`, "i").exec(clean2);
   const columns = /* @__PURE__ */ new Map();
@@ -24427,7 +24431,7 @@ function readM(expression2) {
     if (!/^Table\./.test(name)) throw new Unresolved(`etapa não reconhecida: ${name}`);
     const base = evaluate(args[0]);
     const next = { ...base, columns: new Map(base.columns), where: [...base.where], notes: [...base.notes] };
-    const current = (column2) => next.columns.get(column2) ?? physical(base, column2);
+    const current = (column3) => next.columns.get(column3) ?? physical(base, column3);
     if (name === "Table.RenameColumns") {
       const pairs = lists(args[1] || "");
       if (!pairs.length) throw new Unresolved("renomeação de colunas montada por fórmula");
@@ -24438,14 +24442,14 @@ function readM(expression2) {
       if (!pairs.length) throw new Unresolved("troca de tipos montada por fórmula");
       const local = args[2] && args[2] !== "null" ? pairs.find(([, type]) => !/^type (?:text|logical)$/i.test(type)) : void 0;
       if (local) throw new Unresolved(`troca de tipo com formato de país (${args[2].slice(0, 40)}) em ${local[0]}`);
-      for (const [column2, type] of pairs) {
+      for (const [column3, type] of pairs) {
         const cast = CASTS[type.toLowerCase()];
         if (!cast) throw new Unresolved(`tipo não traduzido: ${type}`);
-        const value = current(column2);
-        next.columns.set(column2, { ...value, sql: cast.sql(value.sql) });
-        if (cast.note) next.notes.push(`${column2}: ${cast.note}`);
+        const value = current(column3);
+        next.columns.set(column3, { ...value, sql: cast.sql(value.sql) });
+        if (cast.note) next.notes.push(`${column3}: ${cast.note}`);
       }
-    } else if (name === "Table.SelectRows") next.where.push(rowFilter(args.slice(1).join(", "), (column2) => current(column2).sql));
+    } else if (name === "Table.SelectRows") next.where.push(rowFilter(args.slice(1).join(", "), (column3) => current(column3).sql));
     else if (!["Table.SelectColumns", "Table.RemoveColumns", "Table.ReorderColumns", "Table.Buffer"].includes(name)) throw new Unresolved(`etapa do Power Query não traduzida: ${name}`);
     return next;
   };
@@ -24459,8 +24463,8 @@ function readM(expression2) {
   if (!result) throw new Unresolved("o resultado final do Power Query não foi identificado");
   return result;
 }
-function physical(relation, column2) {
-  return relation.traced?.get(column2) ?? { sql: sqlName(column2), source: relation.traced || relation.from?.startsWith("(") ? null : `${relation.objects[0]}.${column2}` };
+function physical(relation, column3) {
+  return relation.traced?.get(column3) ?? { sql: sqlName(column3), source: relation.traced || relation.from?.startsWith("(") ? null : `${relation.objects[0]}.${column3}` };
 }
 function calculatedTable(expression2) {
   const node2 = parseDax(expression2);
@@ -24483,35 +24487,35 @@ function calculatedTable(expression2) {
     throw new Unresolved("tabela digitada com valor calculado");
   };
   const rows = data.rows.map((item) => {
-    const row = item.length === 1 && item[0].kind === "list" ? item[0].rows.flat() : item;
-    if (row.length !== names.length) throw new Unresolved("tabela digitada com linha incompleta");
-    return `(${row.map(literal3).join(", ")})`;
+    const row2 = item.length === 1 && item[0].kind === "list" ? item[0].rows.flat() : item;
+    if (row2.length !== names.length) throw new Unresolved("tabela digitada com linha incompleta");
+    return `(${row2.map(literal3).join(", ")})`;
   });
   return { names, from: `(SELECT ${names.map((name, index) => `CAST(c${index + 1} AS ${casts[index]}) AS ${sqlName(name)}`).join(", ")} FROM VALUES ${rows.join(", ")} AS t(${names.map((_name, index) => `c${index + 1}`).join(", ")}))` };
 }
-function traceTable(table2) {
-  const base = { table: table2.name, objects: [], columns: {}, where: [], notes: [], mode: table2.partitions[0]?.mode || "não informado" };
+function traceTable(table3) {
+  const base = { table: table3.name, objects: [], columns: {}, where: [], notes: [], mode: table3.partitions[0]?.mode || "não informado" };
   const fail = (reason) => ({ ...base, status: "unresolved", reason });
-  if (!table2.partitions.length) return fail("o arquivo não traz a origem desta tabela");
-  if (table2.partitions.length > 1) return fail("a tabela tem mais de uma partição");
-  const partition = table2.partitions[0];
+  if (!table3.partitions.length) return fail("o arquivo não traz a origem desta tabela");
+  if (table3.partitions.length > 1) return fail("a tabela tem mais de uma partição");
+  const partition = table3.partitions[0];
   const expression2 = partition.expression || "";
   try {
     if (partition.sourceType === "calculated" || /^\s*DATATABLE\s*\(/i.test(expression2)) {
       const { from, names } = calculatedTable(expression2);
-      const columns2 = Object.fromEntries(table2.columns.filter((column2) => !column2.expression).map((column2) => {
-        const name = (column2.sourceColumn || column2.name).replace(/^\[|\]$/g, "");
-        if (!names.includes(name)) throw new Unresolved(`coluna ${column2.name} não encontrada na tabela digitada`);
-        return [column2.name, { sql: sqlName(name), source: null }];
+      const columns2 = Object.fromEntries(table3.columns.filter((column3) => !column3.expression).map((column3) => {
+        const name = (column3.sourceColumn || column3.name).replace(/^\[|\]$/g, "");
+        if (!names.includes(name)) throw new Unresolved(`coluna ${column3.name} não encontrada na tabela digitada`);
+        return [column3.name, { sql: sqlName(name), source: null }];
       }));
       return { ...base, status: "power-bi-only", from, columns: columns2, notes: ["os valores foram digitados no Power BI e não existem no Databricks"] };
     }
     const relation = readM(expression2);
     if (!relation.from) return fail("a origem não chega a uma tabela do Databricks");
-    const columns = Object.fromEntries(table2.columns.filter((column2) => !column2.expression).map((column2) => {
-      const name = column2.sourceColumn || column2.name;
+    const columns = Object.fromEntries(table3.columns.filter((column3) => !column3.expression).map((column3) => {
+      const name = column3.sourceColumn || column3.name;
       const value = relation.columns?.get(name) ?? physical(relation, name);
-      return [column2.name, column2.dataType === "decimal" && !/^CAST\(.*DECIMAL\(19,4\)\)$/.test(value.sql) ? { ...value, sql: `CAST(${value.sql} AS DECIMAL(19,4))` } : value];
+      return [column3.name, column3.dataType === "decimal" && !/^CAST\(.*DECIMAL\(19,4\)\)$/.test(value.sql) ? { ...value, sql: `CAST(${value.sql} AS DECIMAL(19,4))` } : value];
     }));
     return { ...base, status: "mapped", objects: relation.objects, from: relation.from, columns, where: relation.where, notes: relation.notes };
   } catch (error62) {
@@ -24521,9 +24525,9 @@ function traceTable(table2) {
 }
 function traceDatabricksLineage(model) {
   const tables = model.tables.map(traceTable);
-  const byName = new Map(model.tables.map((table2) => [table2.name.toLowerCase(), table2]));
-  const sources = new Map(tables.map((table2) => [table2.table.toLowerCase(), table2]));
-  const measures = new Map(model.tables.flatMap((table2) => table2.measures.map((measure) => [measure.name.toLowerCase(), { table: table2, measure }])));
+  const byName = new Map(model.tables.map((table3) => [table3.name.toLowerCase(), table3]));
+  const sources = new Map(tables.map((table3) => [table3.table.toLowerCase(), table3]));
+  const measures = new Map(model.tables.flatMap((table3) => table3.measures.map((measure) => [measure.name.toLowerCase(), { table: table3, measure }])));
   const field2 = (tableName, name) => {
     const columns = /* @__PURE__ */ new Set(), used = /* @__PURE__ */ new Set(), physicalColumns = /* @__PURE__ */ new Set();
     let complete = true;
@@ -24541,11 +24545,11 @@ function traceDatabricksLineage(model) {
       });
       walkDax(node2, (item) => {
         if (item.kind === "column") {
-          if (measures.has(item.name.toLowerCase()) && !byName.get(item.table.toLowerCase())?.columns.some((column3) => column3.name.toLowerCase() === item.name.toLowerCase())) measure(item.name);
-          else column2(item.table, item.name);
+          if (measures.has(item.name.toLowerCase()) && !byName.get(item.table.toLowerCase())?.columns.some((column4) => column4.name.toLowerCase() === item.name.toLowerCase())) measure(item.name);
+          else column3(item.table, item.name);
         } else if (item.kind === "reference") {
           if (!inColumn && measures.has(item.name.toLowerCase())) measure(item.name);
-          else column2(home.name, item.name);
+          else column3(home.name, item.name);
         } else if (item.kind === "table" && !variables.has(item.name.toLowerCase())) {
           const source = sources.get(item.name.toLowerCase());
           if (source?.objects.length) for (const object2 of source.objects) physicalColumns.add(`${object2}.*`);
@@ -24559,21 +24563,21 @@ function traceDatabricksLineage(model) {
       used.add(found.measure.name);
       expression2(found.measure.expression, found.table, false);
     };
-    const column2 = (owner, columnName2) => {
-      const table2 = byName.get(owner.toLowerCase());
-      const found = table2?.columns.find((item) => item.name.toLowerCase() === columnName2.toLowerCase());
-      if (!table2 || !found) {
+    const column3 = (owner, columnName2) => {
+      const table3 = byName.get(owner.toLowerCase());
+      const found = table3?.columns.find((item) => item.name.toLowerCase() === columnName2.toLowerCase());
+      if (!table3 || !found) {
         complete = false;
         return;
       }
-      const label2 = `${table2.name}[${found.name}]`;
+      const label2 = `${table3.name}[${found.name}]`;
       if (columns.has(label2)) return;
       columns.add(label2);
       if (found.expression) {
-        expression2(found.expression, table2, true);
+        expression2(found.expression, table3, true);
         return;
       }
-      const source = sources.get(table2.name.toLowerCase());
+      const source = sources.get(table3.name.toLowerCase());
       const target = source.columns[found.name];
       if (source.status === "power-bi-only") physicalColumns.add(`${label2} (só no Power BI)`);
       else if (target?.source) physicalColumns.add(target.source);
@@ -24581,7 +24585,7 @@ function traceDatabricksLineage(model) {
     };
     const isMeasure = byName.get(tableName.toLowerCase())?.measures.some((item) => item.name.toLowerCase() === name.toLowerCase());
     if (isMeasure) measure(name);
-    else column2(tableName, name);
+    else column3(tableName, name);
     used.delete(name);
     return { columns: [...columns].sort(), measures: [...used].sort(), sources: [...physicalColumns].sort(), complete };
   };
@@ -24664,19 +24668,19 @@ var DatabricksConverter = class {
     this.model = model;
     this.target = target;
     this.lineage = traceDatabricksLineage(model);
-    this.tables = new Map(model.tables.map((table2) => [table2.name.toLowerCase(), table2]));
-    this.tableIds = uniqueSlugs(model.tables, (table2) => table2.name);
-    const columns = model.tables.flatMap((table2) => table2.columns.map((column2) => ({ table: table2, column: column2 })));
-    for (const [item, id2] of uniqueSlugs(columns, ({ table: table2, column: column2 }) => `${this.tableIds.get(table2)} ${column2.name}`)) this.columnIds.set(key({ table: item.table.name, column: item.column.name }), id2);
-    for (const table2 of model.tables) for (const measure of table2.measures) this.measureHome.set(measure.name.toLowerCase(), table2);
-    const all = model.tables.flatMap((table2) => table2.measures.map((measure) => ({ table: table2, measure })));
+    this.tables = new Map(model.tables.map((table3) => [table3.name.toLowerCase(), table3]));
+    this.tableIds = uniqueSlugs(model.tables, (table3) => table3.name);
+    const columns = model.tables.flatMap((table3) => table3.columns.map((column3) => ({ table: table3, column: column3 })));
+    for (const [item, id2] of uniqueSlugs(columns, ({ table: table3, column: column3 }) => `${this.tableIds.get(table3)} ${column3.name}`)) this.columnIds.set(key({ table: item.table.name, column: item.column.name }), id2);
+    for (const table3 of model.tables) for (const measure of table3.measures) this.measureHome.set(measure.name.toLowerCase(), table3);
+    const all = model.tables.flatMap((table3) => table3.measures.map((measure) => ({ table: table3, measure })));
     const ids = uniqueSlugs(all, ({ measure }) => measure.name);
     this.measures = all.map((item) => {
-      const { table: table2, measure } = item;
-      const base = { table: table2.name, name: measure.name, id: ids.get(item), expression: measure.expression, formatString: measure.formatString };
+      const { table: table3, measure } = item;
+      const base = { table: table3.name, name: measure.name, id: ids.get(item), expression: measure.expression, formatString: measure.formatString };
       try {
         const { scalar, leaves } = this.scalar({ kind: "reference", name: measure.name });
-        for (const leaf of leaves) for (const table3 of this.tablesOf(leaf)) this.checkBase(table3);
+        for (const leaf of leaves) for (const table4 of this.tablesOf(leaf)) this.checkBase(table4);
         if (leaves.some((leaf) => leaf.removed.length || leaf.period || leaf.rank)) base.changesContext = true;
         try {
           const { base: home, sql } = this.metric(scalar, leaves);
@@ -24692,15 +24696,15 @@ var DatabricksConverter = class {
     });
   }
   table(name) {
-    const table2 = this.tables.get(name.toLowerCase());
-    if (!table2) throw new NotConverted(`tabela não encontrada: ${name}`);
-    return table2;
+    const table3 = this.tables.get(name.toLowerCase());
+    if (!table3) throw new NotConverted(`tabela não encontrada: ${name}`);
+    return table3;
   }
   column(ref) {
-    const table2 = this.table(ref.table);
-    const column2 = table2.columns.find((item) => same(item.name, ref.column));
-    if (!column2) throw new NotConverted(`coluna não encontrada: ${ref.table}[${ref.column}]`);
-    return { table: table2, column: column2 };
+    const table3 = this.table(ref.table);
+    const column3 = table3.columns.find((item) => same(item.name, ref.column));
+    if (!column3) throw new NotConverted(`coluna não encontrada: ${ref.table}[${ref.column}]`);
+    return { table: table3, column: column3 };
   }
   columnId(ref) {
     this.column(ref);
@@ -24752,14 +24756,14 @@ var DatabricksConverter = class {
       }
     }
     for (const name of this.reach(base).keys()) {
-      const source = this.lineage.tables.find((table2) => table2.table === name);
+      const source = this.lineage.tables.find((table3) => table3.table === name);
       if (source.status === "unresolved") throw new NotConverted(`a origem da tabela ${name} não foi mapeada: ${source.reason}`);
     }
   }
   /** Expressão calculada linha a linha. `column` decide como cada coluna aparece no SQL. */
-  row(node2, home, column2, depth = 0) {
+  row(node2, home, column3, depth = 0) {
     if (depth > 60) throw new NotConverted("fórmula com colunas calculadas em círculo");
-    const run = (item) => this.row(item, home, column2, depth + 1);
+    const run = (item) => this.row(item, home, column3, depth + 1);
     const typed = (item, type) => {
       const value = run(item);
       if (value.type !== type && value.type !== "blank") throw new NotConverted("usa um tipo de dado inesperado");
@@ -24774,7 +24778,7 @@ var DatabricksConverter = class {
     if (node2.kind === "column" || node2.kind === "reference") {
       const ref = node2.kind === "column" ? { table: node2.table, column: node2.name } : { table: home, column: node2.name };
       if (node2.kind === "reference" && this.measureHome.has(node2.name.toLowerCase())) throw new NotConverted(`calcula a medida [${node2.name}] para cada linha`);
-      return { sql: column2(ref), type: this.type(ref), precision: this.precision(ref) };
+      return { sql: column3(ref), type: this.type(ref), precision: this.precision(ref) };
     }
     if (node2.kind === "unary") return node2.operator === "NOT" ? { sql: `NOT COALESCE(${typed(node2.value, "boolean")}, FALSE)`, type: "boolean" } : { ...number5(node2.value), sql: `(-${typed(node2.value, "number")})`, type: "number" };
     if (node2.kind === "binary" && node2.operator === "IN") {
@@ -24861,8 +24865,8 @@ var DatabricksConverter = class {
     walkDax(node2, (item) => {
       if (item.kind === "reference") throw new NotConverted("filtra pelo resultado de uma medida");
       if (item.kind === "column") {
-        const { table: table2, column: column2 } = this.column({ table: item.table, column: item.name });
-        const ref = { table: table2.name, column: column2.name };
+        const { table: table3, column: column3 } = this.column({ table: item.table, column: item.name });
+        const ref = { table: table3.name, column: column3.name };
         columns.set(key(ref), ref);
       }
     });
@@ -24896,28 +24900,28 @@ var DatabricksConverter = class {
     let found = false;
     walkDax(node2, (item) => {
       if (item.kind !== "column") return;
-      const { column: column2 } = this.column({ table: item.table, column: item.name });
-      if (same(column2.dataType, "double") || column2.expression) found = true;
+      const { column: column3 } = this.column({ table: item.table, column: item.name });
+      if (same(column3.dataType, "double") || column3.expression) found = true;
     });
     return found;
   }
   /** Coluna de data que liga o fato ao calendário. Só nesse caso o Power BI limpa sozinho os outros filtros do calendário. */
   calendar(node2) {
     if (node2?.kind !== "column") throw new NotConverted("usa inteligência de tempo sem indicar a coluna de data");
-    const { table: table2, column: column2 } = this.column({ table: node2.table, column: node2.name });
-    const ref = { table: table2.name, column: column2.name };
-    const incoming = this.model.relationships.filter((item) => item.isActive && same(item.toTable, table2.name));
-    if (this.type(ref) !== "date" || !incoming.length || incoming.some((item) => !same(item.toColumn, column2.name))) throw new NotConverted(`usa inteligência de tempo em ${table2.name}[${column2.name}], que não é a data do relacionamento com o calendário`);
-    if (this.model.relationships.some((item) => item.isActive && same(item.fromTable, table2.name))) throw new NotConverted(`usa inteligência de tempo com ${table2.name}, que depende de outra tabela`);
+    const { table: table3, column: column3 } = this.column({ table: node2.table, column: node2.name });
+    const ref = { table: table3.name, column: column3.name };
+    const incoming = this.model.relationships.filter((item) => item.isActive && same(item.toTable, table3.name));
+    if (this.type(ref) !== "date" || !incoming.length || incoming.some((item) => !same(item.toColumn, column3.name))) throw new NotConverted(`usa inteligência de tempo em ${table3.name}[${column3.name}], que não é a data do relacionamento com o calendário`);
+    if (this.model.relationships.some((item) => item.isActive && same(item.fromTable, table3.name))) throw new NotConverted(`usa inteligência de tempo com ${table3.name}, que depende de outra tabela`);
     return ref;
   }
   /** Aplica os argumentos do CALCULATE na ordem do DAX: primeiro o que remove filtros, depois o que filtra. */
   changeContext(context, args) {
     let { filters, period } = context;
-    const removed = new Map(context.removed.map((column2) => [key(column2), column2]));
+    const removed = new Map(context.removed.map((column3) => [key(column3), column3]));
     const drop = (names) => {
       filters = filters.filter((filter) => {
-        const shared = filter.columns.filter((column2) => names.includes(key(column2))).length;
+        const shared = filter.columns.filter((column3) => names.includes(key(column3))).length;
         if (shared && shared < filter.columns.length) throw new NotConverted("troca só uma parte de um filtro combinado");
         return !shared;
       });
@@ -24929,14 +24933,14 @@ var DatabricksConverter = class {
       if (node2.kind !== "call" || !removes(node2)) continue;
       if (!node2.args.length) throw new NotConverted(`ignora todos os filtros da tela (${node2.name} sem coluna)`);
       const columns = node2.args.flatMap((item) => {
-        if (item.kind === "table") return [...this.reach(item.name).keys()].flatMap((name) => this.table(name).columns.map((column3) => ({ table: name, column: column3.name })));
+        if (item.kind === "table") return [...this.reach(item.name).keys()].flatMap((name) => this.table(name).columns.map((column4) => ({ table: name, column: column4.name })));
         if (item.kind !== "column") throw new NotConverted(`usa ${node2.name} com opções não traduzidas`);
-        const { table: table2, column: column2 } = this.column({ table: item.table, column: item.name });
-        if (column2.sortByColumn) throw new NotConverted(`ignora o filtro de ${table2.name}[${column2.name}], que é ordenada por outra coluna; o Power BI pode manter o filtro dela`);
-        return [{ table: table2.name, column: column2.name }];
+        const { table: table3, column: column3 } = this.column({ table: item.table, column: item.name });
+        if (column3.sortByColumn) throw new NotConverted(`ignora o filtro de ${table3.name}[${column3.name}], que é ordenada por outra coluna; o Power BI pode manter o filtro dela`);
+        return [{ table: table3.name, column: column3.name }];
       });
       drop(columns.map(key));
-      for (const column2 of columns) removed.set(key(column2), column2);
+      for (const column3 of columns) removed.set(key(column3), column3);
     }
     const periods = args.filter(times);
     if (periods.length > 1 || periods.length && period) throw new NotConverted("aplica uma inteligência de tempo dentro de outra");
@@ -24951,17 +24955,17 @@ var DatabricksConverter = class {
   /** Traduz uma medida para folhas de agregação e a conta que as combina. */
   scalar(root) {
     const leaves = [];
-    const add = (base, aggregate, context, row, type = "number", precision) => {
+    const add = (base, aggregate, context, row2, type = "number", precision) => {
       const name = this.table(base).name;
       const reached = this.reach(name);
       const filters = context.filters.filter((filter) => reached.has(filter.columns[0].table));
-      const removed = context.removed.filter((column2) => reached.has(column2.table));
+      const removed = context.removed.filter((column3) => reached.has(column3.table));
       const period = context.period && reached.has(context.period.date.table) ? context.period : void 0;
       if (period) {
         if (same(period.date.table, name)) throw new NotConverted("aplica inteligência de tempo sobre o próprio calendário");
-        if ([...removed, ...filters.flatMap((filter) => filter.columns)].some((column2) => same(column2.table, period.date.table))) throw new NotConverted("combina inteligência de tempo com outro filtro do calendário");
+        if ([...removed, ...filters.flatMap((filter) => filter.columns)].some((column3) => same(column3.table, period.date.table))) throw new NotConverted("combina inteligência de tempo com outro filtro do calendário");
       }
-      return { kind: "leaf", type, precision, leaf: leaves.push({ base: name, aggregate, filters, removed, period, row }) - 1 };
+      return { kind: "leaf", type, precision, leaf: leaves.push({ base: name, aggregate, filters, removed, period, row: row2 }) - 1 };
     };
     const iterated = (node2) => {
       if (node2.kind === "table") return { base: this.table(node2.name).name, conditions: [] };
@@ -24975,8 +24979,8 @@ var DatabricksConverter = class {
     const rowSql = (base, node2) => {
       const reached = this.reach(base);
       return this.row(node2, base, (ref) => {
-        const { table: table2 } = this.column(ref);
-        if (!reached.has(table2.name)) throw new NotConverted(`usa ${table2.name}[${ref.column}] sem relacionamento com ${base}`);
+        const { table: table3 } = this.column(ref);
+        if (!reached.has(table3.name)) throw new NotConverted(`usa ${table3.name}[${ref.column}] sem relacionamento com ${base}`);
         return sqlName(this.columnId(ref));
       });
     };
@@ -25007,7 +25011,7 @@ var DatabricksConverter = class {
       }
       if (node2.kind === "reference" || node2.kind === "column") {
         const home = this.measureHome.get(node2.name.toLowerCase());
-        if (!home || node2.kind === "column" && this.tables.get(node2.table.toLowerCase())?.columns.some((column2) => same(column2.name, node2.name))) throw new NotConverted(`usa a coluna ${node2.name} fora de uma agregação`);
+        if (!home || node2.kind === "column" && this.tables.get(node2.table.toLowerCase())?.columns.some((column3) => same(column3.name, node2.name))) throw new NotConverted(`usa a coluna ${node2.name} fora de uma agregação`);
         if (stack.includes(node2.name.toLowerCase()) || stack.length > 40) throw new NotConverted("medidas que dependem umas das outras em círculo");
         const measure = home.measures.find((item) => same(item.name, node2.name));
         return visit2(parseDax(measure.expression), context, /* @__PURE__ */ new Map(), [...stack, node2.name.toLowerCase()]);
@@ -25077,16 +25081,16 @@ var DatabricksConverter = class {
           size(2);
           if (first.kind !== "call" || first.name !== "ALL" || first.args.length !== 1 || first.args[0].kind !== "column") throw new NotConverted("classifica uma lista que não é ALL de uma única coluna");
           if (context.filters.length || context.removed.length || context.period) throw new NotConverted("classifica dentro de outra mudança de filtro");
-          const { table: table2, column: column2 } = this.column({ table: first.args[0].table, column: first.args[0].name });
-          if (column2.sortByColumn) throw new NotConverted(`classifica ${table2.name}[${column2.name}], que é ordenada por outra coluna; o Power BI pode manter o filtro dela`);
+          const { table: table3, column: column3 } = this.column({ table: first.args[0].table, column: first.args[0].name });
+          if (column3.sortByColumn) throw new NotConverted(`classifica ${table3.name}[${column3.name}], que é ordenada por outra coluna; o Power BI pode manter o filtro dela`);
           const inside = this.scalar(second);
           const base = inside.leaves[0]?.base;
           if (!base || inside.leaves.some((leaf) => leaf.base !== base || leaf.rank || leaf.period || leaf.removed.length || leaf.filters.some((filter) => !filter.keep))) throw new NotConverted("classifica por uma medida que combina tabelas ou muda filtros");
           if (inside.scalar.type !== "number" || !this.isBlank(inside.scalar, () => true)) throw new NotConverted("classifica por uma medida que tem valor mesmo sem registros");
-          if (!this.reach(base).has(table2.name) || same(base, table2.name)) throw new NotConverted(`classifica ${table2.name}, que não filtra ${base}`);
+          if (!this.reach(base).has(table3.name) || same(base, table3.name)) throw new NotConverted(`classifica ${table3.name}, que não filtra ${base}`);
           const text3 = this.render(inside.scalar, (index) => inside.leaves[index].aggregate(""));
           if (/\bAS DOUBLE\b|\bAVG\(/.test(text3) || inside.leaves.some((leaf) => leaf.row.some((item) => this.usesDouble(item)))) throw new NotConverted("classifica por um número aproximado, em que empates podem sair diferentes");
-          return { kind: "leaf", type: "number", precision: "int", leaf: leaves.push({ base, filters: [], removed: [], row: [], aggregate: () => text3, rank: { column: { table: table2.name, column: column2.name }, ...inside } }) - 1 };
+          return { kind: "leaf", type: "number", precision: "int", leaf: leaves.push({ base, filters: [], removed: [], row: [], aggregate: () => text3, rank: { column: { table: table3.name, column: column3.name }, ...inside } }) - 1 };
         }
         case "DIVIDE": {
           size(2, 3);
@@ -25156,7 +25160,7 @@ var DatabricksConverter = class {
     if (leaves.some((leaf) => leaf.rank)) throw new NotConverted("compara com itens que não estão na tela; só a consulta própria foi traduzida");
     if (leaves.some((leaf) => leaf.removed.length)) throw new NotConverted("ignora filtros da tela; em uma metric view o filtro da pessoa valeria também para o total");
     const replaced = leaves.flatMap((leaf) => leaf.filters.filter((filter) => !filter.keep));
-    if (replaced.length) throw new NotConverted(`troca o filtro de ${[...new Set(replaced.flatMap((filter) => filter.columns.map((column2) => `${column2.table}[${column2.column}]`)))].join(", ")}; em uma metric view o filtro da pessoa se somaria ao da medida`);
+    if (replaced.length) throw new NotConverted(`troca o filtro de ${[...new Set(replaced.flatMap((filter) => filter.columns.map((column3) => `${column3.table}[${column3.column}]`)))].join(", ")}; em uma metric view o filtro da pessoa se somaria ao da medida`);
     const bases = [...new Set(leaves.map((leaf) => leaf.base))];
     const main = bases.find((base) => this.isBlank(scalar, (index) => leaves[index].base === base));
     if (!main) throw new NotConverted(bases.length > 1 ? "combina tabelas diferentes e pode ter valor mesmo sem registros na principal" : "tem valor mesmo quando não há registros");
@@ -25166,7 +25170,7 @@ var DatabricksConverter = class {
       const filter = leaf.filters.map((item) => this.filterSql(item, leaf.base)).join(" AND ");
       if (leaf.base === main) return leaf.aggregate(filter);
       if ([...this.reach(leaf.base).keys()].some((name) => mine.has(name))) throw new NotConverted(`combina ${main} e ${leaf.base}, que compartilham dimensões; precisa de uma consulta própria`);
-      const outside2 = leaf.filters.flatMap((item) => item.columns).find((column2) => !same(column2.table, leaf.base));
+      const outside2 = leaf.filters.flatMap((item) => item.columns).find((column3) => !same(column3.table, leaf.base));
       if (outside2) throw new NotConverted(`filtra o total de ${leaf.base} por ${outside2.table}[${outside2.column}]; precisa de uma consulta própria`);
       const text3 = leaf.aggregate(filter);
       const constantKey = `${leaf.base}:${text3}`;
@@ -25193,23 +25197,23 @@ var DatabricksConverter = class {
   }
   /** Uma tabela do modelo como subconsulta do Databricks, inclusive as colunas calculadas. */
   relation(name) {
-    const table2 = this.table(name);
-    const source = this.lineage.tables.find((item) => item.table === table2.name);
-    if (!source.from) throw new NotConverted(`a origem da tabela ${table2.name} não foi mapeada: ${source.reason}`);
-    const sqlOf = (column2, trail) => {
-      const { column: found } = this.column({ table: table2.name, column: column2 });
+    const table3 = this.table(name);
+    const source = this.lineage.tables.find((item) => item.table === table3.name);
+    if (!source.from) throw new NotConverted(`a origem da tabela ${table3.name} não foi mapeada: ${source.reason}`);
+    const sqlOf = (column3, trail) => {
+      const { column: found } = this.column({ table: table3.name, column: column3 });
       if (!found.expression) return source.columns[found.name].sql;
       if (trail.includes(found.name)) throw new NotConverted("colunas calculadas em círculo");
-      const value = this.row(parseDax(found.expression), table2.name, (ref) => {
-        if (!same(ref.table, table2.name)) throw new NotConverted(`a coluna calculada ${table2.name}[${found.name}] usa outra tabela`);
+      const value = this.row(parseDax(found.expression), table3.name, (ref) => {
+        if (!same(ref.table, table3.name)) throw new NotConverted(`a coluna calculada ${table3.name}[${found.name}] usa outra tabela`);
         return sqlOf(ref.column, [...trail, found.name]);
       });
-      if (value.type === "number" && value.precision !== "int" && value.precision !== this.precision({ table: table2.name, column: found.name })) throw new NotConverted(`a coluna calculada ${table2.name}[${found.name}] guarda o número em outro formato`);
+      if (value.type === "number" && value.precision !== "int" && value.precision !== this.precision({ table: table3.name, column: found.name })) throw new NotConverted(`a coluna calculada ${table3.name}[${found.name}] guarda o número em outro formato`);
       return `(${value.sql})`;
     };
-    const columns = table2.columns.flatMap((column2) => {
+    const columns = table3.columns.flatMap((column3) => {
       try {
-        return [`${sqlOf(column2.name, [])} AS ${sqlName(this.columnId({ table: table2.name, column: column2.name }))}`];
+        return [`${sqlOf(column3.name, [])} AS ${sqlName(this.columnId({ table: table3.name, column: column3.name }))}`];
       } catch (error62) {
         if (error62 instanceof NotConverted || error62 instanceof DaxSyntaxError) return [];
         throw error62;
@@ -25222,15 +25226,15 @@ var DatabricksConverter = class {
   }
   /** Colunas que não puderam ser convertidas ficam fora da visão; aqui aparece o motivo. */
   unavailableColumns() {
-    return this.model.tables.flatMap((table2) => table2.columns.filter((column2) => column2.expression).flatMap((column2) => {
+    return this.model.tables.flatMap((table3) => table3.columns.filter((column3) => column3.expression).flatMap((column3) => {
       try {
-        this.row(parseDax(column2.expression), table2.name, (ref) => {
-          if (!same(ref.table, table2.name)) throw new NotConverted("usa outra tabela");
+        this.row(parseDax(column3.expression), table3.name, (ref) => {
+          if (!same(ref.table, table3.name)) throw new NotConverted("usa outra tabela");
           return sqlName(this.columnId(ref));
         });
         return [];
       } catch (error62) {
-        if (error62 instanceof NotConverted || error62 instanceof DaxSyntaxError) return [{ column: `${table2.name}[${column2.name}]`, reason: error62.message }];
+        if (error62 instanceof NotConverted || error62 instanceof DaxSyntaxError) return [{ column: `${table3.name}[${column3.name}]`, reason: error62.message }];
         throw error62;
       }
     }));
@@ -25249,7 +25253,7 @@ var DatabricksConverter = class {
       const hidden = role.permissions.find((permission) => permission.blocked && this.usedBy(base).has(permission.table.toLowerCase()));
       if (hidden) throw new NotConverted(`o papel ${role.name} não pode ver ${hidden.blocked.includes("*") ? `a tabela ${hidden.table}` : `${hidden.table}[${hidden.blocked.join("], [")}]`}`);
     }
-    const special = this.model.relationships.find((item) => item.isActive && item.securityFilteringBehavior && [item.fromTable, item.toTable].some((name) => [...reached.keys()].some((table2) => same(table2, name))));
+    const special = this.model.relationships.find((item) => item.isActive && item.securityFilteringBehavior && [item.fromTable, item.toTable].some((name) => [...reached.keys()].some((table3) => same(table3, name))));
     if (special) throw new NotConverted(`o relacionamento ${special.fromTable}–${special.toTable} aplica a regra de acesso de outra forma`);
     const roles = this.model.roles.map((role) => {
       const conditions = role.permissions.filter((permission) => permission.filterExpression.trim() && reached.has(this.table(permission.table).name)).map((permission) => {
@@ -25275,9 +25279,9 @@ var DatabricksConverter = class {
   baseView(base) {
     const reached = this.reach(base);
     const alias = (name) => sqlName(this.tableIds.get(this.table(name)));
-    const joins = [...reached].flatMap(([name, link]) => {
-      if (!link) return [];
-      const from = { table: link.from, column: link.fromColumn }, to = { table: name, column: link.toColumn };
+    const joins = [...reached].flatMap(([name, link2]) => {
+      if (!link2) return [];
+      const from = { table: link2.from, column: link2.fromColumn }, to = { table: name, column: link2.toColumn };
       const text3 = this.type(from) === "string" && this.type(to) === "string";
       const side = (ref) => {
         const sql = `${alias(ref.table)}.${sqlName(this.columnId(ref))}`;
@@ -25310,13 +25314,13 @@ var DatabricksConverter = class {
     const reached = this.reach(base);
     const unavailable = new Set(this.unavailableColumns().map((item) => item.column));
     const keys = new Set(this.model.relationships.flatMap((item) => [key({ table: item.fromTable, column: item.fromColumn }), key({ table: item.toTable, column: item.toColumn })]));
-    return [...reached.keys()].flatMap((name) => this.table(name).columns.flatMap((column2) => {
-      const ref = { table: name, column: column2.name };
-      if (unavailable.has(`${name}[${column2.name}]`)) return [];
-      if (column2.isHidden && (name === base || keys.has(key(ref)))) return [];
-      if (name === base && ["decimal", "double", "int64"].includes(column2.dataType.toLowerCase())) return [];
+    return [...reached.keys()].flatMap((name) => this.table(name).columns.flatMap((column3) => {
+      const ref = { table: name, column: column3.name };
+      if (unavailable.has(`${name}[${column3.name}]`)) return [];
+      if (column3.isHidden && (name === base || keys.has(key(ref)))) return [];
+      if (name === base && ["decimal", "double", "int64"].includes(column3.dataType.toLowerCase())) return [];
       if (name === base && keys.has(key(ref))) return [];
-      return [{ ...ref, id: this.columnId(ref), hidden: column2.isHidden }];
+      return [{ ...ref, id: this.columnId(ref), hidden: column3.isHidden }];
     }));
   }
   /** `version` 0.1 existe para rodar no Spark aberto, que ainda não lê a 1.1. As regras são as mesmas. */
@@ -25352,8 +25356,8 @@ $$`;
     for (let index = 0; index < root.args.length; index += 1) {
       const item = root.args[index];
       if (item.kind === "column") {
-        const { table: table2, column: column2 } = this.column({ table: item.table, column: item.name });
-        keys.push({ table: table2.name, column: column2.name });
+        const { table: table3, column: column3 } = this.column({ table: item.table, column: item.name });
+        keys.push({ table: table3.name, column: column3.name });
       } else if (item.kind === "string") values.push({ name: item.value, node: root.args[++index] });
       else context.push(this.filterArgument(item));
     }
@@ -25363,7 +25367,7 @@ $$`;
       const { scalar, leaves } = this.scalar(node2);
       if (!leaves.length) throw new NotConverted("o visual tem um valor fixo");
       const names = leaves.map((leaf) => {
-        for (const table2 of this.tablesOf(leaf)) this.checkBase(table2);
+        for (const table3 of this.tablesOf(leaf)) this.checkBase(table3);
         const { id: id2, block } = leaf.rank ? this.rankBlock(leaf, leaf.rank, keys, context) : this.leafBlock(leaf, keys, context);
         const known = blocks.get(id2) ?? block;
         blocks.set(id2, known);
@@ -25412,12 +25416,12 @@ WHERE ${outputs.map((name) => `${name} IS NOT NULL`).join(" OR ")}`;
     const reached = this.reach(leaf.base);
     const removed = new Set(leaf.removed.map(key));
     const screen = [...allKeys, ...allFilters.flatMap((filter2) => filter2.columns)];
-    for (const column2 of leaf.removed) {
-      if (!screen.some((item) => key(item) === key(column2))) continue;
-      if (screen.some((item) => same(item.table, column2.table) && !removed.has(key(item)))) throw new NotConverted("a medida ignora um filtro que o visual combina com outros da mesma tabela");
+    for (const column3 of leaf.removed) {
+      if (!screen.some((item) => key(item) === key(column3))) continue;
+      if (screen.some((item) => same(item.table, column3.table) && !removed.has(key(item)))) throw new NotConverted("a medida ignora um filtro que o visual combina com outros da mesma tabela");
     }
     const without = (filter2, names2, partial2) => {
-      const shared = filter2.columns.filter((column2) => names2.has(key(column2))).length;
+      const shared = filter2.columns.filter((column3) => names2.has(key(column3))).length;
       if (shared && shared < filter2.columns.length) throw new NotConverted(partial2);
       return !shared;
     };
@@ -25427,20 +25431,20 @@ WHERE ${outputs.map((name) => `${name} IS NOT NULL`).join(" OR ")}`;
     const replacedKeys = new Set(replaced.map(key));
     const touched = [...keys, ...filters.flatMap((filter2) => filter2.columns)];
     if (keys.some((item) => replacedKeys.has(key(item)))) throw new NotConverted("a medida troca o filtro da coluna que o visual mostra");
-    for (const column2 of replaced) {
-      const siblings = touched.filter((item) => same(item.table, column2.table));
-      if (siblings.some((item) => key(item) === key(column2)) && siblings.some((item) => key(item) !== key(column2))) throw new NotConverted("a medida troca um filtro que o visual combina com outros da mesma tabela");
+    for (const column3 of replaced) {
+      const siblings = touched.filter((item) => same(item.table, column3.table));
+      if (siblings.some((item) => key(item) === key(column3)) && siblings.some((item) => key(item) !== key(column3))) throw new NotConverted("a medida troca um filtro que o visual combina com outros da mesma tabela");
     }
     const useful = filters.filter((filter2) => reached.has(filter2.columns[0].table)).filter((filter2) => without(filter2, replacedKeys, "a medida troca só uma parte de um filtro do visual"));
     const { period } = leaf;
-    const onCalendar = (table2) => Boolean(period && same(table2, period.date.table));
+    const onCalendar = (table3) => Boolean(period && same(table3, period.date.table));
     const where = useful.filter((filter2) => !onCalendar(filter2.columns[0].table)).map((filter2) => this.filterSql(filter2, leaf.base));
     const clause = (items, indent = "") => items.length ? `
 ${indent}WHERE ${items.join(`
 ${indent}  AND `)}` : "";
     const own2 = keys.map((item) => sqlName(this.columnId(item)));
     if (!period) {
-      const body2 = (select) => `SELECT ${[...own2, ...select.map((sql, column2) => `${sql} AS a${column2 + 1}`)].join(", ")}
+      const body2 = (select) => `SELECT ${[...own2, ...select.map((sql, column3) => `${sql} AS a${column3 + 1}`)].join(", ")}
 FROM ${this.baseObject(leaf.base)}${clause(where)}${own2.length ? `
 GROUP BY ${own2.join(", ")}` : ""}`;
       return { id: JSON.stringify([leaf.base, own2, where]), block: { base: leaf.base, select: [], keys, body: body2 } };
@@ -25473,7 +25477,7 @@ GROUP BY ${own2.join(", ")}` : ""}`;
       match = `f.${date5} = p.dia`;
     }
     const groups = [...names.map((name) => `p.${name}`), ...factKeys.map((id2) => `f.${id2}`)];
-    const body = (select) => `SELECT ${[...dateKeys.map((id2, index) => `p.k${index + 1} AS ${id2}`), ...factKeys.map((id2) => `f.${id2}`), ...select.map((sql, column2) => `${sql} AS a${column2 + 1}`)].join(", ")}
+    const body = (select) => `SELECT ${[...dateKeys.map((id2, index) => `p.k${index + 1} AS ${id2}`), ...factKeys.map((id2) => `f.${id2}`), ...select.map((sql, column3) => `${sql} AS a${column3 + 1}`)].join(", ")}
 FROM (
   ${range}
 ) AS p JOIN ${this.baseObject(leaf.base)} AS f ON ${match}${clause(where)}${groups.length ? `
@@ -25483,7 +25487,7 @@ GROUP BY ${groups.join(", ")}` : ""}`;
   /** Posição na lista completa, como RANKX(ALL(coluna), medida): sem registros vale zero, e empate repete a posição. */
   rankBlock(leaf, rank, keys, context) {
     if (keys.length > 1 || keys[0] && key(keys[0]) !== key(rank.column)) throw new NotConverted(`a posição só foi traduzida no total ou por ${rank.column.table}[${rank.column.column}]`);
-    if (context.some((filter) => filter.columns.some((column2) => same(column2.table, rank.column.table)))) throw new NotConverted(`o visual filtra ${rank.column.table}, e a posição ignora só parte desse filtro`);
+    if (context.some((filter) => filter.columns.some((column3) => same(column3.table, rank.column.table)))) throw new NotConverted(`o visual filtra ${rank.column.table}, e a posição ignora só parte desse filtro`);
     const reached = this.reach(leaf.base);
     const where = context.filter((filter) => reached.has(filter.columns[0].table)).map((filter) => this.filterSql(filter, leaf.base));
     const id2 = sqlName(this.columnId(rank.column)), fact = this.baseObject(leaf.base);
@@ -25530,11 +25534,11 @@ WHERE ${outputs.map((name) => `${name} IS NOT NULL`).join(" OR ")}` };
   }
   /** O que o Power BI garante no modelo e o Databricks não garante sozinho. Cada consulta precisa devolver zero. */
   integrityChecks() {
-    const known = new Set(this.lineage.tables.filter((table2) => table2.status !== "unresolved").map((table2) => table2.table));
-    const checks = this.model.relationships.filter((item) => item.isActive && this.model.tables.some((table2) => same(table2.name, item.toTable)) && known.has(this.table(item.toTable).name)).map((item) => {
-      const table2 = this.table(item.toTable).name, id2 = sqlName(this.columnId({ table: table2, column: item.toColumn }));
-      const value = this.type({ table: table2, column: item.toColumn }) === "string" ? sameText(id2) : id2;
-      return { id: `chave-${slug(table2)}`, title: `${table2}[${item.toColumn}] sem repetição`, sql: `SELECT COUNT(*) AS problemas FROM (SELECT ${value} FROM (${this.relation(table2)}) GROUP BY ${value} HAVING COUNT(*) > 1)` };
+    const known = new Set(this.lineage.tables.filter((table3) => table3.status !== "unresolved").map((table3) => table3.table));
+    const checks = this.model.relationships.filter((item) => item.isActive && this.model.tables.some((table3) => same(table3.name, item.toTable)) && known.has(this.table(item.toTable).name)).map((item) => {
+      const table3 = this.table(item.toTable).name, id2 = sqlName(this.columnId({ table: table3, column: item.toColumn }));
+      const value = this.type({ table: table3, column: item.toColumn }) === "string" ? sameText(id2) : id2;
+      return { id: `chave-${slug(table3)}`, title: `${table3}[${item.toColumn}] sem repetição`, sql: `SELECT COUNT(*) AS problemas FROM (SELECT ${value} FROM (${this.relation(table3)}) GROUP BY ${value} HAVING COUNT(*) > 1)` };
     });
     for (const base of this.bases()) for (const item of this.dimensions(base)) {
       if (this.type(item) !== "string" || checks.some((check2) => check2.id === `texto-${item.id}`)) continue;
@@ -25545,10 +25549,10 @@ WHERE ${outputs.map((name) => `${name} IS NOT NULL`).join(" OR ")}` };
   }
   /** Consultas para a linhagem oficial do Unity Catalog confirmar o que foi lido no arquivo. */
   catalogChecks() {
-    const objects = [...new Set(this.lineage.tables.flatMap((table2) => table2.objects))].map((name) => name.split("."));
-    const columns = objects.map(([catalog, schema, table2]) => `SELECT table_catalog, table_schema, table_name, column_name, full_data_type
+    const objects = [...new Set(this.lineage.tables.flatMap((table3) => table3.objects))].map((name) => name.split("."));
+    const columns = objects.map(([catalog, schema, table3]) => `SELECT table_catalog, table_schema, table_name, column_name, full_data_type
 FROM ${qualified(catalog)}.information_schema.columns
-WHERE table_schema = ${sqlText(schema)} AND table_name = ${sqlText(table2)}
+WHERE table_schema = ${sqlText(schema)} AND table_name = ${sqlText(table3)}
 ORDER BY ordinal_position`);
     const upstream = objects.length ? [`SELECT DISTINCT source_table_full_name, target_table_full_name, entity_type
 FROM system.access.table_lineage
@@ -25601,8 +25605,8 @@ function uniqueStrings(values, limit = 100) {
 function safeFileName(value) {
   const base = value.split(/[\\/]/).pop() || "power-bi-report";
   const sanitized = [...base].filter((character) => {
-    const code2 = character.charCodeAt(0);
-    return code2 >= 32 && code2 !== 127;
+    const code3 = character.charCodeAt(0);
+    return code3 >= 32 && code3 !== 127;
   }).join("");
   return sanitized.slice(0, 180);
 }
@@ -25610,8 +25614,8 @@ function safeFileName(value) {
 // app/server/powerbi-filters.ts
 var Untranslated = class extends Error {
 };
-var daxColumn = (table2, name) => `'${table2.replaceAll("'", "''")}'[${name.replaceAll("]", "]]")}]`;
-var readable = (table2, name) => `${table2}[${name}]`;
+var daxColumn = (table3, name) => `'${table3.replaceAll("'", "''")}'[${name.replaceAll("]", "]]")}]`;
+var readable = (table3, name) => `${table3}[${name}]`;
 var daxText = (value) => `"${value.replaceAll('"', '""')}"`;
 var COMPARISONS2 = ["=", ">", ">=", "<", "<="];
 var AGGREGATIONS = ["Soma", "Média", "Contagem distinta", "Mínimo", "Máximo", "Contagem", "Mediana"];
@@ -25625,15 +25629,15 @@ function fieldReference(value, sources = /* @__PURE__ */ new Map()) {
   }
   if (node2.Aggregation) {
     const aggregation = asRecord(node2.Aggregation);
-    const column2 = fieldReference(aggregation.Expression, sources);
-    return column2?.kind === "column" ? { ...column2, kind: "aggregation", aggregation: Number(aggregation.Function) } : null;
+    const column3 = fieldReference(aggregation.Expression, sources);
+    return column3?.kind === "column" ? { ...column3, kind: "aggregation", aggregation: Number(aggregation.Function) } : null;
   }
   const measure = Boolean(node2.Measure);
   const property = asRecord(node2.Column || node2.Measure);
   const source = asRecord(asRecord(property.Expression).SourceRef);
-  const table2 = text(source.Entity) || sources.get(text(source.Source)) || "";
+  const table3 = text(source.Entity) || sources.get(text(source.Source)) || "";
   const name = typeof property.Property === "string" ? property.Property : "";
-  return table2 && name ? { kind: measure ? "measure" : "column", table: table2, name } : null;
+  return table3 && name ? { kind: measure ? "measure" : "column", table: table3, name } : null;
 }
 function querySources(from) {
   return new Map(asArray(from).map(asRecord).flatMap((item) => {
@@ -25676,7 +25680,7 @@ function fullDays(and) {
 }
 function condition(value, sources, columns) {
   const node2 = asRecord(value);
-  const column2 = (expression2) => {
+  const column3 = (expression2) => {
     const field2 = fieldReference(expression2, sources);
     if (!field2) throw new Untranslated("usa uma expressão não suportada");
     if (field2.kind !== "column") throw new Untranslated(field2.kind === "hierarchy" ? "usa um nível de hierarquia de datas" : "filtra pelo resultado de uma medida");
@@ -25691,7 +25695,7 @@ function condition(value, sources, columns) {
   if (node2.And) {
     const result = pair(node2.And, "&&", "e");
     const period = fullDays(asRecord(node2.And));
-    return period ? { ...result, label: `${column2(asRecord(asRecord(asRecord(node2.And).Left).Comparison).Left).label} ${period}` } : result;
+    return period ? { ...result, label: `${column3(asRecord(asRecord(asRecord(node2.And).Left).Comparison).Left).label} ${period}` } : result;
   }
   if (node2.Or) return pair(node2.Or, "||", "ou");
   if (node2.Not) {
@@ -25701,25 +25705,25 @@ function condition(value, sources, columns) {
   }
   if (node2.In) {
     const inside = asRecord(node2.In);
-    const expressions = asArray(inside.Expressions).map(column2);
-    const values = asArray(inside.Values).map((row) => asArray(row).map(literal2));
+    const expressions = asArray(inside.Expressions).map(column3);
+    const values = asArray(inside.Values).map((row2) => asArray(row2).map(literal2));
     if (!expressions.length || !values.length || inside.Table) throw new Untranslated("usa uma lista calculada, como os N maiores");
     const many = expressions.length > 1;
     return {
-      dax: `${many ? `(${expressions.map((item) => item.dax).join(", ")})` : expressions[0].dax} IN {${values.map((row) => many ? `(${row.map((item) => item.dax).join(", ")})` : row[0].dax).join(", ")}}`,
-      label: `${expressions.map((item) => item.label).join(" e ")} é ${values.map((row) => row.map((item) => item.label).join(" / ")).join(", ")}`
+      dax: `${many ? `(${expressions.map((item) => item.dax).join(", ")})` : expressions[0].dax} IN {${values.map((row2) => many ? `(${row2.map((item) => item.dax).join(", ")})` : row2[0].dax).join(", ")}}`,
+      label: `${expressions.map((item) => item.label).join(" e ")} é ${values.map((row2) => row2.map((item) => item.label).join(" / ")).join(", ")}`
     };
   }
   if (node2.Comparison) {
     const comparison = asRecord(node2.Comparison);
     const operator = COMPARISONS2[Number(comparison.ComparisonKind)];
     if (!operator) throw new Untranslated("usa uma comparação não suportada");
-    const left = column2(comparison.Left), right = literal2(comparison.Right);
+    const left = column3(comparison.Left), right = literal2(comparison.Right);
     return { dax: `${left.dax} ${operator} ${right.dax}`, label: `${left.label} ${operator} ${right.label}` };
   }
   if (node2.Between) {
     const between = asRecord(node2.Between);
-    const target = column2(between.Expression), lower = literal2(between.LowerBound), upper = literal2(between.UpperBound);
+    const target = column3(between.Expression), lower = literal2(between.LowerBound), upper = literal2(between.UpperBound);
     return { dax: `(${target.dax} >= ${lower.dax} && ${target.dax} <= ${upper.dax})`, label: `${target.label} entre ${lower.label} e ${upper.label}` };
   }
   for (const [kind, word, build] of [
@@ -25728,7 +25732,7 @@ function condition(value, sources, columns) {
     ["EndsWith", "termina com", (left, right) => `RIGHT(${left}, LEN(${right})) = ${right}`]
   ]) {
     if (!node2[kind]) continue;
-    const left = column2(asRecord(node2[kind]).Left), right = literal2(asRecord(node2[kind]).Right);
+    const left = column3(asRecord(node2[kind]).Left), right = literal2(asRecord(node2[kind]).Right);
     if (kind === "Contains" && /[?*~]/.test(right.dax)) throw new Untranslated("procura um texto com caractere curinga");
     return { dax: build(left.dax, right.dax), label: `${left.label} ${word} ${right.label}` };
   }
@@ -25787,7 +25791,7 @@ var refused = (error62) => {
 };
 var label = (value) => /^(?:[A-Z.]+ de )?(.*)\[(.*)\]$/.exec(value);
 function planDatabricks(spec, visuals, target) {
-  if (!spec.model.tables.some((table2) => table2.measures.length || table2.partitions.length)) throw new DatabricksPlanError(NO_MODEL);
+  if (!spec.model.tables.some((table3) => table3.measures.length || table3.partitions.length)) throw new DatabricksPlanError(NO_MODEL);
   const converter2 = new DatabricksConverter(spec.model, target);
   const { lineage, measures } = converter2;
   const bases = converter2.bases();
@@ -25810,10 +25814,10 @@ function planDatabricks(spec, visuals, target) {
     }
   };
   const measureId = (name) => measures.find((item) => item.name === name)?.id ?? slug(name);
-  const column2 = (text3) => {
-    const [, table2, name] = label(text3);
+  const column3 = (text3) => {
+    const [, table3, name] = label(text3);
     try {
-      return { name, id: converter2.columnId({ table: table2, column: name }) };
+      return { name, id: converter2.columnId({ table: table3, column: name }) };
     } catch (error62) {
       refused(error62);
       return { name, id: slug(text3) };
@@ -25829,12 +25833,12 @@ function planDatabricks(spec, visuals, target) {
     kind: "visual",
     dax: check2.dax,
     filters: check2.filters,
-    keys: check2.keys.map(column2),
+    keys: check2.keys.map(column3),
     values: valuesOf(check2.values),
     ...convert(check2.dax)
   }, ...(check2.levels ?? []).map((level) => {
     const { sql, reason } = level.reason ? { sql: void 0, reason: level.reason } : convert(level.dax);
-    return { id: `${check2.id}/nivel-${level.id}`, title: `${check2.title} (${level.keys.length ? `por ${level.keys.map((key2) => label(key2)[2]).join(" e ")}` : level.reason ? `nível ${level.id}` : "total geral"})`, kind: "level", visual: check2.id, columns: level.keys, dax: level.dax, filters: check2.filters, keys: level.keys.map(column2), values: valuesOf(check2.values), sql, reason, metricViewReason: "total de tabela ou nível de matriz: conferido só em SQL" };
+    return { id: `${check2.id}/nivel-${level.id}`, title: `${check2.title} (${level.keys.length ? `por ${level.keys.map((key2) => label(key2)[2]).join(" e ")}` : level.reason ? `nível ${level.id}` : "total geral"})`, kind: "level", visual: check2.id, columns: level.keys, dax: level.dax, filters: check2.filters, keys: level.keys.map(column3), values: valuesOf(check2.values), sql, reason, metricViewReason: "total de tabela ou nível de matriz: conferido só em SQL" };
   })]);
   const usable = blocked ? [] : measures.filter((measure) => measure.status !== "not-converted");
   const dimensions = bases.flatMap((base) => converter2.dimensions(base).map((item) => ({ base, id: item.id, table: item.table, column: item.column, hidden: item.hidden })));
@@ -25869,8 +25873,8 @@ ORDER BY ${group}` : ""}`;
       ...visuals.checks.map((check2) => {
         const fields = [...check2.keys, ...check2.values];
         const traced = fields.map((field2) => {
-          const [, table2, name] = label(field2);
-          return lineage.field(table2, name);
+          const [, table3, name] = label(field2);
+          return lineage.field(table3, name);
         });
         return { id: check2.id, title: check2.title, fields, sources: [...new Set(traced.flatMap((item) => item.sources))].sort(), complete: traced.every((item) => item.complete) };
       }),
@@ -25896,10 +25900,10 @@ var keyCell = (value) => {
 };
 function align(check2, result) {
   const expected = [...check2.keys.map((item) => [item.id, slug(item.name)]), ...check2.values.map((item, index) => [item.id, slug(item.name), `v${index + 1}`])];
-  if (!Array.isArray(result.columns)) return result.rows.every((row) => row.length === expected.length) ? result.rows : null;
+  if (!Array.isArray(result.columns)) return result.rows.every((row2) => row2.length === expected.length) ? result.rows : null;
   const names = result.columns.map((name) => slug(/^\s*measure\s*\(\s*(?:.*\.)?([^().]+?)\s*\)\s*$/i.exec(name)?.[1] ?? name));
   const order = expected.map((options) => names.findIndex((name) => options.includes(name)));
-  return order.includes(-1) || new Set(order).size !== order.length ? null : result.rows.map((row) => order.map((index) => row[index] ?? null));
+  return order.includes(-1) || new Set(order).size !== order.length ? null : result.rows.map((row2) => order.map((index) => row2[index] ?? null));
 }
 function compareWithPowerBI(plan, runs) {
   return plan.checks.map((check2) => {
@@ -25920,7 +25924,7 @@ function compareWithPowerBI(plan, runs) {
       if (!right) return { status: "pending", reason: "a resposta tem colunas com outros nomes" };
       if (!left.length && !right.length) return { status: "pending", reason: "sem linhas nos dois lados: nenhum número foi comparado" };
       const columns = [...check2.keys.map((item) => `chave ${item.id}`), ...check2.values.map((item) => `valor ${item.id}`)];
-      const rows = (items) => items.map((row) => row.map((value, index) => index < check2.keys.length ? keyCell(value) : value));
+      const rows = (items) => items.map((row2) => row2.map((value, index) => index < check2.keys.length ? keyCell(value) : value));
       const side = (adapterId, query, items) => ({ adapterId, executionId: `${adapterId}:${check2.id}`, queryHash: sha2563(query), contextHash: sha2563(check2.dax), columns, rows: rows(items) });
       const outcome = reconcileIndependentTable({
         kind: "IndependentTableEvidence",
@@ -25930,7 +25934,7 @@ function compareWithPowerBI(plan, runs) {
         orderRequired: false,
         // Uma medida pode devolver texto; quem diz isso é o Power BI.
         keyFields: columns.slice(0, check2.keys.length),
-        numericColumns: columns.filter((_name, index) => index >= check2.keys.length && !left.some((row) => typeof row[index] === "string")),
+        numericColumns: columns.filter((_name, index) => index >= check2.keys.length && !left.some((row2) => typeof row2[index] === "string")),
         absoluteTolerance: 1e-6,
         relativeTolerance: 1e-9,
         source: side(`power-bi:${runs.powerbi.engine}`, check2.dax, left),
@@ -25949,25 +25953,25 @@ function proveVisuals(plan, outcomes, powerbi, items, answers) {
   const visuals = items.filter((item) => item.comNumeros), idOf = (item) => `${item.paginaId}/${item.id}`;
   const saved = (id2) => visuals.find((item) => idOf(item) === id2 && item.cenario !== "periodo");
   const rowsOf = (query) => {
-    const result = answers[query ?? ""]?.results?.[0], table2 = result?.tables?.[0];
-    return result?.error || table2?.error ? void 0 : table2?.rows;
+    const result = answers[query ?? ""]?.results?.[0], table3 = result?.tables?.[0];
+    return result?.error || table3?.error ? void 0 : table3?.rows;
   };
   const second = { engine: "segunda leitura do Power BI", results: plan.checks.flatMap((check2) => {
     const columns = check2.keys.length + check2.values.length;
     const result = (rows2) => [{ id: check2.id, columns, rows: rows2, truncated: rows2.length >= 1e5 || rows2.length * columns >= 1e6 }];
     if (check2.kind !== "level") {
       const rows2 = rowsOf(saved(check2.id)?.consultas?.[0]);
-      return rows2 ? result(rows2.map((row) => Object.values(row))) : [];
+      return rows2 ? result(rows2.map((row2) => Object.values(row2))) : [];
     }
     const wanted = [...check2.columns].sort().join("|"), level = saved(check2.visual)?.niveis?.find((item) => [...item.chaves].sort().join("|") === wanted), rows = rowsOf(level?.id);
     if (!level || !rows || level.medidas.length !== check2.values.length || level.medidas.includes(null)) return [];
-    return result(rows.map((row) => [...check2.columns.map((name) => row[name] ?? null), ...level.medidas.map((name) => row[name] ?? null)]));
+    return result(rows.map((row2) => [...check2.columns.map((name) => row2[name] ?? null), ...level.medidas.map((name) => row2[name] ?? null)]));
   }) };
-  const link = new Map(compareWithPowerBI(plan, { powerbi, sql: second }).map((item) => [item.id, item.routes.sql]));
+  const link2 = new Map(compareWithPowerBI(plan, { powerbi, sql: second }).map((item) => [item.id, item.routes.sql]));
   const ids = /* @__PURE__ */ new Set([...visuals.map(idOf), ...plan.visuals.map((visual2) => visual2.id)]);
   return [...ids].map((id2) => {
     const seen = visuals.filter((item) => idOf(item) === id2), visual2 = plan.visuals.find((item) => item.id === id2);
-    const route = outcomes.find((item) => item.id === id2)?.routes.sql, same2 = link.get(id2);
+    const route = outcomes.find((item) => item.id === id2)?.routes.sql, same3 = link2.get(id2);
     const state = (verdict) => verdict === "passed" ? "ok" : verdict === "divergent" ? "diverge" : "falta";
     const levels = plan.checks.filter((check2) => check2.visual === id2).map((check2) => ({ check: check2, route: outcomes.find((item) => item.id === check2.id)?.routes.sql }));
     const main = state(route?.status), open2 = levels.filter((item) => state(item.route?.status) !== "ok");
@@ -25977,9 +25981,9 @@ function proveVisuals(plan, outcomes, powerbi, items, answers) {
     if (main !== "ok") reasons.push(`Databricks: ${route?.reason ?? (route?.status === "not-converted" ? "não convertido" : visual2?.reason ?? "o kit não montou a consulta deste visual")}`);
     if (open2.length) reasons.push(`Databricks, ${open2.length} de ${levels.length} totais e níveis do visual: ${open2[0].route?.reason ?? "não convertido"}`);
     if (screen !== "ok") reasons.push(!seen.length ? "HTML: o visual não apareceu na comparação da tela" : screen === "diverge" ? "HTML: a comparação da tela achou diferença" : "HTML: a tela não pôde ser conferida por inteiro");
-    const broken = levels.map((item) => link.get(item.check.id)).filter((item) => item?.status !== "passed");
-    const linked = same2?.status === "passed" && !broken.length;
-    if (source === "ok" && screen === "ok" && !linked) reasons.push(same2?.status === "passed" ? "os totais no HTML não foram confirmados com os da comparação do Databricks" : same2?.status === "divergent" ? "os números do Power BI mudaram entre as duas comparações; rode de novo" : "não deu para confirmar que as duas comparações usaram os mesmos números do Power BI");
+    const broken = levels.map((item) => link2.get(item.check.id)).filter((item) => item?.status !== "passed");
+    const linked = same3?.status === "passed" && !broken.length;
+    if (source === "ok" && screen === "ok" && !linked) reasons.push(same3?.status === "passed" ? "os totais no HTML não foram confirmados com os da comparação do Databricks" : same3?.status === "divergent" ? "os números do Power BI mudaram entre as duas comparações; rode de novo" : "não deu para confirmar que as duas comparações usaram os mesmos números do Power BI");
     const both = worst([source, screen]);
     return { id: id2, page: seen[0]?.pagina ?? "", title: seen[0]?.titulo || visual2?.title || seen[0]?.tipo || id2, status: both === "ok" && !linked ? "falta" : both, source, screen, reason: reasons.join(". ") };
   });
@@ -26007,7 +26011,7 @@ var html2 = (value) => String(value ?? "").replace(/[&<>"']/g, (character) => ({
 var VERDICTS = { passed: ["ok", "Igual"], divergent: ["bad", "Diferente"], pending: ["wait", "Não conferido"], "not-converted": ["off", "Não convertido"] };
 var MEASURES = { converted: ["ok", "Convertida"], "sql-only": ["wait", "Só em SQL"], "not-converted": ["off", "Não convertida"] };
 var badge = ([tone, text3]) => `<span class="tag ${tone}">${text3}</span>`;
-var table = (head, rows) => `<div class="scroll"><table><thead><tr>${head.map((item) => `<th scope="col">${item}</th>`).join("")}</tr></thead><tbody>${rows.map((row) => `<tr>${row.map((cell2) => `<td>${cell2}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+var table = (head, rows) => `<div class="scroll"><table><thead><tr>${head.map((item) => `<th scope="col">${item}</th>`).join("")}</tr></thead><tbody>${rows.map((row2) => `<tr>${row2.map((cell2) => `<td>${cell2}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 var code = (items) => items.map((item) => `<code>${html2(item).replaceAll(".", ".<wbr>")}</code>`).join("<br>") || "—";
 function renderDatabricksReport(plan, outcomes, context) {
   const measures = (status) => plan.measures.filter((item) => item.status === status).length;
@@ -26018,7 +26022,7 @@ function renderDatabricksReport(plan, outcomes, context) {
     return `${badge(VERDICTS[status])}${reason && status !== "passed" ? `<small>${html2(reason)}</small>` : ""}`;
   };
   const divergent = outcomes.some((item) => Object.values(item.routes).some((value) => value.status === "divergent"));
-  const headline = !context.engines.powerbi ? "Ainda sem os valores do Power BI: nada foi homologado." : divergent ? "Há resultados diferentes do Power BI. Veja a comparação." : `${count("sql", "passed")} de ${plan.checks.filter((check2) => check2.sql).length} consultas convertidas para SQL deram o mesmo resultado do Power BI${count("sql", "pending") ? `; ${count("sql", "pending")} ainda não foram conferidas` : ""}.`;
+  const headline2 = !context.engines.powerbi ? "Ainda sem os valores do Power BI: nada foi homologado." : divergent ? "Há resultados diferentes do Power BI. Veja a comparação." : `${count("sql", "passed")} de ${plan.checks.filter((check2) => check2.sql).length} consultas convertidas para SQL deram o mesmo resultado do Power BI${count("sql", "pending") ? `; ${count("sql", "pending")} ainda não foram conferidas` : ""}.`;
   return `<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${html2(plan.report)}: do Power BI ao Databricks</title>
 <style>
@@ -26031,7 +26035,7 @@ td{min-width:88px}td:has(code){min-width:210px}code{font:0.85em/1.5 ui-monospace
 .ok{color:var(--ok)}.bad{color:var(--bad)}.wait{color:var(--wait)}.off{color:var(--off)}
 </style></head><body><main>
 <h1>${html2(plan.report)}: do Power BI ao Databricks</h1>
-<p class="lead">${html2(headline)}</p>
+<p class="lead">${html2(headline2)}</p>
 <p>${measures("converted")} medida(s) convertida(s), ${measures("sql-only")} só em SQL e ${measures("not-converted")} não convertida(s). O Power BI é a referência; os outros caminhos são comparados com ele. Gerado em ${html2(context.generatedAt)}.</p>
 <h2>Onde cada caminho rodou</h2>
 ${table(["Caminho", "Onde rodou", "Iguais", "Diferentes", "Não conferidos", "Não convertidos"], [["Power BI (referência)", context.engines.powerbi ? html2(context.engines.powerbi) : "não executado", "—", "—", "—", "—"], route("sql", "SQL"), route("metricView", "Metric view"), route("genie", "Genie")])}
@@ -28069,17 +28073,17 @@ function detectFileType(filename) {
 // app/server/powerbi-model.ts
 function parseColumns(value) {
   return asArray(value).map((item) => {
-    const column2 = asRecord(item);
+    const column3 = asRecord(item);
     return {
-      name: text(column2.name, "Coluna sem nome"),
-      dataType: text(column2.dataType, "não informado"),
-      sourceColumn: text(column2.sourceColumn) || void 0,
-      ...text(column2.sortByColumn) ? { sortByColumn: text(column2.sortByColumn) } : {},
-      expression: expressionText(column2.expression) || void 0,
-      formatString: text(column2.formatString) || void 0,
-      isHidden: boolean4(column2.isHidden)
+      name: text(column3.name, "Coluna sem nome"),
+      dataType: text(column3.dataType, "não informado"),
+      sourceColumn: text(column3.sourceColumn) || void 0,
+      ...text(column3.sortByColumn) ? { sortByColumn: text(column3.sortByColumn) } : {},
+      expression: expressionText(column3.expression) || void 0,
+      formatString: text(column3.formatString) || void 0,
+      isHidden: boolean4(column3.isHidden)
     };
-  }).filter((column2) => column2.name);
+  }).filter((column3) => column3.name);
 }
 function parseMeasures(value) {
   return asArray(value).map((item) => {
@@ -28154,18 +28158,21 @@ function parsePartitions(value) {
   });
 }
 function parseTable2(value) {
-  const table2 = asRecord(value);
-  const partitions = parsePartitions(table2.partitions);
+  const table3 = asRecord(value);
+  const partitions = parsePartitions(table3.partitions);
   const sources = partitions.flatMap((partition) => sourcesFromExpression(partition.expression || ""));
+  const refreshExpression = expressionText(asRecord(table3.refreshPolicy).sourceExpression);
   return {
-    name: text(table2.name, "Tabela sem nome"),
-    isHidden: boolean4(table2.isHidden),
-    columns: parseColumns(table2.columns),
-    measures: parseMeasures(table2.measures),
+    name: text(table3.name, "Tabela sem nome"),
+    isHidden: boolean4(table3.isHidden),
+    columns: parseColumns(table3.columns),
+    measures: parseMeasures(table3.measures),
     partitions,
+    ...refreshExpression ? { refreshExpression } : {},
     sources: sources.filter((source, index, all) => all.findIndex((candidate) => JSON.stringify(candidate) === JSON.stringify(source)) === index)
   };
 }
+var parseExpressions2 = (value) => asArray(value).map((item) => ({ name: text(asRecord(item).name), expression: expressionText(asRecord(item).expression) })).filter((item) => item.name && item.expression);
 function parseRelationships2(value) {
   return asArray(value).map((item, index) => {
     const relationship = asRecord(item);
@@ -28191,7 +28198,7 @@ function parseRoles(value) {
       name: text(role.name, "Papel sem nome"),
       permissions: asArray(role.tablePermissions).map((permission) => {
         const rule = asRecord(permission);
-        const blocked = [...isNone(rule.metadataPermission) ? ["*"] : [], ...asArray(rule.columnPermissions).map(asRecord).filter((column2) => isNone(column2.metadataPermission)).map((column2) => text(column2.name))];
+        const blocked = [...isNone(rule.metadataPermission) ? ["*"] : [], ...asArray(rule.columnPermissions).map(asRecord).filter((column3) => isNone(column3.metadataPermission)).map((column3) => text(column3.name))];
         return {
           // TMSL (PBIX, PBIT e model.bim) traz a tabela em `name`; sem ela a regra de acesso sumiria em silêncio.
           table: text(rule.name || rule.tableName || rule.table),
@@ -28211,6 +28218,7 @@ function parseDataModelSchema(value) {
   const tables = asArray(model.tables).map(parseTable2);
   const relationships = parseRelationships2(model.relationships);
   const roles = parseRoles(model.roles);
+  const expressions = parseExpressions2(model.expressions);
   const unreadSecurity = asArray(model.roles).map(asRecord).filter((role) => asArray(role.tablePermissions).some((item) => !text(asRecord(item).name || asRecord(item).tableName || asRecord(item).table))).map((role) => `papel ${text(role.name, "sem nome")}`);
   return {
     model: {
@@ -28219,6 +28227,7 @@ function parseDataModelSchema(value) {
       tables,
       relationships,
       roles,
+      ...expressions.length ? { expressions } : {},
       ...unreadSecurity.length ? { unreadSecurity } : {}
     },
     readable: tables.length > 0 || Boolean(model.name || model.culture),
@@ -28226,13 +28235,13 @@ function parseDataModelSchema(value) {
   };
 }
 var unquoteTmdl = (value) => /^'(?:[^']|'')*'$/.test(value) ? value.slice(1, -1).replaceAll("''", "'") : value;
-function splitCalculatedColumns(table2) {
+function splitCalculatedColumns(table3) {
   return {
-    ...table2,
-    columns: table2.columns.map((column2) => {
-      if (column2.sourceColumn || column2.expression) return column2;
-      const match = column2.name.match(/^('(?:[^']|'')*'|[^=']+?)\s*=\s*([\s\S]*)$/);
-      return match ? { ...column2, name: unquoteTmdl(match[1]), expression: match[2].trim() || void 0 } : column2;
+    ...table3,
+    columns: table3.columns.map((column3) => {
+      if (column3.sourceColumn || column3.expression) return column3;
+      const match = column3.name.match(/^('(?:[^']|'')*'|[^=']+?)\s*=\s*([\s\S]*)$/);
+      return match ? { ...column3, name: unquoteTmdl(match[1]), expression: match[2].trim() || void 0 } : column3;
     })
   };
 }
@@ -28247,6 +28256,17 @@ function unquoteRelationship(relationship) {
   };
 }
 var expandInlineSource = (content) => content.replace(/^([ \t]+)source[ \t]*=[ \t]*(\S[^\r\n]*)$/gm, "$1source =\n$1		$2");
+function refreshSource(content) {
+  const lines = content.split(/\r?\n/);
+  const start = lines.findIndex((line) => /^\s+sourceExpression\s*=/.test(line));
+  if (start < 0) return "";
+  const level = indentOf(lines[start]), body = [lines[start].replace(/^[^=]*=/, "")];
+  for (const line of lines.slice(start + 1)) {
+    if (line.trim() && indentOf(line) <= level) break;
+    body.push(line);
+  }
+  return body.join("\n").replaceAll("```", "").trim();
+}
 var indentOf = (line) => /^\s*/.exec(line)[0].replaceAll("    ", "	").length;
 var withoutSpaces = (value) => value.replace(/\s+/g, "");
 function tmdlRole(content, node2) {
@@ -28296,12 +28316,12 @@ ${line}`;
     current.open = false;
     const value = /^\s+metadataPermission\s*[:=]\s*(\w+)\s*$/.exec(line)?.[1];
     if (level === 2) {
-      const column2 = /^\s+columnPermission\s+('(?:[^']|'')*'|[^\s=]+)\s*(?:=\s*(\w+))?\s*$/.exec(line);
-      if (column2) columns.push({ name: column2[1].replace(/^'|'$/g, "").replaceAll("''", "'"), metadataPermission: column2[2] || "" });
+      const column3 = /^\s+columnPermission\s+('(?:[^']|'')*'|[^\s=]+)\s*(?:=\s*(\w+))?\s*$/.exec(line);
+      if (column3) columns.push({ name: column3[1].replace(/^'|'$/g, "").replaceAll("''", "'"), metadataPermission: column3[2] || "" });
       else if (value) permission.metadataPermission = value;
       else if (!free) throw new Error("linha desconhecida na permissão");
       if (!free) current.hasBlock = true;
-      inside = { level, kind: column2 ? "column" : free ? "free" : "closed" };
+      inside = { level, kind: column3 ? "column" : free ? "free" : "closed" };
       continue;
     }
     if (inside?.kind !== "column" || level !== 3 || !(value || free)) throw new Error("linha desconhecida na permissão");
@@ -28325,6 +28345,7 @@ function parseTmdlFiles(files) {
   const tables = [];
   const relationships = [];
   const roles = [];
+  const expressions = [];
   const warnings = [];
   const unreadRoles = [];
   const unreadStructure = [];
@@ -28344,7 +28365,8 @@ function parseTmdlFiles(files) {
       const result = parseTmdl(fileType === "table" ? expandInlineSource(file2.content) : file2.content, fileType, file2.path);
       if (result.warnings.length) warnings.push(`${file2.path}: ${result.warnings.length} aviso(s) de leitura TMDL.`);
       if (result.type === "table") {
-        tables.push(splitCalculatedColumns(parseTable2(result.node)));
+        const refreshExpression = refreshSource(file2.content);
+        tables.push({ ...splitCalculatedColumns(parseTable2(result.node)), ...refreshExpression ? { refreshExpression } : {} });
         failed = result.warnings.length > 0;
       }
       if (result.type === "relationship") {
@@ -28358,6 +28380,7 @@ function parseTmdlFiles(files) {
         roles.push(...parseRoles([tmdlRole(file2.content, result.node)]));
         readRoles = 1;
       }
+      if (result.type === "expression") expressions.push(...parseExpressions2(result.nodes).map((item) => ({ ...item, name: unquoteTmdl(item.name) })));
       if (result.type === "database") name ||= text(asRecord(result.node).name);
       if (result.type === "model") culture ||= text(asRecord(result.node).culture);
     } catch {
@@ -28369,7 +28392,7 @@ function parseTmdlFiles(files) {
   }
   const unreadSecurity = uniqueStrings([...unreadRoles, ...roles.length || unreadRoles.length ? unreadStructure : []], 40);
   return {
-    model: { name: name || void 0, culture: culture || void 0, tables, relationships, roles, ...unreadSecurity.length ? { unreadSecurity } : {} },
+    model: { name: name || void 0, culture: culture || void 0, tables, relationships, roles, ...expressions.length ? { expressions } : {}, ...unreadSecurity.length ? { unreadSecurity } : {} },
     readable: tables.length > 0 || Boolean(name || culture),
     warnings: uniqueStrings(warnings, 40)
   };
@@ -28378,18 +28401,19 @@ function mergeModelResults(results) {
   const tables = /* @__PURE__ */ new Map();
   const relationships = /* @__PURE__ */ new Map();
   const roles = /* @__PURE__ */ new Map();
+  const expressions = new Map(results.flatMap((result) => result.model.expressions ?? []).map((item) => [item.name, item]));
   let name = "";
   let culture = "";
   for (const result of results) {
     name ||= result.model.name || "";
     culture ||= result.model.culture || "";
-    for (const table2 of result.model.tables) tables.set(table2.name, table2);
+    for (const table3 of result.model.tables) tables.set(table3.name, table3);
     for (const relationship of result.model.relationships) relationships.set(relationship.name, relationship);
     for (const role of result.model.roles) roles.set(role.name, role);
   }
   const unreadSecurity = uniqueStrings(results.flatMap((result) => result.model.unreadSecurity ?? []), 40);
   return {
-    model: { name: name || void 0, culture: culture || void 0, tables: [...tables.values()], relationships: [...relationships.values()], roles: [...roles.values()], ...unreadSecurity.length ? { unreadSecurity } : {} },
+    model: { name: name || void 0, culture: culture || void 0, tables: [...tables.values()], relationships: [...relationships.values()], roles: [...roles.values()], ...expressions.size ? { expressions: [...expressions.values()] } : {}, ...unreadSecurity.length ? { unreadSecurity } : {} },
     readable: results.some((result) => result.readable),
     warnings: uniqueStrings(results.flatMap((result) => result.warnings), 50)
   };
@@ -28437,11 +28461,11 @@ function fieldFromProjection(value) {
   const direct = reference2.match(/^(?:'([^']+)'|([\w ]+))\.([\w ]+)$/);
   const nested = reference2.match(/(?:\(|^)(?:'([^']+)'|([\w ]+))\.([\w ]+)\)?$/);
   const match = direct || nested;
-  const table2 = match?.[1] || match?.[2];
+  const table3 = match?.[1] || match?.[2];
   const property = match?.[3];
   const name = displayName || property || reference2;
   if (!name) return null;
-  return { name, table: table2?.trim() || void 0, role: text(projection.role) || void 0 };
+  return { name, table: table3?.trim() || void 0, role: text(projection.role) || void 0 };
 }
 function pbirFields(visual2) {
   const query = asRecord(visual2.query);
@@ -28536,15 +28560,15 @@ function legacySelectField(value, sources) {
   const expression2 = asRecord(select.Expression);
   const aggregation = asRecord(expression2.Aggregation);
   const aggregationExpression = asRecord(aggregation.Expression);
-  const column2 = asRecord(expression2.Column || aggregationExpression.Column);
+  const column3 = asRecord(expression2.Column || aggregationExpression.Column);
   const measure = asRecord(expression2.Measure);
   const directProperty = text(select.Property);
-  const property = text(column2.Property || measure.Property, directProperty);
-  const columnSource = asRecord(asRecord(column2.Expression).SourceRef || column2.SourceRef);
+  const property = text(column3.Property || measure.Property, directProperty);
+  const columnSource = asRecord(asRecord(column3.Expression).SourceRef || column3.SourceRef);
   const measureSource = asRecord(asRecord(measure.Expression).SourceRef || measure.SourceRef);
-  const table2 = sourceEntity(Object.keys(columnSource).length ? columnSource : measureSource, sources);
+  const table3 = sourceEntity(Object.keys(columnSource).length ? columnSource : measureSource, sources);
   const name = text(select.Name, property);
-  return name ? { name, table: table2 || void 0, role: text(select.Role) || void 0 } : null;
+  return name ? { name, table: table3 || void 0, role: text(select.Role) || void 0 } : null;
 }
 function legacyFields(config2, queryValue) {
   const query = asRecord(parseEmbeddedJson(queryValue));
@@ -28716,7 +28740,7 @@ function buildPowerBITargetPlans(spec) {
   const reviewVisuals = visuals.length - supportedVisuals;
   const visualCoveragePct = visuals.length ? Math.round(supportedVisuals / visuals.length * 100) : 0;
   const nativeReady = spec.source.inputKind === "pbit" && spec.source.hasReadableModel;
-  const hasDatabricksSource = spec.model.tables.some((table2) => table2.sources.some((source) => source.connector === "Databricks"));
+  const hasDatabricksSource = spec.model.tables.some((table3) => table3.sources.some((source) => source.connector === "Databricks"));
   const coverage = { visualCoveragePct, supportedVisuals, reviewVisuals };
   return [
     {
@@ -28933,9 +28957,9 @@ var references = {
 function buildPowerBIRecommendations(spec, lineage) {
   const recommendations = [];
   const tables = spec.model.tables;
-  const measures = tables.reduce((total, table2) => total + table2.measures.length, 0);
+  const measures = tables.reduce((total, table3) => total + table3.measures.length, 0);
   const roles = spec.model.roles.length;
-  const directQuery = tables.reduce((total, table2) => total + table2.partitions.filter((partition) => partition.mode.toLocaleLowerCase().includes("directquery")).length, 0);
+  const directQuery = tables.reduce((total, table3) => total + table3.partitions.filter((partition) => partition.mode.toLocaleLowerCase().includes("directquery")).length, 0);
   const visuals = spec.report.pages.reduce((total, page) => total + page.visuals.length, 0);
   const complete = lineage.filter((item) => item.mappingStatus === "complete");
   const incomplete = lineage.filter((item) => item.mappingStatus === "incomplete");
@@ -28980,7 +29004,7 @@ function buildPowerBIRecommendations(spec, lineage) {
     title: "Transformar indicadores críticos em semântica governada",
     rationale: `${measures} medida(s) DAX foram recuperadas como expressões, sem avaliação. Reutilizar terminologia sem reconciliar a regra pode perpetuar divergências.`,
     action: "Priorizar KPIs por uso e risco, revisar DAX e contexto de filtro, criar metric views somente após reconciliação e documentar conceitos, sinônimos, owners e fontes certificadas na ontologia. Avaliar Power BI como fonte externa de conhecimento sem tratar snippets como permissão de dados.",
-    evidence: [`${measures} medidas DAX`, `${tables.reduce((total, table2) => total + table2.columns.filter((column2) => column2.expression).length, 0)} colunas calculadas`, `${spec.model.relationships.length} relacionamentos`],
+    evidence: [`${measures} medidas DAX`, `${tables.reduce((total, table3) => total + table3.columns.filter((column3) => column3.expression).length, 0)} colunas calculadas`, `${spec.model.relationships.length} relacionamentos`],
     reference: references.ontology
   });
   recommendations.push({
@@ -29022,24 +29046,24 @@ function buildPowerBIRecommendations(spec, lineage) {
 function visualKey(pageId, visual2) {
   return `${pageId}/${visual2.id}`;
 }
-function fieldMatchesMeasure(fieldName, table2, measure) {
+function fieldMatchesMeasure(fieldName, table3, measure) {
   const normalized = fieldName.trim().toLocaleLowerCase();
   const expectedMeasure = measure.toLocaleLowerCase();
-  const expectedTable = table2.toLocaleLowerCase();
+  const expectedTable = table3.toLocaleLowerCase();
   return normalized === expectedMeasure || normalized === `${expectedTable}.${expectedMeasure}` || normalized.endsWith(`.${expectedMeasure}`);
 }
 function buildPowerBIAssessment(spec) {
   const visuals = spec.report.pages.flatMap((page) => page.visuals.map((visual2) => ({ page, visual: visual2 })));
   const tables = spec.model.tables;
-  const measures = tables.flatMap((table2) => table2.measures.map((measure) => ({ table: table2, measure })));
-  const indicators = measures.map(({ table: table2, measure }) => ({
-    id: `${table2.name}[${measure.name}]`,
+  const measures = tables.flatMap((table3) => table3.measures.map((measure) => ({ table: table3, measure })));
+  const indicators = measures.map(({ table: table3, measure }) => ({
+    id: `${table3.name}[${measure.name}]`,
     name: measure.name,
-    table: table2.name,
+    table: table3.name,
     kind: "measure",
     expression: measure.expression,
     formatString: measure.formatString,
-    visuals: visuals.filter(({ visual: visual2 }) => visual2.fields.some((field2) => fieldMatchesMeasure(field2.name, table2.name, measure.name))).map(({ page, visual: visual2 }) => visualKey(page.id, visual2))
+    visuals: visuals.filter(({ visual: visual2 }) => visual2.fields.some((field2) => fieldMatchesMeasure(field2.name, table3.name, measure.name))).map(({ page, visual: visual2 }) => visualKey(page.id, visual2))
   }));
   const bigNumberVisuals = visuals.filter(({ visual: visual2 }) => visual2.mappedKind === "kpi");
   for (const { page, visual: visual2 } of bigNumberVisuals) {
@@ -29053,15 +29077,15 @@ function buildPowerBIAssessment(spec) {
       visuals: [key2]
     });
   }
-  const calculatedColumns = tables.reduce((total, table2) => total + table2.columns.filter((column2) => Boolean(column2.expression)).length, 0);
+  const calculatedColumns = tables.reduce((total, table3) => total + table3.columns.filter((column3) => Boolean(column3.expression)).length, 0);
   const rlsRules = spec.model.roles.reduce((total, role) => total + role.permissions.length, 0);
   const filters = filterCount(spec);
-  const sources = tables.flatMap((table2) => table2.sources);
-  const databricksLineage = tables.flatMap((table2) => table2.sources.filter((source) => source.connector === "Databricks").map((source, index) => {
+  const sources = tables.flatMap((table3) => table3.sources);
+  const databricksLineage = tables.flatMap((table3) => table3.sources.filter((source) => source.connector === "Databricks").map((source, index) => {
     const complete = Boolean(source.catalog && source.schema && source.table);
     return {
-      id: `${table2.name}:${source.catalog || ""}.${source.schema || ""}.${source.table || ""}:${index}`,
-      powerBITable: table2.name,
+      id: `${table3.name}:${source.catalog || ""}.${source.schema || ""}.${source.table || ""}:${index}`,
+      powerBITable: table3.name,
       connector: "Databricks",
       catalog: source.catalog,
       schema: source.schema,
@@ -29073,7 +29097,8 @@ function buildPowerBIAssessment(spec) {
     };
   }));
   const databricksTables = new Set(databricksLineage.map((item) => item.fullyQualifiedName).filter((name) => Boolean(name))).size;
-  const fingerprint = createHash("sha256").update(JSON.stringify({ report: spec.report, model: spec.model })).digest("hex");
+  const later = /* @__PURE__ */ new Set(["expressions", "refreshExpression"]);
+  const fingerprint = createHash("sha256").update(JSON.stringify({ report: spec.report, model: spec.model }, (key2, value) => later.has(key2) ? void 0 : value)).digest("hex");
   return {
     kind: "PowerBIMigrationAssessment",
     version: 2,
@@ -29087,7 +29112,7 @@ function buildPowerBIAssessment(spec) {
       mappedVisuals: visuals.filter(({ visual: visual2 }) => Boolean(visual2.mappedKind)).length,
       unmappedVisuals: visuals.filter(({ visual: visual2 }) => !visual2.mappedKind).length,
       tables: tables.length,
-      columns: tables.reduce((total, table2) => total + table2.columns.length, 0),
+      columns: tables.reduce((total, table3) => total + table3.columns.length, 0),
       calculatedColumns,
       indicators: indicators.length,
       bigNumbers: bigNumberVisuals.length,
@@ -29098,7 +29123,7 @@ function buildPowerBIAssessment(spec) {
       rules: filters + calculatedColumns + rlsRules,
       roles: spec.model.roles.length,
       rlsRules,
-      partitions: tables.reduce((total, table2) => total + table2.partitions.length, 0),
+      partitions: tables.reduce((total, table3) => total + table3.partitions.length, 0),
       sources: sources.length,
       databricksSources: sources.filter((source) => source.connector === "Databricks").length,
       databricksTables
@@ -29320,17 +29345,17 @@ function openMetadata(database) {
     throw new PowerBIDataModelError("O catálogo de metadados do PBIX está corrompido.");
   }
   return {
-    rows(table2) {
-      if (!available.has(table2)) return [];
+    rows(table3) {
+      if (!available.has(table3)) return [];
       let result;
       try {
-        result = connection.exec(`SELECT * FROM [${table2}] ORDER BY ID`)[0];
+        result = connection.exec(`SELECT * FROM [${table3}] ORDER BY ID`)[0];
       } catch {
         throw new PowerBIDataModelError("O catálogo de metadados do PBIX está corrompido.");
       }
-      return result ? result.values.map((values) => Object.fromEntries(result.columns.map((column2, index) => {
+      return result ? result.values.map((values) => Object.fromEntries(result.columns.map((column3, index) => {
         const value = values[index];
-        return [column2, typeof value === "string" || typeof value === "number" ? value : null];
+        return [column3, typeof value === "string" || typeof value === "number" ? value : null];
       }))) : [];
     },
     close: () => connection.close()
@@ -29382,63 +29407,63 @@ var json2 = (value) => {
 };
 function buildTmslFromMetadata(source, name) {
   const cache = /* @__PURE__ */ new Map();
-  const rows = (table3) => {
-    if (!cache.has(table3)) cache.set(table3, source.rows(table3));
-    return cache.get(table3);
+  const rows = (table4) => {
+    if (!cache.has(table4)) cache.set(table4, source.rows(table4));
+    return cache.get(table4);
   };
-  const children = (table3, key2, id2) => rows(table3).filter((row) => row[key2] === id2);
-  const byId = (table3) => new Map(rows(table3).map((row) => [row.ID, row]));
-  const owned = (table3, id2, type) => rows(table3).filter((row) => row.ObjectID === id2 && row.ObjectType === type);
-  const annotations = (id2, type) => owned("Annotation", id2, type).map((row) => ({ name: String(row.Name), value: String(row.Value ?? "") }));
-  const extended2 = (id2, type) => owned("ExtendedProperty", id2, type).map((row) => row.Type === 1 ? { type: "json", name: row.Name, value: json2(row.Value) ?? {} } : { type: "string", name: row.Name, value: String(row.Value ?? "") });
-  const changed = (id2, type) => owned("ChangedProperty", id2, type).map((row) => ({ property: row.Property }));
+  const children = (table4, key2, id2) => rows(table4).filter((row2) => row2[key2] === id2);
+  const byId = (table4) => new Map(rows(table4).map((row2) => [row2.ID, row2]));
+  const owned = (table4, id2, type) => rows(table4).filter((row2) => row2.ObjectID === id2 && row2.ObjectType === type);
+  const annotations = (id2, type) => owned("Annotation", id2, type).map((row2) => ({ name: String(row2.Name), value: String(row2.Value ?? "") }));
+  const extended2 = (id2, type) => owned("ExtendedProperty", id2, type).map((row2) => row2.Type === 1 ? { type: "json", name: row2.Name, value: json2(row2.Value) ?? {} } : { type: "string", name: row2.Name, value: String(row2.Value ?? "") });
+  const changed = (id2, type) => owned("ChangedProperty", id2, type).map((row2) => ({ property: row2.Property }));
   const extras = (id2, type) => ({ annotations: annotations(id2, type), extendedProperties: extended2(id2, type), changedProperties: changed(id2, type) });
-  const definition = (table3, id2) => {
-    const row = id2 ? byId(table3).get(Number(id2)) : void 0;
-    return text2(row?.Expression) ? { expression: String(row.Expression) } : void 0;
+  const definition = (table4, id2) => {
+    const row2 = id2 ? byId(table4).get(Number(id2)) : void 0;
+    return text2(row2?.Expression) ? { expression: String(row2.Expression) } : void 0;
   };
-  const system = (row) => (Number(row.SystemFlags) & 1) === 1;
-  const tables = rows("Table").filter((row) => row.ModelID && !system(row));
+  const system = (row2) => (Number(row2.SystemFlags) & 1) === 1;
+  const tables = rows("Table").filter((row2) => row2.ModelID && !system(row2));
   const tableById = byId("Table"), columnById = byId("Column"), queryGroupById = byId("QueryGroup"), expressionById = byId("Expression"), hierarchyById = byId("Hierarchy"), relationshipById = byId("Relationship");
   const columnName2 = (id2) => {
-    const row = columnById.get(Number(id2));
-    return text2(row?.ExplicitName) ?? text2(row?.InferredName);
+    const row2 = columnById.get(Number(id2));
+    return text2(row2?.ExplicitName) ?? text2(row2?.InferredName);
   };
   const tableName = (id2) => text2(tableById.get(Number(id2))?.Name);
   const queryGroup = (id2) => id2 ? text2(queryGroupById.get(Number(id2))?.Folder) : void 0;
   const warnings = [];
-  const column2 = (row) => {
-    const id2 = row.ID;
-    const automatic = row.ExplicitDataType === 1 || row.ExplicitDataType === null;
+  const column3 = (row2) => {
+    const id2 = row2.ID;
+    const automatic = row2.ExplicitDataType === 1 || row2.ExplicitDataType === null;
     const related = children("RelatedColumnDetails", "ColumnID", id2).flatMap((detail) => children("GroupByColumn", "RelatedColumnDetailsID", detail.ID)).map((group) => ({ groupingColumn: columnName2(group.GroupingColumnID) }));
     return compact({
-      type: row.Type === 2 ? "calculated" : row.Type === 4 ? "calculatedTableColumn" : void 0,
+      type: row2.Type === 2 ? "calculated" : row2.Type === 4 ? "calculatedTableColumn" : void 0,
       name: columnName2(id2),
-      dataType: option(ENUMS.dataType, automatic ? row.InferredDataType : row.ExplicitDataType),
-      isNameInferred: row.Type === 4 && !text2(row.ExplicitName) ? true : void 0,
-      isDataTypeInferred: automatic && (row.Type === 2 || row.Type === 4) ? true : void 0,
-      description: text2(row.Description),
-      isHidden: flag(row.IsHidden),
-      isUnique: flag(row.IsUnique),
-      isKey: flag(row.IsKey),
-      isNullable: row.IsNullable === 0 ? false : void 0,
-      alignment: option(ENUMS.alignment, row.Alignment, 1),
-      tableDetailPosition: typeof row.TableDetailPosition === "number" && row.TableDetailPosition > 0 ? row.TableDetailPosition : void 0,
-      isDefaultLabel: flag(row.IsDefaultLabel),
-      isDefaultImage: flag(row.IsDefaultImage),
-      summarizeBy: option(ENUMS.summarizeBy, row.SummarizeBy, 1),
-      sourceColumn: row.Type === 2 ? void 0 : text2(row.SourceColumn),
-      expression: row.Type === 2 ? row.Expression ?? "" : void 0,
-      formatString: text2(row.FormatString),
-      isAvailableInMdx: row.IsAvailableInMDX === 0 ? false : void 0,
-      sortByColumn: row.SortByColumnID ? columnName2(row.SortByColumnID) : void 0,
-      keepUniqueRows: flag(row.KeepUniqueRows),
-      dataCategory: text2(row.DataCategory),
-      sourceProviderType: text2(row.SourceProviderType),
-      displayFolder: text2(row.DisplayFolder),
-      encodingHint: option(ENUMS.encodingHint, row.EncodingHint, 0),
-      lineageTag: text2(row.LineageTag),
-      sourceLineageTag: text2(row.SourceLineageTag),
+      dataType: option(ENUMS.dataType, automatic ? row2.InferredDataType : row2.ExplicitDataType),
+      isNameInferred: row2.Type === 4 && !text2(row2.ExplicitName) ? true : void 0,
+      isDataTypeInferred: automatic && (row2.Type === 2 || row2.Type === 4) ? true : void 0,
+      description: text2(row2.Description),
+      isHidden: flag(row2.IsHidden),
+      isUnique: flag(row2.IsUnique),
+      isKey: flag(row2.IsKey),
+      isNullable: row2.IsNullable === 0 ? false : void 0,
+      alignment: option(ENUMS.alignment, row2.Alignment, 1),
+      tableDetailPosition: typeof row2.TableDetailPosition === "number" && row2.TableDetailPosition > 0 ? row2.TableDetailPosition : void 0,
+      isDefaultLabel: flag(row2.IsDefaultLabel),
+      isDefaultImage: flag(row2.IsDefaultImage),
+      summarizeBy: option(ENUMS.summarizeBy, row2.SummarizeBy, 1),
+      sourceColumn: row2.Type === 2 ? void 0 : text2(row2.SourceColumn),
+      expression: row2.Type === 2 ? row2.Expression ?? "" : void 0,
+      formatString: text2(row2.FormatString),
+      isAvailableInMdx: row2.IsAvailableInMDX === 0 ? false : void 0,
+      sortByColumn: row2.SortByColumnID ? columnName2(row2.SortByColumnID) : void 0,
+      keepUniqueRows: flag(row2.KeepUniqueRows),
+      dataCategory: text2(row2.DataCategory),
+      sourceProviderType: text2(row2.SourceProviderType),
+      displayFolder: text2(row2.DisplayFolder),
+      encodingHint: option(ENUMS.encodingHint, row2.EncodingHint, 0),
+      lineageTag: text2(row2.LineageTag),
+      sourceLineageTag: text2(row2.SourceLineageTag),
       relatedColumnDetails: related.length ? { groupByColumns: related } : void 0,
       variations: children("Variation", "ColumnID", id2).map((variation) => {
         const hierarchy = hierarchyById.get(Number(variation.DefaultHierarchyID));
@@ -29456,20 +29481,20 @@ function buildTmslFromMetadata(source, name) {
       ...extras(id2, OBJECT.column)
     });
   };
-  const measure = (row) => {
-    const kpi = children("KPI", "MeasureID", row.ID)[0];
+  const measure = (row2) => {
+    const kpi = children("KPI", "MeasureID", row2.ID)[0];
     return compact({
-      name: row.Name,
-      description: text2(row.Description),
-      expression: row.Expression ?? "",
-      formatString: text2(row.FormatString),
-      isHidden: flag(row.IsHidden),
-      displayFolder: text2(row.DisplayFolder),
-      dataCategory: text2(row.DataCategory),
-      lineageTag: text2(row.LineageTag),
-      sourceLineageTag: text2(row.SourceLineageTag),
-      formatStringDefinition: definition("FormatStringDefinition", row.FormatStringDefinitionID),
-      detailRowsDefinition: definition("DetailRowsDefinition", row.DetailRowsDefinitionID),
+      name: row2.Name,
+      description: text2(row2.Description),
+      expression: row2.Expression ?? "",
+      formatString: text2(row2.FormatString),
+      isHidden: flag(row2.IsHidden),
+      displayFolder: text2(row2.DisplayFolder),
+      dataCategory: text2(row2.DataCategory),
+      lineageTag: text2(row2.LineageTag),
+      sourceLineageTag: text2(row2.SourceLineageTag),
+      formatStringDefinition: definition("FormatStringDefinition", row2.FormatStringDefinitionID),
+      detailRowsDefinition: definition("DetailRowsDefinition", row2.DetailRowsDefinitionID),
       kpi: kpi ? compact({
         description: text2(kpi.Description),
         targetDescription: text2(kpi.TargetDescription),
@@ -29483,29 +29508,29 @@ function buildTmslFromMetadata(source, name) {
         trendExpression: text2(kpi.TrendExpression),
         annotations: annotations(kpi.ID, OBJECT.kpi)
       }) : void 0,
-      ...extras(row.ID, OBJECT.measure)
+      ...extras(row2.ID, OBJECT.measure)
     });
   };
-  const partition = (row, table3) => {
-    const query = String(row.QueryDefinition ?? "");
+  const partition = (row2, table4) => {
+    const query = String(row2.QueryDefinition ?? "");
     let origin;
-    if (row.Type === 4) origin = { type: "m", expression: query };
-    else if (row.Type === 2) origin = { type: "calculated", expression: query };
-    else if (row.Type === 7) origin = { type: "calculationGroup" };
-    else if (row.Type === 5) origin = compact({ type: "entity", entityName: query, schemaName: text2(row.SchemaName), expressionSource: text2(expressionById.get(Number(row.ExpressionSourceID))?.Name) });
-    else warnings.push(`A partição ${String(row.Name)} de ${table3} usa uma fonte legada que não foi convertida; recrie a consulta antes de atualizar.`);
+    if (row2.Type === 4) origin = { type: "m", expression: query };
+    else if (row2.Type === 2) origin = { type: "calculated", expression: query };
+    else if (row2.Type === 7) origin = { type: "calculationGroup" };
+    else if (row2.Type === 5) origin = compact({ type: "entity", entityName: query, schemaName: text2(row2.SchemaName), expressionSource: text2(expressionById.get(Number(row2.ExpressionSourceID))?.Name) });
+    else warnings.push(`A partição ${String(row2.Name)} de ${table4} usa uma fonte legada que não foi convertida; recrie a consulta antes de atualizar.`);
     return compact({
-      name: row.Name,
-      description: text2(row.Description),
-      mode: option(ENUMS.mode, row.Mode, 2),
-      dataView: option(ENUMS.dataView, row.DataView, 3),
-      queryGroup: queryGroup(row.QueryGroupID),
+      name: row2.Name,
+      description: text2(row2.Description),
+      mode: option(ENUMS.mode, row2.Mode, 2),
+      dataView: option(ENUMS.dataView, row2.DataView, 3),
+      queryGroup: queryGroup(row2.QueryGroupID),
       source: origin,
-      annotations: annotations(row.ID, OBJECT.partition)
+      annotations: annotations(row2.ID, OBJECT.partition)
     });
   };
-  const table2 = (row) => {
-    const id2 = row.ID, name2 = String(row.Name);
+  const table3 = (row2) => {
+    const id2 = row2.ID, name2 = String(row2.Name);
     const group = children("CalculationGroup", "TableID", id2)[0];
     const policy = children("RefreshPolicy", "TableID", id2)[0];
     const groupExpressions = group ? children("CalculationExpression", "CalculationGroupID", group.ID) : [];
@@ -29515,16 +29540,16 @@ function buildTmslFromMetadata(source, name) {
     };
     return compact({
       name: name2,
-      description: text2(row.Description),
-      isHidden: flag(row.IsHidden),
-      isPrivate: flag(row.IsPrivate),
-      showAsVariationsOnly: flag(row.ShowAsVariationsOnly),
-      excludeFromModelRefresh: flag(row.ExcludeFromModelRefresh),
-      excludeFromAutomaticAggregations: flag(row.ExcludeFromAutomaticAggregations),
-      alternateSourcePrecedence: row.AlternateSourcePrecedence || void 0,
-      dataCategory: text2(row.DataCategory),
-      lineageTag: text2(row.LineageTag),
-      sourceLineageTag: text2(row.SourceLineageTag),
+      description: text2(row2.Description),
+      isHidden: flag(row2.IsHidden),
+      isPrivate: flag(row2.IsPrivate),
+      showAsVariationsOnly: flag(row2.ShowAsVariationsOnly),
+      excludeFromModelRefresh: flag(row2.ExcludeFromModelRefresh),
+      excludeFromAutomaticAggregations: flag(row2.ExcludeFromAutomaticAggregations),
+      alternateSourcePrecedence: row2.AlternateSourcePrecedence || void 0,
+      dataCategory: text2(row2.DataCategory),
+      lineageTag: text2(row2.LineageTag),
+      sourceLineageTag: text2(row2.SourceLineageTag),
       calculationGroup: group ? compact({
         description: text2(group.Description),
         precedence: group.Precedence || void 0,
@@ -29538,7 +29563,7 @@ function buildTmslFromMetadata(source, name) {
           formatStringDefinition: definition("FormatStringDefinition", item.FormatStringDefinitionID)
         }))
       }) : void 0,
-      columns: children("Column", "TableID", id2).filter((item) => item.Type !== 3).map(column2),
+      columns: children("Column", "TableID", id2).filter((item) => item.Type !== 3).map(column3),
       measures: children("Measure", "TableID", id2).map(measure),
       hierarchies: children("Hierarchy", "TableID", id2).map((item) => compact({
         name: item.Name,
@@ -29560,7 +29585,7 @@ function buildTmslFromMetadata(source, name) {
         ...extras(item.ID, OBJECT.hierarchy)
       })),
       partitions: children("Partition", "TableID", id2).filter((item) => !system(item)).map((item) => partition(item, name2)),
-      defaultDetailRowsDefinition: definition("DetailRowsDefinition", row.DefaultDetailRowsDefinitionID),
+      defaultDetailRowsDefinition: definition("DetailRowsDefinition", row2.DefaultDetailRowsDefinitionID),
       refreshPolicy: policy ? compact({
         policyType: "basic",
         mode: option(ENUMS.refreshMode, policy.Mode, 0),
@@ -29580,15 +29605,15 @@ function buildTmslFromMetadata(source, name) {
     if (!items.length) return void 0;
     const properties2 = ["", "translatedCaption", "translatedDescription", "translatedDisplayFolder"];
     const captions = (id2, type) => Object.fromEntries(items.filter((item) => item.ObjectID === id2 && item.ObjectType === type).map((item) => [properties2[Number(item.Property)], item.Value]));
-    const list3 = (source2, type, nameOf, nested = () => ({})) => source2.map((row) => compact({ ...captions(row.ID, type), ...nested(row) })).map((value, index) => ({ name: nameOf(source2[index]), ...value })).filter((value) => Object.keys(value).length > 1);
+    const list3 = (source2, type, nameOf, nested = () => ({})) => source2.map((row2) => compact({ ...captions(row2.ID, type), ...nested(row2) })).map((value, index) => ({ name: nameOf(source2[index]), ...value })).filter((value) => Object.keys(value).length > 1);
     const model2 = rows("Model")[0];
     return { model: compact({
       name: model2?.Name,
       ...captions(model2?.ID, OBJECT.model),
-      tables: list3(tables, OBJECT.table, (row) => row.Name, (row) => ({
-        columns: list3(children("Column", "TableID", row.ID), OBJECT.column, (item) => columnName2(item.ID)),
-        measures: list3(children("Measure", "TableID", row.ID), OBJECT.measure, (item) => item.Name),
-        hierarchies: list3(children("Hierarchy", "TableID", row.ID), OBJECT.hierarchy, (item) => item.Name, (item) => ({ levels: list3(children("Level", "HierarchyID", item.ID), OBJECT.level, (level2) => level2.Name) }))
+      tables: list3(tables, OBJECT.table, (row2) => row2.Name, (row2) => ({
+        columns: list3(children("Column", "TableID", row2.ID), OBJECT.column, (item) => columnName2(item.ID)),
+        measures: list3(children("Measure", "TableID", row2.ID), OBJECT.measure, (item) => item.Name),
+        hierarchies: list3(children("Hierarchy", "TableID", row2.ID), OBJECT.hierarchy, (item) => item.Name, (item) => ({ levels: list3(children("Level", "HierarchyID", item.ID), OBJECT.level, (level2) => level2.Name) }))
       }))
     }) };
   };
@@ -29608,78 +29633,78 @@ function buildTmslFromMetadata(source, name) {
       discourageImplicitMeasures: flag(model.DiscourageImplicitMeasures),
       directLakeBehavior: option(ENUMS.directLake, model.DirectLakeBehavior, 0),
       valueFilterBehavior: option(ENUMS.valueFilter, model.ValueFilterBehavior, 0),
-      queryGroups: rows("QueryGroup").map((row) => compact({ folder: row.Folder, description: text2(row.Description), annotations: annotations(row.ID, OBJECT.queryGroup) })),
-      tables: tables.map(table2),
-      relationships: rows("Relationship").filter((row) => tableName(row.FromTableID) && tableName(row.ToTableID)).map((row) => compact({
-        name: row.Name,
-        isActive: row.IsActive === 0 ? false : void 0,
-        crossFilteringBehavior: option(ENUMS.crossFiltering, row.CrossFilteringBehavior, 1),
-        joinOnDateBehavior: option(ENUMS.joinOnDate, row.JoinOnDateBehavior, 1),
-        relyOnReferentialIntegrity: flag(row.RelyOnReferentialIntegrity),
-        securityFilteringBehavior: option(ENUMS.securityFiltering, row.SecurityFilteringBehavior, 1),
-        fromCardinality: option(ENUMS.cardinality, row.FromCardinality, 2),
-        toCardinality: option(ENUMS.cardinality, row.ToCardinality, 1),
-        fromTable: tableName(row.FromTableID),
-        fromColumn: columnName2(row.FromColumnID),
-        toTable: tableName(row.ToTableID),
-        toColumn: columnName2(row.ToColumnID),
-        ...extras(row.ID, OBJECT.relationship)
+      queryGroups: rows("QueryGroup").map((row2) => compact({ folder: row2.Folder, description: text2(row2.Description), annotations: annotations(row2.ID, OBJECT.queryGroup) })),
+      tables: tables.map(table3),
+      relationships: rows("Relationship").filter((row2) => tableName(row2.FromTableID) && tableName(row2.ToTableID)).map((row2) => compact({
+        name: row2.Name,
+        isActive: row2.IsActive === 0 ? false : void 0,
+        crossFilteringBehavior: option(ENUMS.crossFiltering, row2.CrossFilteringBehavior, 1),
+        joinOnDateBehavior: option(ENUMS.joinOnDate, row2.JoinOnDateBehavior, 1),
+        relyOnReferentialIntegrity: flag(row2.RelyOnReferentialIntegrity),
+        securityFilteringBehavior: option(ENUMS.securityFiltering, row2.SecurityFilteringBehavior, 1),
+        fromCardinality: option(ENUMS.cardinality, row2.FromCardinality, 2),
+        toCardinality: option(ENUMS.cardinality, row2.ToCardinality, 1),
+        fromTable: tableName(row2.FromTableID),
+        fromColumn: columnName2(row2.FromColumnID),
+        toTable: tableName(row2.ToTableID),
+        toColumn: columnName2(row2.ToColumnID),
+        ...extras(row2.ID, OBJECT.relationship)
       })),
-      roles: rows("Role").map((row) => compact({
-        name: row.Name,
-        description: text2(row.Description),
-        modelPermission: option(ENUMS.modelPermission, row.ModelPermission),
-        tablePermissions: children("TablePermission", "RoleID", row.ID).map((permission) => compact({
+      roles: rows("Role").map((row2) => compact({
+        name: row2.Name,
+        description: text2(row2.Description),
+        modelPermission: option(ENUMS.modelPermission, row2.ModelPermission),
+        tablePermissions: children("TablePermission", "RoleID", row2.ID).map((permission) => compact({
           name: tableName(permission.TableID),
           filterExpression: text2(permission.FilterExpression),
           metadataPermission: option(ENUMS.metadataPermission, permission.MetadataPermission, 0),
           columnPermissions: children("ColumnPermission", "TablePermissionID", permission.ID).map((item) => ({ name: columnName2(item.ColumnID), metadataPermission: option(ENUMS.metadataPermission, item.MetadataPermission) ?? "default" })),
           ...extras(permission.ID, OBJECT.tablePermission)
         })),
-        ...extras(row.ID, OBJECT.role)
+        ...extras(row2.ID, OBJECT.role)
       })),
-      expressions: rows("Expression").map((row) => compact({
-        name: row.Name,
-        description: text2(row.Description),
+      expressions: rows("Expression").map((row2) => compact({
+        name: row2.Name,
+        description: text2(row2.Description),
         kind: "m",
-        expression: row.Expression ?? "",
-        queryGroup: queryGroup(row.QueryGroupID),
-        lineageTag: text2(row.LineageTag),
-        sourceLineageTag: text2(row.SourceLineageTag),
-        remoteParameterName: text2(row.RemoteParameterName),
-        ...extras(row.ID, OBJECT.expression)
+        expression: row2.Expression ?? "",
+        queryGroup: queryGroup(row2.QueryGroupID),
+        lineageTag: text2(row2.LineageTag),
+        sourceLineageTag: text2(row2.SourceLineageTag),
+        remoteParameterName: text2(row2.RemoteParameterName),
+        ...extras(row2.ID, OBJECT.expression)
       })),
-      perspectives: rows("Perspective").map((row) => compact({
-        name: row.Name,
-        description: text2(row.Description),
-        tables: children("PerspectiveTable", "PerspectiveID", row.ID).map((item) => compact({
+      perspectives: rows("Perspective").map((row2) => compact({
+        name: row2.Name,
+        description: text2(row2.Description),
+        tables: children("PerspectiveTable", "PerspectiveID", row2.ID).map((item) => compact({
           name: tableName(item.TableID),
           includeAll: flag(item.IncludeAll),
           columns: children("PerspectiveColumn", "PerspectiveTableID", item.ID).map((child) => ({ name: columnName2(child.ColumnID) })),
           measures: children("PerspectiveMeasure", "PerspectiveTableID", item.ID).map((child) => ({ name: byId("Measure").get(Number(child.MeasureID))?.Name })),
           hierarchies: children("PerspectiveHierarchy", "PerspectiveTableID", item.ID).map((child) => ({ name: hierarchyById.get(Number(child.HierarchyID))?.Name }))
         })),
-        ...extras(row.ID, OBJECT.perspective)
+        ...extras(row2.ID, OBJECT.perspective)
       })),
-      cultures: rows("Culture").map((row) => {
-        const linguistic = children("LinguisticMetadata", "CultureID", row.ID)[0];
+      cultures: rows("Culture").map((row2) => {
+        const linguistic = children("LinguisticMetadata", "CultureID", row2.ID)[0];
         const content = linguistic && (linguistic.ContentType === 1 ? json2(linguistic.Content) : text2(linguistic.Content));
-        return compact({ name: row.Name, linguisticMetadata: content ? { content, contentType: linguistic.ContentType === 1 ? "json" : "xml" } : void 0, translations: translations(row.ID), ...extras(row.ID, OBJECT.culture) });
+        return compact({ name: row2.Name, linguisticMetadata: content ? { content, contentType: linguistic.ContentType === 1 ? "json" : "xml" } : void 0, translations: translations(row2.ID), ...extras(row2.ID, OBJECT.culture) });
       }),
       ...extras(model.ID, OBJECT.model)
     })
   };
   const level = calculatedLevel(database.model);
   if (level > database.compatibilityLevel) database.compatibilityLevel = level;
-  for (const [table3, label2] of Object.entries(NOT_CONVERTED)) {
-    const count = rows(table3).length;
+  for (const [table4, label2] of Object.entries(NOT_CONVERTED)) {
+    const count = rows(table4).length;
     if (count) warnings.push(`O modelo usa ${label2} (${count}); este recurso não foi levado para o projeto gerado.`);
   }
   if (rows("RoleMembership").length) warnings.push("Os membros dos papéis de segurança não são levados para o projeto; associe usuários e grupos no destino.");
   return { database, warnings };
 }
 function calculatedLevel(model) {
-  const groups = (model.tables || []).map((table2) => table2.calculationGroup);
+  const groups = (model.tables || []).map((table3) => table3.calculationGroup);
   if (model.valueFilterBehavior) return 1606;
   if (groups.some((group) => group?.noSelectionExpression || group?.multipleOrEmptySelectionExpression)) return 1605;
   if (model.directLakeBehavior) return 1604;
@@ -29693,11 +29718,11 @@ var MAX_TOTAL_TEXT_BYTES = 48 * 1024 * 1024;
 var PowerBIImportError = class extends Error {
   status;
   code;
-  constructor(message, status = 400, code2 = "POWERBI_IMPORT_INVALID") {
+  constructor(message, status = 400, code3 = "POWERBI_IMPORT_INVALID") {
     super(message);
     this.name = "PowerBIImportError";
     this.status = status;
-    this.code = code2;
+    this.code = code3;
   }
 };
 function selectedDefinitionPart(path) {
@@ -29706,8 +29731,8 @@ function selectedDefinitionPart(path) {
 function coverageFor(spec) {
   const pages = spec.report.pages.length;
   const visuals = spec.report.pages.reduce((total, page) => total + page.visuals.length, 0);
-  const measures = spec.model.tables.reduce((total, table2) => total + table2.measures.length, 0);
-  const sources = spec.model.tables.reduce((total, table2) => total + table2.sources.length, 0);
+  const measures = spec.model.tables.reduce((total, table3) => total + table3.measures.length, 0);
+  const sources = spec.model.tables.reduce((total, table3) => total + table3.sources.length, 0);
   const modelUnavailable = spec.source.hasBinaryDataModel && !spec.source.hasReadableModel;
   return [
     { component: "report", status: pages ? "extracted" : "unavailable", detail: pages ? `${pages} página(s) recuperada(s) da definição do relatório.` : "Nenhuma página legível foi recuperada." },
@@ -29831,8 +29856,8 @@ function analyzePowerBIArchive(input2, requestedFileName, maxFileBytes = POWERBI
     pages: base.report.pages.length,
     visuals: base.report.pages.reduce((total, page) => total + page.visuals.length, 0),
     tables: base.model.tables.length,
-    columns: base.model.tables.reduce((total, table2) => total + table2.columns.length, 0),
-    measures: base.model.tables.reduce((total, table2) => total + table2.measures.length, 0),
+    columns: base.model.tables.reduce((total, table3) => total + table3.columns.length, 0),
+    measures: base.model.tables.reduce((total, table3) => total + table3.measures.length, 0),
     relationships: base.model.relationships.length,
     roles: base.model.roles.length,
     filters: filterCount(base)
@@ -29906,15 +29931,21 @@ function readRaw(parts) {
   }
   return { visuals, ignored };
 }
+function usedFields(parts) {
+  return readRaw(parts).visuals.flatMap((visual2) => visual2.fields.flatMap((field2) => {
+    const found = fieldReference(field2.value, visual2.sources);
+    return found?.table ? [{ page: visual2.page, table: found.table, name: found.name }] : [];
+  }));
+}
 function contextFor(filters, visual2, ignored) {
   return filters.filter((filter) => filter.scope === "report" || filter.page === visual2.page && (filter.scope === "page" || filter.scope === "visual" && filter.visual === visual2.id || filter.scope === "slicer" && filter.visual !== visual2.id && !ignored.has(`${visual2.page}/${filter.visual}/${visual2.id}`)));
 }
 var contextHash = (filters) => sha2564(filters.map((filter) => filter.translated ? filter.dax.join(" ") : filter.description).sort());
 function totalLevels(visual2, main, query) {
   const { rows, columns } = visual2.totals, levels = [], seen = /* @__PURE__ */ new Set([[...main].sort().join()]);
-  for (let row = 0; row <= rows.length; row++) for (let column2 = 0; column2 <= columns.length; column2++) {
-    const id2 = `${row}-${column2}`;
-    const fields = [...rows.slice(0, row), ...columns.slice(0, column2)].map((value) => JSON.stringify(value ?? null).includes('"Schema":"extension"') ? null : fieldReference(value, visual2.sources));
+  for (let row2 = 0; row2 <= rows.length; row2++) for (let column3 = 0; column3 <= columns.length; column3++) {
+    const id2 = `${row2}-${column3}`;
+    const fields = [...rows.slice(0, row2), ...columns.slice(0, column3)].map((value) => JSON.stringify(value ?? null).includes('"Schema":"extension"') ? null : fieldReference(value, visual2.sources));
     if (fields.some((field2) => field2?.kind !== "column")) {
       levels.push({ id: id2, keys: [], dax: "", reason: "usa um campo que o leitor não traduz" });
       continue;
@@ -29954,11 +29985,11 @@ function planPowerBIChecks({ spec, parts }) {
     }
     const keys = /* @__PURE__ */ new Map(), values = /* @__PURE__ */ new Map();
     for (const field2 of fields) {
-      const { kind, table: table2, name, aggregation } = field2;
-      const column2 = daxColumn(table2, name);
-      if (kind === "column") keys.set(column2, `${table2}[${name}]`);
-      else if (kind === "measure") values.set(column2, `${table2}[${name}]`);
-      else if (AGGREGATE[aggregation ?? -1]) values.set(`${AGGREGATE[aggregation]}(${column2})`, `${AGGREGATE[aggregation]} de ${table2}[${name}]`);
+      const { kind, table: table3, name, aggregation } = field2;
+      const column3 = daxColumn(table3, name);
+      if (kind === "column") keys.set(column3, `${table3}[${name}]`);
+      else if (kind === "measure") values.set(column3, `${table3}[${name}]`);
+      else if (AGGREGATE[aggregation ?? -1]) values.set(`${AGGREGATE[aggregation]}(${column3})`, `${AGGREGATE[aggregation]} de ${table3}[${name}]`);
     }
     if (!values.size && new Set(fields.map((field2) => field2.table)).size > 1) {
       pend("lista colunas de tabelas diferentes sem nenhuma medida");
@@ -30040,6 +30071,651 @@ function visualAppearance(parts) {
     }
   }
   return result;
+}
+
+// app/server/powerbi-entity-map.ts
+var same2 = (a, b) => a.toLowerCase() === b.toLowerCase();
+var unique = (items) => [...new Set(items)];
+var CONNECTORS = [
+  [/\bSql\.Databases?\b/i, "SQL Server", "outside"],
+  [/\bOracle\.Database\b/i, "Oracle", "outside"],
+  [/\bPostgreSQL\.Database\b/i, "PostgreSQL", "outside"],
+  [/\bMySQL\.Database\b/i, "MySQL", "outside"],
+  [/\bSnowflake\.Databases\b/i, "Snowflake", "outside"],
+  [/\bAmazonRedshift\.Database\b/i, "Amazon Redshift", "outside"],
+  [/\bGoogleBigQuery\.Database\b/i, "Google BigQuery", "outside"],
+  [/\bTeradata\.Database\b/i, "Teradata", "outside"],
+  [/\bDB2\.Database\b/i, "DB2", "outside"],
+  [/\bSap(?:Hana|BusinessWarehouse)\.\w+/i, "SAP", "outside"],
+  [/\bSharePoint\.\w+/i, "SharePoint", "outside"],
+  [/\bExcel\.(?:Workbook|CurrentWorkbook)\b/i, "arquivo Excel", "outside"],
+  [/\bCsv\.Document\b/i, "arquivo CSV", "outside"],
+  [/\bFolder\.(?:Files|Contents)\b/i, "pasta de arquivos", "outside"],
+  [/\bWeb\.\w+/i, "endereço da web", "outside"],
+  [/\bOData\.Feed\b/i, "OData", "outside"],
+  [/\bSalesforce\.\w+/i, "Salesforce", "outside"],
+  [/\b(?:PowerPlatform|PowerBI)\.Dataflows\b/i, "um fluxo de dados (dataflow)", "beyond"],
+  [/\bAnalysisServices\.Databases?\b/i, "outro modelo semântico", "beyond"],
+  [/\b(?:Lakehouse\.Contents|Fabric\.\w+)/i, "o Fabric", "beyond"],
+  [/\bAzureStorage\.\w+/i, "o Azure Storage ou o OneLake", "beyond"],
+  [/\b(?:Odbc|OleDb)\.\w+/i, "uma conexão ODBC ou OLE DB", "beyond"]
+];
+var DATABRICKS = /\bDatabricks\w*\.(?:Catalogs|Contents|Query)\b/i;
+var STRING = '"(?:[^"]|"")*"';
+var TYPED = "dados digitados no Power BI";
+var HIVE = "Hive metastore do Databricks, fora do Unity Catalog";
+var emptyOrigin = () => ({ objects: /* @__PURE__ */ new Set(), others: /* @__PURE__ */ new Set(), unknown: /* @__PURE__ */ new Set() });
+var join = (into, from) => {
+  for (const key2 of ["objects", "others", "unknown"]) for (const item of from[key2]) into[key2].add(item);
+};
+var PowerQueryReader = class {
+  queries;
+  literals = /* @__PURE__ */ new Map();
+  done = /* @__PURE__ */ new Map();
+  constructor(model) {
+    this.queries = new Map([
+      ...model.tables.flatMap((table3) => {
+        const text3 = table3.partitions.find((item) => item.sourceType === "m" && item.expression)?.expression ?? table3.refreshExpression;
+        return text3 ? [[table3.name, text3]] : [];
+      }),
+      ...(model.expressions ?? []).map((item) => [item.name, item.expression])
+    ]);
+    for (const { name, expression: expression2 } of model.expressions ?? []) {
+      const value = new RegExp(`^\\s*(${STRING})\\s*(?:meta\\b[\\s\\S]*)?$`).exec(stripComments(expression2));
+      if (value) this.literals.set(name, value[1]);
+    }
+  }
+  /** Troca parâmetros de texto pelo valor e junta textos ligados por `&`. */
+  fill(text3, literals) {
+    const filled = text3.replace(new RegExp(`(?<!#)${STRING}|#${STRING}|[\\p{L}_][\\p{L}\\p{N}_.]*`, "gu"), (item, offset) => {
+      if (item.startsWith('"')) return item;
+      const value = literals.get(mName(item)), after = text3.slice(offset + item.length);
+      const field2 = /\[\s*$/.test(text3.slice(0, offset)) && /^\s*\]/.test(after);
+      return value === void 0 || field2 || /^\s*=/.test(after) ? item : value;
+    });
+    return filled.replace(new RegExp(`#?${STRING}(?:\\s*&\\s*${STRING})*`, "g"), (item) => item.startsWith("#") ? item : `"${[...item.matchAll(new RegExp(STRING, "g"))].map((part) => part[0].slice(1, -1)).join("")}"`);
+  }
+  query(name) {
+    const known = this.done.get(name);
+    if (known) return known;
+    const result = { origin: emptyOrigin(), step: { path: [] } };
+    this.done.set(name, result);
+    const read = this.read(this.queries.get(name));
+    join(result.origin, read.origin);
+    Object.assign(result.step, read.step);
+    return result;
+  }
+  read(expression2) {
+    const origin = emptyOrigin();
+    const source = stripComments(expression2).trim().replace(/^\([^()]*\)\s*(?:as\s+[\w\s]+?)?=>\s*/, "");
+    const literals = new Map(this.literals), steps = /* @__PURE__ */ new Map(), visited = /* @__PURE__ */ new Map();
+    const body = /^let\b([\s\S]*)\bin\b([\s\S]*)$/.exec(source);
+    for (const item of body ? splitTop(body[1]) : []) {
+      const match = /^(#"(?:[^"]|"")*"|[\p{L}_][\p{L}\p{N}_.]*)\s*=\s*([\s\S]+)$/u.exec(item);
+      if (!match) continue;
+      const name = mName(match[1]), text3 = this.fill(match[2], literals);
+      steps.set(name, text3);
+      if (new RegExp(`^${STRING}$`).test(text3)) literals.set(name, text3);
+      else literals.delete(name);
+    }
+    let dynamic = false, databricks = false;
+    const step = (name) => {
+      const known = visited.get(name);
+      if (known) return known;
+      if (steps.has(name)) {
+        visited.set(name, { path: [] });
+        const value = evaluate(steps.get(name));
+        visited.set(name, value);
+        return value;
+      }
+      if (!this.queries.has(name) || this.literals.has(name)) return void 0;
+      const other = this.query(name);
+      join(origin, other.origin);
+      visited.set(name, other.step);
+      return other.step;
+    };
+    const evaluate = (text3) => {
+      const bare = text3.replace(new RegExp(`(?<!#)${STRING}`, "g"), '""');
+      const result = { path: [] };
+      if (DATABRICKS.test(bare)) {
+        result.kind = "databricks";
+        databricks = true;
+      }
+      for (const [pattern, label2, where] of CONNECTORS) if (pattern.test(bare)) {
+        result.kind ??= "other";
+        if (where === "outside") origin.others.add(label2);
+        else origin.unknown.add(`a tabela vem de ${label2}; a origem continua lá`);
+      }
+      if (/#table\s*\(|\bBinary\.FromText\s*\(/.test(bare)) origin.others.add(TYPED);
+      const names = bare.replace(/\[\s*(?:#"[^"]*"|[^[\]=,]+)\s*\]/g, " ").matchAll(/(?:#"(?:[^"]|"")*"|[\p{L}_][\p{L}\p{N}_.]*)(?![\p{L}\p{N}_.]|\s*=)/gu);
+      const bases = [...names].map((match) => step(mName(match[0]))).filter((item) => Boolean(item));
+      result.kind ??= bases.find((item) => item.kind === "databricks")?.kind ?? bases.find((item) => item.kind)?.kind;
+      const own2 = step(mName(text3.trim()));
+      if (own2) return own2;
+      let catalog = bases.find((item) => item.kind === "databricks" && item.path.length)?.path[0];
+      const chain = /(#"(?:[^"]|"")*"|[\p{L}_][\p{L}\p{N}_.]*|\))?\s*((?:\{\s*\[[^[\]]*\]\s*\}\??\s*(?:\[\s*Data\s*\]\??)?\s*)+)/gu;
+      for (const match of text3.matchAll(chain)) {
+        const base = match[1] && match[1] !== ")" ? step(mName(match[1])) : void 0;
+        const parts = [...match[2].matchAll(/\{\s*\[([^[\]]*)\]/g)].flatMap(([, record2]) => {
+          const value = (key2) => new RegExp(`\\b${key2}\\s*=\\s*(${STRING})`).exec(record2)?.[1];
+          if (/\b(?:Name|Item)\s*=\s*[^"\s]/.test(record2)) dynamic = true;
+          return [value("Schema"), value("Name") ?? value("Item")].filter((item) => item !== void 0).map((item) => mText(item));
+        });
+        const path = [...base?.path ?? [], ...parts], kind = base?.kind ?? result.kind;
+        if (kind === "databricks") {
+          catalog ??= path[0];
+          if (path.length === 3) origin.objects.add(path.join("."));
+        }
+        if (match.index + match[0].length === text3.length && (base ? match.index === 0 : match[1] === ")")) result.path = path;
+      }
+      if (result.kind === "databricks") for (const [literal3] of text3.matchAll(new RegExp(`(?<!#)${STRING}`, "g"))) {
+        const sql = mText(literal3).replace(/#\((?:lf|cr|tab|cr,lf)\)/g, "\n");
+        if (!/^\s*(?:--[^\n]*\n\s*)*(?:select|with)\b/i.test(sql)) continue;
+        const { objects } = sqlObjects(sql, catalog);
+        for (const name of objects) if (name.split(".").length === 3) origin.objects.add(name);
+        else origin.unknown.add(`a consulta SQL cita ${name} sem dizer o catálogo`);
+        if (!objects.length) origin.unknown.add("a consulta SQL é montada por partes e não mostra a tabela");
+      }
+      return result;
+    };
+    const step0 = evaluate(this.fill(body ? body[2].trim() : source, literals));
+    for (const name of [...origin.objects]) if (/^hive_metastore\./i.test(name)) {
+      origin.objects.delete(name);
+      origin.others.add(HIVE);
+    }
+    if (databricks && !origin.objects.size && !origin.unknown.size && !origin.others.has(HIVE)) origin.unknown.add(dynamic ? "a tabela é do Databricks, mas o nome dela é montado por um parâmetro ou uma função" : "a tabela é do Databricks, mas o caminho até ela não foi reconhecido");
+    if (dynamic && databricks && origin.objects.size) origin.unknown.add("parte dos nomes de tabela é montada por um parâmetro ou uma função");
+    return { origin, step: step0 };
+  }
+};
+function likelyColumn(table3, name) {
+  const text3 = table3.partitions.map((item) => stripComments(item.expression ?? "")).join("\n") || table3.refreshExpression || "";
+  let current = name;
+  for (const step of [...text3.matchAll(/Table\.RenameColumns\s*\(([\s\S]*?\}\s*\})/g)].reverse()) {
+    const pair = [...step[1].matchAll(new RegExp(`\\{\\s*(${STRING})\\s*,\\s*(${STRING})\\s*\\}`, "g"))].find((item) => mText(item[2]) === current);
+    if (pair) current = mText(pair[1]);
+  }
+  return [...text3.matchAll(new RegExp(`Table\\.(?:AddColumn|DuplicateColumn|AddIndexColumn)\\s*\\([^"]*?(?:#${STRING}[^"]*?)?(${STRING})`, "g"))].some((item) => mText(item[1]) === current) ? null : current;
+}
+var AUTOMATIC = /^(?:LocalDateTable|DateTableTemplate)_[0-9a-f-]{36}$/i;
+function buildEntityMap({ spec, parts }, report = spec.title) {
+  const { model } = spec, reader = new PowerQueryReader(model), lineage = traceDatabricksLineage(model);
+  const byName = new Map(model.tables.map((table3) => [table3.name.toLowerCase(), table3]));
+  const measures = new Map(model.tables.flatMap((table3) => table3.measures.map((measure) => [measure.name.toLowerCase(), { table: table3, expression: measure.expression }])));
+  const daxTables = (expression2, seen = /* @__PURE__ */ new Set()) => {
+    const found = /* @__PURE__ */ new Set();
+    const measure = (name) => {
+      const item = measures.get(name.toLowerCase());
+      if (item && !seen.has(name.toLowerCase())) {
+        seen.add(name.toLowerCase());
+        for (const table4 of daxTables(item.expression, seen)) found.add(table4);
+      }
+    };
+    const table3 = (name) => {
+      const item = byName.get(name.toLowerCase());
+      if (item) found.add(item.name);
+    };
+    try {
+      walkDax(parseDax(expression2), (node2) => {
+        if (node2.kind === "table") table3(node2.name);
+        else if (node2.kind === "reference") measure(node2.name);
+        else if (node2.kind === "column") {
+          if (byName.get(node2.table.toLowerCase())?.columns.some((column3) => same2(column3.name, node2.name))) table3(node2.table);
+          else measure(node2.name);
+        }
+      });
+    } catch {
+      for (const match of expression2.replace(/"(?:[^"]|"")*"/g, '""').matchAll(/'((?:[^']|'')+)'|([\p{L}_][\p{L}\p{N}_]*)(?=\s*\[)/gu)) table3((match[1] ?? match[2]).replaceAll("''", "'"));
+      for (const match of expression2.matchAll(/(?<![\p{L}\p{N}_'])\[([^\]]+)\]/gu)) measure(match[1]);
+    }
+    return [...found];
+  };
+  const entities = /* @__PURE__ */ new Map();
+  const describe4 = (table3) => {
+    const known = entities.get(table3.name);
+    if (known) return known;
+    const entity = {
+      name: table3.name,
+      link: "unknown",
+      objects: [],
+      others: [],
+      uses: [],
+      notes: [],
+      mode: unique(table3.partitions.map((item) => item.mode)).join(", "),
+      columns: table3.columns.length,
+      measures: table3.measures.length,
+      measuresRead: unique(table3.measures.flatMap((item) => daxTables(item.expression))),
+      pages: [],
+      hidden: table3.isHidden,
+      automatic: AUTOMATIC.test(table3.name)
+    };
+    entities.set(table3.name, entity);
+    const origin = emptyOrigin(), formulas = [];
+    let made = "";
+    for (const partition of table3.partitions) {
+      const expression2 = partition.expression ?? "";
+      if (partition.sourceType === "calculated") formulas.push(expression2);
+      else if (partition.sourceType === "calculationGroup") made = "grupo de cálculo";
+      else if (partition.sourceType === "entity") origin.unknown.add("a tabela lê o Fabric direto (Direct Lake); o arquivo não diz se ela é espelho do Unity Catalog");
+      else if (expression2) join(origin, reader.read(expression2).origin);
+    }
+    if (table3.refreshExpression) join(origin, reader.read(table3.refreshExpression).origin);
+    entity.objects = [...origin.objects];
+    entity.others = [...origin.others];
+    entity.notes = [...origin.unknown];
+    if (formulas.length) {
+      entity.uses = unique(formulas.flatMap((item) => daxTables(item))).filter((name) => name !== table3.name);
+      const parents = entity.uses.map((name) => describe4(byName.get(name.toLowerCase())));
+      const linked = parents.filter((item) => ["direct", "partial", "derived"].includes(item.link));
+      entity.link = linked.length ? "derived" : parents.some((item) => item.link === "unknown") ? "unknown" : "none";
+      entity.others.push(/^\s*(?:DATATABLE\s*\(|\{)/i.test(formulas[0]) ? TYPED : entity.uses.length ? "calculada com outras tabelas do modelo" : "criada por uma fórmula no Power BI");
+    } else if (entity.objects.length) {
+      entity.link = entity.others.length || entity.notes.length ? "partial" : "direct";
+      if (table3.partitions.length && !table3.refreshExpression && lineage.tables.find((item) => item.table === table3.name)?.status !== "mapped") entity.notes.push("há etapas do Power Query que mudam os dados depois da leitura");
+    } else if (entity.notes.length) entity.link = "unknown";
+    else if (entity.others.length || made) {
+      entity.link = "none";
+      if (made) entity.others.push(made);
+    } else if (table3.partitions.some((item) => item.expression)) {
+      entity.link = "none";
+      entity.others.push("criada dentro do Power Query, sem fonte externa");
+    } else entity.notes.push("o arquivo não traz a origem desta tabela");
+    if (table3.measures.length && table3.columns.every((column3) => column3.isHidden || table3.columns.length === 1) && entity.link === "none") entity.notes.push("serve só para guardar medidas");
+    return entity;
+  };
+  model.tables.forEach(describe4);
+  const modelMissing = !model.tables.length;
+  const pages = new Map(spec.report.pages.map((page) => [page.id, page.name]));
+  for (const field2 of usedFields(parts)) {
+    const page = pages.get(field2.page) ?? field2.page;
+    const measure = measures.get(field2.name.toLowerCase());
+    if (modelMissing && !entities.has(field2.table)) entities.set(field2.table, { name: field2.table, link: "unknown", objects: [], others: [], uses: [], notes: ["o arquivo só cita a tabela; a origem está no modelo publicado"], mode: "", columns: 0, measures: 0, measuresRead: [], pages: [], hidden: false, automatic: false });
+    for (const name of [field2.table, ...measure ? daxTables(measure.expression) : []]) {
+      const entity = [...entities.values()].find((item) => same2(item.name, name));
+      if (entity && !entity.pages.includes(page)) entity.pages.push(page);
+    }
+  }
+  const physical2 = (tableName, columnName2) => {
+    const table3 = byName.get(tableName.toLowerCase()), column3 = table3?.columns.find((item) => same2(item.name, columnName2)), entity = table3 && entities.get(table3.name);
+    if (!table3 || !column3 || column3.expression || !entity?.objects.length) return null;
+    const source = lineage.tables.find((item) => item.table === table3.name)?.columns[column3.name]?.source;
+    const object2 = source && entity.objects.find((name) => source.startsWith(`${name}.`));
+    if (object2) return { object: object2, column: source.slice(object2.length + 1), certain: true };
+    const likely = entity.link === "direct" && entity.objects.length === 1 ? likelyColumn(table3, column3.sourceColumn || column3.name) : null;
+    return likely ? { object: entity.objects[0], column: likely, certain: false } : null;
+  };
+  const relationships = model.relationships.map((item) => {
+    const from = physical2(item.fromTable, item.fromColumn), to = physical2(item.toTable, item.toColumn);
+    return {
+      from: { table: item.fromTable, column: item.fromColumn, physical: from },
+      to: { table: item.toTable, column: item.toColumn, physical: to },
+      cardinality: [/^one$/i.test(item.fromCardinality ?? "") ? "1" : "*", /^many$/i.test(item.toCardinality ?? "") ? "*" : "1"],
+      both: /^bothDirections$/i.test(item.crossFilteringBehavior),
+      active: item.isActive,
+      declared: from && to ? "not-checked" : "not-applicable"
+    };
+  });
+  const list3 = [...entities.values()], objects = /* @__PURE__ */ new Map();
+  for (const entity of list3) for (const name of entity.objects) {
+    const object2 = objects.get(name.toLowerCase()) ?? { name, status: "not-checked", tables: [] };
+    objects.set(name.toLowerCase(), object2);
+    object2.tables.push(entity.name);
+  }
+  return { kind: "PowerBIEntityMap", version: 1, report, modelMissing, entities: list3, relationships, objects: [...objects.values()].sort((a, b) => a.name.localeCompare(b.name)), onlyInUnity: [] };
+}
+function unityQueries(map2) {
+  const catalogs = /* @__PURE__ */ new Map();
+  for (const { name } of map2.objects) {
+    const [catalog, schema, table3] = name.split(".");
+    const key2 = catalog.toLowerCase();
+    catalogs.set(key2, [...catalogs.get(key2) ?? [], [schema.toLowerCase(), table3.toLowerCase()]]);
+  }
+  const queries = [...catalogs].flatMap(([catalog, tables]) => {
+    const schema = `${qualified(catalog)}.information_schema`;
+    const only = (alias) => `(${tables.map(([owner, table3]) => `(lower(${alias}.table_schema) = ${sqlText(owner)} AND lower(${alias}.table_name) = ${sqlText(table3)})`).join("\n  OR ")})`;
+    return [
+      { id: `tables/${catalog}`, title: `Tabelas em ${catalog}`, sql: `SELECT t.table_catalog, t.table_schema, t.table_name, t.table_type
+FROM ${schema}.tables t
+WHERE ${only("t")}` },
+      { id: `columns/${catalog}`, title: `Colunas em ${catalog}`, sql: `SELECT c.table_catalog, c.table_schema, c.table_name, c.column_name, c.full_data_type
+FROM ${schema}.columns c
+WHERE ${only("c")}
+ORDER BY c.table_schema, c.table_name, c.ordinal_position` },
+      { id: `keys/${catalog}`, title: `Chaves declaradas em ${catalog}`, sql: `SELECT k.table_catalog, k.table_schema, k.table_name, k.constraint_name, c.constraint_type, k.column_name, p.table_catalog AS parent_catalog, p.table_schema AS parent_schema, p.table_name AS parent_table, p.column_name AS parent_column
+FROM ${schema}.key_column_usage k
+JOIN ${schema}.table_constraints c ON c.constraint_catalog = k.constraint_catalog AND c.constraint_schema = k.constraint_schema AND c.constraint_name = k.constraint_name
+LEFT JOIN ${schema}.referential_constraints r ON r.constraint_catalog = k.constraint_catalog AND r.constraint_schema = k.constraint_schema AND r.constraint_name = k.constraint_name
+LEFT JOIN ${schema}.key_column_usage p ON p.constraint_catalog = r.unique_constraint_catalog AND p.constraint_schema = r.unique_constraint_schema AND p.constraint_name = r.unique_constraint_name AND p.ordinal_position = k.position_in_unique_constraint
+WHERE ${only("k")}
+ORDER BY k.constraint_name, k.ordinal_position` }
+    ];
+  });
+  return queries.length ? [...queries, { id: "upstream", title: "De onde as tabelas do Unity Catalog recebem dados", sql: `SELECT DISTINCT source_table_full_name, target_table_full_name
+FROM system.access.table_lineage
+WHERE source_table_full_name IS NOT NULL
+  AND lower(target_table_full_name) IN (${map2.objects.map(({ name }) => sqlText(name.toLowerCase())).join(", ")})
+  AND event_date >= current_date() - INTERVAL 90 DAYS` }] : [];
+}
+function applyUnityCatalog(map2, run) {
+  const warnings = [];
+  const rowsOf = (id2, needed) => {
+    const query = unityQueries(map2).find((item) => item.id === id2), result = run.results.find((item) => item.id === id2);
+    if (!query) return null;
+    const names = Array.isArray(result?.columns) ? result.columns.map((name) => name.toLowerCase()) : [];
+    const reason = !result ? "não foi executada" : result.error || (result.truncated ? "o resultado veio cortado" : needed.every((name) => names.includes(name)) ? "" : "a resposta tem colunas inesperadas");
+    if (reason) {
+      warnings.push(`${query.title}: ${reason}`);
+      return null;
+    }
+    return result.rows.map((row2) => Object.fromEntries(names.map((name, index) => [name, row2[index] === null || row2[index] === void 0 ? "" : String(row2[index])])));
+  };
+  const place = ["table_catalog", "table_schema", "table_name"], full = (row2, prefix = "table") => [row2[`${prefix}_catalog`], row2[`${prefix}_schema`], row2[prefix === "table" ? "table_name" : `${prefix}_table`]].join(".");
+  const catalogOf = (name) => name.split(".")[0].toLowerCase();
+  const catalogs = unique(map2.objects.map(({ name }) => catalogOf(name)));
+  const read = (kind, needed) => new Map(catalogs.map((catalog) => [catalog, rowsOf(`${kind}/${catalog}`, needed)]));
+  const tables = read("tables", [...place, "table_type"]), columns = read("columns", [...place, "column_name", "full_data_type"]), keys = read("keys", [...place, "constraint_name", "constraint_type", "column_name", "parent_catalog", "parent_schema", "parent_table", "parent_column"]);
+  const upstream = map2.objects.length ? rowsOf("upstream", ["source_table_full_name", "target_table_full_name"]) : null;
+  const objects = map2.objects.map((object2) => {
+    const catalog = catalogOf(object2.name), listed = tables.get(catalog), row2 = listed?.find((item) => same2(full(item), object2.name));
+    if (!listed) return { ...object2, status: "not-checked", reason: "a consulta a este catálogo não funcionou" };
+    if (!row2) return { ...object2, status: "missing", reason: "não apareceu no catálogo: ou não existe com esse nome, ou esta conta não pode vê-la" };
+    const own2 = keys.get(catalog)?.filter((item) => same2(full(item), object2.name) && item.constraint_type === "PRIMARY KEY");
+    return {
+      ...object2,
+      status: "found",
+      type: row2.table_type,
+      columns: columns.get(catalog)?.filter((item) => same2(full(item), object2.name)).map((item) => ({ name: item.column_name, type: item.full_data_type })),
+      ...own2 ? { primaryKey: own2.map((item) => item.column_name) } : {},
+      ...upstream ? { upstream: unique(upstream.filter((item) => same2(item.target_table_full_name, object2.name) && !same2(item.source_table_full_name, object2.name)).map((item) => item.source_table_full_name)).sort() } : {}
+    };
+  });
+  const foreign = /* @__PURE__ */ new Map();
+  for (const rows of keys.values()) for (const row2 of rows ?? []) {
+    if (row2.constraint_type !== "FOREIGN KEY" || !row2.parent_table) continue;
+    const id2 = `${full(row2)}/${row2.constraint_name}`, key2 = foreign.get(id2) ?? { from: full(row2), to: full(row2, "parent"), columns: [] };
+    key2.columns.push([row2.column_name, row2.parent_column]);
+    foreign.set(id2, key2);
+  }
+  const matches = (key2, a, b) => same2(key2.from, a.object) && same2(key2.to, b.object) && key2.columns.some(([from, to]) => same2(from, a.column) && same2(to, b.column));
+  const links = (key2, { from, to }) => Boolean(from.physical && to.physical && (matches(key2, from.physical, to.physical) || matches(key2, to.physical, from.physical)));
+  const seen = (column3) => {
+    const known = column3 && objects.find((item) => same2(item.name, column3.object))?.columns;
+    return column3 && known?.length ? { ...column3, found: known.some((item) => same2(item.name, column3.column)) } : column3;
+  };
+  const all = [...foreign.values()];
+  const relationships = map2.relationships.map((item) => {
+    const from = { ...item.from, physical: seen(item.from.physical) }, to = { ...item.to, physical: seen(item.to.physical) };
+    if (!from.physical || !to.physical) return { ...item, from, to };
+    const listed = [from, to].every((side) => objects.find((object2) => same2(object2.name, side.physical.object))?.status === "found");
+    const checked = listed && keys.get(catalogOf(from.physical.object)) && keys.get(catalogOf(to.physical.object));
+    return { ...item, from, to, declared: all.some((key2) => links(key2, item)) ? "yes" : checked ? "no" : "not-checked" };
+  });
+  const used = (name) => objects.some((item) => same2(item.name, name));
+  return { ...map2, objects, relationships, onlyInUnity: all.filter((key2) => used(key2.from) && used(key2.to) && !map2.relationships.some((item) => links(key2, item))), unity: { engine: run.engine, warnings } };
+}
+function summarizeEntityMap(map2) {
+  const visible = map2.entities.filter((item) => !item.automatic), count = (link2) => visible.filter((item) => item.link === link2).length;
+  return { tables: visible.length, automatic: map2.entities.length - visible.length, direct: count("direct"), partial: count("partial"), derived: count("derived"), none: count("none"), unknown: count("unknown"), relationships: map2.relationships.length, objects: map2.objects.length, found: map2.objects.filter((item) => item.status === "found").length, missing: map2.objects.filter((item) => item.status === "missing").length };
+}
+
+// app/server/powerbi-entity-map-html.ts
+var html3 = (value) => String(value ?? "").replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
+var LINKS = { direct: "Vem do Unity Catalog", partial: "Vem em parte do Unity Catalog", derived: "Calculada com dados do Unity Catalog", none: "Fora do Unity Catalog", unknown: "Origem não identificada" };
+var plural2 = (count, one, many) => `${count} ${count === 1 ? one : many}`;
+var cut = (value, size) => value.length > size ? `${value.slice(0, size - 1)}…` : value;
+var cutStart = (value, size) => value.length > size ? `…${value.slice(1 - size)}` : value;
+var code2 = (value) => `<code>${html3(value).replaceAll(".", ".<wbr>")}</code>`;
+var table2 = (head, rows) => `<div class="scroll"><table><thead><tr>${head.map((item) => `<th scope="col">${item}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
+var row = (cells, attributes = "") => `<tr${attributes}>${cells.map((cell2) => `<td>${cell2 || "—"}</td>`).join("")}</tr>`;
+var link = (value) => `<span class="tag ${value}"><i></i>${LINKS[value]}</span>`;
+var WIDTH = 270;
+var HEAD = 48;
+var LINE = 20;
+var GAP_X = 130;
+var GAP_Y = 24;
+var heightOf = (lines) => HEAD + (lines ? lines * LINE + 10 : 0);
+function drawBox(box) {
+  return `<g class="box ${box.tone}" data-id="${html3(box.id)}" tabindex="0" role="button" aria-label="${html3(`${box.title}. ${box.full}`)}" transform="translate(${box.x} ${box.y})"><title>${html3(`${box.title}
+${box.full}`)}</title><rect class="body" width="${WIDTH}" height="${box.height}" rx="6"/><rect class="stripe" width="6" height="${box.height}" rx="3"/><text class="name" x="18" y="20">${html3(cut(box.title, 32))}</text><text class="from" x="18" y="37">${html3(box.subtitle)}</text>${box.lines.length ? `<path class="rule" d="M6 ${HEAD}H${WIDTH}"/>` : ""}${box.lines.map((item, index) => `<text class="field" x="18" y="${HEAD + 19 + index * LINE}">${html3(cut(item, 34))}</text>`).join("")}</g>`;
+}
+var svg = (width, height, label2, content) => `<div class="figure"><svg viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="group" aria-label="${html3(label2)}">${content}</svg></div>`;
+function untangle(columns, neighbours) {
+  const order = columns.map((column3) => [...column3]);
+  for (let round = 0; round < 6; round += 1) {
+    const place = new Map(order.flatMap((column3) => column3.map((id2, index) => [id2, (index + 0.5) / column3.length])));
+    for (const column3 of round % 2 ? [...order].reverse() : order) {
+      const weight = (id2) => {
+        const near = [...neighbours.get(id2) ?? []].filter((other) => !column3.includes(other)).map((other) => place.get(other) ?? 0.5);
+        return near.length ? near.reduce((sum, value) => sum + value, 0) / near.length : place.get(id2);
+      };
+      const weights = new Map(column3.map((id2) => [id2, weight(id2)]));
+      column3.sort((a, b) => weights.get(a) - weights.get(b));
+      column3.forEach((id2, index) => place.set(id2, (index + 0.5) / column3.length));
+    }
+  }
+  return order;
+}
+var originOf = (entity) => entity.objects.length ? `${cutStart(entity.objects[0], entity.objects.length > 1 ? 32 : 38)}${entity.objects.length > 1 ? ` +${entity.objects.length - 1}` : ""}` : cut(entity.others[0] ?? "origem não identificada", 38);
+var fullOrigin = (entity) => [LINKS[entity.link], ...entity.objects, ...entity.others, ...entity.notes].join("; ");
+function drawEntities(map2) {
+  const entities = map2.entities.filter((item) => !item.automatic), byName = new Map(entities.map((item) => [item.name.toLowerCase(), item]));
+  const edges = map2.relationships.flatMap((item) => {
+    const from = byName.get(item.from.table.toLowerCase())?.name, to = byName.get(item.to.table.toLowerCase())?.name;
+    return from && to && from !== to ? [{ from, to, item }] : [];
+  });
+  const near = new Map(entities.map((item) => [item.name, /* @__PURE__ */ new Set()])), fields = new Map(entities.map((item) => [item.name, []]));
+  for (const { from, to, item } of edges) {
+    near.get(from).add(to);
+    near.get(to).add(from);
+    for (const [name, column3] of [[from, item.from.column], [to, item.to.column]]) if (!fields.get(name).includes(column3)) fields.get(name).push(column3);
+  }
+  const groups = [], seen = /* @__PURE__ */ new Set();
+  for (const { name } of entities) {
+    if (seen.has(name) || !near.get(name).size) continue;
+    const group = [name];
+    seen.add(name);
+    for (const current of group) for (const other of near.get(current)) if (!seen.has(other)) {
+      seen.add(other);
+      group.push(other);
+    }
+    groups.push(group);
+  }
+  groups.sort((a, b) => b.length - a.length);
+  const boxes = /* @__PURE__ */ new Map();
+  const box = (name, x, y) => {
+    const entity = byName.get(name.toLowerCase()), lines2 = fields.get(name);
+    boxes.set(name, { id: `t:${name}`, title: name, subtitle: originOf(entity), full: fullOrigin(entity), tone: entity.link, lines: lines2, x, y, height: heightOf(lines2.length) });
+  };
+  let top = 10, right = 0;
+  for (const group of groups) {
+    const inside = edges.filter((edge) => group.includes(edge.from)), rank = new Map(group.map((name) => [name, 0]));
+    for (let round = 0; round < Math.min(group.length, 12); round += 1) for (const { from, to } of inside) if (rank.get(to) <= rank.get(from)) rank.set(to, Math.min(rank.get(from) + 1, 6));
+    let columns = [...new Set(rank.values())].sort((a, b) => a - b).map((value) => group.filter((name) => rank.get(name) === value));
+    if (columns.length > 1) columns = untangle(columns, near);
+    if (columns.length === 2 && columns[1].length > Math.max(5, columns[0].length * 2)) columns = [columns[1].filter((_name, index) => index % 2), columns[0], columns[1].filter((_name, index) => index % 2 === 0)];
+    const height = (column3) => column3.reduce((sum, name) => sum + heightOf(fields.get(name).length) + GAP_Y, -GAP_Y), tallest = Math.max(...columns.map(height));
+    columns.forEach((column3, index) => {
+      let y = top + (tallest - height(column3)) / 2;
+      for (const name of column3) {
+        box(name, 10 + index * (WIDTH + GAP_X), y);
+        y += boxes.get(name).height + GAP_Y;
+      }
+    });
+    right = Math.max(right, columns.length * (WIDTH + GAP_X) - GAP_X);
+    top += tallest + 50;
+  }
+  const alone = entities.filter((item) => !near.get(item.name).size).map((item) => item.name);
+  let caption = "";
+  if (alone.length) {
+    const across = Math.max(3, Math.floor((right + 30) / (WIDTH + 30)));
+    if (groups.length) {
+      caption = `<text class="caption" x="10" y="${top + 4}">Sem relacionamento no modelo</text>`;
+      top += 20;
+    }
+    alone.forEach((name, index) => box(name, 10 + index % across * (WIDTH + 30), top + Math.floor(index / across) * (HEAD + GAP_Y)));
+    right = Math.max(right, Math.min(across, alone.length) * (WIDTH + 30) - 30);
+    top += Math.ceil(alone.length / across) * (HEAD + GAP_Y);
+  }
+  const lines = edges.map(({ from, to, item }) => {
+    const a = boxes.get(from), b = boxes.get(to);
+    const y = (target, column3) => target.y + HEAD + 15 + target.lines.indexOf(column3) * LINE;
+    const y1 = y(a, item.from.column), y2 = y(b, item.to.column), stacked = a.x === b.x, forward = b.x > a.x;
+    const x1 = a.x + (forward || stacked ? WIDTH : 0), x2 = b.x + (forward ? 0 : WIDTH), one = forward || stacked ? 1 : -1, two = forward ? -1 : 1, bend = stacked ? 60 : Math.max(50, Math.abs(x2 - x1) / 2);
+    return `<g class="edge${item.active ? "" : " off"}${item.declared === "yes" ? " declared" : ""}" data-from="${html3(a.id)}" data-to="${html3(b.id)}"><title>${html3(`${from}[${item.from.column}] → ${to}[${item.to.column}]${item.active ? "" : ", inativo"}${item.both ? ", filtra nos dois sentidos" : ""}`)}</title><path d="M${x1} ${y1}C${x1 + one * bend} ${y1} ${x2 + two * bend} ${y2} ${x2} ${y2}"/><text x="${x1 + one * 9}" y="${y1 - 5}" text-anchor="middle">${item.cardinality[0]}</text><text x="${x2 + two * 9}" y="${y2 - 5}" text-anchor="middle">${item.cardinality[1]}</text></g>`;
+  });
+  return svg(Math.max(right, WIDTH) + 20, top + 10, "Tabelas do Power BI e os relacionamentos entre elas", caption + lines.join("") + [...boxes.values()].map(drawBox).join(""));
+}
+function drawLineage(map2) {
+  const entities = map2.entities.filter((item) => !item.automatic), nodes = /* @__PURE__ */ new Map(), edges = /* @__PURE__ */ new Map();
+  const columns = [[], [], [], []];
+  const node2 = (column3, id2, value) => {
+    if (!nodes.has(id2)) {
+      nodes.set(id2, { id: id2, ...value });
+      columns[column3].push(id2);
+    }
+    return id2;
+  };
+  const edge = (from, to) => {
+    if (from !== to) edges.set(`${from}
+${to}`, [from, to]);
+  };
+  const short = (name) => name.split(".").at(-1), place = (name) => name.split(".").slice(0, -1).join(".");
+  const known = new Map(map2.objects.map((item) => [item.name.toLowerCase(), item]));
+  const object2 = (name) => {
+    const found = known.get(name.toLowerCase()), state = { found: "encontrada no Unity Catalog", missing: "não apareceu no Unity Catalog", "not-checked": "não conferida no Unity Catalog" }[found.status];
+    return node2(1, `u:${found.name.toLowerCase()}`, { title: short(found.name), subtitle: cutStart(place(found.name), 38), full: `${found.name}; ${state}`, tone: found.status === "missing" ? "missing" : "unity" });
+  };
+  for (const entity of entities) {
+    const id2 = node2(2, `t:${entity.name}`, { title: entity.name, subtitle: cut(LINKS[entity.link], 38), full: fullOrigin(entity), tone: entity.link });
+    for (const name of entity.objects) edge(object2(name), id2);
+    if (!entity.uses.length) for (const name of entity.others) edge(node2(1, `o:${name}`, { title: cut(name, 32), subtitle: "fora do Unity Catalog", full: name, tone: "none" }), id2);
+    const roots = (item, seen = /* @__PURE__ */ new Set()) => seen.has(item.name) ? [] : (seen.add(item.name), [...item.objects, ...item.uses.flatMap((name) => {
+      const parent = map2.entities.find((other) => other.name === name);
+      return parent ? roots(parent, seen) : [];
+    })]);
+    if (entity.uses.length) for (const name of new Set(roots(entity))) edge(object2(name), id2);
+    for (const page of entity.pages) edge(id2, node2(3, `p:${page}`, { title: page, subtitle: "página do relatório", full: "Página do relatório", tone: "page" }));
+  }
+  for (const item of map2.objects) for (const source of item.upstream ?? []) {
+    const id2 = known.has(source.toLowerCase()) ? `u:${source.toLowerCase()}` : node2(0, `s:${source.toLowerCase()}`, { title: short(source), subtitle: cutStart(place(source), 38), full: `${source}; alimenta tabelas usadas no relatório`, tone: "unity" });
+    if (id2.startsWith("s:")) edge(id2, `u:${item.name.toLowerCase()}`);
+  }
+  const near = new Map([...nodes.keys()].map((id2) => [id2, /* @__PURE__ */ new Set()]));
+  for (const [from, to] of edges.values()) {
+    near.get(from).add(to);
+    near.get(to).add(from);
+  }
+  const titles = ["Alimenta o Unity Catalog", "Origem", "Tabela no Power BI", "Página do relatório"], used = columns.map((column3, index) => ({ column: column3, title: titles[index] })).filter(({ column: column3 }) => column3.length);
+  const order = untangle(used.map(({ column: column3 }) => column3), near), step = HEAD + 14, tallest = Math.max(...order.map((column3) => column3.length)) * step, boxes = /* @__PURE__ */ new Map();
+  order.forEach((column3, index) => column3.forEach((id2, line) => boxes.set(id2, { ...nodes.get(id2), lines: [], height: HEAD, x: 10 + index * (WIDTH + 90), y: 34 + (tallest - column3.length * step) / 2 + line * step })));
+  const lines = [...edges.values()].map(([from, to]) => {
+    const a = boxes.get(from), b = boxes.get(to), x1 = a.x + WIDTH, y1 = a.y + HEAD / 2, y2 = b.y + HEAD / 2, middle = (x1 + b.x) / 2;
+    return `<g class="edge flow" data-from="${html3(from)}" data-to="${html3(to)}"><path d="M${x1} ${y1}C${middle} ${y1} ${middle} ${y2} ${b.x} ${y2}"/></g>`;
+  });
+  return svg(order.length * (WIDTH + 90) - 70, tallest + 44, "Caminho dos dados, da origem até as páginas do relatório", used.map(({ title }, index) => `<text class="caption" x="${10 + index * (WIDTH + 90)}" y="18">${title}</text>`).join("") + lines.join("") + [...boxes.values()].map(drawBox).join(""));
+}
+function headline(map2) {
+  const total = summarizeEntityMap(map2);
+  if (map2.modelMissing) return `O arquivo cita ${plural2(total.tables, "tabela", "tabelas")}, mas não diz de onde elas vêm. É preciso a definição do modelo publicado.`;
+  const rest = [total.partial && `${total.partial} em parte`, total.derived && `${total.derived} por cálculo sobre dados de lá`, total.none && plural2(total.none, "não vem", "não vêm"), total.unknown && `${total.unknown} sem origem identificada`].filter((item) => Boolean(item));
+  return `${total.direct} de ${plural2(total.tables, "tabela", "tabelas")} do Power BI ${total.direct === 1 ? "vem" : "vêm"} do Unity Catalog${rest.length ? `; ${new Intl.ListFormat("pt-BR").format(rest)}` : ""}.`;
+}
+function proof(map2) {
+  if (!map2.objects.length) return map2.modelMissing ? "" : "Nenhuma tabela do Unity Catalog foi reconhecida, então não há o que conferir lá.";
+  const total = summarizeEntityMap(map2);
+  if (!map2.unity) return `As ${plural2(total.objects, "origem foi lida", "origens foram lidas")} no arquivo do Power BI. Falta confirmar no Databricks se cada uma existe.`;
+  return `${total.found} de ${plural2(total.objects, "origem foi encontrada", "origens foram encontradas")} no Unity Catalog${total.missing ? `; ${total.missing} não ${total.missing === 1 ? "apareceu" : "apareceram"}` : ""}. Conferido em: ${map2.unity.engine}.`;
+}
+var DECLARED = { yes: "Sim", no: "Não declarada", "not-checked": "Não conferida", "not-applicable": "Não se aplica" };
+var column2 = (item) => item ? `${code2(`${item.object}.${item.column}`)}${item.found === false ? '<small class="bad">esta coluna não apareceu lá</small>' : item.certain || item.found ? "" : "<small>provável, pelo nome</small>"}` : "—";
+var STATUS = { found: ["ok", "Encontrada"], missing: ["bad", "Não apareceu"], "not-checked": ["", "Não conferida"] };
+function renderEntityMap(map2, generatedAt) {
+  const total = summarizeEntityMap(map2), visible = map2.entities.filter((item) => !item.automatic), order = ["direct", "partial", "derived", "none", "unknown"];
+  const sorted2 = [...visible].sort((a, b) => order.indexOf(a.link) - order.indexOf(b.link) || a.name.localeCompare(b.name, "pt-BR"));
+  const present = order.filter((item) => total[item]), names = (items) => items.map(html3).join(", ");
+  return `<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${html3(map2.report)}: tabelas e linhagem</title>
+<style>
+:root{--bg:#fbfaf7;--box:#fff;--ink:#1d2522;--soft:#5b6762;--line:#dcdfd9;--edge:#89948f;--ok:#1b6b45;--bad:#a4281b;--direct:#1b6b45;--partial:#8a5a00;--derived:#2f5fa8;--none:#6b6f6d;--unknown:#a4281b}
+@media(prefers-color-scheme:dark){:root{--bg:#151a18;--box:#1d2421;--ink:#e8ece9;--soft:#a3aea9;--line:#323a36;--edge:#75817b;--ok:#7fd3a8;--bad:#ff9d8f;--direct:#7fd3a8;--partial:#f0c169;--derived:#9dbdf2;--none:#a3aea9;--unknown:#ff9d8f}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}main{max-width:1500px;margin:auto;padding:40px 20px 80px}
+h1{font-size:1.9rem;line-height:1.2;margin:0 0 8px;text-wrap:balance}h2{font-size:1.25rem;margin:44px 0 8px}p,ul{max-width:76ch;margin:0 0 12px}.lead{font-size:1.1rem}
+.scroll,.figure{overflow:auto}.figure{border:1px solid var(--line);border-radius:8px;max-height:82vh}svg{display:block;max-width:none}
+table{border-collapse:collapse;width:100%;font-size:.92rem}th,td{text-align:left;vertical-align:top;padding:9px 14px 9px 0;border-bottom:1px solid var(--line)}th{color:var(--soft);font-weight:600}td{min-width:88px}td:has(code){min-width:210px}
+code{font:.85em/1.5 ui-monospace,Consolas,monospace;overflow-wrap:break-word}small{display:block;color:var(--soft);max-width:48ch}.ok{color:var(--ok)}.bad{color:var(--bad)}
+.tag{display:inline-flex;gap:7px;align-items:baseline;font-weight:600}.tag i{width:10px;height:10px;border-radius:3px;background:var(--tone);flex:none}
+.direct{--tone:var(--direct)}.partial{--tone:var(--partial)}.derived{--tone:var(--derived)}.none{--tone:var(--none)}.unknown{--tone:var(--unknown)}.unity{--tone:var(--direct)}.missing{--tone:var(--unknown)}.page{--tone:var(--edge)}
+.tools{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:0 0 12px}.tools input[type=search]{font:inherit;color:inherit;background:var(--box);border:1px solid var(--edge);border-radius:6px;padding:7px 10px;min-width:min(280px,100%)}.tools label{display:inline-flex;gap:7px;align-items:center;min-height:32px;cursor:pointer}
+.box{cursor:pointer}.box .body{fill:var(--box);stroke:var(--line)}.box .stripe{fill:var(--tone)}.box text{fill:var(--ink);font:13px system-ui,sans-serif}.box .name{font-weight:650}.box .from{fill:var(--soft);font-size:11.5px}.box .field{font-size:12px}.rule{stroke:var(--line)}
+.box.unknown .body,.box.missing .body{stroke:var(--unknown);stroke-dasharray:5 4}.box:focus{outline:none}.box:focus-visible .body,.box.chosen .body{stroke:var(--ink);stroke-width:2;stroke-dasharray:none}
+.edge path{fill:none;stroke:var(--edge);stroke-width:1.5}.edge text{fill:var(--soft);font:600 12px system-ui,sans-serif}.edge.off path{stroke-dasharray:5 5}.edge.declared path{stroke:var(--ok);stroke-width:2.5}.caption{fill:var(--soft);font:600 13px system-ui,sans-serif}
+.dim{opacity:.14}[hidden]{display:none}
+@media print{.tools{display:none}.figure{max-height:none;border:0;overflow:visible}svg{max-width:100%;height:auto}}
+</style></head><body><main>
+<h1>${html3(map2.report)}: tabelas e linhagem</h1>
+<p class="lead">${html3(headline(map2))}</p>
+<p>${html3(proof(map2))} Gerado em ${html3(generatedAt)}.${total.automatic ? ` ${plural2(total.automatic, "calendário que o Power BI cria sozinho ficou", "calendários que o Power BI cria sozinho ficaram")} fora do desenho e da contagem.` : ""}</p>
+${map2.unity?.warnings.length ? `<p>Consultas ao Unity Catalog que não puderam ser usadas:</p><ul>${map2.unity.warnings.map((item) => `<li>${html3(item)}</li>`).join("")}</ul>` : ""}
+<h2>Tabelas e relacionamentos</h2>
+<p>Cada caixa é uma tabela do Power BI, com a origem embaixo do nome e as colunas que a ligam às outras. O asterisco marca o lado de muitos. Linha tracejada é relacionamento inativo${map2.relationships.some((item) => item.declared === "yes") ? "; linha verde é ligação que também está declarada como chave no Unity Catalog" : ""}. Clique em uma caixa para ver só o que se liga a ela.</p>
+<div class="tools"><input type="search" id="busca" placeholder="Procurar tabela" aria-label="Procurar tabela">${present.map((item) => `<label><input type="checkbox" checked value="${item}">${link(item)} (${total[item]})</label>`).join("")}</div>
+${drawEntities(map2)}
+<h2>Caminho dos dados</h2>
+<p>Da origem até as páginas do relatório.${map2.objects.some((item) => item.upstream) ? " A primeira coluna mostra o que alimentou as tabelas do Unity Catalog nos últimos 90 dias." : ""}</p>
+${drawLineage(map2)}
+<h2>Tabelas do Power BI</h2>
+${table2(["Tabela", "Ligação com o Unity Catalog", "Origem", "Colunas e medidas", "Usada em"], sorted2.map((item) => row([
+    `<strong>${html3(item.name)}</strong>${item.hidden ? "<small>oculta</small>" : ""}`,
+    `${link(item.link)}${item.notes.map((note) => `<small>${html3(note)}</small>`).join("")}`,
+    [...item.objects.map(code2), ...item.others.map(html3), ...item.uses.length ? [`usa ${names(item.uses)}`] : []].join("<br>"),
+    map2.modelMissing ? "" : `${plural2(item.columns, "coluna", "colunas")}${item.measures ? `, ${plural2(item.measures, "medida", "medidas")}` : ""}${item.measuresRead.some((name) => name !== item.name) ? `<small>as medidas leem ${names(item.measuresRead)}</small>` : ""}`,
+    item.pages.length ? names(item.pages) : "nenhum visual"
+  ], ` data-name="${html3(item.name.toLowerCase())}" data-link="${item.link}"`)))}
+${map2.objects.length ? `<h2>Tabelas do Unity Catalog</h2>
+${table2(["Tabela", "No catálogo", "Alimenta no Power BI", "Chave primária declarada", "Recebe dados de"], map2.objects.map((item) => row([
+    code2(item.name),
+    `<strong class="${STATUS[item.status][0]}">${STATUS[item.status][1]}</strong>${item.type ? `<small>${html3(item.type)}${item.columns ? `, ${plural2(item.columns.length, "coluna", "colunas")}` : ""}</small>` : ""}${item.reason ? `<small>${html3(item.reason)}</small>` : ""}`,
+    names(item.tables),
+    item.primaryKey ? names(item.primaryKey) || "nenhuma" : "",
+    item.upstream ? item.upstream.map(code2).join("<br>") || "nenhum registro em 90 dias" : ""
+  ])))}` : ""}
+${map2.relationships.length ? `<h2>Relacionamentos</h2>
+<p>A chave no Unity Catalog é opcional e só informativa. Não estar declarada não é erro.</p>
+${table2(["De", "Para", "Tipo", "Coluna de origem, de", "Coluna de origem, para", "Chave no Unity Catalog"], map2.relationships.map((item) => row([
+    `${html3(item.from.table)}[${html3(item.from.column)}]`,
+    `${html3(item.to.table)}[${html3(item.to.column)}]`,
+    `${item.cardinality[0] === "*" ? "muitos" : "um"} para ${item.cardinality[1] === "*" ? "muitos" : "um"}${item.active ? "" : "<small>inativo</small>"}${item.both ? "<small>filtra nos dois sentidos</small>" : ""}`,
+    column2(item.from.physical),
+    column2(item.to.physical),
+    DECLARED[item.declared]
+  ])))}` : ""}
+${map2.onlyInUnity.length ? `<h2>Ligações que só existem no Unity Catalog</h2>
+<p>As duas tabelas são usadas no relatório, mas o modelo do Power BI não tem essa ligação.</p>
+${table2(["De", "Para"], map2.onlyInUnity.map((item) => row([code2(`${item.from} (${item.columns.map(([name]) => name).join(", ")})`), code2(`${item.to} (${item.columns.map(([, name]) => name).join(", ")})`)])))}` : ""}
+</main><script>
+(() => {
+  const all = (selector, root = document) => [...root.querySelectorAll(selector)], search = document.getElementById('busca'), checks = all('.tools input[type=checkbox]')
+  let chosen = ''
+  const paint = () => {
+    const text = search.value.trim().toLowerCase(), off = new Set(checks.filter((item) => !item.checked).map((item) => item.value))
+    const kept = new Set(all('tr[data-name]').filter((item) => { const keep = !off.has(item.dataset.link) && item.dataset.name.includes(text); item.hidden = !keep; return keep }).map((item) => 't:' + item.dataset.name))
+    for (const figure of all('svg')) {
+      const edges = all('.edge', figure), near = new Set([chosen]), flow = edges.some((item) => item.classList.contains('flow'))
+      const here = chosen && all('.box', figure).some((item) => item.dataset.id === chosen)
+      if (here) for (const [a, b] of flow ? [['from', 'to'], ['to', 'from']] : []) { const line = [chosen]; for (const id of line) for (const edge of edges) if (edge.dataset[a] === id && !line.includes(edge.dataset[b])) { line.push(edge.dataset[b]); near.add(edge.dataset[b]) } }
+      if (here && !flow) for (const edge of edges) if ([edge.dataset.from, edge.dataset.to].includes(chosen)) { near.add(edge.dataset.from); near.add(edge.dataset.to) }
+      const show = (id) => (!here || near.has(id)) && (!id.startsWith('t:') || kept.has(id.toLowerCase()))
+      for (const item of all('.box', figure)) { item.classList.toggle('dim', !show(item.dataset.id)); item.classList.toggle('chosen', item.dataset.id === chosen) }
+      for (const item of edges) item.classList.toggle('dim', !(show(item.dataset.from) && show(item.dataset.to) && (flow || !here || [item.dataset.from, item.dataset.to].includes(chosen))))
+    }
+  }
+  const choose = (id) => { chosen = chosen === id ? '' : id; paint() }
+  for (const item of all('.box')) { item.addEventListener('click', () => choose(item.dataset.id)); item.addEventListener('keydown', (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); choose(item.dataset.id) } }) }
+  document.addEventListener('keydown', (event) => { if (event.key === 'Escape') { chosen = ''; paint() } })
+  search.addEventListener('input', paint); for (const item of checks) item.addEventListener('change', paint)
+})()
+<\/script></body></html>
+`;
 }
 
 // kit-databricks/fonte/visual/dax-canonico.js
@@ -30600,11 +31276,11 @@ var powerBIChangeSetSchema = external_exports.object({
     if (registry2.has(key2)) issue2(`Operação duplicada para ${key2}.`);
     registry2.add(key2);
     if (item.op === "add-table") {
-      if (new Set(item.columns.map((column2) => column2.name.toLocaleLowerCase())).size !== item.columns.length) issue2(`A tabela ${item.name} repete nomes de colunas.`);
-      item.rows.forEach((row, rowIndex) => {
-        if (row.length !== item.columns.length) issue2(`A linha ${rowIndex + 1} de ${item.name} deve ter ${item.columns.length} valores.`);
-        else item.columns.forEach((column2, columnIndex) => {
-          if (!validCell(row[columnIndex], column2.type)) issue2(`A linha ${rowIndex + 1} de ${item.name} tem valor incompatível com ${column2.name} (${column2.type}).`);
+      if (new Set(item.columns.map((column3) => column3.name.toLocaleLowerCase())).size !== item.columns.length) issue2(`A tabela ${item.name} repete nomes de colunas.`);
+      item.rows.forEach((row2, rowIndex) => {
+        if (row2.length !== item.columns.length) issue2(`A linha ${rowIndex + 1} de ${item.name} deve ter ${item.columns.length} valores.`);
+        else item.columns.forEach((column3, columnIndex) => {
+          if (!validCell(row2[columnIndex], column3.type)) issue2(`A linha ${rowIndex + 1} de ${item.name} tem valor incompatível com ${column3.name} (${column3.type}).`);
         });
       });
     }
@@ -30679,17 +31355,17 @@ var Writer = class {
 `;
   }
 };
-function writeColumn(out, column2) {
-  out.object(1, `column ${tmdlName(String(column2.name))}`, column2, () => {
-    out.properties(2, column2, ["dataType", "isHidden", "isUnique", "isKey", "isNullable", "alignment", "tableDetailPosition", "isDefaultLabel", "isDefaultImage", "formatString", "isAvailableInMdx", "keepUniqueRows", "dataCategory", "sourceProviderType", "displayFolder", "encodingHint", "lineageTag", "sourceLineageTag", "summarizeBy", "isNameInferred", "isDataTypeInferred", "sourceColumn"]);
-    if (column2.sortByColumn) out.line(2, `sortByColumn: ${reference(column2.sortByColumn)}`);
-    const groups = list2(column2.relatedColumnDetails?.groupByColumns);
+function writeColumn(out, column3) {
+  out.object(1, `column ${tmdlName(String(column3.name))}`, column3, () => {
+    out.properties(2, column3, ["dataType", "isHidden", "isUnique", "isKey", "isNullable", "alignment", "tableDetailPosition", "isDefaultLabel", "isDefaultImage", "formatString", "isAvailableInMdx", "keepUniqueRows", "dataCategory", "sourceProviderType", "displayFolder", "encodingHint", "lineageTag", "sourceLineageTag", "summarizeBy", "isNameInferred", "isDataTypeInferred", "sourceColumn"]);
+    if (column3.sortByColumn) out.line(2, `sortByColumn: ${reference(column3.sortByColumn)}`);
+    const groups = list2(column3.relatedColumnDetails?.groupByColumns);
     if (groups.length) {
       out.gap();
       out.line(2, "relatedColumnDetails");
       for (const group of groups) out.line(3, `groupByColumn: ${reference(group.groupingColumn)}`);
     }
-    for (const variation of list2(column2.variations)) out.object(2, `variation ${tmdlName(String(variation.name))}`, variation, () => {
+    for (const variation of list2(column3.variations)) out.object(2, `variation ${tmdlName(String(variation.name))}`, variation, () => {
       out.properties(3, variation, ["isDefault"]);
       if (variation.relationship) out.line(3, `relationship: ${reference(variation.relationship)}`);
       const hierarchy = variation.defaultHierarchy, target = variation.defaultColumn;
@@ -30697,8 +31373,8 @@ function writeColumn(out, column2) {
       if (target) out.line(3, `defaultColumn: ${reference(target.table, target.column)}`);
       out.extras(3, variation);
     });
-    out.extras(2, column2);
-  }, column2.type === "calculated" ? joined(column2.expression) : void 0);
+    out.extras(2, column3);
+  }, column3.type === "calculated" ? joined(column3.expression) : void 0);
 }
 function writeMeasure(out, measure) {
   out.object(1, `measure ${tmdlName(String(measure.name))}`, measure, () => {
@@ -30728,19 +31404,19 @@ function writePartition(out, partition) {
     out.extras(2, partition);
   });
 }
-function tableText(table2) {
+function tableText(table3) {
   const out = new Writer();
-  out.object(0, `table ${tmdlName(String(table2.name))}`, table2, () => {
-    out.properties(1, table2, ["isHidden", "showAsVariationsOnly", "isPrivate", "excludeFromModelRefresh", "excludeFromAutomaticAggregations", "alternateSourcePrecedence", "lineageTag", "sourceLineageTag", "dataCategory"]);
-    out.definition(1, "defaultDetailRowsDefinition", table2.defaultDetailRowsDefinition);
-    const policy = table2.refreshPolicy;
+  out.object(0, `table ${tmdlName(String(table3.name))}`, table3, () => {
+    out.properties(1, table3, ["isHidden", "showAsVariationsOnly", "isPrivate", "excludeFromModelRefresh", "excludeFromAutomaticAggregations", "alternateSourcePrecedence", "lineageTag", "sourceLineageTag", "dataCategory"]);
+    out.definition(1, "defaultDetailRowsDefinition", table3.defaultDetailRowsDefinition);
+    const policy = table3.refreshPolicy;
     if (policy) {
       out.gap();
       out.line(1, "refreshPolicy");
       out.properties(2, policy, ["policyType", "mode", "rollingWindowGranularity", "rollingWindowPeriods", "incrementalGranularity", "incrementalPeriods", "incrementalPeriodsOffset"]);
       for (const name of ["pollingExpression", "sourceExpression"]) if (policy[name]) out.expression(2, name, policy[name]);
     }
-    const group = table2.calculationGroup;
+    const group = table3.calculationGroup;
     if (group) out.object(1, "calculationGroup", group, () => {
       out.properties(2, group, ["precedence"]);
       for (const name of ["multipleOrEmptySelectionExpression", "noSelectionExpression"]) {
@@ -30752,9 +31428,9 @@ function tableText(table2) {
       const items = list2(group.calculationItems).map((item, index) => ({ item, order: typeof item.ordinal === "number" ? item.ordinal : index })).sort((a, b) => a.order - b.order);
       for (const { item } of items) out.object(2, `calculationItem ${tmdlName(String(item.name))}`, item, () => out.definition(3, "formatStringDefinition", item.formatStringDefinition), joined(item.expression));
     });
-    for (const measure of list2(table2.measures)) writeMeasure(out, measure);
-    for (const column2 of list2(table2.columns)) writeColumn(out, column2);
-    for (const hierarchy of list2(table2.hierarchies)) out.object(1, `hierarchy ${tmdlName(String(hierarchy.name))}`, hierarchy, () => {
+    for (const measure of list2(table3.measures)) writeMeasure(out, measure);
+    for (const column3 of list2(table3.columns)) writeColumn(out, column3);
+    for (const hierarchy of list2(table3.hierarchies)) out.object(1, `hierarchy ${tmdlName(String(hierarchy.name))}`, hierarchy, () => {
       out.properties(2, hierarchy, ["isHidden", "displayFolder", "hideMembers", "lineageTag", "sourceLineageTag"]);
       for (const level of list2(hierarchy.levels)) out.object(2, `level ${tmdlName(String(level.name))}`, level, () => {
         out.properties(3, level, ["lineageTag", "sourceLineageTag"]);
@@ -30763,8 +31439,8 @@ function tableText(table2) {
       });
       out.extras(2, hierarchy);
     });
-    for (const partition of list2(table2.partitions)) writePartition(out, partition);
-    out.extras(1, table2);
+    for (const partition of list2(table3.partitions)) writePartition(out, partition);
+    out.extras(1, table3);
   });
   return out.toString();
 }
@@ -30799,9 +31475,9 @@ function roleText(role) {
     out.properties(1, role, ["modelPermission"]);
     for (const permission of list2(role.tablePermissions)) out.object(1, `tablePermission ${tmdlName(String(permission.name))}`, permission, () => {
       out.properties(2, permission, ["metadataPermission"]);
-      for (const column2 of list2(permission.columnPermissions)) {
+      for (const column3 of list2(permission.columnPermissions)) {
         out.gap();
-        out.line(2, `columnPermission ${tmdlName(String(column2.name))} = ${String(column2.metadataPermission)}`);
+        out.line(2, `columnPermission ${tmdlName(String(column3.name))} = ${String(column3.metadataPermission)}`);
       }
       out.extras(2, permission);
     }, permission.filterExpression ? joined(permission.filterExpression) : void 0);
@@ -30812,10 +31488,10 @@ function roleText(role) {
 function perspectiveText(perspective) {
   const out = new Writer();
   out.object(0, `perspective ${tmdlName(String(perspective.name))}`, perspective, () => {
-    for (const table2 of list2(perspective.tables)) out.object(1, `perspectiveTable ${tmdlName(String(table2.name))}`, table2, () => {
-      out.properties(2, table2, ["includeAll"]);
+    for (const table3 of list2(perspective.tables)) out.object(1, `perspectiveTable ${tmdlName(String(table3.name))}`, table3, () => {
+      out.properties(2, table3, ["includeAll"]);
       for (const [key2, kind] of [["measures", "perspectiveMeasure"], ["columns", "perspectiveColumn"], ["hierarchies", "perspectiveHierarchy"]]) {
-        for (const item of list2(table2[key2])) {
+        for (const item of list2(table3[key2])) {
           out.gap();
           out.line(2, `${kind} ${tmdlName(String(item.name))}`);
         }
@@ -31216,7 +31892,7 @@ function montarPlano(rel, dados, arquivo) {
       }
       return { ...base, filtros: check2.filters, conferencias };
     });
-    const html4 = {};
+    const html5 = {};
     for (const cenario of cenarios) {
       const ids = /* @__PURE__ */ new Set();
       for (const v of pagina2.visuais) {
@@ -31230,7 +31906,7 @@ function montarPlano(rel, dados, arquivo) {
           if (c) ids.add(guardar(c.dax));
         }
       }
-      html4[cenario.id] = [...ids];
+      html5[cenario.id] = [...ids];
     }
     return {
       id: pagina2.id,
@@ -31239,7 +31915,7 @@ function montarPlano(rel, dados, arquivo) {
       a: pagina2.a,
       oculta: Boolean(pagina2.oculta),
       visuais,
-      html: html4,
+      html: html5,
       cenarios: [...cenarios.map((c) => ({ id: c.id, dados: c.id, selecoes: c.id === "salvo" ? void 0 : c.selecoes, ocultos: visuais.filter((v) => v.oculto).map((v) => v.id) })), ...comBotao(rel, pagina2, visuais)],
       segmentacoes: segmentacoes.map((s) => {
         const c = s.papeis.Values[0];
@@ -31459,7 +32135,7 @@ var Parada = class extends Error {
 var SemModelo = class extends Parada {
 };
 var $ = (id2) => document.getElementById(id2);
-var html3 = (valor) => String(valor ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+var html4 = (valor) => String(valor ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 var pausa = (ms) => new Promise((ok) => setTimeout(ok, ms));
 var agora = () => (/* @__PURE__ */ new Date()).toLocaleString("pt-BR");
 var mensagem = (e) => e instanceof Error ? e.message : String(e);
@@ -31625,7 +32301,7 @@ async function converter(r, entrada, modelo, c) {
   const bloqueadas = entregue.baseViews.filter((v) => v.reason);
   for (const v of bloqueadas) avisos.push(`A visão ${v.name} não pode ser criada: ${v.reason}`);
   const filtros = (fonte.spec.filterContext ?? []).filter((f) => f.scope === "report").map((f) => f.description);
-  return { entregue, comparado, filtros, avisos };
+  return { mapa: buildEntityMap(fonte, r.nome), entregue, comparado, filtros, avisos };
 }
 async function gravarConversao(id2, p) {
   const sql = (itens) => `${itens.join(";\n\n")}${itens.length ? ";\n" : ""}`;
@@ -31842,6 +32518,25 @@ async function conferirOrigem(r, plano) {
   }
   return { itens, bruto };
 }
+async function salvarMapa(id2, mapa) {
+  await salvar(`${id2}/mapa-de-tabelas.json`, mapa);
+  await salvar(`${id2}/mapa-de-tabelas.html`, renderEntityMap(mapa, agora()));
+}
+async function conferirMapa(r, mapa) {
+  const consultas = unityQueries(mapa), results = [];
+  for (const [i, { id: id2, sql }] of consultas.entries()) {
+    passo(`${r.nome}: procurando as tabelas no Unity Catalog (${i + 1} de ${consultas.length})`);
+    try {
+      results.push({ id: id2, ...await executar(sql) });
+    } catch (e) {
+      results.push({ id: id2, rows: [], error: mensagem(e) });
+    }
+  }
+  if (!consultas.length) return;
+  const conferido = applyUnityCatalog(mapa, { engine: `Databricks, em ${agora()}`, results }), total = summarizeEntityMap(conferido);
+  await salvarMapa(r.id, conferido);
+  registrar(`${r.nome}: ${total.found} de ${total.objects} tabela(s) de origem encontradas no Unity Catalog`);
+}
 async function criarVisoes(plano, avisos) {
   if (plano.baseViews.some((v) => v.reason)) {
     avisos.push("As visões não foram criadas, porque uma delas não pôde ser convertida por inteiro.");
@@ -31862,9 +32557,9 @@ async function criarVisoes(plano, avisos) {
   }
 }
 function pagina(plano, resultado, motores, modelo, avisos, origem) {
-  const extra = `<h2>Como o modelo foi obtido</h2><p>${html3(modelo)}.</p>
-${avisos.length ? `<h2>Leia antes de concluir</h2><ul>${avisos.map((a) => `<li>${html3(a)}</li>`).join("")}</ul>` : ""}
-${origem.length ? `<h2>Dados de origem no Databricks</h2><div class="scroll"><table><thead><tr><th scope="col">Verificação</th><th scope="col">Resultado</th></tr></thead><tbody>${origem.map((o) => `<tr><td>${html3(o.titulo)}</td><td class="${o.tom}">${html3(o.valor)}</td></tr>`).join("")}</tbody></table></div>` : ""}
+  const extra = `<h2>Como o modelo foi obtido</h2><p>${html4(modelo)}.</p>
+${avisos.length ? `<h2>Leia antes de concluir</h2><ul>${avisos.map((a) => `<li>${html4(a)}</li>`).join("")}</ul>` : ""}
+${origem.length ? `<h2>Dados de origem no Databricks</h2><div class="scroll"><table><thead><tr><th scope="col">Verificação</th><th scope="col">Resultado</th></tr></thead><tbody>${origem.map((o) => `<tr><td>${html4(o.titulo)}</td><td class="${o.tom}">${html4(o.valor)}</td></tr>`).join("")}</tbody></table></div>` : ""}
 `;
   return renderDatabricksReport(plano, resultado, { engines: motores, generatedAt: agora() }).replace("<h2>Onde cada caminho rodou</h2>", (t) => `${extra}${t}`);
 }
@@ -31881,8 +32576,9 @@ async function provar(r) {
 }
 async function tratar({ r, entrada, avisos: doEndereco }, modelo, c) {
   passo(`${r.nome}: convertendo as medidas`);
-  const { entregue, comparado, filtros, avisos } = await converter(r, entrada, modelo, c);
+  const { mapa, entregue, comparado, filtros, avisos } = await converter(r, entrada, modelo, c);
   avisos.unshift(...doEndereco);
+  await salvarMapa(r.id, mapa);
   await gravarConversao(r.id, entregue);
   const conta2 = (s) => entregue.measures.filter((m) => m.status === s).length;
   registrar(`${r.nome}: ${conta2("converted")} medida(s) convertida(s), ${conta2("sql-only")} só em SQL, ${conta2("not-converted")} não convertida(s)`);
@@ -31901,6 +32597,7 @@ async function tratar({ r, entrada, avisos: doEndereco }, modelo, c) {
   };
   let parada = "";
   try {
+    if (c.endereco && c.warehouse) await conferirMapa(r, mapa);
     if (!comparado.checks.some((x) => x.sql)) throw new Parada("Nenhuma consulta pôde ser convertida, então não há o que comparar. Os motivos estão em nao-converte.md; o mais comum é a origem de uma tabela não ter sido reconhecida.");
     if (r.semEndereco) throw new Parada(`As medidas foram convertidas, mas os números não foram comparados. ${r.semEndereco}`);
     const pbi = await lerPowerBI(r, comparado, c.maximoDeConsultas);
@@ -31950,12 +32647,12 @@ async function tratar({ r, entrada, avisos: doEndereco }, modelo, c) {
   registrar(`${r.nome}: ${linha}`);
   const diferentes = ["sql", "metricView", "genie"].some((k) => rota(k, "divergent"));
   const estado = diferentes ? "Há diferenças" : parada ? "Parou antes do fim" : !rota("sql", "passed") || rota("sql", "pending") ? "Conferido em parte" : "SQL igual ao Power BI";
-  return { id: r.id, nome: r.nome, estado, detalhe: `${parada ? `${parada} ` : ""}${linha}.`, paginas: [["relatorio.html", "Abrir a comparação dos números"], ["nao-converte.md", "O que não converte"]] };
+  return { id: r.id, nome: r.nome, estado, detalhe: `${parada ? `${parada} ` : ""}${linha}.`, paginas: [["relatorio.html", "Abrir a comparação dos números"], ["mapa-de-tabelas.html", "Abrir o mapa de tabelas e linhagem"], ["nao-converte.md", "O que não converte"]] };
 }
 var indice = (itens) => `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Do Power BI ao Databricks</title><style>
 :root{color-scheme:light dark}body{font:16px/1.55 "Segoe UI",system-ui,sans-serif;max-width:880px;margin:auto;padding:40px 20px}h1{font-size:1.8rem;margin:0 0 8px}article{border-top:1px solid #8886;padding:18px 0}h2{font-size:1.15rem;margin:0}p{margin:4px 0;max-width:72ch}</style></head><body>
 <h1>Do Power BI ao Databricks</h1><p>Rodado em ${agora()}. O Power BI é a referência. Estes arquivos têm dados internos e ficam só nesta pasta.</p>
-${itens.map((i) => `<article><h2>${html3(i.nome)}</h2><p><strong>${html3(i.estado)}</strong></p><p>${html3(i.detalhe)}</p>${i.paginas.length ? `<p>${i.paginas.map(([arquivo, nome]) => `<a href="${i.id}/${arquivo}">${html3(nome)}</a>`).join(" · ")}</p>` : ""}</article>`).join("")}</body></html>`;
+${itens.map((i) => `<article><h2>${html4(i.nome)}</h2><p><strong>${html4(i.estado)}</strong></p><p>${html4(i.detalhe)}</p>${i.paginas.length ? `<p>${i.paginas.map(([arquivo, nome]) => `<a href="${i.id}/${arquivo}">${html4(nome)}</a>`).join(" · ")}</p>` : ""}</article>`).join("")}</body></html>`;
 var CRIAR = "criar";
 async function tabelasDoModelo({ r, entrada, modelo }) {
   let partes = modelo?.principal ?? entrada.modelo;

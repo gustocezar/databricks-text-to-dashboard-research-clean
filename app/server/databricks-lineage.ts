@@ -23,7 +23,7 @@ export const qualified = (value: string) => value.split('.').map(sqlName).join('
 class Unresolved extends Error {}
 
 /** Separa por vírgula só no primeiro nível, respeitando textos, comentários, listas e chamadas. */
-function splitTop(source: string, separator = ','): string[] {
+export function splitTop(source: string, separator = ','): string[] {
   const parts: string[] = []
   let depth = 0, start = 0
   const token = /#?"(?:[^"]|"")*"|\/\/[^\r\n]*|\/\*[\s\S]*?\*\/|[()[\]{}]|,|\blet\b|\bin\b/g
@@ -37,9 +37,9 @@ function splitTop(source: string, separator = ','): string[] {
   return parts.map((part) => part.trim()).filter(Boolean)
 }
 
-const mText = (value: string) => value.replace(/^"|"$/g, '').replaceAll('""', '"')
-const mName = (value: string) => value.trim().replace(/^#"([\s\S]*)"$/, (_all, name: string) => name.replaceAll('""', '"'))
-const stripComments = (value: string) => value.replace(/("(?:[^"]|"")*")|\/\/[^\r\n]*|\/\*[\s\S]*?\*\//g, (_all, text?: string) => text ?? ' ')
+export const mText = (value: string) => value.replace(/^"|"$/g, '').replaceAll('""', '"')
+export const mName = (value: string) => value.trim().replace(/^#"([\s\S]*)"$/, (_all, name: string) => name.replaceAll('""', '"'))
+export const stripComments = (value: string) => value.replace(/("(?:[^"]|"")*")|\/\/[^\r\n]*|\/\*[\s\S]*?\*\//g, (_all, text?: string) => text ?? ' ')
 
 const CASTS: Record<string, { sql: (value: string) => string; note?: string }> = {
   'type date': { sql: (value) => `CAST(${value} AS DATE)` },
@@ -78,14 +78,20 @@ function rowFilter(expression: string, column: (name: string) => string): string
 const IDENT = '(?:`(?:[^`]|``)+`|[A-Za-z_]\\w*)'
 const cleanIdent = (value: string) => value.startsWith('`') ? value.slice(1, -1).replaceAll('``', '`') : value
 
-/** Consulta SQL escrita dentro do Power BI: usada como está; as colunas só são ligadas à origem em SELECT simples de uma tabela. */
-function nativeQuery(sql: string, defaultCatalog?: string): Relation {
-  const text = sql.trim().replace(/;\s*$/, '')
-  if (!/^(?:select|with)\b/i.test(text) || /;/.test(text.replace(/'(?:[^']|'')*'/g, ''))) throw new Unresolved('a consulta SQL da origem não é um único SELECT')
+/** Tabelas citadas em FROM e JOIN, sem as consultas nomeadas em WITH. */
+export function sqlObjects(text: string, defaultCatalog?: string): { clean: string; objects: string[] } {
   const clean = text.replace(/'(?:''|[^'])*'/g, "''").replace(/--[^\r\n]*|\/\*[\s\S]*?\*\//g, ' ')
   const complete = (name: string) => { const parts = [...name.matchAll(new RegExp(IDENT, 'g'))].map((match) => cleanIdent(match[0])); return parts.length === 2 && defaultCatalog ? [defaultCatalog, ...parts].join('.') : parts.join('.') }
   const ctes = new Set([...clean.matchAll(new RegExp(`(?:\\bwith|,)\\s*(${IDENT})\\s+as\\s*\\(`, 'gi'))].map((match) => cleanIdent(match[1]!).toLowerCase()))
   const objects = [...new Set([...clean.matchAll(new RegExp(`\\b(?:from|join)\\s+(${IDENT}(?:\\s*\\.\\s*${IDENT}){0,2})`, 'gi'))].map((match) => complete(match[1]!)).filter((name) => !ctes.has(name.toLowerCase())))]
+  return { clean, objects }
+}
+
+/** Consulta SQL escrita dentro do Power BI: usada como está; as colunas só são ligadas à origem em SELECT simples de uma tabela. */
+function nativeQuery(sql: string, defaultCatalog?: string): Relation {
+  const text = sql.trim().replace(/;\s*$/, '')
+  if (!/^(?:select|with)\b/i.test(text) || /;/.test(text.replace(/'(?:[^']|'')*'/g, ''))) throw new Unresolved('a consulta SQL da origem não é um único SELECT')
+  const { clean, objects } = sqlObjects(text, defaultCatalog)
   if (!objects.length || objects.some((name) => name.split('.').length !== 3)) throw new Unresolved('a consulta SQL da origem não informa catálogo, esquema e tabela')
   const simple = new RegExp(`^select\\s+([\\s\\S]+?)\\s+from\\s+${IDENT}(?:\\s*\\.\\s*${IDENT}){1,2}(?:\\s+where\\s[\\s\\S]*)?$`, 'i').exec(clean)
   const columns: Columns = new Map()

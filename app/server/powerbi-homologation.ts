@@ -101,6 +101,11 @@ function readRaw(parts: Part[]): { visuals: RawVisual[]; ignored: Set<string> } 
   return { visuals, ignored }
 }
 
+/** Campos do modelo que cada página mostra, com a tabela de verdade e não o rótulo da tela. */
+export function usedFields(parts: Part[]): { page: string; table: string; name: string }[] {
+  return readRaw(parts).visuals.flatMap((visual) => visual.fields.flatMap((field) => { const found = fieldReference(field.value, visual.sources); return found?.table ? [{ page: visual.page, table: found.table, name: found.name }] : [] }))
+}
+
 /** Filtros que valem para um visual: relatório, página, o próprio visual e as segmentações da página que agem sobre ele. */
 function contextFor(filters: PowerBIFilter[], visual: { page: string; id: string }, ignored: Set<string>) {
   return filters.filter((filter) => filter.scope === 'report'

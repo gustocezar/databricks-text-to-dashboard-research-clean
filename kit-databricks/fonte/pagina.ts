@@ -7,6 +7,8 @@ import { buildGenieCertification, buildGenieSpace, certifiedChecks, genieQuestio
 import { compareWithPowerBI, DatabricksPlanError, planDatabricks, type Cell, type DatabricksPlan, type SourceRun, type TableResult, type ThreeWayOutcome } from '@app/server/databricks-plan'
 import { proveVisuals, renderVisualProof } from '@app/server/databricks-proof'
 import { renderDatabricksReport } from '@app/server/databricks-report'
+import { applyUnityCatalog, buildEntityMap, summarizeEntityMap, unityQueries, type EntityMap } from '@app/server/powerbi-entity-map'
+import { renderEntityMap } from '@app/server/powerbi-entity-map-html'
 import { loadPowerBISource, planPowerBIChecks } from '@app/server/powerbi-homologation'
 import { PowerBIImportError } from '@app/server/powerbi'
 import { copiar, type Comparacao, type Copia, type Publicado } from './copia'
@@ -177,7 +179,7 @@ function diferencas(a: PowerBIReportSpec['model'], b: PowerBIReportSpec['model']
 }
 
 // ---------- 2. conversão ----------
-interface Planos { entregue: DatabricksPlan; comparado: DatabricksPlan; filtros: string[]; avisos: string[] }
+interface Planos { mapa: EntityMap; entregue: DatabricksPlan; comparado: DatabricksPlan; filtros: string[]; avisos: string[] }
 
 const abrirModelo = (r: Relatorio, entrada: Entrada, partes: Arquivos) => loadPowerBISource(zipSync({ ...entrada.relatorio, ...partes }, { level: 0 }), `${r.nome}.zip`, 1024 ** 3)
 
@@ -201,7 +203,7 @@ async function converter(r: Relatorio, entrada: Entrada, modelo: Modelo, c: Conf
   const bloqueadas = entregue.baseViews.filter((v) => v.reason)
   for (const v of bloqueadas) avisos.push(`A visão ${v.name} não pode ser criada: ${v.reason}`)
   const filtros = (fonte.spec.filterContext ?? []).filter((f) => f.scope === 'report').map((f) => f.description)
-  return { entregue, comparado, filtros, avisos }
+  return { mapa: buildEntityMap(fonte, r.nome), entregue, comparado, filtros, avisos }
 }
 
 async function gravarConversao(id: string, p: DatabricksPlan) {
@@ -373,6 +375,24 @@ async function conferirOrigem(r: Relatorio, plano: DatabricksPlan): Promise<{ it
   return { itens, bruto }
 }
 
+async function salvarMapa(id: string, mapa: EntityMap) {
+  await salvar(`${id}/mapa-de-tabelas.json`, mapa)
+  await salvar(`${id}/mapa-de-tabelas.html`, renderEntityMap(mapa, agora()))
+}
+
+/** Pergunta ao Unity Catalog pelas tabelas do mapa. Uma recusa não impede a comparação dos números. */
+async function conferirMapa(r: Relatorio, mapa: EntityMap): Promise<void> {
+  const consultas = unityQueries(mapa), results: TableResult[] = []
+  for (const [i, { id, sql }] of consultas.entries()) {
+    passo(`${r.nome}: procurando as tabelas no Unity Catalog (${i + 1} de ${consultas.length})`)
+    try { results.push({ id, ...await executar(sql) }) } catch (e) { results.push({ id, rows: [], error: mensagem(e) }) }
+  }
+  if (!consultas.length) return
+  const conferido = applyUnityCatalog(mapa, { engine: `Databricks, em ${agora()}`, results }), total = summarizeEntityMap(conferido)
+  await salvarMapa(r.id, conferido)
+  registrar(`${r.nome}: ${total.found} de ${total.objects} tabela(s) de origem encontradas no Unity Catalog`)
+}
+
 // ---------- condução ----------
 async function criarVisoes(plano: DatabricksPlan, avisos: string[]) {
   if (plano.baseViews.some((v) => v.reason)) { avisos.push('As visões não foram criadas, porque uma delas não pôde ser convertida por inteiro.'); return }
@@ -412,8 +432,9 @@ async function provar(r: Relatorio): Promise<string> {
 
 async function tratar({ r, entrada, avisos: doEndereco }: Preparado, modelo: Modelo, c: Config): Promise<Resumo> {
   passo(`${r.nome}: convertendo as medidas`)
-  const { entregue, comparado, filtros, avisos } = await converter(r, entrada, modelo, c)
+  const { mapa, entregue, comparado, filtros, avisos } = await converter(r, entrada, modelo, c)
   avisos.unshift(...doEndereco)
+  await salvarMapa(r.id, mapa)
   await gravarConversao(r.id, entregue)
   const conta = (s: string) => entregue.measures.filter((m) => m.status === s).length
   registrar(`${r.nome}: ${conta('converted')} medida(s) convertida(s), ${conta('sql-only')} só em SQL, ${conta('not-converted')} não convertida(s)`)
@@ -434,6 +455,8 @@ async function tratar({ r, entrada, avisos: doEndereco }: Preparado, modelo: Mod
   }
   let parada = ''
   try {
+    // Antes da comparação: o mapa vale mesmo quando nenhuma medida converte.
+    if (c.endereco && c.warehouse) await conferirMapa(r, mapa)
     if (!comparado.checks.some((x) => x.sql)) throw new Parada('Nenhuma consulta pôde ser convertida, então não há o que comparar. Os motivos estão em nao-converte.md; o mais comum é a origem de uma tabela não ter sido reconhecida.')
     if (r.semEndereco) throw new Parada(`As medidas foram convertidas, mas os números não foram comparados. ${r.semEndereco}`)
     const pbi = await lerPowerBI(r, comparado, c.maximoDeConsultas)
@@ -470,7 +493,7 @@ async function tratar({ r, entrada, avisos: doEndereco }: Preparado, modelo: Mod
   registrar(`${r.nome}: ${linha}`)
   const diferentes = (['sql', 'metricView', 'genie'] as const).some((k) => rota(k, 'divergent'))
   const estado = diferentes ? 'Há diferenças' : parada ? 'Parou antes do fim' : !rota('sql', 'passed') || rota('sql', 'pending') ? 'Conferido em parte' : 'SQL igual ao Power BI'
-  return { id: r.id, nome: r.nome, estado, detalhe: `${parada ? `${parada} ` : ''}${linha}.`, paginas: [['relatorio.html', 'Abrir a comparação dos números'], ['nao-converte.md', 'O que não converte']] }
+  return { id: r.id, nome: r.nome, estado, detalhe: `${parada ? `${parada} ` : ''}${linha}.`, paginas: [['relatorio.html', 'Abrir a comparação dos números'], ['mapa-de-tabelas.html', 'Abrir o mapa de tabelas e linhagem'], ['nao-converte.md', 'O que não converte']] }
 }
 
 const indice = (itens: Resumo[]) => `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Do Power BI ao Databricks</title><style>

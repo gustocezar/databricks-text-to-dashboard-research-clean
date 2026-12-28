@@ -67,6 +67,7 @@ A Microsoft só entrega a definição a quem tem leitura **e gravação** no mod
 - `comparacao-visual.html`: original, réplica e HTML lado a lado, com o que está igual, diferente ou sem conferir.
 - `prova-por-visual.html`: um resultado só por visual, quando a conversão e a comparação da tela rodam juntas. O visual é aprovado quando o Databricks é igual ao Power BI, o HTML é igual ao original e as duas comparações viram os mesmos números do Power BI. O Total da tabela e, na matriz, os totais, os subtotais e os níveis que se abrem também precisam bater. O HTML lê o Power BI, não o Databricks. Visuais só de texto ficam em `comparacao-visual.html`.
 - `relatorio.html`: medidas, linhagem até a coluna de origem e a comparação de cada visual.
+- `mapa-de-tabelas.html`: todas as tabelas do Power BI, os relacionamentos e quais vêm do Unity Catalog, em parte ou não. Quando você entra no Databricks, o kit também confere se cada tabela existe lá, quais ligações são chave declarada e o que alimenta cada uma. Sai mesmo se nenhuma medida converter.
 - `nao-converte.md`: o que não converte, com o motivo.
 - `1` a `5`, em `.sql`: visões, metric views, verificações, linhagem no Unity Catalog e consultas.
 - `genie-espaco.json` e `genie-selo.json`: a Genie, só com perguntas que já bateram, e o selo para o aplicativo.

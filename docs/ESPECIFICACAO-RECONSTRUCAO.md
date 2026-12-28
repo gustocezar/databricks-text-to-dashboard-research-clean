@@ -181,6 +181,7 @@ A cobertura real continua limitada a um workspace e uma identidade: quatro pergu
 | Simulação Free Edition | `docs/SIMULACAO-FREE-EDITION.md`, `app/databricks.yml` | Deploy no Databricks Apps com autorização de usuário `genie`, sem account console ou OAuth App próprio. |
 | Entrega e Teams | `docs/ENTREGA-E-TEAMS.md`, `app/teams/` | Modalidades de acesso, porta livre, bot externo, Adaptive Card, deep link, manifesto, ícones e limites da fase 1. |
 | Migração Power BI | `docs/POWERBI-PARA-DATABRICKS.md`, `app/shared/powerbi.ts`, `app/server/powerbi*.ts` | Inventário estrutural PBIX/PBIT/PBIP, matriz de projetos, contrato, cobertura, prévia React, blueprint HTML e sete planos de destino. |
+| Mapa Power BI ↔ Unity Catalog | `app/server/powerbi-entity-map.ts`, `app/server/powerbi-entity-map-html.ts` | Entidades, relacionamentos, situação de cada tabela e conferência no Unity Catalog. |
 | Conversão Power BI → Databricks | `docs/POWERBI-LINHAGEM-SQL-E-GENIE.md`, `app/server/databricks-*.ts`, `app/server/dax-expression.ts` | Linhagem, SQL, metric views, comparação com o Power BI, espaço e selo da Genie. |
 | Recriação a partir do PBIX | `docs/POWERBI-PBIX-RECRIAR-E-HOMOLOGAR.md`, `app/scripts/powerbi-pbix.mjs` | Projeto PBIP editável, alteração por changeset e homologação no Desktop. |
 | Kit do trabalho | `kit-databricks/` | Conversão, réplica, HTML, projeto React e prova por visual, com o login da pessoa, no Windows. |
@@ -1477,6 +1478,7 @@ O Power BI é a referência. Regras que uma reconstrução precisa manter:
 | `powerbi:alterar` | Aplica um changeset em outra cópia | Qualquer sistema |
 | `powerbi:modelos` | Lista os modelos abertos no Desktop | Windows |
 | `powerbi:homologar` | Compara original e réplica | Windows; `--so-definicao` em qualquer sistema |
+| `powerbi:mapa` | Gera o mapa de tabelas e as consultas que o conferem no Unity Catalog | Qualquer sistema |
 | `powerbi:databricks` | Gera `plano.json`, visões, metric views e verificações | Qualquer sistema |
 | `powerbi:consultar` | Lê no Desktop os números de referência | Windows |
 | `powerbi:comparar` | Compara SQL, metric view e Genie; gera o espaço e o selo | Qualquer sistema |

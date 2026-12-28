@@ -615,6 +615,7 @@ Comece com **um relatório só**. As consultas ligam o SQL warehouse escolhido, 
 | `prova-por-visual.html` | Ver um resultado só por visual. Aparece quando a conversão e a comparação da tela rodam juntas. |
 | `comparacao-visual.html` | Ver original, réplica e HTML lado a lado. |
 | `relatorio.html` | Ver as medidas, de onde vêm os dados e a comparação dos números. |
+| `mapa-de-tabelas.html` | Ver todas as tabelas do Power BI, como se ligam e quais vêm ou não do Unity Catalog. |
 | `nao-converte.md` | Saber o que não foi convertido e por quê. |
 | `relatorio-em-html.html` | Usar o relatório em um arquivo só, sem internet. |
 | `projeto-react.zip` | Entregar o mesmo painel à equipe técnica, para continuar o desenvolvimento. |

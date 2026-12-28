@@ -7,6 +7,7 @@ O Power BI é a referência. O SQL, a metric view e a Genie são comparados com 
 Dentro de `app/`:
 
 ```bash
+npm run powerbi:mapa       -- --original relatorio.pbix --saida mapa
 npm run powerbi:databricks -- --original relatorio.pbix --catalogo meu_catalogo --esquema power_bi --saida conversao
 npm run powerbi:consultar  -- --plano conversao/plano.json --original relatorio.pbix --saida powerbi.json
 npm run powerbi:comparar   -- --plano conversao/plano.json --powerbi powerbi.json --sql sql.json --metrica metrica.json --genie genie.json --saida resultado
@@ -17,6 +18,24 @@ npm run powerbi:comparar   -- --plano conversao/plano.json --powerbi powerbi.jso
 - `powerbi:consultar` roda no Windows, com o relatório aberto no Power BI Desktop.
 - Os arquivos de resultado têm `engine` (onde rodou) e `results`, com `id`, `columns`, `rows` e, para a Genie, `sql`. Nenhum comando busca esses resultados no Databricks; quem faz isso é o [kit do trabalho](../kit-databricks/LEIA-ME.md).
 - `--grupos` recebe `{ "papeis": { "Papel no Power BI": "grupo_no_databricks" }, "acessoTotal": "grupo" }`.
+
+## Mapa de tabelas e relacionamentos
+
+`powerbi:mapa` responde quais tabelas compõem o Power BI, como se relacionam e quais vêm do Unity Catalog. Não converte nada e não exige catálogo nem esquema. Sai em `mapa.html` (desenho, caminho dos dados e listas) e `mapa.json`.
+
+| Situação | Quando |
+|---|---|
+| Vem do Unity Catalog | Toda a origem é uma ou mais tabelas `catálogo.esquema.tabela` |
+| Vem em parte | Junta o Unity Catalog com outra origem, como um Excel |
+| Calculada com dados do Unity Catalog | Fórmula DAX sobre tabelas que vêm de lá |
+| Fora do Unity Catalog | Outro banco, arquivo, dados digitados, fórmula sem tabela ou `hive_metastore` |
+| Origem não identificada | Dataflow, outro modelo semântico, Direct Lake, ODBC, nome montado por função ou modelo que não está no arquivo |
+
+- A leitura segue parâmetros de texto, consultas auxiliares, SQL dentro do Power BI e atualização incremental. Ela tolera etapas que a conversão recusa, porque só procura a origem. Por isso uma tabela pode aparecer aqui como vinda do Unity Catalog e, mesmo assim, não ser convertida para SQL.
+- Coluna de origem marcada como **provável** veio só do nome, sem todas as etapas traduzidas.
+- Para confirmar no Databricks, rode as consultas de `conferir-no-unity-catalog.sql` e repita o comando com `--unity resultado.json`: `{ "engine": "onde rodou", "results": [{ "id", "columns", "rows" }] }`, com o `id` escrito acima de cada consulta. O [kit do trabalho](../kit-databricks/LEIA-ME.md) faz isso sozinho.
+- A conferência mostra se cada tabela e coluna de ligação existe, quais relacionamentos também são chave estrangeira declarada, quais chaves só existem no Unity Catalog e o que alimentou cada tabela nos últimos 90 dias. "Não apareceu" pode ser falta de permissão. Consulta recusada sai como não conferida.
+- Testado com modelos fictícios e respostas simuladas do Unity Catalog. As consultas ainda não rodaram em um Databricks real.
 
 ## O que é gerado
 

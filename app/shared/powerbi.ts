@@ -81,6 +81,8 @@ export interface PowerBITable {
   columns: PowerBIColumn[]
   measures: PowerBIMeasure[]
   partitions: PowerBIPartition[]
+  /** Consulta da atualização incremental; nesse caso as partições não trazem a origem. */
+  refreshExpression?: string
   sources: PowerBISourceTable[]
 }
 
@@ -230,6 +232,8 @@ export interface PowerBIReportSpec {
     tables: PowerBITable[]
     relationships: PowerBIRelationship[]
     roles: PowerBIRole[]
+    /** Parâmetros e consultas do Power Query que não viram tabela, mas podem dizer de onde uma tabela vem. */
+    expressions?: { name: string; expression: string }[]
     /** Partes que podem conter regra de acesso e não foram lidas por inteiro. Com alguma aqui, nenhuma visão pode ser gerada. */
     unreadSecurity?: string[]
   }
