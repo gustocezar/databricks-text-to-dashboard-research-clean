@@ -2,7 +2,7 @@
 
 Pesquisa, arquitetura e MVP controlado para transformar pedidos em linguagem natural em dashboards React interativos e relatórios HTML autocontidos, usando Databricks Genie, SQL warehouse e Unity Catalog.
 
-**Versão atual:** `0.2.0` · [notas da versão](CHANGELOG.md) · [apresentação em PPTX](apresentacoes/text-to-dashboard-v020/text-to-dashboard-v020.pptx) · [módulos e comandos em PPTX](apresentacoes/modulos-e-comandos/modulos-e-comandos.pptx) · [fonte editável](apresentacoes/text-to-dashboard-v020/text-to-dashboard-v020.pptd)
+**Versão atual:** `0.2.0` · [notas da versão](CHANGELOG.md) · [apresentação em PPTX](apresentacoes/text-to-dashboard-v020/text-to-dashboard-v020.pptx) · [módulos e comandos em PPTX](apresentacoes/modulos-e-comandos/modulos-e-comandos.pptx) · [conceitos para executivos, animada, em HTML](apresentacoes/conceitos-executivo/conceitos-executivo.html) · [fonte editável](apresentacoes/text-to-dashboard-v020/text-to-dashboard-v020.pptd)
 
 ## Entregáveis principais
 
@@ -17,6 +17,7 @@ Pesquisa, arquitetura e MVP controlado para transformar pedidos em linguagem nat
 - A [especificação de reconstrução](docs/ESPECIFICACAO-RECONSTRUCAO.md) reúne arquitetura, contratos, endpoints, fluxos OAuth/Genie, normalização visual, segurança, configuração, testes, limitações e referências para análise por outra LLM ou reimplementação.
 - A [configuração assistida](docs/CONFIGURACAO-ASSISTIDA.md) oferece um assistente guiado (`npm run setup`) que consulta Apps, Genie e warehouses somente para leitura e recomenda um modo sem bloquear a escolha: Apps, React+BFF ou HTML permanecem disponíveis. Comandos diretos: `setup:apps`, `setup:local`, `setup:html`, `setup:no-cli` e `setup:auto`. Sem Databricks CLI, o assistente recomenda a melhor rota conhecida — Apps/BFF publicado, OAuth local pronto ou HTML — e mantém as alternativas. O modo automático verifica saúde, evita servidor duplicado, aplica fallback explícito e abre o navegador sem criar recursos. O [roteiro do Free Edition](docs/SIMULACAO-FREE-EDITION.md) orienta login, Genie, deploy e primeira consulta. As instruções para agentes estão em `AGENTS.md` e `.github/copilot-instructions.md`.
 - O [guia de entrega e Teams](docs/ENTREGA-E-TEAMS.md) compara React local/externo, Apps, HTML, Genie oficial, Adaptive Card, Teams Tab e iframe. A fase implementada do Teams customizado recebe texto no bot externo e devolve cartão + link autenticado para revisar/gerar; não executa HTML/React na mensagem nem gera dados reais sem a interface.
+- A [apresentação de conceitos](apresentacoes/conceitos-executivo/conceitos-executivo.html) explica os módulos para quem não é técnico: 14 lâminas com fluxos animados, sem código. É um arquivo só, que abre no navegador sem internet; as setas avançam, F abre em tela cheia e N mostra as notas de quem apresenta.
 - O [playbook do usuário](docs/PLAYBOOK-USUARIO.md) explica, sem jargões, como perguntar, escolher um modelo, interpretar KPIs e gráficos, exportar HTML e compartilhar dados com segurança.
 - O [aceite funcional e de governança](docs/ACEITE-FUNCIONAL-GOVERNANCA.md) preserva as evidências das duas rodadas das quatro perguntas reais, os achados AF-01 a AF-06, as validações locais, a validação no Apps da v0.2.0 e a publicação/verificação do laboratório Power BI, além dos testes multiusuário ainda pendentes.
 - O [relatório completo](relatorio-dashboards-html-databricks.md) analisa **205 repositórios públicos** das organizações `databrickslabs` e `databricks-solutions`, compara as alternativas e propõe arquiteturas com front-end separado e governança.
@@ -25,7 +26,7 @@ Pesquisa, arquitetura e MVP controlado para transformar pedidos em linguagem nat
 
 ## Fluxograma do projeto
 
-![Fluxo animado com as jornadas de texto e Power BI, da entrada à validação, atravessadas por identidade, reversibilidade e aceite humano](docs/assets/fluxo-projeto-animado.svg)
+![Fluxo animado com as jornadas de texto e Power BI, da entrada à prova por visual, atravessadas por identidade, reversibilidade e aceite humano](docs/assets/fluxo-projeto-animado.svg)
 
 A visão animada separa as jornadas **texto → dashboard** e **Power BI → migração governada**, destacando os gates humanos e os limites das evidências. Ela respeita a preferência de movimento reduzido do sistema; sem animação, todo o conteúdo continua legível.
 

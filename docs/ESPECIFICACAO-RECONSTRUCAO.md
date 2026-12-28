@@ -175,6 +175,7 @@ A cobertura real continua limitada a um workspace e uma identidade: quatro pergu
 | Aceite real e local | `docs/ACEITE-FUNCIONAL-GOVERNANCA.md` | Evidências das duas rodadas das quatro perguntas Bakehouse, restrições originais, correções locais e nova validação real v0.2.0, além da governança pendente. |
 | Apresentação do projeto | `apresentacoes/text-to-dashboard-v020/` | Fluxo, confiança nos números, kit, prova por visual, evidências, limites e próximo passo; revista em 28/12/2026. |
 | Módulos e comandos | `apresentacoes/modulos-e-comandos/` | Os oito módulos, o que cada um entrega ao outro, os comandos e o resultado esperado de cada um; 19 lâminas de 28/12/2026. |
+| Conceitos para executivos | `apresentacoes/conceitos-executivo/` | Os módulos, os dois caminhos, a regra da prova, as garantias e o próximo passo, sem código; 14 lâminas animadas em um HTML que abre sem internet, de 28/12/2026. |
 | Notas da versão | `CHANGELOG.md` | Mudanças, validações e pendências da v0.2.0 e baseline v0.1.0. |
 | Configuração assistida | `docs/CONFIGURACAO-ASSISTIDA.md`, `app/scripts/setup-databricks.mjs` | Setup local ou Apps via CLI/agentes, login no navegador, Genie e confirmação de recursos. |
 | Simulação Free Edition | `docs/SIMULACAO-FREE-EDITION.md`, `app/databricks.yml` | Deploy no Databricks Apps com autorização de usuário `genie`, sem account console ou OAuth App próprio. |
