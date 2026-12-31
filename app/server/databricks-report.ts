@@ -10,6 +10,15 @@ const code = (items: string[]) => items.map((item) => `<code>${html(item).replac
 export interface ReportContext { engines: Partial<Record<'powerbi' | 'sql' | 'metricView' | 'genie', string>>; generatedAt: string }
 
 /** Página única, sem chamadas externas. Mostra o que foi provado, onde rodou e o que ficou de fora. */
+/** Qual arquivo foi lido e o que ele usa e o modelo não tem. Dois arquivos de datas diferentes têm códigos diferentes. */
+function identity({ id, source, missingFields }: DatabricksPlan): string {
+  if (!source) return ''
+  const count = (test: (item: typeof source.relationships[number]) => boolean) => source.relationships.filter(test).length
+  return `<h2>O que foi lido</h2>
+<p>Relatório <code>${html(source.report)}</code>, modelo <code>${html(source.model)}</code>, plano <code>${html(id)}</code>. Os códigos mudam quando o conteúdo muda. O modelo tem ${source.tables} tabela(s), ${source.measures} medida(s) e ${source.relationships.length} relacionamento(s): ${count((item) => item.active)} ativo(s), ${count((item) => item.bothWays)} nos dois sentidos e ${count((item) => item.manyToMany)} muitos-para-muitos.</p>
+${missingFields.length ? `<p class="bad">O relatório usa ${missingFields.length} campo(s) que este modelo não tem. O relatório e o modelo podem ser de versões diferentes.</p>\n${table(['Campo', 'Página', 'Visual'], missingFields.map((item) => [html(item.field), html(item.page), html(item.title)]))}\n` : ''}`
+}
+
 export function renderDatabricksReport(plan: DatabricksPlan, outcomes: ThreeWayOutcome[], context: ReportContext): string {
   const measures = (status: keyof typeof MEASURES) => plan.measures.filter((item) => item.status === status).length
   const count = (route: 'sql' | 'metricView' | 'genie', status: Verdict) => outcomes.filter((item) => item.routes[route].status === status).length
@@ -35,8 +44,8 @@ td{min-width:88px}td:has(code){min-width:210px}code{font:0.85em/1.5 ui-monospace
 <p>${measures('converted')} medida(s) convertida(s), ${measures('sql-only')} só em SQL e ${measures('not-converted')} não convertida(s). O Power BI é a referência; os outros caminhos são comparados com ele. Gerado em ${html(context.generatedAt)}.</p>
 <h2>Onde cada caminho rodou</h2>
 ${table(['Caminho', 'Onde rodou', 'Iguais', 'Diferentes', 'Não conferidos', 'Não convertidos'], [['Power BI (referência)', context.engines.powerbi ? html(context.engines.powerbi) : 'não executado', '—', '—', '—', '—'], route('sql', 'SQL'), route('metricView', 'Metric view'), route('genie', 'Genie')])}
-<h2>Medidas</h2>
-${table(['Medida', 'Situação', 'Fórmula no Power BI', 'No Databricks', 'De onde vem'], plan.measures.map((item) => [html(item.name), `${badge(MEASURES[item.status])}${item.reason ? `<small>${html(item.reason)}</small>` : ''}`, code([item.expression.replace(/\s+/g, ' ').trim()]), item.sql ? code([item.sql]) : '—', `${code(item.sources)}${item.complete ? '' : '<small>origem incompleta</small>'}`]))}
+${identity(plan)}<h2>Medidas</h2>
+${table(['Medida', 'Situação', 'Fórmula no Power BI', 'No Databricks', 'De onde vem'], plan.measures.map((item) => [html(item.name), `${badge(MEASURES[item.status])}${item.reason ? `<small>${html(item.reason)}</small>` : ''}${item.unproven?.length ? `<small>Ainda sem prova contra um Power BI de verdade: ${html(item.unproven.join('; '))}. Vale só onde a comparação der igual.</small>` : ''}`, code([item.expression.replace(/\s+/g, ' ').trim()]), item.sql ? code([item.sql]) : '—', `${code(item.sources)}${item.complete ? '' : '<small>origem incompleta</small>'}`]))}
 <h2>Tabelas</h2>
 ${table(['Tabela no Power BI', 'Origem', 'Observações'], plan.tables.map((item) => [html(item.table), item.status === 'mapped' ? code(item.objects) : badge(item.status === 'unresolved' ? ['bad', 'Origem não mapeada'] : ['wait', 'Só no Power BI']), html([item.reason, ...item.notes, ...item.where.map((value) => `filtro da origem: ${value}`)].filter(Boolean).join('; ')) || '—']))}
 <h2>Visuais</h2>

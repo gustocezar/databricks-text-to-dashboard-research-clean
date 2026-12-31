@@ -54,8 +54,17 @@ Cada visual vira uma consulta. O Total de uma tabela e os totais, subtotais e n�
 ## Situação de cada medida
 
 - **Convertida:** entra na metric view.
-- **Só em SQL:** o resultado é igual em uma consulta pronta, mas mudaria em uma metric view, onde a pessoa filtra à vontade. Entram aqui acumulado no ano, trimestre ou mês, ano anterior, % do total e posição com `RANKX`. Outro exemplo: `CALCULATE([Receita], Vendas[Porte] = "Grande")` troca o filtro da tela, e na metric view os dois filtros se somariam.
-- **Não convertida:** as outras formas de inteligência de tempo (`DATEADD`, ano fiscal), `ALLSELECTED`, `ALLEXCEPT`, `USERELATIONSHIP`, relacionamento nos dois sentidos e qualquer função ou etapa do Power Query fora da lista. O motivo aparece no relatório.
+- **Só em SQL:** o resultado é igual em uma consulta pronta, mas mudaria em uma metric view, onde a pessoa filtra à vontade. Entram aqui acumulado no ano, trimestre ou mês, ano anterior (`SAMEPERIODLASTYEAR` ou `DATEADD(..., -1, YEAR)`), % do total, posição com `RANKX`, `ISINSCOPE`, `USERELATIONSHIP` e divisão com `/`. Outro exemplo: `CALCULATE([Receita], Vendas[Porte] = "Grande")` troca o filtro da tela, e na metric view os dois filtros se somariam.
+- **Não convertida:** as outras formas de inteligência de tempo (`DATEADD` com outro intervalo, ano fiscal), `ALLSELECTED`, `ALLEXCEPT`, `SELECTEDVALUE`, `TREATAS` entre tabelas, `FORMAT` e qualquer função ou etapa do Power Query fora da lista. O motivo aparece no relatório.
+
+### Traduções ainda sem prova
+
+`SWITCH`, `ISINSCOPE`, `TREATAS` com valores escritos, variável que guarda uma tabela, `USERELATIONSHIP`, divisão com `/` e modelos com relacionamento muitos-para-muitos ou nos dois sentidos perto da medida foram traduzidos pela documentação. Foram conferidos em Spark local com dados fictícios e valores calculados à parte, mas **não contra um Power BI de verdade**. O relatório marca cada medida que usa uma dessas formas: aceite só onde a comparação der igual.
+
+- **`ISINSCOPE`** é resolvido em cada consulta, pelo nível que ela mostra.
+- **`USERELATIONSHIP`** lê uma visão própria, ligada pelo outro relacionamento (`base_vendas__por_data_entrega`, por exemplo). Se houver regra de acesso em uma tabela que muda de ligação, a visão é recusada.
+- **Divisão com `/`** para com erro quando o divisor é zero, porque o Power BI mostraria infinito.
+- **Relacionamento muitos-para-muitos ou nos dois sentidos** só bloqueia a consulta que passa por ele, ou o modelo em que ele cria um segundo caminho até a tabela de fatos.
 
 ### Medidas que mudam os filtros da tela
 
@@ -66,6 +75,18 @@ Cada visual vira uma consulta. O Total de uma tabela e os totais, subtotais e n�
 ### Arredondamento
 
 No Power BI, decimal fixo (moeda) dividido por inteiro ou por número aproximado continua fixo, com quatro casas. O SQL repete esse arredondamento. Conta que mistura decimal fixo e aproximado, e média de decimal fixo, não são convertidas.
+
+### Calendário e colunas do Power Query
+
+`Table.AddColumn` é traduzida quando usa ano, mês, dia, trimestre, início do mês, texto com zeros à esquerda, `if`, comparações, soma, subtração e multiplicação de inteiros e junção de textos. Nome de mês e outras formas que dependem do idioma são recusadas. Filtro ou coluna com a data de hoje é aceito com um aviso: o Power BI guarda o dia da última atualização, e o Databricks usa o dia da consulta. Calendário criado do zero com `List.Dates` continua sem tradução: use uma tabela de calendário no Databricks.
+
+## Qual arquivo foi lido
+
+O plano e o relatório mostram um código do relatório, um do modelo e um do plano, calculados pelo conteúdo. Eles mudam quando o conteúdo muda, e não com o nome ou a data do arquivo. `powerbi:comparar` recusa resultados gerados com outro plano.
+
+Se o relatório usa campos que o modelo não tem, eles aparecem em uma lista, com a página e o visual. Costuma ser relatório e modelo de versões diferentes. Nada é trocado por um nome parecido.
+
+## Bloqueios
 
 Uma origem com etapa não traduzida bloqueia todas as medidas que dependem dela. Uma regra de acesso não traduzida bloqueia a visão inteira, para não expor linhas. O mesmo vale quando um papel não pôde ser lido por inteiro: o motivo mostra o arquivo.
 

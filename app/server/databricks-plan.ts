@@ -5,7 +5,7 @@ import { DaxSyntaxError } from './dax-expression'
 import { DatabricksConverter, NotConverted, slug, type ConvertedMeasure, type DatabricksTarget } from './databricks-sql'
 import type { DatabricksTableSource } from './databricks-lineage'
 import { daxColumn } from './powerbi-filters'
-import type { PowerBICheckPlan } from './powerbi-homologation'
+import { identifySource, type MissingField, type PowerBICheckPlan, type SourceIdentity } from './powerbi-homologation'
 
 export interface DatabricksCheck {
   id: string
@@ -35,6 +35,11 @@ export interface DatabricksPlan {
   tables: DatabricksTableSource[]
   visuals: { id: string; title: string; fields: string[]; sources: string[]; complete: boolean; reason?: string }[]
   unavailableColumns: { column: string; reason: string }[]
+  /** Muda quando muda o relatório, o modelo ou uma consulta. Resultado guardado com outro código não serve para este plano. */
+  id: string
+  source: SourceIdentity
+  /** Campos que o relatório usa e o modelo lido não tem. Costuma ser relatório e modelo de versões diferentes. */
+  missingFields: MissingField[]
   baseViews: { base: string; name: string; sql?: string; reason?: string }[]
   metricViews: { base: string; name: string; sql: string; openSparkSql: string }[]
   integrity: { id: string; title: string; sql: string }[]
@@ -54,9 +59,9 @@ export function planDatabricks(spec: PowerBIReportSpec, visuals: PowerBICheckPla
   const converter = new DatabricksConverter(spec.model, target)
   const { lineage, measures } = converter
   const bases = converter.bases()
-  const baseViews = bases.map((base): DatabricksPlan['baseViews'][number] => {
-    const view = { base, name: converter.baseName(base) }
-    try { return { ...view, sql: converter.baseView(base) } } catch (error) { return { ...view, reason: refused(error) } }
+  const baseViews = [...bases.map((base) => ({ base, via: undefined })), ...converter.alternatives()].map(({ base, via }): DatabricksPlan['baseViews'][number] => {
+    const view = { base, name: converter.viewName(base, via) }
+    try { return { ...view, sql: converter.baseView(base, via) } } catch (error) { return { ...view, reason: refused(error) } }
   })
   const blocked = baseViews.find((view) => view.reason)
   const convert = (dax: string): Pick<DatabricksCheck, 'sql' | 'metricView' | 'reason' | 'metricViewReason'> => {
@@ -97,8 +102,9 @@ export function planDatabricks(spec: PowerBIReportSpec, visuals: PowerBICheckPla
     for (const measure of usable.filter((item) => !accepted.includes(item))) checks.push({ ...base, id: `${id}/${measure.id}`, title: `${measure.name} ${where}`, dax: query([measure]), values: [{ name: measure.name, id: measure.id }], ...convert(query([measure])) })
   }
 
+  const source = visuals.source ?? identifySource({ spec, parts: [] })
   return {
-    kind: 'PowerBIDatabricksPlan', version: 1, report: spec.title, target,
+    kind: 'PowerBIDatabricksPlan', version: 1, id: sha256(JSON.stringify([source.report, source.model, checks.map((check) => [check.id, check.dax])])).slice(0, 16), report: spec.title, source, missingFields: visuals.missing ?? [], target,
     measures: measures.map((measure) => { const { sources, complete } = lineage.field(measure.table, measure.name); return { ...measure, sources, complete } }),
     tables: lineage.tables,
     visuals: [
@@ -118,7 +124,8 @@ export function planDatabricks(spec: PowerBIReportSpec, visuals: PowerBICheckPla
 export type Cell = string | number | boolean | null
 export interface TableResult { id: string; columns?: string[] | number; rows: Cell[][]; error?: string; truncated?: boolean; sql?: string }
 export type Verdict = 'passed' | 'divergent' | 'pending' | 'not-converted'
-export interface SourceRun { engine: string; results: TableResult[] }
+/** `plan`: código do plano que gerou as consultas, quando quem executou o informa. */
+export interface SourceRun { engine: string; results: TableResult[]; plan?: string }
 export interface ThreeWayOutcome { id: string; title: string; reference: { rows: number; error?: string } | null; routes: Record<'sql' | 'metricView' | 'genie', { status: Verdict; reason?: string }> }
 
 const sha256 = (value: string) => createHash('sha256').update(value).digest('hex')
@@ -140,6 +147,7 @@ function align(check: DatabricksCheck, result: TableResult): Cell[][] | null {
 }
 
 export function compareWithPowerBI(plan: DatabricksPlan, runs: { powerbi?: SourceRun; sql?: SourceRun; metricView?: SourceRun; genie?: SourceRun }): ThreeWayOutcome[] {
+  for (const [route, run] of Object.entries(runs)) if (run?.plan && plan.id && run.plan !== plan.id) throw new DatabricksPlanError(`Os resultados de ${route} foram gerados com outro plano (${run.plan}), e este é o ${plan.id}. O relatório, o modelo ou as consultas mudaram: rode as consultas de novo.`)
   return plan.checks.map((check) => {
     const reference = runs.powerbi?.results.find((item) => item.id === check.id)
     const compare = (route: 'sql' | 'metricView' | 'genie'): { status: Verdict; reason?: string } => {

@@ -627,6 +627,11 @@ Comece com **um relatório só**. As consultas ligam o SQL warehouse escolhido, 
 - **Diferente:** algo não bateu. O motivo aparece ao lado.
 - **Não conferido:** faltou permissão, houve limite ou a resposta veio incompleta. Não trate como igual.
 
+- **Sem prova contra um Power BI de verdade:** a medida usa uma forma traduzida pela documentação. Vale só onde a comparação der igual.
+- **Campos que o modelo não tem:** o relatório e o modelo podem ser de versões diferentes. Confira os arquivos antes de olhar os números.
+
+Se o kit parar no meio, rode de novo e deixe marcado **Continuar de onde a última execução parou**.
+
 Um relatório importado mostra os dados da última atualização. Rode o kit logo depois de atualizar, para não comparar dias diferentes.
 
 O HTML e o projeto React levam os números dentro deles. Valem os cuidados da seção 9: não os envie para o Git nem para quem não pode ver os dados. O passo a passo completo está em `kit-databricks/LEIA-ME.md`.

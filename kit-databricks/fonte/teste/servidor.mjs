@@ -22,7 +22,7 @@ const PUBLICADOS = { original: ['aaaaaaaa-0000-4000-8000-000000000001', 'Loja'],
 const publicado = (papel) => { const [id, name] = PUBLICADOS[papel]; return { id, name, datasetId: papel === 'outro' ? OP : MODELO, datasetWorkspaceId: AREA, reportType: 'PowerBIReport', embedUrl: `http://127.0.0.1:${porta}/reportEmbed?papel=${papel}` } }
 const base64 = (t) => Buffer.from(t).toString('base64')
 const OP = '11111111-1111-4111-8111-111111111111', AREA = '22222222-2222-4222-8222-222222222222', MODELO = '33333333-3333-4333-8333-333333333333', chamadas = []
-let executou = 0, formato, desafio, visoes = !['criar', 'sem-visoes'].includes(falha), n = 0
+let lidas = 0, executou = 0, formato, desafio, visoes = !['criar', 'sem-visoes'].includes(falha), n = 0
 const comandos = new Map(), conversas = new Map()
 
 async function sql(texto) {
@@ -105,7 +105,14 @@ const rotas = [
     if (q.get('grant_type') === 'refresh_token') return falha === 'renovar' && q.get('refresh_token') === `ficticio-renovar-${renovado}` ? [200, { access_token: `ficticio-dbx-${++renovado}`, refresh_token: `ficticio-renovar-${renovado}`, expires_in: 3600 }] : [400, { error: 'invalid_grant' }]
     return createHash('sha256').update(q.get('code_verifier')).digest('base64url') === desafio && q.get('scope') === 'all-apis offline_access' ? [200, { access_token: 'ficticio-dbx', refresh_token: 'ficticio-renovar-0', expires_in: 3600 }] : [400, { error: 'invalid_grant' }]
   }],
-  [/^POST \/api\/2\.0\/sql\/statements$/, async (_m, corpo) => [200, await executar(corpo.statement)]],
+  // "retomar": o acesso é recusado uma vez, no meio das consultas de SQL. "uma-recusa": só uma consulta é recusada.
+  [/^POST \/api\/2\.0\/sql\/statements$/, async (_m, corpo) => {
+    if (/`vendas_valor`/.test(corpo.statement) && ++lidas === 30) {
+      if (falha === 'retomar') return [403, { error_code: 'PERMISSION_DENIED', message: 'acesso suspenso' }]
+      if (falha === 'uma-recusa') return [400, { error_code: 'INVALID_PARAMETER_VALUE', message: 'consulta recusada' }]
+    }
+    return [200, await executar(corpo.statement)]
+  }],
   [/^GET \/api\/2\.0\/sql\/statements\/([\w-]+)$/, (m) => [200, comandos.get(m[1])]],
   [/^GET \/api\/2\.0\/sql\/statements\/([\w-]+)\/result\/chunks\/(\d+)$/, (m) => [200, comandos.get(`${m[1]}/${m[2]}`)]],
   ...(falha === 'sem-listas' ? [[/^GET \/api\/2\.\d\/(?:sql\/warehouses|unity-catalog|genie\/spaces\?|preview\/scim)/, () => [403, { error_code: 'PERMISSION_DENIED', message: 'sem acesso' }]]] : []),

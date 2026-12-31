@@ -36,6 +36,8 @@ Se o kit avisar que o computador só aceita scripts assinados, nada foi executad
 - **Custo:** as consultas ligam o SQL warehouse escolhido.
 - **Gravar no Databricks:** criar visões ou um espaço da Genie só acontece se você marcar, e a escolha vale só para aquela execução. O kit nunca troca uma visão que já existe.
 - **Sem catálogo e esquema**, só o SQL é comparado.
+- **Se parar no meio:** o que já foi lido fica guardado a cada 30 segundos. Rode de novo e deixe marcado **Continuar de onde a última execução parou**. Só vale com o mesmo relatório, o mesmo modelo e a mesma atualização dos dados; o resultado avisa que parte veio da execução anterior. As perguntas à Genie são feitas de novo.
+- **Consulta com problema:** uma consulta recusada fica como não conferida, e as outras seguem. Depois de três recusas seguidas, ou se o acesso for negado, o kit para. Consulta com mais de 10 minutos é cancelada no Databricks.
 
 ## Comparar original, réplica e HTML
 1. Na primeira vez, o kit cria `replica-power-bi.zip` e compara a versão em HTML com o original.
@@ -68,7 +70,8 @@ A Microsoft só entrega a definição a quem tem leitura **e gravação** no mod
 - `prova-por-visual.html`: um resultado só por visual, quando a conversão e a comparação da tela rodam juntas. O visual é aprovado quando o Databricks é igual ao Power BI, o HTML é igual ao original e as duas comparações viram os mesmos números do Power BI. O Total da tabela e, na matriz, os totais, os subtotais e os níveis que se abrem também precisam bater. O HTML lê o Power BI, não o Databricks. Visuais só de texto ficam em `comparacao-visual.html`.
 - `relatorio.html`: medidas, linhagem até a coluna de origem e a comparação de cada visual.
 - `mapa-de-tabelas.html`: todas as tabelas do Power BI, os relacionamentos e quais vêm do Unity Catalog, em parte ou não. Quando você entra no Databricks, o kit também confere se cada tabela existe lá, quais ligações são chave declarada e o que alimenta cada uma. Sai mesmo se nenhuma medida converter.
-- `nao-converte.md`: o que não converte, com o motivo.
+- `nao-converte.md`: o que não converte, com o motivo, e os campos do relatório que o modelo não tem.
+- `parcial.json`: o que já foi lido, para continuar depois de uma parada. **Leva os números dentro dele** e se esvazia quando a execução termina.
 - `1` a `5`, em `.sql`: visões, metric views, verificações, linhagem no Unity Catalog e consultas.
 - `genie-espaco.json` e `genie-selo.json`: a Genie, só com perguntas que já bateram, e o selo para o aplicativo.
 
@@ -87,6 +90,8 @@ O Power BI é a referência. O SQL roda direto nas tabelas de origem, sem criar 
 O caminho completo, com todas as telas, roda com um relatório fictício e serviços simulados. Na comparação da tela, nove erros plantados de propósito são achados no visual certo: valor, cor, tabela, formato, posição, filtro, exportação, consulta e réplica. Nesse teste o "original" é desenhado pelo próprio kit, então ele prova que o kit acha diferenças, e não que o HTML fica igual ao Power BI.
 
 O projeto React foi compilado e mostra, em todas as páginas do relatório fictício, o mesmo texto, a mesma estrutura e as mesmas posições e cores que o HTML.
+
+A continuação depois de uma parada também foi testada assim: a segunda execução não repete nenhuma consulta ao Power BI. O cancelamento de consulta demorada não foi testado.
 
 Ainda falta rodar com Power BI, Fabric, Databricks e Genie de verdade e com o script assinado por uma empresa.
 

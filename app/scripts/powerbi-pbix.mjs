@@ -250,6 +250,7 @@ const commands = {
     await write('4-linhagem-no-unity-catalog.sql', sql(plan.catalogChecks))
     await write('5-consultas-de-conferencia.sql', sql(plan.checks.map((check) => `-- ${check.title}\n${check.sql ?? `-- não convertida: ${check.reason}`}`)))
     await write('relatorio.html', renderDatabricksReport(plan, compareWithPowerBI(plan, {}), { engines: {}, generatedAt: new Date().toLocaleString('pt-BR') }))
+    if (plan.missingFields.length) console.log(`Atenção: o relatório usa ${plan.missingFields.length} campo(s) que o modelo lido não tem. O relatório e o modelo podem ser de versões diferentes:\n${plan.missingFields.map((item) => `  ${item.field} (página ${item.page}, visual ${item.title})`).join('\n')}`)
     const count = (status) => plan.measures.filter((measure) => measure.status === status).length
     console.log(`Arquivos em ${folder}\n${count('converted')} medida(s) convertida(s), ${count('sql-only')} só em SQL, ${count('not-converted')} não convertida(s).`)
     for (const measure of plan.measures.filter((item) => item.reason)) console.log(`  ${measure.name}: ${measure.reason}`)
@@ -263,7 +264,7 @@ const commands = {
     if (existsSync(output)) throw new UsageError(`${output} já existe. Escolha outro nome.`)
     const model = chooseModel(await desktop('list'), basename(options.original).replace(/\.\w+$/, ''), options['porta-original'], 'original')
     const results = await desktop('query', { port: model.port, checks: plan.checks, adomd: options.adomd })
-    await writeFile(output, `${JSON.stringify({ engine: 'Power BI Desktop', results })}\n`, 'utf8')
+    await writeFile(output, `${JSON.stringify({ engine: 'Power BI Desktop', plan: plan.id, results })}\n`, 'utf8')
     console.log(`${results.length} consulta(s), ${results.filter((item) => item.error).length} com erro: ${output}`)
   },
 

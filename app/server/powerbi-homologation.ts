@@ -36,7 +36,13 @@ export interface PowerBICheck {
 export interface PowerBICheckPlan {
   checks: PowerBICheck[]
   pending: { id: string; title: string; reason: string }[]
+  source?: SourceIdentity
+  missing?: MissingField[]
 }
+
+/** Qual relatório e qual modelo foram lidos. Os códigos vêm do conteúdo: mudam com ele, e não com a data ou o nome do arquivo. */
+export interface SourceIdentity { report: string; model: string; tables: number; measures: number; relationships: { from: string; to: string; active: boolean; bothWays: boolean; manyToMany: boolean }[] }
+export interface MissingField { page: string; visual: string; title: string; field: string }
 
 export interface PowerBIQueryResult { id: string; columns: number; rows: (string | number | boolean | null)[][]; error?: string; truncated?: boolean }
 
@@ -134,7 +140,7 @@ function totalLevels(visual: RawVisual, main: string[], query: (columns: string[
 
 /** Uma consulta DAX por visual, com os mesmos campos e os mesmos filtros que o relatório original aplica ao abrir. */
 export function planPowerBIChecks({ spec, parts }: PowerBISource): PowerBICheckPlan {
-  const plan: PowerBICheckPlan = { checks: [], pending: [] }
+  const plan: PowerBICheckPlan = { checks: [], pending: [], source: identifySource({ spec, parts }), missing: findMissingFields({ spec, parts }) }
   const { visuals, ignored } = readRaw(parts)
   const titles = new Map<string, string>(spec.report.pages.flatMap((page) => page.visuals.map((visual) => [`${page.id}/${visual.id}`, `${page.name} › ${visual.title || visual.type}`] as const)))
   const order = new Map(spec.report.pages.map((page) => [page.id, page.ordinal]))
@@ -167,6 +173,32 @@ export function planPowerBIChecks({ spec, parts }: PowerBISource): PowerBICheckP
     })
   }
   return plan
+}
+
+export function identifySource({ spec, parts }: PowerBISource): SourceIdentity {
+  const { tables, relationships, roles } = spec.model
+  const pages = parts.map((part) => [part.path.replace(/^.*?(?=definition\/|Report\/|report\.json$)/i, ''), createHash('sha256').update(part.bytes).digest('hex')] as const).sort(([a], [b]) => a.localeCompare(b, 'en'))
+  return {
+    report: sha256(pages).slice(0, 16), model: sha256({ tables, relationships, roles }).slice(0, 16), tables: tables.length, measures: tables.reduce((total, table) => total + table.measures.length, 0),
+    relationships: relationships.map((item) => ({ from: `${item.fromTable}[${item.fromColumn}]`, to: `${item.toTable}[${item.toColumn}]`, active: item.isActive, bothWays: /both|automatic/i.test(item.crossFilteringBehavior), manyToMany: /many/i.test(item.toCardinality || 'one') && /many/i.test(item.fromCardinality || 'many') })),
+  }
+}
+
+/** Compara cada campo do relatório, inclusive o das segmentações, com o modelo lido. Nada é trocado por um nome parecido. */
+export function findMissingFields({ spec, parts }: PowerBISource): MissingField[] {
+  if (!spec.model.tables.length) return []
+  const known = new Set(spec.model.tables.flatMap((table) => [...table.columns, ...table.measures].map((item) => `${table.name}[${item.name}]`.toLowerCase())))
+  const measures = new Set(spec.model.tables.flatMap((table) => table.measures.map((item) => item.name.toLowerCase())))
+  const pages = new Map(spec.report.pages.map((page) => [page.id, page])), found = new Map<string, MissingField>()
+  for (const visual of readRaw(parts).visuals) for (const { value } of visual.fields) {
+    if (JSON.stringify(value ?? null).includes('"Schema":"extension"')) continue
+    const field = fieldReference(value, visual.sources)
+    // O Power BI acha a medida pelo nome, mesmo que ela tenha mudado de tabela.
+    if (!field?.table || field.kind === 'hierarchy' || known.has(`${field.table}[${field.name}]`.toLowerCase()) || (field.kind === 'measure' && measures.has(field.name.toLowerCase()))) continue
+    const page = pages.get(visual.page), name = `${field.table}[${field.name}]`
+    found.set(`${visual.page}/${visual.id}/${name}`, { page: page?.name ?? visual.page, visual: visual.id, title: page?.visuals.find((item) => item.id === visual.id)?.title || visual.type, field: name })
+  }
+  return [...found.values()]
 }
 
 export interface PowerBICheckOutcome {

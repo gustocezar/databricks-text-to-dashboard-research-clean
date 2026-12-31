@@ -1468,7 +1468,9 @@ O Power BI é a referência. Regras que uma reconstrução precisa manter:
 1. O que não tem tradução comprovada sai como **não convertido**, com o motivo. Nunca sai um número aproximado.
 2. Etapa do Power Query não traduzida bloqueia as medidas que dependem dela. Regra de acesso não lida por inteiro bloqueia a visão.
 3. Falta de permissão, limite, erro e resposta cortada viram **não conferido**, nunca igual.
-4. O SQL gerado não executa sozinho: o app só grava arquivos, e o kit só cria visões se a pessoa marcar, sem trocar as que já existem.
+4. Tradução feita só pela documentação sai marcada (`unproven`) e vale apenas onde a comparação der igual.
+5. Resultado de outro plano não entra na comparação. O código do plano vem do conteúdo do relatório, do modelo e das consultas.
+6. O SQL gerado não executa sozinho: o app só grava arquivos, e o kit só cria visões se a pessoa marcar, sem trocar as que já existem.
 
 ### 28.2 Comandos
 
@@ -1493,6 +1495,7 @@ O Power BI é a referência. Regras que uma reconstrução precisa manter:
 | `powerbi-connection.ts` | Reconhecer o modelo publicado e o rótulo de confidencialidade |
 | `dax-expression.ts` | Leitor das fórmulas DAX |
 | `databricks-lineage.ts` | Ligar tabelas e colunas do modelo à origem física, passando pelo Power Query |
+| `power-query-expression.ts` | Traduzir o cálculo de uma coluna do Power Query |
 | `databricks-sql.ts` | `DatabricksConverter`: visões base, medidas, regras de acesso e consultas |
 | `databricks-plan.ts` | `planDatabricks()` monta o plano; `compareWithPowerBI()` dá o parecer de cada consulta |
 | `databricks-proof.ts` | `proveVisuals()` junta as duas partes da prova |
@@ -1517,6 +1520,7 @@ Roda em Windows PowerShell 5.1 com Microsoft Edge, sem Node nem administrador.
 - **Integridade:** o script guarda o SHA-256 de `INTEGRIDADE.json`, que lista o de cada arquivo da página. Uma assinatura protege o conjunto. O CI recusa um kit que não corresponde às fontes.
 - **Leitura por padrão:** no Power BI só passam consultas `DEFINE` ou `EVALUATE`; no Databricks, um `SELECT` por vez. Ao criar visões, o script também confere o corpo de cada comando.
 - **Sigilo:** acesso e renovação ficam na memória. `entrada`, `resultados` e `escolhas.json` ficam fora do Git.
+- **Continuar depois de uma parada:** `parcial.json` guarda o que já foi lido. A próxima execução só o aproveita com o mesmo plano, modelo, atualização dos dados, endereço e texto SQL. Erros e faltas são refeitos.
 - **HTML e projeto React:** saem do mesmo código e dos mesmos números, lidos do Power BI. Mostram os filtros salvos no relatório; outras combinações não foram gravadas.
 
 Um visual é **aprovado** em `prova-por-visual.html` quando o SQL no Databricks é igual ao Power BI, o HTML é igual ao original e as duas comparações leram os mesmos números do Power BI. Totais e níveis passam pela mesma regra. Aceitar a prova em duas partes, em vez de um HTML ligado ao Databricks, foi decisão do proprietário em 26/12/2026.
@@ -1541,7 +1545,7 @@ Um visual é **aprovado** em `prova-por-visual.html` quando o SQL no Databricks 
 | Prova | Resultado |
 |---|---|
 | Suíte do app, 28/12/2026 | 314 testes: 313 aprovados e 1 que só roda no Windows |
-| Kit com serviços simulados, no Linux | 38 de 38 situações, com erros plantados que precisam ser achados |
+| Kit com serviços simulados, no Linux | 40 de 40 situações, com erros plantados que precisam ser achados |
 | Power BI Desktop 2.161.851.0, 24/12/2026 | Réplica fictícia com os 11 visuais iguais |
 | Databricks Free Edition, 26/12/2026 | 68 de 68 consultas SQL e 22 de 22 da metric view iguais ao Power BI |
 | Genie real, 26/12/2026 | 24 de 24 respostas certas depois do ajuste da instrução |
