@@ -1,4 +1,4 @@
-import type { PowerBIFilter, PowerBIFilterScope } from '../shared/powerbi'
+import type { PowerBIAggregateFilter, PowerBIFilter, PowerBIFilterScope } from '../shared/powerbi'
 import { asArray, asRecord, parseEmbeddedJson, text } from './powerbi-ast'
 
 type Node = Record<string, unknown>
@@ -9,6 +9,8 @@ const readable = (table: string, name: string) => `${table}[${name}]`
 const daxText = (value: string) => `"${value.replaceAll('"', '""')}"`
 
 const COMPARISONS = ['=', '>', '>=', '<', '<=']
+/** Função DAX de cada agregação que o visual aplica sozinho, na ordem em que o relatório as numera. */
+export const AGGREGATE = ['SUM', 'AVERAGE', 'DISTINCTCOUNT', 'MIN', 'MAX', 'COUNTA', 'MEDIAN', 'STDEV.P', 'VAR.P']
 const AGGREGATIONS = ['Soma', 'Média', 'Contagem distinta', 'Mínimo', 'Máximo', 'Contagem', 'Mediana']
 
 /** Tabela e campo de uma expressão de coluna ou medida, com o alias da consulta já resolvido. */
@@ -137,6 +139,65 @@ function condition(value: unknown, sources: Map<string, string>, columns: Map<st
   throw new Untranslated('usa uma condição não suportada (por exemplo, data relativa ou N maiores)')
 }
 
+/** Medida, ou coluna agregada pelo próprio visual. */
+function aggregated(expression: unknown, sources: Map<string, string>): { dax: string; label: string } {
+  const field = fieldReference(expression, sources)
+  if (field?.kind === 'measure') return { dax: daxColumn(field.table, field.name), label: readable(field.table, field.name) }
+  const name = field?.kind === 'aggregation' ? AGGREGATE[field.aggregation ?? -1] : undefined
+  if (!field || !name) throw new Untranslated('combina o resultado de uma medida com outra condição')
+  return { dax: `${name}(${daxColumn(field.table, field.name)})`, label: `${AGGREGATIONS[field.aggregation ?? -1] || name} de ${readable(field.table, field.name)}` }
+}
+
+/** N maiores ou menores: o relatório guarda uma subconsulta que ordena os itens por uma medida. */
+function topItems(definition: Node): { after: PowerBIAggregateFilter; label: string; fields: string[] } {
+  const from = asArray(definition.From).map(asRecord), where = asArray(definition.Where).map(asRecord)
+  const inside = asRecord(asRecord(where[0]?.Condition).In)
+  const source = from.find((item) => item.Expression), query = asRecord(asRecord(asRecord(source?.Expression).Subquery).Query)
+  const wanted = text(asRecord(asRecord(inside.Table).SourceRef).Source)
+  const strange = () => new Untranslated('usa uma subconsulta que não é a dos N maiores')
+  if (where.length !== 1 || asArray(where[0]!.Target).length || !source || from.filter((item) => item.Expression).length !== 1 || wanted !== text(source.Name) || asArray(query.Where).length) throw strange()
+  const expressions = asArray(inside.Expressions), selected = asArray(query.Select), order = asArray(query.OrderBy).map(asRecord)
+  if (expressions.length !== 1 || selected.length !== 1 || order.length !== 1 || !Number.isInteger(query.Top) || Number(query.Top) < 1 || ![1, 2].includes(Number(order[0]!.Direction))) throw strange()
+  const inner = querySources(query.From)
+  const column = fieldReference(expressions[0], querySources(definition.From)), listed = fieldReference(selected[0], inner)
+  if (column?.kind !== 'column' || listed?.kind !== 'column' || column.table !== listed.table || column.name !== listed.name) throw strange()
+  const by = aggregated(order[0]!.Expression, inner), direction = order[0]!.Direction === 1 ? 'ASC' : 'DESC', name = readable(column.table, column.name)
+  return { after: { kind: 'top', count: Number(query.Top), direction, column: daxColumn(column.table, column.name), by: by.dax }, label: `${name}: os ${Number(query.Top)} ${direction === 'ASC' ? 'menores' : 'maiores'} por ${by.label}`, fields: [name] }
+}
+
+/** Condição sobre medidas. `blank` diz se ela aceitaria um resultado vazio, caso em que o Power BI mostraria itens sem registro. */
+function measureCondition(value: unknown, sources: Map<string, string>, values: string[]): { dax: string; label: string; blank: boolean } {
+  const node = asRecord(value)
+  for (const [kind, operator, word] of [['And', '&&', 'e'], ['Or', '||', 'ou']] as const) {
+    if (!node[kind]) continue
+    const [left, right] = ['Left', 'Right'].map((side) => measureCondition(asRecord(node[kind])[side], sources, values)) as [ReturnType<typeof measureCondition>, ReturnType<typeof measureCondition>]
+    return { dax: `(${left.dax} ${operator} ${right.dax})`, label: `${left.label} ${word} ${right.label}`, blank: kind === 'And' ? left.blank && right.blank : left.blank || right.blank }
+  }
+  if (node.Not) {
+    const inner = measureCondition(asRecord(node.Not).Expression, sources, values)
+    return { dax: `NOT (${inner.dax})`, label: `não (${inner.label})`, blank: !inner.blank }
+  }
+  const comparison = asRecord(node.Comparison), operator = COMPARISONS[Number(comparison.ComparisonKind)]
+  if (!node.Comparison || !operator) throw new Untranslated('filtra pelo resultado de uma medida com uma condição não suportada')
+  const measure = aggregated(comparison.Left, sources), right = literal(comparison.Right)
+  if (!values.includes(measure.dax)) values.push(measure.dax)
+  const name = `[f${values.indexOf(measure.dax) + 1}]`
+  if (right.dax === 'BLANK()' && operator === '=') return { dax: `ISBLANK(${name})`, label: `${measure.label} é (vazio)`, blank: true }
+  if (!/^-?\d+(?:\.\d+)?$/.test(right.dax)) throw new Untranslated('compara o resultado de uma medida com algo que não é um número simples')
+  const limit = Number(right.dax)
+  return { dax: `${name} ${operator} ${right.dax}`, label: `${measure.label} ${operator} ${right.label}`, blank: { '=': limit === 0, '>': limit < 0, '>=': limit <= 0, '<': limit > 0, '<=': limit >= 0 }[operator]! }
+}
+
+function byResult(definition: Node): { after: PowerBIAggregateFilter; label: string } {
+  const sources = querySources(definition.From), values: string[] = []
+  const parts = asArray(definition.Where).map((item) => {
+    if (asArray(asRecord(item).Target).length) throw new Untranslated('usa um alvo específico')
+    return measureCondition(asRecord(item).Condition, sources, values)
+  })
+  if (parts.every((part) => part.blank)) throw new Untranslated('filtra pelo resultado de uma medida e aceita resultado vazio, o que mostraria também itens sem registro')
+  return { after: { kind: 'measure', values, condition: parts.map((part) => part.dax).join(' && ') }, label: parts.map((part) => part.label).join(' e ') }
+}
+
 function translate(filter: unknown): { dax: string[]; label: string; fields: string[] } {
   const definition = asRecord(filter)
   if (asArray(definition.From).some((item) => asRecord(item).Expression)) throw new Untranslated('usa uma subconsulta, como os N maiores')
@@ -167,6 +228,14 @@ export function readFilter(value: unknown, scope: PowerBIFilterScope, location: 
   if (!asArray(definition.Where).length) return null
   const field = describeField(container, definition)
   try {
+    const kind = fieldReference(container.field || container.expression, querySources(definition.From))?.kind
+    const top = asArray(definition.From).some((item) => asRecord(item).Expression)
+    if (top || kind === 'measure' || kind === 'aggregation') {
+      // O Power BI só oferece esses dois filtros no próprio visual; em outro lugar, o arquivo foi escrito de um jeito que não conhecemos.
+      if (scope !== 'visual') throw new Untranslated(top ? 'usa os N maiores fora do próprio visual' : 'filtra pelo resultado de uma medida fora do próprio visual')
+      const { after, label } = top ? topItems(definition) : byResult(definition)
+      return { scope, ...location, field, description: label, dax: [], translated: true, after }
+    }
     const { dax, label, fields } = translate(definition)
     return { scope, ...location, field: container.field || container.expression ? field : fields.join(' e '), description: label, dax, translated: true }
   } catch (error) {

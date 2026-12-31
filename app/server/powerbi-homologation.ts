@@ -4,7 +4,7 @@ import type { PowerBIFilter, PowerBIReportSpec } from '../shared/powerbi'
 import { reconcileIndependentTable, type IndependentTableReconciliation } from '../shared/independent-reconciliation'
 import { asArray, asRecord, parseEmbeddedJson, parsePowerBIJson, text } from './powerbi-ast'
 import { analyzePowerBIArchive } from './powerbi'
-import { daxColumn, fieldReference, querySources } from './powerbi-filters'
+import { AGGREGATE, daxColumn, fieldReference, querySources } from './powerbi-filters'
 import { mapPowerBIVisualKind } from './powerbi-report'
 
 type Json = Record<string, unknown>
@@ -52,7 +52,6 @@ interface RawField { role: string; value: unknown }
 interface RawVisual { page: string; id: string; type: string; fields: RawField[]; sources: Map<string, string>; totals?: { rows: unknown[]; columns: unknown[] } }
 
 const sha256 = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex')
-const AGGREGATE = ['SUM', 'AVERAGE', 'DISTINCTCOUNT', 'MIN', 'MAX', 'COUNTA', 'MEDIAN', 'STDEV.P', 'VAR.P']
 
 /** Num eixo com vários níveis, só os níveis ativos aparecem antes de o usuário detalhar. */
 function visibleLevels<T extends { active: boolean }>(items: T[]) {
@@ -120,7 +119,18 @@ function contextFor(filters: PowerBIFilter[], visual: { page: string; id: string
       || (filter.scope === 'slicer' && filter.visual !== visual.id && !ignored.has(`${visual.page}/${filter.visual}/${visual.id}`)))))
 }
 
-const contextHash = (filters: PowerBIFilter[]) => sha256(filters.map((filter) => filter.translated ? filter.dax.join(' ') : filter.description).sort())
+const contextHash = (filters: PowerBIFilter[]) => sha256(filters.map((filter) => filter.translated ? filter.after ? JSON.stringify(filter.after) : filter.dax.join(' ') : filter.description).sort())
+
+/** Por que o filtro que depende de um resultado agregado não pode ser usado neste visual. */
+function lateFilterProblem(visual: RawVisual, context: PowerBIFilter[], keys: number): string | undefined {
+  const late = context.filter((filter) => filter.after)
+  if (!late.length) return undefined
+  if (late.length > 1) return 'combina dois filtros que dependem de resultados (N maiores ou valor de medida), e a ordem entre eles não foi comprovada'
+  // Relatório, página e segmentações entram antes de escolher os N maiores; sobre outro filtro do próprio visual, não há comprovação.
+  if (late[0]!.after!.kind === 'top') return context.some((filter) => filter.scope === 'visual' && filter !== late[0]) ? 'combina os N maiores com outro filtro do próprio visual, e a ordem entre eles não foi comprovada' : undefined
+  if (visual.type === 'pivotTable') return 'filtra uma matriz pelo resultado de uma medida, e o nível em que o Power BI aplica esse filtro não foi comprovado'
+  return keys ? undefined : 'filtra pelo resultado de uma medida sem mostrar nenhuma coluna'
+}
 
 /** Totais e subtotais não são a soma das linhas quando a medida é média, contagem distinta ou índice: cada nível é uma pergunta própria. */
 function totalLevels(visual: RawVisual, main: string[], query: (columns: string[]) => string): NonNullable<PowerBICheck['levels']> {
@@ -165,7 +175,14 @@ export function planPowerBIChecks({ spec, parts }: PowerBISource): PowerBICheckP
       else if (AGGREGATE[aggregation ?? -1]) values.set(`${AGGREGATE[aggregation!]}(${column})`, `${AGGREGATE[aggregation!]} de ${table}[${name}]`)
     }
     if (!values.size && new Set(fields.map((field) => field!.table)).size > 1) { pend('lista colunas de tabelas diferentes sem nenhuma medida'); continue }
-    const query = (columns: string[]) => `EVALUATE\nSUMMARIZECOLUMNS(\n  ${[...columns, ...context.flatMap((filter) => filter.dax), ...[...values.keys()].map((expression, index) => `"v${index + 1}", ${expression}`)].join(',\n  ')}\n)${columns.length ? `\nORDER BY ${columns.join(', ')}` : ''}`
+    const problem = lateFilterProblem(visual, context, keys.size)
+    if (problem) { pend(problem); continue }
+    // Como nas consultas do próprio Power BI: primeiro uma tabela com os itens que passam, depois ela filtra o visual e os totais dele.
+    const early = context.flatMap((filter) => filter.dax), after = context.find((filter) => filter.after)?.after
+    const chosen = !after ? '' : after.kind === 'top'
+      ? `TOPN(${after.count}, SUMMARIZECOLUMNS(${[after.column, ...early, '"ordem"', after.by].join(', ')}), [ordem], ${after.direction})`
+      : `FILTER(SUMMARIZECOLUMNS(${[...keys.keys(), ...early, ...after.values.map((expression, index) => `"f${index + 1}", ${expression}`)].join(', ')}), ${after.condition})`
+    const query = (columns: string[]) => `EVALUATE\n${chosen && `VAR __f1 = ${chosen}\nRETURN\n`}SUMMARIZECOLUMNS(\n  ${[...columns, ...early, ...(chosen ? ['__f1'] : []), ...[...values.keys()].map((expression, index) => `"v${index + 1}", ${expression}`)].join(',\n  ')}\n)${columns.length ? `\nORDER BY ${columns.join(', ')}` : ''}`
     const levels = visual.totals && values.size ? totalLevels(visual, [...keys.keys()], query) : []
     plan.checks.push({
       id, page: visual.page, visual: visual.id, title, keys: [...keys.values()], values: [...values.values()], filters: context.map((filter) => filter.description), contextHash: contextHash(context),

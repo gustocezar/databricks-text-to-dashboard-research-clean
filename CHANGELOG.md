@@ -40,6 +40,8 @@ Todas as mudanças relevantes deste projeto são registradas aqui. O versionamen
 
 ### Corrigido e limites
 
+- PBI-037: visuais com N maiores ou com filtro sobre o valor de uma medida ficavam sem conferência. Agora os itens são calculados antes e filtram o visual e o Total dele. Empate com número aproximado para a consulta, e combinações de filtros sem ordem comprovada continuam pendentes, com o motivo.
+- PBI-038: `ALLSELECTED`, `SELECTEDVALUE` e `HASONEVALUE` passam a ser convertidos em cada consulta, com a marca de que ainda não foram provados contra um Power BI de verdade.
 - PBI-034: `IN` com zero, texto vazio ou falso na lista também contava as linhas sem valor, e `BLANK()` na lista era tratado como zero. Agora a lista segue a regra do Power BI, em que só `BLANK()` encontra o vazio.
 - PBI-035: um relacionamento muitos-para-muitos ou nos dois sentidos bloqueava todas as medidas ligadas, mesmo sem ser usado. Agora só bloqueia a consulta que passa por ele. `SWITCH`, `ISINSCOPE`, `USERELATIONSHIP`, `TREATAS` com valores, variável com tabela, divisão com `/` e colunas calculadas de calendário no Power Query passam a ser convertidos, com a marca de que ainda não foram provados contra um Power BI de verdade.
 - PBI-036: o plano identifica o relatório e o modelo pelo conteúdo, lista os campos do relatório que o modelo não tem e recusa resultado gerado com outro plano.

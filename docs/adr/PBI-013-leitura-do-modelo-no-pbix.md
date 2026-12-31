@@ -30,6 +30,7 @@ Quem usa o app costuma ter só o PBIX e não sabe exportar PBIT ou PBIP. O model
 - Relatório em formato antigo mantém o layout, mas precisa ser aberto, editado e salvo uma vez no Desktop antes de receber gráficos por código.
 - PBIX ligado a um modelo publicado no serviço não contém tabelas nem medidas. A réplica aponta para o mesmo modelo: layout e filtros são copiados, mas o modelo não pode ser alterado nem consultado pelo script local.
 - PBIX protegido por rótulo de confidencialidade é criptografado e não é lido.
-- Data relativa, N maiores, filtro por medida e hierarquia automática de datas ficam como "não conferido"; nunca são aprovados em silêncio.
+- Data relativa e hierarquia automática de datas ficam como "não conferido"; nunca são aprovados em silêncio.
+- Desde 31/12/2026, N maiores e filtro por medida são conferidos quando ficam no próprio visual; as combinações sem ordem comprovada continuam como "não conferido".
 - A imagem desenhada na tela não é julgada; a aprovação final é de uma pessoa.
 - RLS é copiada como regra, sem membros, e não é testada na réplica.

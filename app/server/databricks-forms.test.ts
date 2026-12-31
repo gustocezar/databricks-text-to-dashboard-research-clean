@@ -146,3 +146,83 @@ test('resultado de outro plano não entra na comparação', () => {
   assert.doesNotThrow(() => compareWithPowerBI(plan, { powerbi: { engine: 'x', plan: plan.id, results: [] } }))
   assert.throws(() => compareWithPowerBI(plan, { powerbi: { engine: 'x', plan: 'outro', results: [] } }), DatabricksPlanError)
 })
+
+// Filtros escritos como o Power BI os grava no visual.
+type Json = Record<string, unknown>
+const origem = { SourceRef: { Source: 'a' } }
+const medida = (name: string, source: Json = origem) => ({ Measure: { Expression: source, Property: name } })
+const campo = (name: string) => ({ Column: { Expression: origem, Property: name } })
+const comparar = (left: Json, kind: number, value: string) => ({ Comparison: { ComparisonKind: kind, Left: left, Right: { Literal: { Value: value } } } })
+const porMedida = (condition: Json) => ({ name: 'm', field: medida('Receita', { SourceRef: { Entity: 'Vendas' } }), type: 'Advanced', filter: { Version: 2, From: [{ Name: 'a', Entity: 'Vendas', Type: 0 }], Where: [{ Condition: condition }] } })
+const maiores = (count: number, direction = 2) => ({ name: 't', field: { Column: { Expression: { SourceRef: { Entity: 'Lojas' } }, Property: 'Loja' } }, type: 'TopN', filter: {
+  Version: 2,
+  From: [{ Name: 's', Expression: { Subquery: { Query: { Version: 2, From: [{ Name: 'a', Entity: 'Lojas', Type: 0 }, { Name: 'v', Entity: 'Vendas', Type: 0 }], Select: [{ ...campo('Loja'), Name: 'field' }], OrderBy: [{ Direction: direction, Expression: medida('Receita', { SourceRef: { Source: 'v' } }) }], Top: count } } }, Type: 2 }, { Name: 'a', Entity: 'Lojas', Type: 0 }],
+  Where: [{ Condition: { In: { Expressions: [campo('Loja')], Table: { SourceRef: { Source: 's' } } } } }],
+} })
+const filtrar = (visual: string, filters: Json[], owner = `visuals/${visual}/visual.json`) => loja((files) => {
+  const path = [...files.keys()].find((item) => item.endsWith(owner))!, json = JSON.parse(files.get(path)!)
+  json.filterConfig = { filters: [...json.filterConfig?.filters ?? [], ...filters] }
+  files.set(path, JSON.stringify(json))
+})
+const lido = (source: ReturnType<typeof loja>, visual: string) => { const plan = planOf(source); return { check: plan.checks.find((item) => item.id === visual), levels: plan.checks.filter((item) => item.id.startsWith(`${visual}/nivel`)), pending: planPowerBIChecks(source).pending.find((item) => item.id === visual)?.reason } }
+
+test('N maiores: os itens são escolhidos antes, com os filtros da página, e valem também para o Total', () => {
+  const { check, levels } = lido(filtrar('lojas', [maiores(2)]), 'regional/lojas')
+  assert.match(check!.dax, /^EVALUATE\nVAR __f1 = TOPN\(2, SUMMARIZECOLUMNS\('Lojas'\[Loja\],.*"ordem", 'Vendas'\[Receita\]\), \[ordem\], DESC\)\nRETURN\nSUMMARIZECOLUMNS\(/)
+  assert.match(check!.sql!, /RANK\(\) OVER \(ORDER BY `ordem` DESC\)[\s\S]*posicao <= 2/)
+  assert.match(check!.sql!, /EXISTS \(SELECT 1 FROM escolha WHERE escolha\.c1 <=> `lojas_loja`\)/)
+  assert.ok(check!.metricViewReason)
+  assert.equal(levels.length, 1)
+  assert.match(levels[0]!.sql!, /EXISTS \(SELECT 1 FROM escolha/)
+  assert.match(lido(filtrar('lojas', [maiores(2, 1)]), 'regional/lojas').check!.sql!, /ORDER BY `ordem` ASC/)
+})
+
+test('filtro sobre medida escolhe as linhas; o que não tem regra comprovada fica pendente', () => {
+  const { check, levels } = lido(filtrar('lojas', [porMedida(comparar(medida('Receita'), 1, '1000L'))]), 'regional/lojas')
+  assert.match(check!.dax, /VAR __f1 = FILTER\(SUMMARIZECOLUMNS\('Lojas'\[Loja\],.*"f1", 'Vendas'\[Receita\]\), \[f1\] > 1000\)/)
+  assert.match(check!.sql!, /WHERE COALESCE\(`f1`, 0\) > 1000/)
+  assert.match(levels[0]!.sql!, /escolha/)
+  const naoVazio = { Not: { Expression: comparar(medida('Receita'), 0, 'null') } }
+  assert.match(lido(filtrar('lojas', [porMedida(naoVazio)]), 'regional/lojas').check!.sql!, /NOT COALESCE\(\(`f1` IS NULL\), FALSE\)/)
+  const pending = (visual: string, filters: Json[], owner?: string) => lido(filtrar(visual.split('/')[1]!, filters, owner), visual).pending ?? ''
+  assert.match(pending('regional/lojas', [porMedida(comparar(medida('Receita'), 3, '10L'))]), /aceita resultado vazio/)
+  assert.match(pending('regional/lojas', [maiores(2), porMedida(comparar(medida('Receita'), 1, '10L'))]), /dois filtros/)
+  assert.match(pending('produtos/grandes', [maiores(2)]), /outro filtro do próprio visual/)
+  assert.match(pending('produtos/detalhe', [porMedida(comparar(medida('Receita'), 1, '10L'))]), /matriz/)
+  assert.match(pending('visaoGeral/receita', [porMedida(comparar(medida('Receita'), 1, '10L'))]), /sem mostrar nenhuma coluna/)
+  assert.match(pending('regional/lojas', [maiores(2)], 'regional/page.json'), /fora do próprio visual/)
+})
+
+test('N maiores ou limite sobre número aproximado para em caso de empate ou de valor em cima do limite', () => {
+  const from = converter('AVERAGE(F[n])')
+  const dax = (choice: string) => `EVALUATE\nVAR __f1 = ${choice}\nRETURN\nSUMMARIZECOLUMNS('D'[r], __f1, "v1", 'F'[S])`
+  assert.match(from.query(dax(`TOPN(3, SUMMARIZECOLUMNS('D'[r], "ordem", 'F'[M]), [ordem], DESC)`)).sql, /raise_error\('Empate/)
+  assert.match(from.query(dax(`FILTER(SUMMARIZECOLUMNS('D'[r], "f1", 'F'[M]), [f1] > 2)`)).sql, /raise_error\('Resultado aproximado/)
+  assert.doesNotMatch(from.query(dax(`TOPN(3, SUMMARIZECOLUMNS('D'[r], "ordem", 'F'[S]), [ordem], DESC)`)).sql, /raise_error/)
+})
+
+test('ALLSELECTED deixa de separar pela coluna e mantém o filtro da tela', () => {
+  const tela = `FILTER(KEEPFILTERS(VALUES('D'[r])), 'D'[r] IN {"a", "b"})`
+  const from = converter('DIVIDE([S], CALCULATE([S], ALLSELECTED(D[r])))'), sql = sqlOf(from, `'D'[r], ${tela}`)
+  assert.equal(from.measures[0]!.status, 'sql-only')
+  assert.deepEqual(from.measures[0]!.unproven, ['ALLSELECTED'])
+  assert.equal(sql.match(/WHERE \(.*= 'a' OR .*= 'b'\)/g)?.length, 2)
+  assert.equal(sql.match(/GROUP BY/g)?.length, 1)
+  const rank = sqlOf(converter('RANKX(ALLSELECTED(D[r]), [S])'), `'D'[r], ${tela}`)
+  assert.match(rank, /FROM `c`\.`s`\.`base_d` WHERE .* UNION SELECT `d_r` FROM `c`\.`s`\.`base_f` WHERE/)
+  for (const wrong of ['CALCULATE([S], ALLSELECTED(D[r]), ALL(F[t]))', 'CALCULATE(CALCULATE([S], ALLSELECTED(D[r])), D[r] = "a")', 'SUMX(ALLSELECTED(F), F[v])', 'CALCULATE([S], ALLCROSSFILTERED(F))']) assert.equal(converter(wrong).measures[0]!.status, 'not-converted', wrong)
+})
+
+test('SELECTEDVALUE e HASONEVALUE seguem a linha do visual ou a escolha da tela', () => {
+  const tela = (value: string) => `FILTER(KEEPFILTERS(VALUES('D'[r])), 'D'[r] IN {${value}})`
+  const from = converter('IF(SELECTEDVALUE(D[r], "nada") = "a", [S], [S] * 2)')
+  assert.equal(from.measures[0]!.status, 'sql-only')
+  const linha = sqlOf(from, "'D'[r]")
+  assert.match(linha, /CASE WHEN \(?LOWER\(RTRIM\(COALESCE\(b1\.`d_r`, ''\)\)\) = 'a'/)
+  assert.ok(!linha.includes('\uE000'))
+  // Escolha feita na tela: conta os valores que sobraram no cadastro. A linha vazia do Power BI só preocupa se o filtro a aceitar.
+  assert.doesNotMatch(sqlOf(from, tela('"a"')), /raise_error/)
+  assert.match(sqlOf(from), /COUNT\(DISTINCT LOWER\(RTRIM\(`d_r`\)\)\)[\s\S]*raise_error/)
+  assert.match(sqlOf(converter('IF(HASONEVALUE(X[z]), [S], 0 * [S])')), /FROM `c`\.`s`\.`base_x`/)
+  assert.equal(converter('CALCULATE(IF(HASONEVALUE(D[r]), [S]), D[r] = "a")').measures[0]!.status, 'not-converted')
+})

@@ -1469,8 +1469,9 @@ O Power BI é a referência. Regras que uma reconstrução precisa manter:
 2. Etapa do Power Query não traduzida bloqueia as medidas que dependem dela. Regra de acesso não lida por inteiro bloqueia a visão.
 3. Falta de permissão, limite, erro e resposta cortada viram **não conferido**, nunca igual.
 4. Tradução feita só pela documentação sai marcada (`unproven`) e vale apenas onde a comparação der igual.
-5. Resultado de outro plano não entra na comparação. O código do plano vem do conteúdo do relatório, do modelo e das consultas.
-6. O SQL gerado não executa sozinho: o app só grava arquivos, e o kit só cria visões se a pessoa marcar, sem trocar as que já existem.
+5. N maiores e filtro sobre medida viram uma lista de itens calculada antes, em DAX e em SQL, que filtra o visual e os totais. Sem ordem comprovada entre filtros, o visual fica pendente.
+6. Resultado de outro plano não entra na comparação. O código do plano vem do conteúdo do relatório, do modelo e das consultas.
+7. O SQL gerado não executa sozinho: o app só grava arquivos, e o kit só cria visões se a pessoa marcar, sem trocar as que já existem.
 
 ### 28.2 Comandos
 

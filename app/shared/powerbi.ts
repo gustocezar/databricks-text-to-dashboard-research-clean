@@ -31,7 +31,14 @@ export interface PowerBIFilter {
   description: string
   dax: string[]
   translated: boolean
+  /** Filtro que depende de um resultado já agregado: a consulta de cada visual calcula o resultado antes e só então escolhe os itens. */
+  after?: PowerBIAggregateFilter
 }
+
+export type PowerBIAggregateFilter =
+  | { kind: 'top'; count: number; direction: 'ASC' | 'DESC'; column: string; by: string }
+  /** `values` são as medidas, que a condição cita como [f1], [f2]… */
+  | { kind: 'measure'; values: string[]; condition: string }
 
 export interface PowerBIPage {
   id: string
