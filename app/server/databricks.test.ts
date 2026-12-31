@@ -123,8 +123,10 @@ test('acumulado, ano anterior, % do total e posição saem em consultas própria
   assert.match(accumulated, /TRUNC\(MAX\(`calendario_data`\), 'YEAR'\)/)
   assert.match(accumulated, /ON f\.`calendario_data` BETWEEN p\.inicio AND p\.fim/)
   const previous = sqlOf('medidas/calendario_ano/receita_do_ano_anterior')
-  assert.match(previous, /COLLECT_SET\(ADD_MONTHS\(`calendario_data`, -12\)\)/)
-  assert.match(previous, /29 de fevereiro/)
+  // Cada dia vai ao mesmo dia do ano anterior, e só os dois últimos dias de fevereiro juntos chegam ao dia 29.
+  assert.match(previous, /ADD_MONTHS\(/)
+  assert.match(previous, /RANGE BETWEEN 1 PRECEDING/)
+  assert.doesNotMatch(previous, /raise_error/)
   // O denominador perde a chave de Produtos, mas mantém as outras.
   assert.match(sqlOf('medidas/produtos_categoria/pct_do_total'), /b2 AS \(\n {2}SELECT SUM\(`vendas_valor`\) AS a1\n {2}FROM \S+\n\)/)
   assert.match(sqlOf('medidas/lojas_regiao/pct_do_total'), /CAST\(b1\.a1 AS DOUBLE\) \/ NULLIF\(b1\.a1, 0\)/)

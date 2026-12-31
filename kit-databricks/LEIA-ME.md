@@ -37,7 +37,8 @@ Se o kit avisar que o computador só aceita scripts assinados, nada foi executad
 - **Gravar no Databricks:** criar visões ou um espaço da Genie só acontece se você marcar, e a escolha vale só para aquela execução. O kit nunca troca uma visão que já existe.
 - **Sem catálogo e esquema**, só o SQL é comparado.
 - **Se parar no meio:** o que já foi lido fica guardado a cada 30 segundos. Rode de novo e deixe marcado **Continuar de onde a última execução parou**. Só vale com o mesmo relatório, o mesmo modelo e a mesma atualização dos dados; o resultado avisa que parte veio da execução anterior. As perguntas à Genie são feitas de novo.
-- **Consulta com problema:** uma consulta recusada fica como não conferida, e as outras seguem. Depois de três recusas seguidas, ou se o acesso for negado, o kit para. Consulta com mais de 10 minutos é cancelada no Databricks.
+- **Consulta com problema:** uma consulta recusada fica como não conferida, e as outras seguem. Depois de três recusas seguidas, ou se o acesso for negado, o kit para. Consulta com mais de 10 minutos é cancelada no Databricks, e o resultado avisa se ele não aceitar o cancelamento.
+- **PBIX acima de 300 MB:** o kit lê só as páginas dele e pede o modelo ao serviço. Se o serviço recusar, junte um PBIT. A réplica desse relatório não sai no kit; use o comando `powerbi:extrair` do app.
 
 ## Comparar original, réplica e HTML
 1. Na primeira vez, o kit cria `replica-power-bi.zip` e compara a versão em HTML com o original.

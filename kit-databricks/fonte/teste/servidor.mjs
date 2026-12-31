@@ -105,15 +105,17 @@ const rotas = [
     if (q.get('grant_type') === 'refresh_token') return falha === 'renovar' && q.get('refresh_token') === `ficticio-renovar-${renovado}` ? [200, { access_token: `ficticio-dbx-${++renovado}`, refresh_token: `ficticio-renovar-${renovado}`, expires_in: 3600 }] : [400, { error: 'invalid_grant' }]
     return createHash('sha256').update(q.get('code_verifier')).digest('base64url') === desafio && q.get('scope') === 'all-apis offline_access' ? [200, { access_token: 'ficticio-dbx', refresh_token: 'ficticio-renovar-0', expires_in: 3600 }] : [400, { error: 'invalid_grant' }]
   }],
-  // "retomar": o acesso é recusado uma vez, no meio das consultas de SQL. "uma-recusa": só uma consulta é recusada.
+  // "retomar": o acesso é recusado uma vez, no meio das consultas de SQL. "uma-recusa": só uma consulta é recusada. "consulta-longa": uma consulta nunca termina.
   [/^POST \/api\/2\.0\/sql\/statements$/, async (_m, corpo) => {
     if (/`vendas_valor`/.test(corpo.statement) && ++lidas === 30) {
       if (falha === 'retomar') return [403, { error_code: 'PERMISSION_DENIED', message: 'acesso suspenso' }]
+      if (falha === 'consulta-longa') { comandos.set('sem-fim', { statement_id: 'sem-fim', status: { state: 'RUNNING' } }); return [200, comandos.get('sem-fim')] }
       if (falha === 'uma-recusa') return [400, { error_code: 'INVALID_PARAMETER_VALUE', message: 'consulta recusada' }]
     }
     return [200, await executar(corpo.statement)]
   }],
   [/^GET \/api\/2\.0\/sql\/statements\/([\w-]+)$/, (m) => [200, comandos.get(m[1])]],
+  [/^POST \/api\/2\.0\/sql\/statements\/([\w-]+)\/cancel$/, () => [200, {}]],
   [/^GET \/api\/2\.0\/sql\/statements\/([\w-]+)\/result\/chunks\/(\d+)$/, (m) => [200, comandos.get(`${m[1]}/${m[2]}`)]],
   ...(falha === 'sem-listas' ? [[/^GET \/api\/2\.\d\/(?:sql\/warehouses|unity-catalog|genie\/spaces\?|preview\/scim)/, () => [403, { error_code: 'PERMISSION_DENIED', message: 'sem acesso' }]]] : []),
   // Cada lista vem em duas páginas, e uma página pode vir vazia, como a documentação do Unity Catalog avisa.

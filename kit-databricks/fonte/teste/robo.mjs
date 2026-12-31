@@ -34,6 +34,8 @@ export async function conectar(porta, vivo) {
   const campo = `(rotulo) => { const l = [...document.querySelectorAll('#tela label')].find((x) => x.textContent.trim().startsWith(rotulo) && x.offsetParent); if (!l) throw new Error('não achei o campo ' + rotulo); return l.control }`
   const robo = {
     aberto: () => aberto,
+    // As esperas de um segundo ou mais terminam logo, e o relógio da página avança como se tivessem durado inteiras.
+    acelerar: (vezes) => rodar(`(v) => { const agora = Date.now, esperar = window.setTimeout; let salto = 0; Date.now = () => agora() + salto; window.setTimeout = (f, ms, ...a) => ms < 1000 ? esperar(f, ms, ...a) : esperar(() => { salto += ms; f(...a) }, ms / v) }`, vezes),
     estado: () => rodar(`() => { const t = document.querySelector('#tela'), f = t?.querySelector('fieldset'); return { titulo: f && !f.disabled ? t.querySelector('h2').textContent : '', alerta: t?.querySelector('[role=alert]')?.textContent ?? '', texto: t?.innerText ?? '' } }`),
     preencher: (rotulo, valor) => rodar(`(r, v) => { const e = (${campo})(r); if (e.type === 'checkbox') { if (e.checked !== v) e.click(); return } e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })) }`, rotulo, valor),
     valor: (rotulo) => rodar(`(r) => { const e = (${campo})(r); return e.type === 'checkbox' ? e.checked : e.value }`, rotulo),

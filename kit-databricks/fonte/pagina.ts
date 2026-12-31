@@ -68,14 +68,15 @@ function partesDe(definicao: Json): Arquivos {
 const ehRelatorio = (caminho: string) => /(?:^|\/)Report\/Layout$|(?:^|\/)definition\/.+\.json$|\.Report\/report\.json$/i.test(caminho)
 
 interface Original { nome: string; dados: Uint8Array }
-interface Entrada { nomes: string[]; relatorio: Arquivos; modelo: Arquivos; publicado?: PowerBIPublishedModel; original: Original }
+interface Entrada { /** PBIX grande demais: vieram as páginas, sem o modelo e os dados. */ semDados?: boolean; nomes: string[]; relatorio: Arquivos; modelo: Arquivos; publicado?: PowerBIPublishedModel; original: Original }
 
 /** Separa as páginas do relatório e o modelo, venham no mesmo arquivo ou em arquivos diferentes. */
 async function lerEntrada(r: Relatorio): Promise<Entrada> {
   const { json } = await api('entrada', { id: r.id })
   const saida: Entrada = { nomes: json.arquivos.map((a: Json) => a.nome), relatorio: {}, modelo: {}, original: { nome: '', dados: new Uint8Array() } }
   const relatorios: { partes: Arquivos; publicado?: PowerBIPublishedModel; original: Original }[] = []
-  for (const { nome, conteudo } of json.arquivos as { nome: string; conteudo: string }[]) {
+  for (const { nome, conteudo, semDados } of json.arquivos as { nome: string; conteudo: string; semDados?: boolean }[]) {
+    if (semDados) saida.semDados = true
     const dados = bytes(conteudo)
     if (/\.bim$/i.test(nome)) { saida.modelo['Modelo.SemanticModel/model.bim'] = dados; continue }
     if (/\.tmdl$/i.test(nome)) { saida.modelo[`Modelo.SemanticModel/definition/${nome}`] = dados; continue }
@@ -117,12 +118,13 @@ interface Modelo { origem: string; principal: Arquivos; conferencia?: Arquivos; 
 async function obterModelo(r: Relatorio, entrada: Entrada): Promise<Modelo> {
   // Um arquivo com o modelo vale mais que a chamada: é a saída para quem não tem permissão no serviço.
   if (Object.keys(entrada.modelo).length) return { origem: `arquivo da pasta entrada: ${entrada.nomes.join(', ')}`, principal: entrada.modelo, avisos: ['O modelo veio de um arquivo, e não do serviço. Confirme que é a versão publicada hoje.'] }
-  if (r.semEndereco) throw new Parada(r.semEndereco)
+  const grande = entrada.semDados ? 'O PBIX é grande: o kit leu só as páginas dele, e não o modelo que está dentro.' : ''
+  if (r.semEndereco) throw new Parada([grande, r.semEndereco, grande && 'Outra saída é juntar um PBIT, que traz o modelo sem os dados.'].filter(Boolean).join(' '))
   const tentar = async (formato: string) => (await api('modelo', { area: r.area, modelo: r.modelo, formato })).json
   const tmsl = await tentar('TMSL')
   const tmdl = tmsl.recusa && tmsl.recusa.codigo !== 400 ? tmsl : await tentar('TMDL')
   const a = tmsl.recusa ? {} : partesDe(tmsl), b = tmdl.recusa ? {} : partesDe(tmdl)
-  if (Object.keys(a).length && Object.keys(b).length) return { origem: 'serviço do Fabric, nos formatos TMSL e TMDL', principal: a, conferencia: b, avisos: [] }
+  if (Object.keys(a).length && Object.keys(b).length) return { origem: 'serviço do Fabric, nos formatos TMSL e TMDL', principal: a, conferencia: b, avisos: grande ? [`${grande} O modelo veio do serviço: confirme que o relatório usa ele.`] : [] }
   if (Object.keys(a).length || Object.keys(b).length) return { origem: `serviço do Fabric, só no formato ${Object.keys(a).length ? 'TMSL' : 'TMDL'}`, principal: Object.keys(a).length ? a : b, avisos: ['O serviço entregou o modelo em um formato só. Falta a segunda leitura independente das fórmulas.'] }
   const recusa = tmdl.recusa ?? tmsl.recusa ?? { codigo: 0, texto: 'a resposta veio sem o modelo' }
   await salvar(`${r.id}/pedido-ao-administrador.md`, textoDoPedido(r, recusa))
@@ -298,11 +300,12 @@ class ErroSql extends Error {
 
 async function executar(sql: string, rota = 'databricks/consulta') {
   let { codigo, json } = await api(rota, { sql })
+  const inicio = Date.now()
   for (let i = 0; json.status && ['PENDING', 'RUNNING'].includes(json.status.state); i++) {
-    if (i > 200) {
+    if (Date.now() - inicio > 600_000) {
       // Sem cancelar, ela continuaria gastando o warehouse.
-      await api('databricks/cancelar', { id: json.statement_id }).catch(() => {})
-      throw new Error('a consulta passou de 10 minutos e foi cancelada')
+      const pedido = await api('databricks/cancelar', { id: json.statement_id }).catch(() => undefined)
+      throw new Error(pedido && pedido.codigo < 400 ? 'a consulta passou de 10 minutos e foi cancelada' : `a consulta passou de 10 minutos, e o Databricks não aceitou o cancelamento: confira no histórico de consultas se ela parou (código ${json.statement_id})`)
     }
     await pausa(Math.min(5000, 1000 + i * 250));
     ({ codigo, json } = await api('databricks/estado', { id: json.statement_id }))
@@ -847,7 +850,7 @@ async function principal() {
     const comparacao = comparacoes.get(p)
     if (comparacao) await tentar(p.r, async () => {
       const { r, entrada } = p, { original } = entrada
-      copias.push([p, await copiar({ id: r.id, nome: r.nome, area: r.area, modelo: r.modelo, semNumeros: Boolean(r.semEndereco), arquivo: { ...original, partes: partesDoRelatorio(original) }, comparacao, definicao: () => tabelasDoModelo(p) }, { api, salvar, gravar, passo })])
+      copias.push([p, await copiar({ id: r.id, nome: r.nome, area: r.area, modelo: r.modelo, semNumeros: Boolean(r.semEndereco), arquivo: { ...original, semDados: entrada.semDados, partes: partesDoRelatorio(original) }, comparacao, definicao: () => tabelasDoModelo(p) }, { api, salvar, gravar, passo })])
     })
   }
   const trabalhos = copias.flatMap(([, x]) => x.trabalho ?? [])

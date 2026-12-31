@@ -25318,7 +25318,6 @@ var DatabricksConverter = class {
       }
       const day = "CAST(${d} AS DATE)";
       if (unit === "DAY") return made(node2.args[0], { start: "", end: "", each: { move: `DATE_ADD(${day}, ${move})` } });
-      this.unproven.add("DATEADD em meses, com 29 de fevereiro");
       const moved = `ADD_MONTHS(${day}, ${move * months[unit]})`;
       return made(node2.args[0], { start: "", end: "", each: { move: moved, last: `CASE WHEN ${day} = LAST_DAY(${day}) AND anterior = DATE_ADD(${day}, -1) THEN LAST_DAY(${moved}) ELSE ${moved} END` } });
     }
@@ -25358,12 +25357,8 @@ var DatabricksConverter = class {
     const isCall = (node2, names) => node2.kind === "call" && names.includes(node2.name);
     const removes = (node2) => isCall(node2, ["ALL", "REMOVEFILTERS", "ALLEXCEPT"]);
     const ranges = /* @__PURE__ */ new Map();
-    const times = (node2) => isCall(node2, ["DATESYTD", "DATESQTD", "DATESMTD", "SAMEPERIODLASTYEAR"]) || ranges.has(node2);
-    args = args.map((node2) => {
-      const [dates, amount, unit] = node2.kind === "call" && node2.name === "DATEADD" && node2.args.length === 3 ? node2.args : [];
-      if (!dates || amount?.kind !== "unary" || amount.value.kind !== "number" || amount.value.value !== "1" || unit?.kind !== "table" || !same(unit.name, "YEAR")) return node2;
-      return { kind: "call", name: "SAMEPERIODLASTYEAR", args: [dates] };
-    });
+    const times = (node2) => isCall(node2, ["DATESYTD", "DATESQTD", "DATESMTD"]) || ranges.has(node2);
+    args = args.map((node2) => node2.kind === "call" && node2.name === "SAMEPERIODLASTYEAR" && node2.args.length === 1 ? { kind: "call", name: "DATEADD", args: [node2.args[0], { kind: "unary", operator: "-", value: { kind: "number", value: "1" } }, { kind: "table", name: "YEAR" }] } : node2);
     for (const node2 of args) {
       const range = this.range(node2);
       if (range) ranges.set(node2, range);
@@ -25423,7 +25418,7 @@ var DatabricksConverter = class {
         continue;
       }
       if (node2.kind !== "call" || node2.args.length !== 1) throw new NotConverted("usa inteligência de tempo com opções não traduzidas");
-      period = { date: this.calendar(node2.args[0]), kind: TO_DATE[node2.name] ?? "previous-year" };
+      period = { date: this.calendar(node2.args[0]), kind: TO_DATE[node2.name] };
     }
     const added = args.filter((node2) => !removes(node2) && !times(node2)).map((node2) => this.filterArgument(node2));
     if (added.some((filter) => filter.table) && (via !== context.via || args.some((node2) => removes(node2) || times(node2)) || added.some((filter) => !filter.keep))) throw new NotConverted("filtra uma tabela inteira e troca outros filtros no mesmo CALCULATE");
@@ -26158,7 +26153,7 @@ $$`;
         return keys.some((item) => !gone.has(key(item)) && context.some((filter) => filter.columns.some((column3) => same(column3.table, item.table) && gone.has(key(column3)))));
       });
       if (keys.length && (limited || !this.isBlank(scalar, (index) => names[index].complete))) {
-        if (choices.length || prefix) throw new NotConverted("o visual mostraria também combinações sem registros");
+        if (context.some((filter) => filter.columns.some((column3) => !same(column3.table, filter.columns[0].table)))) throw new NotConverted("o visual mostraria também combinações sem registros, escolhidas por uma lista que combina tabelas");
         blocks.set("grade", this.grid(keys, context, leaves.filter((_leaf, index) => used.has(index)).map((leaf) => leaf.base)));
       }
       const text3 = this.render(scalar, (index) => {
@@ -26333,20 +26328,6 @@ GROUP BY ${own2.join(", ")}` : ""}`;
     let range = `SELECT ${[...listedDates, `CAST(TRUNC(MAX(${date5}), '${period.kind === "range" ? "YEAR" : period.kind}') AS DATE) AS inicio`, `MAX(${date5}) AS fim`].join(", ")}
   FROM ${calendar}${filter}${grouped}`;
     let match = `f.${date5} BETWEEN p.inicio AND p.fim`;
-    if (period.kind === "previous-year") {
-      const day = `CAST(${date5} AS DATE)`;
-      const check2 = [
-        `CASE WHEN MAX(CASE WHEN EXISTS(bissextos, dia -> dia IN (${day}, ADD_MONTHS(${date5}, -12), DATE_ADD(ADD_MONTHS(${date5}, -12), 1))) THEN 1 ELSE 0 END) = 1 THEN raise_error('Ano anterior com 29 de fevereiro ainda não tem tradução comprovada')`,
-        `ELSE COLLECT_SET(ADD_MONTHS(${date5}, -12)) END AS dias`
-      ].join("\n      ");
-      const leap = `SELECT COLLECT_SET(CASE WHEN MONTH(${date5}) = 2 AND DAY(${date5}) = 29 THEN ${day} END) AS bissextos FROM ${calendar}`;
-      range = `SELECT ${[...names, "EXPLODE(dias) AS dia"].join(", ")}
-  FROM (
-    SELECT ${[...listedDates, check2].join(", ")}
-    FROM ${calendar} CROSS JOIN (${leap})${filter.replaceAll("\n", "\n  ")}${grouped.replaceAll("\n", "\n  ")}
-  )`;
-      match = `f.${date5} = p.dia`;
-    }
     if (period.range) {
       const fill = (value) => value.replaceAll("${d}", date5), { start, end, check: check2, undated, each } = period.range;
       const guarded = check2 ? `CASE WHEN ${fill(check2)} THEN raise_error('Período com meses incompletos ou dias salteados ainda não tem tradução comprovada') ELSE ${fill(start)} END` : fill(start);
@@ -26379,7 +26360,7 @@ GROUP BY ${groups.join(", ")}` : ""}`;
     const tables = [...new Set(left.map((filter) => filter.columns[0].table))].filter((table3) => all.some((filter) => filter.columns.some((column3) => same(column3.table, table3)) && !left.includes(filter)));
     return tables.map((table3) => {
       const own2 = all.filter((filter) => filter.columns.some((column3) => same(column3.table, table3)));
-      if (own2.some((filter) => filter.chosen || filter.columns.some((column3) => !same(column3.table, table3)))) throw new NotConverted("a medida ignora um filtro do visual que age junto com uma lista calculada (N maiores ou valor de medida), e isso ainda não foi comprovado");
+      if (own2.some((filter) => filter.columns.some((column3) => !same(column3.table, table3)))) throw new NotConverted("a medida ignora um filtro do visual que age junto com uma lista calculada (N maiores ou valor de medida) de outras tabelas");
       const columns = [...new Map(own2.filter((filter) => left.includes(filter)).flatMap((filter) => filter.columns).map((column3) => [key(column3), sqlName(this.columnId(column3))])).values()];
       const list3 = [.../* @__PURE__ */ new Set([this.touch(table3), base])].map((name) => `SELECT ${columns.map((id2, index) => `${id2} AS n${index + 1}`).join(", ")} FROM ${this.baseObject(name)} WHERE ${own2.map((filter) => this.filterSql(filter, name)).join(" AND ")}`);
       return `EXISTS (SELECT 1 FROM (${list3.join(" UNION ")}) AS juntos WHERE ${columns.map((id2, index) => `juntos.n${index + 1} <=> ${id2}`).join(" AND ")})`;
@@ -30713,8 +30694,7 @@ function lateFilters(visual2, { keys, values, early, late }) {
   if (top[0]) add(`TOPN(${top[0].count}, SUMMARIZECOLUMNS(${[top[0].column, ...early, '"ordem"', top[0].by].join(", ")}), [ordem], ${top[0].direction})`);
   const [filter] = measured;
   if (!filter) return lists;
-  if (["card", "multiRowCard"].includes(visual2.type) || visual2.type === "tableEx" && !keys.length) return lists;
-  if (!keys.length) return "filtra pelo resultado de uma medida sem mostrar nenhuma coluna";
+  if (["card", "multiRowCard"].includes(visual2.type) || !keys.length) return lists;
   const columnsOf = (items) => items.map((value) => {
     const field2 = JSON.stringify(value ?? null).includes('"Schema":"extension"') ? null : fieldReference(value, visual2.sources);
     return field2?.kind === "column" ? daxColumn(field2.table, field2.name) : void 0;
@@ -30723,7 +30703,7 @@ function lateFilters(visual2, { keys, values, early, late }) {
   let level = keys;
   if (visual2.type === "pivotTable") {
     const rows = columnsOf(visual2.totals.rows), columns = columnsOf(visual2.totals.columns).filter((item) => !item || keys.includes(item));
-    if ([...rows, ...columns].some((item) => !item) || columns.length > 1) return "filtra pelo resultado de uma medida uma matriz com vários níveis de coluna, e o nível em que o Power BI aplica esse filtro não foi comprovado";
+    if ([...rows, ...columns].some((item) => !item)) return "filtra pelo resultado de uma medida uma matriz com um campo que o leitor não traduz";
     level = rows.length ? rows : columns;
     if (rows.length && columns.length) add(`SUMMARIZECOLUMNS(${[...rows, ...columns, ...early, ...names(), ...results].join(", ")})`, true);
   }
@@ -33079,7 +33059,8 @@ async function perguntar(p, plano, a, avisos) {
 async function copiar(p, a) {
   const saida = { avisos: [], html: false };
   a.passo(`${p.nome}: recriando o relatório`);
-  if (!/\.zip$/i.test(p.arquivo.nome)) {
+  if (p.arquivo.semDados) saida.avisos.push("A réplica do Power BI não foi criada, porque o PBIX é grande e o kit leu só as páginas dele. Ela sai no app, com o comando powerbi:extrair.");
+  else if (!/\.zip$/i.test(p.arquivo.nome)) {
     try {
       saida.replica = montarReplica(p.arquivo.dados, p.arquivo.nome);
       saida.avisos.push(...saida.replica.avisos);
@@ -33294,7 +33275,8 @@ async function lerEntrada(r) {
   const { json: json4 } = await api("entrada", { id: r.id });
   const saida = { nomes: json4.arquivos.map((a) => a.nome), relatorio: {}, modelo: {}, original: { nome: "", dados: new Uint8Array() } };
   const relatorios = [];
-  for (const { nome, conteudo } of json4.arquivos) {
+  for (const { nome, conteudo, semDados } of json4.arquivos) {
+    if (semDados) saida.semDados = true;
     const dados = bytes(conteudo);
     if (/\.bim$/i.test(nome)) {
       saida.modelo["Modelo.SemanticModel/model.bim"] = dados;
@@ -33336,12 +33318,13 @@ async function localizar(r, entrada, endereco) {
 }
 async function obterModelo(r, entrada) {
   if (Object.keys(entrada.modelo).length) return { origem: `arquivo da pasta entrada: ${entrada.nomes.join(", ")}`, principal: entrada.modelo, avisos: ["O modelo veio de um arquivo, e não do serviço. Confirme que é a versão publicada hoje."] };
-  if (r.semEndereco) throw new Parada(r.semEndereco);
+  const grande = entrada.semDados ? "O PBIX é grande: o kit leu só as páginas dele, e não o modelo que está dentro." : "";
+  if (r.semEndereco) throw new Parada([grande, r.semEndereco, grande && "Outra saída é juntar um PBIT, que traz o modelo sem os dados."].filter(Boolean).join(" "));
   const tentar = async (formato) => (await api("modelo", { area: r.area, modelo: r.modelo, formato })).json;
   const tmsl = await tentar("TMSL");
   const tmdl = tmsl.recusa && tmsl.recusa.codigo !== 400 ? tmsl : await tentar("TMDL");
   const a = tmsl.recusa ? {} : partesDe(tmsl), b = tmdl.recusa ? {} : partesDe(tmdl);
-  if (Object.keys(a).length && Object.keys(b).length) return { origem: "serviço do Fabric, nos formatos TMSL e TMDL", principal: a, conferencia: b, avisos: [] };
+  if (Object.keys(a).length && Object.keys(b).length) return { origem: "serviço do Fabric, nos formatos TMSL e TMDL", principal: a, conferencia: b, avisos: grande ? [`${grande} O modelo veio do serviço: confirme que o relatório usa ele.`] : [] };
   if (Object.keys(a).length || Object.keys(b).length) return { origem: `serviço do Fabric, só no formato ${Object.keys(a).length ? "TMSL" : "TMDL"}`, principal: Object.keys(a).length ? a : b, avisos: ["O serviço entregou o modelo em um formato só. Falta a segunda leitura independente das fórmulas."] };
   const recusa = tmdl.recusa ?? tmsl.recusa ?? { codigo: 0, texto: "a resposta veio sem o modelo" };
   await salvar(`${r.id}/pedido-ao-administrador.md`, textoDoPedido(r, recusa));
@@ -33521,11 +33504,11 @@ var ErroSql = class extends Error {
 };
 async function executar(sql, rota = "databricks/consulta") {
   let { codigo, json: json4 } = await api(rota, { sql });
+  const inicio = Date.now();
   for (let i = 0; json4.status && ["PENDING", "RUNNING"].includes(json4.status.state); i++) {
-    if (i > 200) {
-      await api("databricks/cancelar", { id: json4.statement_id }).catch(() => {
-      });
-      throw new Error("a consulta passou de 10 minutos e foi cancelada");
+    if (Date.now() - inicio > 6e5) {
+      const pedido = await api("databricks/cancelar", { id: json4.statement_id }).catch(() => void 0);
+      throw new Error(pedido && pedido.codigo < 400 ? "a consulta passou de 10 minutos e foi cancelada" : `a consulta passou de 10 minutos, e o Databricks não aceitou o cancelamento: confira no histórico de consultas se ela parou (código ${json4.statement_id})`);
     }
     await pausa(Math.min(5e3, 1e3 + i * 250));
     ({ codigo, json: json4 } = await api("databricks/estado", { id: json4.statement_id }));
@@ -34143,7 +34126,7 @@ async function principal() {
     const comparacao = comparacoes.get(p);
     if (comparacao) await tentar(p.r, async () => {
       const { r, entrada } = p, { original } = entrada;
-      copias.push([p, await copiar({ id: r.id, nome: r.nome, area: r.area, modelo: r.modelo, semNumeros: Boolean(r.semEndereco), arquivo: { ...original, partes: partesDoRelatorio(original) }, comparacao, definicao: () => tabelasDoModelo(p) }, { api, salvar, gravar, passo })]);
+      copias.push([p, await copiar({ id: r.id, nome: r.nome, area: r.area, modelo: r.modelo, semNumeros: Boolean(r.semEndereco), arquivo: { ...original, semDados: entrada.semDados, partes: partesDoRelatorio(original) }, comparacao, definicao: () => tabelasDoModelo(p) }, { api, salvar, gravar, passo })]);
     });
   }
   const trabalhos = copias.flatMap(([, x]) => x.trabalho ?? []);

@@ -22,7 +22,7 @@ type ColumnRef = { table: string; column: string }
 /** `table`: veio de FILTER(Tabela, condição). Vale para a linha inteira, e só na própria tabela tem tradução garantida. */
 interface Filter { columns: ColumnRef[]; node: DaxNode; keep: boolean; table?: string; /** Só entram os itens de uma lista calculada antes (N maiores ou valor de medida). */ chosen?: string; /** TREATAS(VALUES(origem), coluna): os valores visíveis de outra tabela. */ from?: ColumnRef }
 /** Conjunto de datas que substitui a seleção do calendário. */
-interface Period { date: ColumnRef; kind: 'YEAR' | 'QUARTER' | 'MONTH' | 'previous-year' | 'range'; /** Início e fim calculados das datas visíveis, com `${d}` no lugar da coluna. */ range?: { start: string; end: string; check?: string; undated?: boolean; /** Leva cada data visível para outra; `last` vai até o fim do mês. */ each?: { move: string; last?: string } } }
+interface Period { date: ColumnRef; kind: 'YEAR' | 'QUARTER' | 'MONTH' | 'range'; /** Início e fim calculados das datas visíveis, com `${d}` no lugar da coluna. */ range?: { start: string; end: string; check?: string; undated?: boolean; /** Leva cada data visível para outra; `last` vai até o fim do mês. */ each?: { move: string; last?: string } } }
 /** O que o CALCULATE já fez com o contexto. `removed` são colunas em que o filtro da tela deixa de valer. */
 interface Context { filters: Filter[]; removed: ColumnRef[]; period?: Period; via?: Relationship; /** ALLSELECTED: o visual deixa de separar por estas colunas, mas os filtros da tela sobre elas continuam. */ unkeyed?: ColumnRef[] }
 type Relationship = PowerBIReportSpec['model']['relationships'][number]
@@ -497,8 +497,6 @@ export class DatabricksConverter {
       }
       const day = 'CAST(${d} AS DATE)'
       if (unit === 'DAY') return made(node.args[0], { start: '', end: '', each: { move: `DATE_ADD(${day}, ${move})` } })
-      // Meses com 29 de fevereiro ainda não foram comparados com o Power BI.
-      this.unproven.add('DATEADD em meses, com 29 de fevereiro')
       // Cada data vai para o mesmo dia do outro mês; com os dois últimos dias do mês na seleção, o outro mês entra até o fim.
       const moved = `ADD_MONTHS(${day}, ${move * months[unit]!})`
       return made(node.args[0], { start: '', end: '', each: { move: moved, last: `CASE WHEN ${day} = LAST_DAY(${day}) AND anterior = DATE_ADD(${day}, -1) THEN LAST_DAY(${moved}) ELSE ${moved} END` } })
@@ -542,13 +540,10 @@ export class DatabricksConverter {
     const isCall = (node: DaxNode, names: string[]) => node.kind === 'call' && names.includes(node.name)
     const removes = (node: DaxNode) => isCall(node, ['ALL', 'REMOVEFILTERS', 'ALLEXCEPT'])
     const ranges = new Map<DaxNode, Period>()
-    const times = (node: DaxNode) => isCall(node, ['DATESYTD', 'DATESQTD', 'DATESMTD', 'SAMEPERIODLASTYEAR']) || ranges.has(node)
+    const times = (node: DaxNode) => isCall(node, ['DATESYTD', 'DATESQTD', 'DATESMTD']) || ranges.has(node)
     // A documentação define SAMEPERIODLASTYEAR como DATEADD de menos um ano.
-    args = args.map((node): DaxNode => {
-      const [dates, amount, unit] = node.kind === 'call' && node.name === 'DATEADD' && node.args.length === 3 ? node.args : []
-      if (!dates || amount?.kind !== 'unary' || amount.value.kind !== 'number' || amount.value.value !== '1' || unit?.kind !== 'table' || !same(unit.name, 'YEAR')) return node
-      return { kind: 'call', name: 'SAMEPERIODLASTYEAR', args: [dates] }
-    })
+    args = args.map((node): DaxNode => node.kind === 'call' && node.name === 'SAMEPERIODLASTYEAR' && node.args.length === 1
+      ? { kind: 'call', name: 'DATEADD', args: [node.args[0]!, { kind: 'unary', operator: '-', value: { kind: 'number', value: '1' } }, { kind: 'table', name: 'YEAR' }] } : node)
     for (const node of args) { const range = this.range(node); if (range) ranges.set(node, range) }
     const selected = args.filter((node) => isCall(node, ['ALLSELECTED']))
     if (selected.length) {
@@ -599,7 +594,7 @@ export class DatabricksConverter {
     for (const node of periods) {
       if (ranges.has(node)) { period = ranges.get(node); continue }
       if (node.kind !== 'call' || node.args.length !== 1) throw new NotConverted('usa inteligência de tempo com opções não traduzidas')
-      period = { date: this.calendar(node.args[0]), kind: TO_DATE[node.name] ?? 'previous-year' }
+      period = { date: this.calendar(node.args[0]), kind: TO_DATE[node.name]! }
     }
     const added = args.filter((node) => !removes(node) && !times(node)).map((node) => this.filterArgument(node))
     // FILTER(Tabela, …) é calculado com os filtros de antes; junto com algo que os troca, o resultado seria outro.
@@ -1266,7 +1261,7 @@ export class DatabricksConverter {
         return keys.some((item) => !gone.has(key(item)) && context.some((filter) => filter.columns.some((column) => same(column.table, item.table) && gone.has(key(column)))))
       })
       if (keys.length && (limited || !this.isBlank(scalar, (index) => names[index]!.complete))) {
-        if (choices.length || prefix) throw new NotConverted('o visual mostraria também combinações sem registros')
+        if (context.some((filter) => filter.columns.some((column) => !same(column.table, filter.columns[0]!.table)))) throw new NotConverted('o visual mostraria também combinações sem registros, escolhidas por uma lista que combina tabelas')
         blocks.set('grade', this.grid(keys, context, leaves.filter((_leaf, index) => used.has(index)).map((leaf) => leaf.base)))
       }
       const text = this.render(scalar, (index) => { const place = names[index]!; return `${prefix}b${[...blocks.keys()].indexOf(place.id) + 1}.a${place.column + 1}` })
@@ -1411,17 +1406,6 @@ export class DatabricksConverter {
     const grouped = dateKeys.length ? `\n  GROUP BY ${dateKeys.join(', ')}` : ''
     let range = `SELECT ${[...listedDates, `CAST(TRUNC(MAX(${date}), '${period.kind === 'range' ? 'YEAR' : period.kind}') AS DATE) AS inicio`, `MAX(${date}) AS fim`].join(', ')}\n  FROM ${calendar}${filter}${grouped}`
     let match = `f.${date} BETWEEN p.inicio AND p.fim`
-    if (period.kind === 'previous-year') {
-      // Cada data visível recua um ano. 29 de fevereiro ainda não foi comprovado.
-      const day = `CAST(${date} AS DATE)`
-      const check = [
-        `CASE WHEN MAX(CASE WHEN EXISTS(bissextos, dia -> dia IN (${day}, ADD_MONTHS(${date}, -12), DATE_ADD(ADD_MONTHS(${date}, -12), 1))) THEN 1 ELSE 0 END) = 1 THEN raise_error('Ano anterior com 29 de fevereiro ainda não tem tradução comprovada')`,
-        `ELSE COLLECT_SET(ADD_MONTHS(${date}, -12)) END AS dias`,
-      ].join('\n      ')
-      const leap = `SELECT COLLECT_SET(CASE WHEN MONTH(${date}) = 2 AND DAY(${date}) = 29 THEN ${day} END) AS bissextos FROM ${calendar}`
-      range = `SELECT ${[...names, 'EXPLODE(dias) AS dia'].join(', ')}\n  FROM (\n    SELECT ${[...listedDates, check].join(', ')}\n    FROM ${calendar} CROSS JOIN (${leap})${filter.replaceAll('\n', '\n  ')}${grouped.replaceAll('\n', '\n  ')}\n  )`
-      match = `f.${date} = p.dia`
-    }
     if (period.range) {
       const fill = (value: string) => value.replaceAll('${d}', date), { start, end, check, undated, each } = period.range
       const guarded = check ? `CASE WHEN ${fill(check)} THEN raise_error('Período com meses incompletos ou dias salteados ainda não tem tradução comprovada') ELSE ${fill(start)} END` : fill(start)
@@ -1448,7 +1432,7 @@ export class DatabricksConverter {
     const tables = [...new Set(left.map((filter) => filter.columns[0]!.table))].filter((table) => all.some((filter) => filter.columns.some((column) => same(column.table, table)) && !left.includes(filter)))
     return tables.map((table) => {
       const own = all.filter((filter) => filter.columns.some((column) => same(column.table, table)))
-      if (own.some((filter) => filter.chosen || filter.columns.some((column) => !same(column.table, table)))) throw new NotConverted('a medida ignora um filtro do visual que age junto com uma lista calculada (N maiores ou valor de medida), e isso ainda não foi comprovado')
+      if (own.some((filter) => filter.columns.some((column) => !same(column.table, table)))) throw new NotConverted('a medida ignora um filtro do visual que age junto com uma lista calculada (N maiores ou valor de medida) de outras tabelas')
       const columns = [...new Map(own.filter((filter) => left.includes(filter)).flatMap((filter) => filter.columns).map((column) => [key(column), sqlName(this.columnId(column))])).values()]
       const list = [...new Set([this.touch(table), base])].map((name) => `SELECT ${columns.map((id, index) => `${id} AS n${index + 1}`).join(', ')} FROM ${this.baseObject(name)} WHERE ${own.map((filter) => this.filterSql(filter, name)).join(' AND ')}`)
       return `EXISTS (SELECT 1 FROM (${list.join(' UNION ')}) AS juntos WHERE ${columns.map((id, index) => `juntos.n${index + 1} <=> ${id}`).join(' AND ')})`

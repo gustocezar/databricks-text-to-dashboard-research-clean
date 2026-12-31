@@ -138,16 +138,15 @@ function lateFilters(visual: RawVisual, { keys, values, early, late }: LateConte
   if (top[0]) add(`TOPN(${top[0].count}, SUMMARIZECOLUMNS(${[top[0].column, ...early, '"ordem"', top[0].by].join(', ')}), [ordem], ${top[0].direction})`)
   const [filter] = measured
   if (!filter) return lists
-  // Em um cartão, ou em uma tabela só com medidas, a consulta do Power BI Desktop não leva o filtro sobre medida: o número sai como se ele não existisse.
-  if (['card', 'multiRowCard'].includes(visual.type) || (visual.type === 'tableEx' && !keys.length)) return lists
-  if (!keys.length) return 'filtra pelo resultado de uma medida sem mostrar nenhuma coluna'
+  // Em um cartão, ou em qualquer visual só com medidas, a consulta do Power BI Desktop não leva o filtro sobre medida: o número sai como se ele não existisse.
+  if (['card', 'multiRowCard'].includes(visual.type) || !keys.length) return lists
   const columnsOf = (items: unknown[]) => items.map((value) => { const field = JSON.stringify(value ?? null).includes('"Schema":"extension"') ? null : fieldReference(value, visual.sources); return field?.kind === 'column' ? daxColumn(field.table, field.name) : undefined })
   const results = values.map((value, index) => `"v${index + 1}", ${value}`)
   let level = keys
   if (visual.type === 'pivotTable') {
     // Um nível de coluna ainda fechado não entra na consulta; os de linha entram todos.
     const rows = columnsOf(visual.totals!.rows), columns = columnsOf(visual.totals!.columns).filter((item) => !item || keys.includes(item))
-    if ([...rows, ...columns].some((item) => !item) || columns.length > 1) return 'filtra pelo resultado de uma medida uma matriz com vários níveis de coluna, e o nível em que o Power BI aplica esse filtro não foi comprovado'
+    if ([...rows, ...columns].some((item) => !item)) return 'filtra pelo resultado de uma medida uma matriz com um campo que o leitor não traduz'
     level = (rows.length ? rows : columns) as string[]
     // Com colunas, vale o total de cada linha, contando só as combinações que a matriz mostra.
     if (rows.length && columns.length) add(`SUMMARIZECOLUMNS(${[...rows, ...columns, ...early, ...names(), ...results].join(', ')})`, true)

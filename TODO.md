@@ -2,7 +2,7 @@
 
 **Atualizado em:** 31 de dezembro de 2026
 
-**Base de referência:** `main` em `55161eb`, com os PRs #1 a #37 mesclados. O que veio depois do #28 está no `CHANGELOG.md`.
+**Base de referência:** `main` em `bdcc95e`, com os PRs #1 a #39 mesclados. O que veio depois do #28 está no `CHANGELOG.md`.
 
 **Decisão do proprietário (25/12/2026):** a versão madura termina com **um relatório piloto aprovado**, no gate da seção 4. Os outros três relatórios, o uso por várias pessoas (GOV-001) e a campanha Graphify/Whyloom são etapas seguintes e não bloqueiam esse encerramento.
 
