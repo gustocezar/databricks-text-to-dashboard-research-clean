@@ -21,7 +21,7 @@ const link = (from: string, to: string, change: Partial<Link> = {}): Link => { c
 const model = (measure: string, relationships = [link('F.k', 'D.k')], roles: Model['roles'] = []): Model => ({
   tables: [
     table('F', [column('k'), column('k2'), column('v', 'decimal'), column('t', 'string'), column('n'), column('d', 'dateTime')], { M: measure, S: 'SUM(F[v])' }),
-    table('D', [column('k'), column('r', 'string')]), table('X', [column('k'), column('z', 'string')]), table('C', [column('dia', 'dateTime'), column('ano')]),
+    table('D', [column('k'), column('r', 'string'), column('g', 'string')]), table('X', [column('k'), column('z', 'string')]), table('C', [column('dia', 'dateTime'), column('ano')]),
   ], relationships, roles,
 })
 const converter = (...args: Parameters<typeof model>) => new DatabricksConverter(model(...args), target)
@@ -31,7 +31,7 @@ test('divisão com / para com erro na divisão por zero, em vez de sair em branc
   const from = converter('SUM(F[v]) / COUNTROWS(F)')
   assert.equal(from.measures[0]!.status, 'sql-only')
   assert.match(sqlOf(from), /raise_error\('Divisão por zero/)
-  assert.deepEqual(from.measures[0]!.unproven, ['divisão com /'])
+  assert.equal(from.measures[0]!.unproven, undefined)
 })
 
 test('SWITCH vira CASE na mesma ordem; opção em branco ou zero, que casa de outro jeito, é recusada', () => {
@@ -58,9 +58,11 @@ test('lista com zero não traz os vazios; BLANK() na lista traz', () => {
   assert.match(sqlOf(converter('CALCULATE([S], F[n] IN {1, BLANK()})')), /`f_n` IS NULL/)
 })
 
-test('TREATAS com valores escritos vale como lista; entre tabelas é recusado', () => {
+test('TREATAS vale como lista, com valores escritos ou com os valores visíveis de outra tabela', () => {
   assert.match(sqlOf(converter('CALCULATE([S], TREATAS({"a", "b"}, D[r]))')), /= 'a' OR .*= 'b'/)
-  assert.equal(converter('CALCULATE([S], TREATAS(VALUES(X[z]), D[r]))').measures[0]!.status, 'not-converted')
+  const from = converter('CALCULATE([S], TREATAS(VALUES(X[z]), D[r]))')
+  assert.match(sqlOf(from), /IN \(SELECT .* FROM \(SELECT \* FROM `c`\.`s`\.`base_x` WHERE TRUE\) AS origem\)/)
+  assert.throws(() => sqlOf(from, "'X'[z]"), /o visual separa por uma coluna dela/)
 })
 
 test('relacionamento sem tradução só bloqueia a consulta que passa por ele', () => {
@@ -184,13 +186,22 @@ test('filtro sobre medida escolhe as linhas; o que não tem regra comprovada fic
   assert.match(levels[0]!.sql!, /escolha/)
   const naoVazio = { Not: { Expression: comparar(medida('Receita'), 0, 'null') } }
   assert.match(lido(filtrar('lojas', [porMedida(naoVazio)]), 'regional/lojas').check!.sql!, /NOT COALESCE\(\(`f1` IS NULL\), FALSE\)/)
+  // Resultado vazio aceito: entram só as linhas em que o visual tem algum valor.
+  assert.match(lido(filtrar('lojas', [porMedida(comparar(medida('Receita'), 3, '10L'))]), 'regional/lojas').check!.dax, /"v1", .*"f1", 'Vendas'\[Receita\]\), \[f1\] < 10\)/)
   const pending = (visual: string, filters: Json[], owner?: string) => lido(filtrar(visual.split('/')[1]!, filters, owner), visual).pending ?? ''
-  assert.match(pending('regional/lojas', [porMedida(comparar(medida('Receita'), 3, '10L'))]), /aceita resultado vazio/)
-  assert.match(pending('regional/lojas', [maiores(2), porMedida(comparar(medida('Receita'), 1, '10L'))]), /dois filtros/)
-  assert.match(pending('produtos/grandes', [maiores(2)]), /outro filtro do próprio visual/)
-  assert.match(pending('produtos/detalhe', [porMedida(comparar(medida('Receita'), 1, '10L'))]), /matriz/)
-  assert.match(pending('visaoGeral/receita', [porMedida(comparar(medida('Receita'), 1, '10L'))]), /sem mostrar nenhuma coluna/)
+  assert.match(pending('regional/lojas', [porMedida(comparar(medida('Receita'), 1, '10L')), porMedida(comparar(medida('Receita'), 1, '20L'))]), /mais de um filtro do mesmo tipo/)
   assert.match(pending('regional/lojas', [maiores(2)], 'regional/page.json'), /fora do próprio visual/)
+})
+
+test('filtros que dependem de resultado entram na ordem das consultas do Power BI Desktop', () => {
+  const dax = (visual: string, filters: Json[]) => lido(filtrar(visual.split('/')[1]!, filters), visual).check!.dax.replace(/\s+/g, ' '), maior = porMedida(comparar(medida('Receita'), 1, '10L'))
+  // Os N maiores vêm depois dos filtros de coluna, inclusive os do próprio visual; o filtro sobre medida, já dentro deles.
+  assert.match(dax('produtos/grandes', [maiores(2)]), /VAR __f1 = TOPN\(2, SUMMARIZECOLUMNS\('Lojas'\[Loja\],.*'Vendas'\[Porte\].*"ordem"/)
+  assert.match(dax('regional/lojas', [maiores(2), maior]), /VAR __f1 = TOPN\(2, .*VAR __f2 = FILTER\(SUMMARIZECOLUMNS\('Lojas'\[Loja\], .*__f1, .*RETURN SUMMARIZECOLUMNS\( 'Lojas'\[Loja\], .*__f1, __f2,/)
+  // Matriz: vale o total de cada linha, contando só as combinações que ela mostra; a lista auxiliar não chega ao visual.
+  assert.match(dax('produtos/detalhe', [maior]), /VAR __f1 = SUMMARIZECOLUMNS\(.*VAR __f2 = FILTER\(SUMMARIZECOLUMNS\(.*__f1, .*RETURN SUMMARIZECOLUMNS\((?!.*__f1).*__f2/)
+  // Cartão: o Power BI não leva o filtro sobre medida.
+  assert.doesNotMatch(dax('visaoGeral/receita', [maior]), /VAR|FILTER\(SUMMARIZECOLUMNS/)
 })
 
 test('N maiores ou limite sobre número aproximado para em caso de empate ou de valor em cima do limite', () => {
@@ -205,7 +216,6 @@ test('ALLSELECTED deixa de separar pela coluna e mantém o filtro da tela', () =
   const tela = `FILTER(KEEPFILTERS(VALUES('D'[r])), 'D'[r] IN {"a", "b"})`
   const from = converter('DIVIDE([S], CALCULATE([S], ALLSELECTED(D[r])))'), sql = sqlOf(from, `'D'[r], ${tela}`)
   assert.equal(from.measures[0]!.status, 'sql-only')
-  assert.deepEqual(from.measures[0]!.unproven, ['ALLSELECTED'])
   assert.equal(sql.match(/WHERE \(.*= 'a' OR .*= 'b'\)/g)?.length, 2)
   assert.equal(sql.match(/GROUP BY/g)?.length, 1)
   const rank = sqlOf(converter('RANKX(ALLSELECTED(D[r]), [S])'), `'D'[r], ${tela}`)
@@ -225,4 +235,102 @@ test('SELECTEDVALUE e HASONEVALUE seguem a linha do visual ou a escolha da tela'
   assert.match(sqlOf(from), /COUNT\(DISTINCT LOWER\(RTRIM\(`d_r`\)\)\)[\s\S]*raise_error/)
   assert.match(sqlOf(converter('IF(HASONEVALUE(X[z]), [S], 0 * [S])')), /FROM `c`\.`s`\.`base_x`/)
   assert.equal(converter('CALCULATE(IF(HASONEVALUE(D[r]), [S]), D[r] = "a")').measures[0]!.status, 'not-converted')
+})
+
+// Conversões comparadas com o Power BI Desktop em dados fictícios (PBI-039 a PBI-042).
+const comCalendario = (expression: string) => new DatabricksConverter({ ...model(expression, [link('F.k', 'D.k'), link('F.d', 'C.dia')]), culture: 'pt-BR' }, target)
+const mes = "FILTER(KEEPFILTERS(VALUES('C'[ano])), 'C'[ano] = 2026)"
+
+test('DATEADD leva cada data ao outro mês, e só os dois últimos dias juntos chegam ao fim dele', () => {
+  const month = sqlOf(comCalendario('CALCULATE([S], DATEADD(C[dia], -1, MONTH))'), `'C'[ano], ${mes}`)
+  assert.match(month, /EXPLODE\(SEQUENCE\(ADD_MONTHS\(CAST\(`c_dia` AS DATE\), -1\)/)
+  assert.match(month, /AND anterior = DATE_ADD\(CAST\(`c_dia` AS DATE\), -1\) THEN LAST_DAY/)
+  assert.match(month, /OVER \(PARTITION BY `c_ano` ORDER BY/)
+  assert.match(sqlOf(comCalendario('CALCULATE([S], DATEADD(C[dia], -2, QUARTER))')), /ADD_MONTHS\(CAST\(`c_dia` AS DATE\), -6\)/)
+  const day = sqlOf(comCalendario('CALCULATE([S], DATEADD(C[dia], -7, DAY))'))
+  assert.match(day, /DATE_ADD\(CAST\(`c_dia` AS DATE\), -7\) AS dia/)
+  assert.doesNotMatch(day, /SEQUENCE/)
+})
+
+test('PREVIOUSMONTH, PARALLELPERIOD, DATESINPERIOD e acumulado geral calculam o começo e o fim pelas datas visíveis', () => {
+  for (const [expression, expected] of [
+    ['CALCULATE([S], PREVIOUSMONTH(C[dia]))', /AS inicio/], ['CALCULATE([S], PARALLELPERIOD(C[dia], -1, YEAR))', /AS inicio/],
+    ['CALCULATE([S], DATESINPERIOD(C[dia], MAX(C[dia]), -3, MONTH))', /LAST_DAY\(CAST\(MAX\(`c_dia`\) AS DATE\)\)|LAST_DAY\(/], ['CALCULATE([S], FILTER(ALL(C), C[dia] <= MAX(C[dia])))', /f\.`c_dia` IS NULL/],
+  ] as const) { const sql = sqlOf(comCalendario(expression), mes); assert.match(sql, expected, expression); assert.doesNotMatch(sql, /raise_error/, expression) }
+  assert.equal(comCalendario('CALCULATE([S], DATESINPERIOD(C[dia], MAX(C[dia]), 3, MONTH))').measures[0]!.status, 'not-converted')
+  assert.equal(comCalendario('CALCULATE([S], DATEADD(C[dia], [S], MONTH))').measures[0]!.status, 'not-converted')
+})
+
+test('ALLEXCEPT e ALL de uma coluna guardam os outros filtros já combinados', () => {
+  const tela = `FILTER(KEEPFILTERS(VALUES('D'[g])), 'D'[g] IN {"x", "y"}), FILTER(KEEPFILTERS(VALUES('D'[r])), 'D'[r] IN {"a"})`
+  for (const expression of ['CALCULATE([S], ALLEXCEPT(D, D[g]))', 'CALCULATE([S], ALL(D[r]))']) {
+    const sql = sqlOf(converter(expression), tela)
+    assert.match(sql, /EXISTS \(SELECT 1 FROM \(SELECT `d_g` AS n1 FROM `c`\.`s`\.`base_d` WHERE .*'x'.*'a'.* UNION SELECT .*\) AS juntos WHERE juntos\.n1 <=> `d_g`\)/, expression)
+  }
+  const lista = `EVALUATE\nVAR __f1 = TOPN(2, SUMMARIZECOLUMNS('D'[r], "ordem", 'F'[S]), [ordem], DESC)\nRETURN\nSUMMARIZECOLUMNS(FILTER(KEEPFILTERS(VALUES('D'[g])), 'D'[g] = "x"), __f1, "v1", 'F'[M])`
+  assert.throws(() => converter('CALCULATE([S], ALL(D[r]))').query(lista), /lista calculada/)
+})
+
+test('SUMX e AVERAGEX sobre uma lista calculam a medida para cada item antes de juntar', () => {
+  const sql = sqlOf(converter('AVERAGEX(VALUES(D[r]), COUNTROWS(F))'))
+  assert.match(sql, /AVG\(.*v/)
+  assert.match(sql, /GROUP BY `d_r`/)
+  assert.match(sqlOf(converter('SUMX(VALUES(D[r]), [S])'), "'F'[t]"), /GROUP BY `f_t`, `d_r`/)
+  assert.match(sqlOf(converter('COUNTROWS(VALUES(F[t]))')), /COUNT\(DISTINCT/)
+})
+
+test('medida com valor sem registros mostra todos os itens, e só os filtros da própria tabela os encurtam', () => {
+  const tela = `FILTER(KEEPFILTERS(VALUES('D'[g])), 'D'[g] = "x")`
+  assert.match(sqlOf(converter('COALESCE([S], 0)'), `'D'[r], ${tela}`), /SELECT `d_r` FROM `c`\.`s`\.`base_d` WHERE .*= 'x'\)? UNION/)
+  const fato = sqlOf(converter('COALESCE([S], 0)'), `'F'[t], ${tela}`)
+  assert.match(fato, /\(SELECT DISTINCT `f_t` FROM `c`\.`s`\.`base_f`\) AS g1/)
+  const item = converter('COALESCE([S], 0)').query(`EVALUATE\nSUMMARIZECOLUMNS('D'[r], "v1", 'F'[M])`)
+  assert.equal(item.everyItem, true); assert.equal(item.metricView, undefined)
+})
+
+test('valor escolhido na tela entra no filtro do CALCULATE', () => {
+  const sql = sqlOf(converter('VAR S = SELECTEDVALUE(X[z], "nada") RETURN CALCULATE([S], D[r] = S)'))
+  assert.match(sql, /AS escolhido\d+ FROM/)
+  assert.match(sql, /`d_r`.*= .*escolhido\d+/)
+  assert.equal(/\uE001/.test(sql), false)
+})
+
+test('FORMAT segue o idioma do modelo e nunca devolve vazio', () => {
+  const sql = sqlOf(comCalendario('FORMAT([S], "R$ #,##0.00")'))
+  assert.match(sql, /FORMAT_NUMBER\(ABS\(.*\), 2\), ',\.', '\.,'\)/)
+  assert.match(sql, /IS NULL THEN ''/)
+  for (const wrong of ['FORMAT([S], "Currency")', 'FORMAT([S], "#,##0;(#,##0)")', 'FORMAT(MAX(C[dia]), "mmm/yy")']) assert.equal(comCalendario(wrong).measures[0]!.status, 'not-converted', wrong)
+})
+
+test('código sem par em um relacionamento inativo também cria a linha vazia do cadastro', () => {
+  const sql = sqlOf(converter('RANKX(ALLSELECTED(D[r]), [S])', [link('F.k', 'D.k'), link('F.k2', 'D.k', { isActive: false })]), "'D'[r]")
+  assert.match(sql, /LEFT ANTI JOIN `c`\.`s`\.`base_d`/)
+})
+
+test('calendário feito por fórmula no Power Query vira uma sequência de dias no Databricks', () => {
+  const lido = (expression: string, sourceType = 'm') => {
+    const model = { culture: 'pt-BR', measureReferences: [], roles: [], relationships: [], expressions: [{ name: 'AnoBase', kind: 'm', expression: '2026 meta [IsParameterQuery=true]' }],
+      tables: [{ name: 'C', isHidden: false, measures: [], sources: [], columns: [{ name: 'Data', dataType: 'dateTime', isHidden: false, sourceColumn: 'Data' }, { name: 'Mes', dataType: 'string', isHidden: false, sourceColumn: 'Mes' }], partitions: [{ name: 'C', mode: 'import', sourceType, expression }] }] } as unknown as PowerBIReportSpec['model']
+    return traceDatabricksLineage(model).tables[0]!
+  }
+  const calendario = (limite: string) => `let Inicio = #date(AnoBase - 1, 1, 1), Fim = ${limite}, Dias = List.Dates(Inicio, Duration.Days(Fim - Inicio) + 1, #duration(1, 0, 0, 0)), Base = Table.FromList(Dias, Splitter.SplitByNothing(), type table [Data = date]), Nomes = {"jan", "fev"}, Fim2 = Table.AddColumn(Base, "Mes", each Nomes{Date.Month([Data]) - 1}, type text) in Fim2`
+  const table = lido(calendario('#date(AnoBase, 12, 31)'))
+  assert.equal(table.status, 'power-bi-only')
+  assert.match(table.from!, /EXPLODE\(SEQUENCE\(MAKE_DATE\(\(2026 - 1\), 1, 1\)/)
+  assert.match(JSON.stringify(table.columns), /ELEMENT_AT\(ARRAY\('jan', 'fev'\)/)
+  assert.equal(lido(calendario('List.Max(Outra[Data])')).status, 'unresolved')
+})
+
+test('data relativa é fixada no dia da leitura', () => {
+  const now = Date
+  const soma = (value: Json, amount: number, unit: number) => ({ DateAdd: { Expression: value, Amount: amount, TimeUnit: unit } }), dia = (value: Json) => ({ DateSpan: { Expression: value, TimeUnit: 0 } })
+  const data = { Column: { Expression: origem, Property: 'Data' } }
+  const filtro = (lower: Json) => ({ name: 'r', field: { Column: { Expression: { SourceRef: { Entity: 'Calendario' } }, Property: 'Data' } }, type: 'RelativeDate', filter: { Version: 2, From: [{ Name: 'a', Entity: 'Calendario', Type: 0 }], Where: [{ Condition: { Between: { Expression: data, LowerBound: lower, UpperBound: dia({ Now: {} }) } } }] } })
+  const fixo = new Date(2026, 11, 31, 10)
+  globalThis.Date = class extends now { constructor(...args: unknown[]) { super(...(args.length ? args : [fixo]) as [number]) } } as DateConstructor
+  try {
+    const { check } = lido(filtrar('lojas', [filtro(dia(soma(soma({ Now: {} }, 1, 0), -3, 2)))]), 'regional/lojas')
+    // Últimos três meses em 31/12/2026: soma um dia, recua três meses.
+    assert.match(check!.dax, />= DATE\(2026, 10, 1\) && 'Calendario'\[Data\] < DATE\(2027, 1, 1\)/)
+  } finally { globalThis.Date = now }
 })

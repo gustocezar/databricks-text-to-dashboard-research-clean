@@ -26,7 +26,7 @@ $raiz = $PSScriptRoot
 
 # Resumo (SHA-256) de INTEGRIDADE.json, que lista o resumo de cada arquivo do kit. Como fica dentro deste script,
 # a assinatura do script protege o kit inteiro. Preenchido por fonte/selar.mjs.
-$selo = '1269f26018638da4f596d8e092cca9e256329da3a9cf961db654387b14cb5fcc'
+$selo = '9f4c523c20b32fa472d66b0ff4b89543bb50bd7ef6a8c537610b85de0bf7b5b4'
 
 function Parar($texto) { Write-Host ''; Write-Host $texto -ForegroundColor Yellow; exit 1 }
 

@@ -38,7 +38,7 @@ export interface PowerBIFilter {
 export type PowerBIAggregateFilter =
   | { kind: 'top'; count: number; direction: 'ASC' | 'DESC'; column: string; by: string }
   /** `values` são as medidas, que a condição cita como [f1], [f2]… */
-  | { kind: 'measure'; values: string[]; condition: string }
+  | { kind: 'measure'; values: string[]; condition: string; /** A condição aceita um resultado vazio. */ blank?: true }
 
 export interface PowerBIPage {
   id: string

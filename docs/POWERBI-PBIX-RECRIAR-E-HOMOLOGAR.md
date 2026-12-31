@@ -60,6 +60,10 @@ A comparação cobre definição, filtros e números. A aparência final precisa
 - `evidencia.json` e `relatorio.md` contêm nomes, filtros e, nas diferenças, valores do relatório. Não os envie para o repositório.
 - Se a empresa bloqueia scripts do PowerShell, peça a liberação de `app/scripts/powerbi-desktop.ps1`; não contorne a política. O comando lê a regra do computador e a respeita; só quando nenhuma foi definida usa `RemoteSigned`, e só naquela execução.
 
+## Arquivo grande
+
+Acima de 512 MB, os comandos leem o PBIX por trechos: só o relatório e a descrição do modelo, sem carregar os dados das tabelas. O app na tela continua limitado a 100 MB. Foi testado com um arquivo fictício de 5 GB; com um relatório real, a leitura do modelo pode levar alguns minutos.
+
 ## Limites
 
 Veja `docs/adr/PBI-013-leitura-do-modelo-no-pbix.md`.

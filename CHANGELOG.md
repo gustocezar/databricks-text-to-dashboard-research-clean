@@ -42,6 +42,11 @@ Todas as mudanças relevantes deste projeto são registradas aqui. O versionamen
 
 ### Corrigido e limites
 
+- PBI-039: mais formas de DAX convertidas: `DATEADD` em dias, meses, trimestres e anos, `PARALLELPERIOD`, `PREVIOUSMONTH` e parecidas, `DATESINPERIOD`, `ALLEXCEPT`, `TREATAS` com valores de outra tabela, `SUMX` e `AVERAGEX` sobre uma lista, `FORMAT` de números e junção de textos. De 3.073 consultas feitas no Power BI Desktop com dados fictícios, 3.069 deram igual ao SQL convertido em Spark local, nenhuma deu diferente e 4 foram recusadas. As formas comprovadas perderam a marca de tradução sem prova.
+- PBI-040: medida que ignora uma coluna somava itens que outro filtro da mesma tabela já tinha retirado. Agora vale a combinação que a tela deixou, como no Power BI.
+- PBI-041: N maiores junto com outros filtros, e filtro de medida em matriz, cartão e tabela só com medidas, seguem a ordem e o nível das consultas do Power BI Desktop. Matriz com mais de um nível de coluna aberto continua pendente.
+- PBI-042: calendário criado com `List.Dates` ou `CALENDAR` é refeito no Databricks, e filtro de data relativa é fixado no dia da leitura, com o período no relatório. Semana do calendário continua recusada.
+- PBI-043: os comandos leem PBIX acima de 512 MB por trechos, sem carregar os dados das tabelas. Testado com um arquivo fictício de 5 GB.
 - PBI-037: visuais com N maiores ou com filtro sobre o valor de uma medida ficavam sem conferência. Agora os itens são calculados antes e filtram o visual e o Total dele. Empate com número aproximado para a consulta, e combinações de filtros sem ordem comprovada continuam pendentes, com o motivo.
 - PBI-038: `ALLSELECTED`, `SELECTEDVALUE` e `HASONEVALUE` passam a ser convertidos em cada consulta, com a marca de que ainda não foram provados contra um Power BI de verdade.
 - PBI-034: `IN` com zero, texto vazio ou falso na lista também contava as linhas sem valor, e `BLANK()` na lista era tratado como zero. Agora a lista segue a regra do Power BI, em que só `BLANK()` encontra o vazio.
