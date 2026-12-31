@@ -75,6 +75,8 @@ A Microsoft só entrega a definição a quem tem leitura **e gravação** no mod
 - `1` a `5`, em `.sql`: visões, metric views, verificações, linhagem no Unity Catalog e consultas.
 - `genie-espaco.json` e `genie-selo.json`: a Genie, só com perguntas que já bateram, e o selo para o aplicativo.
 
+Para saber o que falta em cada relatório, sem abrir os arquivos: `npm run powerbi:conferir`, na pasta `app`. Precisa só do Node e não mostra nomes nem valores. O passo a passo até a entrega está em [ROTEIRO-COPILOT-ENTREGA.md](../docs/ROTEIRO-COPILOT-ENTREGA.md).
+
 ## Como ele compara
 O Power BI é a referência. O SQL roda direto nas tabelas de origem, sem criar nada. A metric view e a Genie entram quando as visões existem. Falta de permissão, limite e resposta incompleta saem como **não conferido**, nunca como igual.
 

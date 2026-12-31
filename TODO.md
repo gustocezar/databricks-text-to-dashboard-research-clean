@@ -1,8 +1,8 @@
 # TODO — continuação por outra LLM
 
-**Atualizado em:** 28 de dezembro de 2026
+**Atualizado em:** 31 de dezembro de 2026
 
-**Base de referência:** `main` em `fa31f89`, com os PRs #1 a #28 mesclados
+**Base de referência:** `main` em `55161eb`, com os PRs #1 a #37 mesclados. O que veio depois do #28 está no `CHANGELOG.md`.
 
 **Decisão do proprietário (25/12/2026):** a versão madura termina com **um relatório piloto aprovado**, no gate da seção 4. Os outros três relatórios, o uso por várias pessoas (GOV-001) e a campanha Graphify/Whyloom são etapas seguintes e não bloqueiam esse encerramento.
 
@@ -95,6 +95,7 @@ Power BI original + fontes governadas
 
 1. **Feito em 26/12/2026.** Provar em um Databricks de teste, com dados fictícios, a criação das visões e da metric view geradas pelo projeto (resultado em `docs/POWERBI-LINHAGEM-SQL-E-GENIE.md`).
 2. Rodar o `kit-databricks` no computador do trabalho com um relatório só, pelo próprio responsável, e registrar quantos itens saem iguais, diferentes e não conferidos.
+   O passo a passo para um agente no computador do trabalho está em `docs/ROTEIRO-COPILOT-ENTREGA.md`, e `npm run powerbi:conferir` mostra o que falta em cada relatório.
 3. Aprovar as medidas, as tabelas e a página do piloto, inclusive as adições exigidas acima.
 4. Corrigir as diferenças, repetir a comparação e registrar o aceite.
 
@@ -134,4 +135,4 @@ Os itens marcados **depois da versão** não bloqueiam o encerramento.
 
 ## 7. Prompt curto para a próxima LLM
 
-> Leia `AGENTS.md`, `TODO.md` e `docs/ROTEIRO-VALIDACAO-EXTERNA.md`. A `main` está em `fa31f89`, com os PRs #1 a #28 mesclados; não refaça o que eles entregaram. A versão madura termina com um relatório piloto em `approved-scope`, conforme a seção 4: original, novo Power BI e React/HTML reconciliados com a origem. Outros relatórios, GOV-001 e a campanha Whyloom ficam para depois. A prova em um Databricks de teste com dados fictícios já passou. O próximo passo é o responsável rodar o kit no computador do trabalho, com um relatório só. Não use relatórios reais, MCP, nuvem ou deploy sem autorização específica, e nunca leve dados ou nomes dos relatórios reais ao Git.
+> Leia `AGENTS.md`, `TODO.md` e `docs/ROTEIRO-VALIDACAO-EXTERNA.md`. A `main` está em `55161eb` ou mais nova, com os PRs #1 a #37 mesclados; não refaça o que eles entregaram. A versão madura termina com um relatório piloto em `approved-scope`, conforme a seção 4: original, novo Power BI e React/HTML reconciliados com a origem. Outros relatórios, GOV-001 e a campanha Whyloom ficam para depois. A prova em um Databricks de teste com dados fictícios já passou. O próximo passo é o responsável rodar o kit no computador do trabalho, com um relatório só, seguindo `docs/ROTEIRO-COPILOT-ENTREGA.md`. Não use relatórios reais, MCP, nuvem ou deploy sem autorização específica, e nunca leve dados ou nomes dos relatórios reais ao Git.
