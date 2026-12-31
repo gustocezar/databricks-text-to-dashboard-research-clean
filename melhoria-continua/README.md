@@ -74,7 +74,7 @@ O arquivo `registros.json` é a fonte de verdade legível por pessoas e agentes.
 
 `npm test` e `npm run build` validam automaticamente o esquema, IDs duplicados, estados, fases e histórico. Ao adicionar um registro, execute também uma busca para confirmar que ele pode ser encontrado pelos sintomas prováveis.
 
-## Índice — 79 registros
+## Índice — 84 registros
 
 | ID | Problema | Estado |
 |---|---|---|
@@ -156,4 +156,9 @@ O arquivo `registros.json` é a fonte de verdade legível por pessoas e agentes.
 | PBI-036 | Relatório e modelo de versões diferentes não eram avisados | validated-local |
 | PBI-037 | Visuais com N maiores ou filtro sobre medida ficavam sem conferência | validated-local |
 | PBI-038 | ALLSELECTED, SELECTEDVALUE e HASONEVALUE eram recusados | validated-local |
+| PBI-039 | Formas comuns de DAX continuavam recusadas | validated-local |
+| PBI-040 | Filtros da tela sobre a mesma tabela eram tratados separados | validated-local |
+| PBI-041 | Filtro de medida e N maiores no mesmo visual ficavam pendentes | validated-local |
+| PBI-042 | Calendário por fórmula e data relativa bloqueavam o relatório | validated-local |
+| PBI-043 | PBIX grande não podia ser lido pelos comandos | validated-local |
 | KIT-010 | Parada no meio perdia as consultas já feitas | validated-local |

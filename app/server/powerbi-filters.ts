@@ -42,6 +42,44 @@ export function querySources(from: unknown): Map<string, string> {
   }))
 }
 
+/** Dia em que a leitura é feita, no relógio deste computador, como no Power BI Desktop. */
+const TODAY = () => { const now = new Date(); return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) }
+const UNITS = ['dia', 'semana', 'mês', 'ano']
+
+/** `hoje`, somado de dias, semanas, meses ou anos. No Power BI a conta de meses recua para o último dia quando o dia não existe. */
+function moment(value: unknown): Date {
+  const node = asRecord(value)
+  if (node.Now) return TODAY()
+  const add = asRecord(node.DateAdd), amount = Number(add.Amount), unit = Number(add.TimeUnit)
+  if (!node.DateAdd || !Number.isInteger(amount) || !UNITS[unit]) throw new Untranslated('usa uma data relativa com horas ou outra unidade não suportada')
+  const date = moment(add.Expression)
+  if (unit < 2) { date.setUTCDate(date.getUTCDate() + amount * (unit ? 7 : 1)); return date }
+  const day = date.getUTCDate()
+  date.setUTCDate(1)
+  date.setUTCMonth(date.getUTCMonth() + amount * (unit === 3 ? 12 : 1))
+  date.setUTCDate(Math.min(day, new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate()))
+  return date
+}
+
+/** O dia, mês ou ano inteiro de uma data relativa: começo e começo do seguinte. */
+function span(value: unknown): { start: Date; next: Date } | undefined {
+  const node = asRecord(asRecord(value).DateSpan)
+  if (!asRecord(value).DateSpan) return undefined
+  const unit = Number(node.TimeUnit), date = moment(node.Expression)
+  if (unit === 1 || !UNITS[unit]) throw new Untranslated('usa uma data relativa por semana do calendário, que depende do dia em que a semana começa')
+  const start = new Date(Date.UTC(date.getUTCFullYear(), unit === 3 ? 0 : date.getUTCMonth(), unit ? 1 : date.getUTCDate()))
+  const next = new Date(start)
+  if (unit === 3) next.setUTCFullYear(next.getUTCFullYear() + 1); else if (unit === 2) next.setUTCMonth(next.getUTCMonth() + 1); else next.setUTCDate(next.getUTCDate() + 1)
+  return { start, next }
+}
+const daxDate = (date: Date) => `DATE(${date.getUTCFullYear()}, ${date.getUTCMonth() + 1}, ${date.getUTCDate()})`
+const showDate = (date: Date) => date.toISOString().slice(0, 10).split('-').reverse().join('/')
+/** Intervalo fixado no dia da leitura: os dois lados da comparação recebem as mesmas datas. */
+function relative(target: { dax: string; label: string }, from: Date, until: Date): { dax: string; label: string } {
+  const last = new Date(until); last.setUTCDate(last.getUTCDate() - 1)
+  return { dax: `(${target.dax} >= ${daxDate(from)} && ${target.dax} < ${daxDate(until)})`, label: `${target.label} de ${showDate(from)} a ${showDate(last)} (período relativo, calculado em ${showDate(TODAY())})` }
+}
+
 function literal(value: unknown): { dax: string; label: string } {
   const raw = asRecord(asRecord(value).Literal).Value
   if (typeof raw !== 'string') throw new Untranslated('usa um valor calculado (por exemplo, data relativa)')
@@ -117,12 +155,16 @@ function condition(value: unknown, sources: Map<string, string>, columns: Map<st
     const comparison = asRecord(node.Comparison)
     const operator = COMPARISONS[Number(comparison.ComparisonKind)]
     if (!operator) throw new Untranslated('usa uma comparação não suportada')
-    const left = column(comparison.Left), right = literal(comparison.Right)
+    const left = column(comparison.Left), around = span(comparison.Right)
+    if (around && operator === '=') return relative(left, around.start, around.next)
+    const right = literal(comparison.Right)
     return { dax: `${left.dax} ${operator} ${right.dax}`, label: `${left.label} ${operator} ${right.label}` }
   }
   if (node.Between) {
     const between = asRecord(node.Between)
-    const target = column(between.Expression), lower = literal(between.LowerBound), upper = literal(between.UpperBound)
+    const target = column(between.Expression), from = span(between.LowerBound), until = span(between.UpperBound)
+    if (from && until) return relative(target, from.start, until.next)
+    const lower = literal(between.LowerBound), upper = literal(between.UpperBound)
     return { dax: `(${target.dax} >= ${lower.dax} && ${target.dax} <= ${upper.dax})`, label: `${target.label} entre ${lower.label} e ${upper.label}` }
   }
   for (const [kind, word, build] of [
@@ -194,8 +236,7 @@ function byResult(definition: Node): { after: PowerBIAggregateFilter; label: str
     if (asArray(asRecord(item).Target).length) throw new Untranslated('usa um alvo específico')
     return measureCondition(asRecord(item).Condition, sources, values)
   })
-  if (parts.every((part) => part.blank)) throw new Untranslated('filtra pelo resultado de uma medida e aceita resultado vazio, o que mostraria também itens sem registro')
-  return { after: { kind: 'measure', values, condition: parts.map((part) => part.dax).join(' && ') }, label: parts.map((part) => part.label).join(' e ') }
+  return { after: { kind: 'measure', values, condition: parts.map((part) => part.dax).join(' && '), ...(parts.every((part) => part.blank) ? { blank: true as const } : {}) }, label: parts.map((part) => part.label).join(' e ') }
 }
 
 function translate(filter: unknown): { dax: string[]; label: string; fields: string[] } {

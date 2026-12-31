@@ -7,10 +7,10 @@ export class MUntranslated extends Error {}
 export const TODAY = /^(?:Date\.From|DateTime\.Date)\(\s*DateTime\.(?:LocalNow|FixedLocalNow)\(\s*\)\s*\)$/
 export const TODAY_NOTE = 'usa a data de hoje: o Power BI guarda a do dia da última atualização (em UTC, no serviço), e o Databricks calcula na hora da consulta; compare no mesmo dia da atualização'
 
-const TOKEN = /\s*(?:("(?:[^"]|"")*")|(\d+)(?![\w.])|\[([^\][]+)\]|(#date|[A-Za-z_][\w.]*)|(<>|<=|>=|[-+*&=<>(),]))/y
+const TOKEN = /\s*(?:("(?:[^"]|"")*")|(\d+)(?![\w.])|\[([^\][]+)\]|(#date|[A-Za-z_][\w.]*)|(<>|<=|>=|[-+*&=<>(),{}]))/y
 const PARTS: Record<string, string> = { 'Date.Year': 'YEAR', 'Date.Month': 'MONTH', 'Date.Day': 'DAY', 'Date.QuarterOfYear': 'QUARTER' }
 
-export function translateM(source: string, column: (name: string) => string, text: (value: string) => string): MValue & { columns: string[]; today: boolean } {
+export function translateM(source: string, column: (name: string) => string, text: (value: string) => string, list: (name: string) => string[] | undefined = () => undefined): MValue & { columns: string[]; today: boolean } {
   const tokens: { type: 'text' | 'number' | 'column' | 'word' | 'symbol'; value: string }[] = []
   const columns = new Set<string>()
   let today = false, index = 0, depth = 0
@@ -74,10 +74,13 @@ export function translateM(source: string, column: (name: string) => string, tex
     if (!token) return fail()
     if (token.type === 'text') return { sql: text(token.value.slice(1, -1).replaceAll('""', '"')), kind: 'text' }
     if (token.type === 'number') return { sql: token.value, kind: 'int' }
-    if (token.type === 'column') { const name = token.value.replace(/^#"([\s\S]*)"$/, '$1'); columns.add(name); return { sql: column(name), kind: 'any' } }
+    if (token.type === 'column') { const name = token.value.replace(/^#"([\s\S]*)"$/, '$1'); columns.add(name); const sql = column(name); return { sql, kind: /^CAST\(.* AS BIGINT\)$/.test(sql) ? 'int' : 'any' } }
     if (token.value === '(') { const inner = expression(); need(')'); return inner }
     if (token.value === 'null') return { sql: 'NULL', kind: 'null' }
     if (token.value === 'true' || token.value === 'false') return { sql: token.value.toUpperCase(), kind: 'boolean' }
+    // Lista de textos escrita em uma etapa anterior, lida pela posição a partir de zero.
+    const items = token.type === 'word' && is('{') ? list(token.value) : undefined
+    if (items) { need('{'); const place = expect(expression(), 'int'); need('}'); return { sql: `ELEMENT_AT(ARRAY(${items.map(text).join(', ')}), CAST(${place} + 1 AS INT))`, kind: 'text' } }
     if (token.type !== 'word' || !accept('(')) return fail()
     const args: MValue[] = []
     if (/^DateTime\.(?:Fixed)?LocalNow$/.test(token.value)) { need(')'); today = true; return { sql: 'CURRENT_TIMESTAMP()', kind: 'date' } }

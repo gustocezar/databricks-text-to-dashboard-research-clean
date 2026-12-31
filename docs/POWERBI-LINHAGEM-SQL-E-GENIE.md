@@ -54,34 +54,49 @@ Cada visual vira uma consulta. O Total de uma tabela e os totais, subtotais e n�
 ## Situação de cada medida
 
 - **Convertida:** entra na metric view.
-- **Só em SQL:** o resultado é igual em uma consulta pronta, mas mudaria em uma metric view, onde a pessoa filtra à vontade. Entram aqui acumulado no ano, trimestre ou mês, ano anterior (`SAMEPERIODLASTYEAR` ou `DATEADD(..., -1, YEAR)`), % do total, posição com `RANKX`, `ISINSCOPE`, `USERELATIONSHIP`, `ALLSELECTED`, `SELECTEDVALUE`, `HASONEVALUE` e divisão com `/`. Outro exemplo: `CALCULATE([Receita], Vendas[Porte] = "Grande")` troca o filtro da tela, e na metric view os dois filtros se somariam.
-- **Não convertida:** as outras formas de inteligência de tempo (`DATEADD` com outro intervalo, ano fiscal), `ALLEXCEPT`, `ALLCROSSFILTERED`, `TREATAS` entre tabelas, `FORMAT` e qualquer função ou etapa do Power Query fora da lista. O motivo aparece no relatório.
+- **Só em SQL:** o resultado é igual em uma consulta pronta, mas mudaria em uma metric view, onde a pessoa filtra à vontade. Entram aqui acumulado no ano, trimestre ou mês, ano anterior (`SAMEPERIODLASTYEAR`), outros períodos (`DATEADD`, `PARALLELPERIOD`, `PREVIOUSMONTH` e parecidas, `DATESINPERIOD`), `ALLEXCEPT`, `TREATAS` com os valores de outra tabela, `SUMX` e `AVERAGEX` sobre uma lista, `FORMAT` de números, % do total, posição com `RANKX`, `ISINSCOPE`, `USERELATIONSHIP`, `ALLSELECTED`, `SELECTEDVALUE`, `HASONEVALUE` e divisão com `/`. Outro exemplo: `CALCULATE([Receita], Vendas[Porte] = "Grande")` troca o filtro da tela, e na metric view os dois filtros se somariam.
+- **Não convertida:** ano fiscal, `ALLCROSSFILTERED`, `FORMAT` de datas e qualquer função ou etapa do Power Query fora da lista. O motivo aparece no relatório.
+
+### O que foi comparado com o Power BI
+
+Em 31/12/2026, 3.073 consultas foram feitas no Power BI Desktop, com a Loja Fictícia, e repetidas em Spark local com o SQL convertido: **3.069 deram os mesmos valores, nenhuma deu diferente e 4 foram recusadas**, com o motivo. Elas cobrem as medidas desta página, os filtros da tela, os subtotais e as datas de fim de mês. Os dados são fictícios: no relatório de verdade, vale a comparação feita pelo kit.
 
 ### Traduções ainda sem prova
 
-`SWITCH`, `ISINSCOPE`, `TREATAS` com valores escritos, variável que guarda uma tabela, `USERELATIONSHIP`, `ALLSELECTED`, `SELECTEDVALUE`, `HASONEVALUE`, divisão com `/` e modelos com relacionamento muitos-para-muitos ou nos dois sentidos perto da medida foram traduzidos pela documentação. Foram conferidos em Spark local com dados fictícios e valores calculados à parte, mas **não contra um Power BI de verdade**. O relatório marca cada medida que usa uma dessas formas: aceite só onde a comparação der igual.
+O relatório marca a medida que passa por uma destas formas. Aceite só onde a comparação der igual:
+
+- relacionamento muitos-para-muitos ou nos dois sentidos perto da medida;
+- `FILTER` sobre a tabela inteira;
+- `DATEADD` em meses, quando o recorte passa por 29 de fevereiro.
+
+### Como cada forma é resolvida
 
 - **`ISINSCOPE`** é resolvido em cada consulta, pelo nível que ela mostra.
 - **`USERELATIONSHIP`** lê uma visão própria, ligada pelo outro relacionamento (`base_vendas__por_data_entrega`, por exemplo). Se houver regra de acesso em uma tabela que muda de ligação, a visão é recusada.
 - **Divisão com `/`** para com erro quando o divisor é zero, porque o Power BI mostraria infinito.
 - **Relacionamento muitos-para-muitos ou nos dois sentidos** só bloqueia a consulta que passa por ele, ou o modelo em que ele cria um segundo caminho até a tabela de fatos.
 
-- **`ALLSELECTED`** deixa de separar pela coluna que o visual mostra e mantém os filtros da tela. Vale em `CALCULATE` e em `RANKX(ALLSELECTED(coluna), …)`. É recusado depois de outra troca de filtros ou quando o visual separa por outra coluna da mesma tabela.
-- **`SELECTEDVALUE` e `HASONEVALUE`** usam o valor da própria linha, quando o visual mostra a coluna, ou contam os valores que os filtros da tela deixaram. A tabela pode ser solta, como as de parâmetro. A consulta para com erro quando sobra um valor só e um código sem par na tabela de fatos poderia mudar a resposta. Usar o valor escolhido dentro de um filtro do `CALCULATE` ainda é recusado.
+- **`ALLSELECTED`** deixa de separar pela coluna que o visual mostra e mantém os filtros da tela. Vale em `CALCULATE` e em `RANKX(ALLSELECTED(coluna), …)`. É recusado depois de outra troca de filtros; com outra coluna da mesma tabela no visual, os filtros dela continuam valendo.
+- **`SELECTEDVALUE` e `HASONEVALUE`** usam o valor da própria linha, quando o visual mostra a coluna, ou contam os valores que os filtros da tela deixaram. A tabela pode ser solta, como as de parâmetro. A consulta para com erro quando sobra um valor só e um código sem par na tabela de fatos poderia mudar a resposta. O valor escolhido também pode servir de filtro em um `CALCULATE`. É recusado quando o visual separa por outra coluna ligada à coluna lida.
+- **`SUMX` e `AVERAGEX` sobre uma lista** calculam a medida para cada item antes de juntar.
+- **`FORMAT`** aceita números, em modelos em português ou inglês, nos formatos com milhar, casas decimais e percentual. Junção de textos com `&` também é aceita.
 
 ### Filtros que dependem de um resultado
 
-O filtro **N maiores** e o filtro **pelo valor de uma medida**, quando ficam no próprio visual, viram uma lista de itens calculada antes, que filtra o visual e o Total dele. É a forma que o Power BI usa nas consultas dele. Falta comprovar em um relatório de verdade.
+O filtro **N maiores** e o filtro **pelo valor de uma medida**, quando ficam no próprio visual, viram uma lista de itens calculada antes, que filtra o visual e o Total dele. É a forma que o Power BI usa nas consultas dele. A ordem foi lida nas consultas que o Power BI Desktop escreve: primeiro os filtros de coluna, depois os N maiores e por último o filtro de medida.
 
 - Os N maiores respeitam os filtros do relatório, da página e das segmentações. Empate na última posição traz todos os empatados.
 - Com número aproximado, a consulta para com erro se houver empate na última posição ou valor em cima do limite, porque o Power BI poderia escolher outros itens.
-- Ficam pendentes, com o motivo: dois filtros desses no mesmo visual, N maiores junto com outro filtro do próprio visual, filtro de medida em matriz ou em cartão, condição que aceita resultado vazio e esses filtros fora do visual.
+- Em cartão, e em tabela que só mostra medidas, o Power BI ignora o filtro de medida. A comparação faz o mesmo.
+- Em matriz com uma coluna, o filtro de medida vale no total de cada linha.
+- Ficam pendentes, com o motivo: dois filtros do mesmo tipo no visual, filtro de medida em matriz com mais de um nível de coluna aberto e esses filtros fora do visual.
 
 ### Medidas que mudam os filtros da tela
 
-- **Acumulado e ano anterior** exigem que a coluna de data seja a do relacionamento com o calendário. Ano anterior para com erro, em vez de devolver um número, se houver dias salteados ou 29 de fevereiro no recorte.
-- **% do total** com `ALL` é recusado quando ignora uma coluna e a tela usa outra da mesma tabela, ou quando a coluna é ordenada por outra.
-- **Posição** só sai no total ou pela própria coluna classificada, e só para medida exata: com número aproximado, empates poderiam mudar.
+- **Acumulado, ano anterior e outros períodos** exigem que a coluna de data seja a do relacionamento com o calendário. `SAMEPERIODLASTYEAR` para com erro, em vez de devolver um número, se houver 29 de fevereiro no recorte.
+- **`DATEADD` em meses** leva cada dia ao mesmo dia do outro mês. O Power BI só vai até o fim do mês quando os dois últimos dias do mês estão no recorte, e o SQL repete essa regra.
+- **% do total e `ALLEXCEPT`:** filtros da tela sobre colunas da mesma tabela agem juntos. Quando a medida ignora só uma delas, a outra continua restrita às combinações que a tela deixou, como no Power BI. É recusado quando isso se junta a uma lista calculada (N maiores ou filtro de medida).
+- **Posição** compara cada item com os outros da mesma linha do visual, e só para medida exata: com número aproximado, empates poderiam mudar.
 
 ### Arredondamento
 
@@ -89,7 +104,11 @@ No Power BI, decimal fixo (moeda) dividido por inteiro ou por número aproximado
 
 ### Calendário e colunas do Power Query
 
-`Table.AddColumn` é traduzida quando usa ano, mês, dia, trimestre, início do mês, texto com zeros à esquerda, `if`, comparações, soma, subtração e multiplicação de inteiros e junção de textos. Nome de mês e outras formas que dependem do idioma são recusadas. Filtro ou coluna com a data de hoje é aceito com um aviso: o Power BI guarda o dia da última atualização, e o Databricks usa o dia da consulta. Calendário criado do zero com `List.Dates` continua sem tradução: use uma tabela de calendário no Databricks.
+`Table.AddColumn` é traduzida quando usa ano, mês, dia, trimestre, início do mês, texto com zeros à esquerda, `if`, comparações, soma, subtração e multiplicação de inteiros e junção de textos. Nome de mês só é aceito quando vem de uma lista escrita no próprio Power Query; as formas que dependem do idioma são recusadas. Filtro ou coluna com a data de hoje é aceito com um aviso: o Power BI guarda o dia da última atualização, e o Databricks usa o dia da consulta. Calendário criado do zero é refeito no Databricks quando usa `List.Dates` de um em um dia, ou `CALENDAR` com datas escritas. Calendário com limites tirados de outra tabela continua sem tradução.
+
+### Data relativa
+
+Filtro como "últimos 30 dias" ou "este mês" é fixado no dia da leitura, com as mesmas datas dos dois lados. O relatório mostra o período usado. Semana do calendário é recusada, porque depende do dia em que a semana começa.
 
 ## Qual arquivo foi lido
 

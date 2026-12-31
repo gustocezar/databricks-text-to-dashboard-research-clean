@@ -64,9 +64,11 @@ export function planDatabricks(spec: PowerBIReportSpec, visuals: PowerBICheckPla
     try { return { ...view, sql: converter.baseView(base, via) } } catch (error) { return { ...view, reason: refused(error) } }
   })
   const blocked = baseViews.find((view) => view.reason)
+  // Medida com valor até sem registros faz a consulta trazer todos os itens; ela é conferida sozinha, para não mudar as linhas das outras.
+  const alone = new Set<string>()
   const convert = (dax: string): Pick<DatabricksCheck, 'sql' | 'metricView' | 'reason' | 'metricViewReason'> => {
     if (blocked) return { reason: blocked.reason }
-    try { const { sql, metricView, metricViewReason } = converter.query(dax); return { sql, metricView, metricViewReason } } catch (error) { return { reason: refused(error) } }
+    try { const { sql, metricView, metricViewReason, everyItem } = converter.query(dax); if (everyItem) alone.add(dax); return { sql, metricView, metricViewReason } } catch (error) { return { reason: refused(error) } }
   }
   const measureId = (name: string) => measures.find((item) => item.name === name)?.id ?? slug(name)
   // Um visual pode apontar para um campo que já saiu do modelo. Só ele fica sem conversão; o motivo vem de `convert`.
@@ -90,7 +92,7 @@ export function planDatabricks(spec: PowerBIReportSpec, visuals: PowerBICheckPla
   for (const dimension of [undefined, ...visible]) {
     const group = dimension && daxColumn(dimension.table, dimension.column)
     const query = (items: ConvertedMeasure[]) => `EVALUATE\nSUMMARIZECOLUMNS(\n  ${[...(group ? [group] : []), ...items.map((item, index) => `"v${index + 1}", ${daxColumn(item.table, item.name)}`)].join(',\n  ')}\n)${group ? `\nORDER BY ${group}` : ''}`
-    const accepted = usable.filter((measure) => !measure.changesContext && convert(query([measure])).sql)
+    const accepted = usable.filter((measure) => !measure.changesContext && convert(query([measure])).sql && !alone.has(query([measure])))
     const where = dimension ? `por ${dimension.table}[${dimension.column}]` : 'no total'
     const id = dimension ? `medidas/${dimension.id}` : 'medidas/total'
     const base = { kind: 'measure' as const, filters: [], keys: dimension ? [{ name: dimension.column, id: dimension.id }] : [] }
@@ -102,6 +104,7 @@ export function planDatabricks(spec: PowerBIReportSpec, visuals: PowerBICheckPla
     for (const measure of usable.filter((item) => !accepted.includes(item))) checks.push({ ...base, id: `${id}/${measure.id}`, title: `${measure.name} ${where}`, dax: query([measure]), values: [{ name: measure.name, id: measure.id }], ...convert(query([measure])) })
   }
 
+  if (!blocked) for (const base of converter.extraBases()) baseViews.push({ base, name: converter.viewName(base), sql: converter.baseView(base) })
   const source = visuals.source ?? identifySource({ spec, parts: [] })
   return {
     kind: 'PowerBIDatabricksPlan', version: 1, id: sha256(JSON.stringify([source.report, source.model, checks.map((check) => [check.id, check.dax])])).slice(0, 16), report: spec.title, source, missingFields: visuals.missing ?? [], target,

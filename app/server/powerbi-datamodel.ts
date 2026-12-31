@@ -55,17 +55,23 @@ function createStream() {
 
 const utf16 = (bytes: Uint8Array) => new TextDecoder('utf-16le').decode(bytes).replace(/^\uFEFF/, '')
 
+/** O modelo em memória ou em disco: um PBIX de vários gigabytes é lido por trechos, sem caber inteiro na memória. */
+export interface DataModelBytes { byteLength: number; subarray(start: number, end: number): Uint8Array }
+
 /** Percorre o modelo descomprimido em ordem. A visão entregue só vale até o bloco seguinte. */
-function* decompressed(dataModel: Uint8Array): Generator<Uint8Array> {
+function* decompressed(dataModel: DataModelBytes): Generator<Uint8Array> {
   const signature = utf16(dataModel.subarray(0, SIGNATURE_BYTES))
-  if (signature.startsWith(STREAM_STORAGE)) { yield dataModel; return }
-  const view = new DataView(dataModel.buffer, dataModel.byteOffset, dataModel.byteLength)
+  if (signature.startsWith(STREAM_STORAGE)) {
+    for (let start = 0; start < dataModel.byteLength; start += MAX_CHUNK_BYTES) yield dataModel.subarray(start, Math.min(start + MAX_CHUNK_BYTES, dataModel.byteLength))
+    return
+  }
   let position = SIGNATURE_BYTES
   let chunks = 0
   const next = (decompress: ReturnType<typeof createStream>) => {
     if (position + 8 > dataModel.byteLength) throw new PowerBIDataModelError('O modelo do PBIX terminou antes do esperado.')
-    const size = view.getUint32(position, true)
-    const compressedSize = view.getUint32(position + 4, true)
+    const head = dataModel.subarray(position, position + 8), view = new DataView(head.buffer, head.byteOffset, 8)
+    const size = view.getUint32(0, true)
+    const compressedSize = view.getUint32(4, true)
     const start = position + 8
     position = start + compressedSize
     chunks += 1
@@ -80,7 +86,8 @@ function* decompressed(dataModel: Uint8Array): Generator<Uint8Array> {
   if (signature.startsWith(MULTI_THREAD)) {
     // Um arquivo cortado pode acabar aqui, antes do primeiro bloco.
     if (position + 40 > dataModel.byteLength) throw new PowerBIDataModelError('O modelo do PBIX terminou antes do esperado.')
-    const number = () => { const value = Number(view.getBigUint64(position, true)); position += 8; return value }
+    const head = dataModel.subarray(position, position + 40), view = new DataView(head.buffer, head.byteOffset, 40)
+    const number = () => { const value = Number(view.getBigUint64(position - SIGNATURE_BYTES, true)); position += 8; return value }
     const mainChunks = number(), prefixChunks = number(), prefixThreads = number(), mainThreads = number()
     number()
     for (const [threads, perThread] of [[prefixThreads, prefixChunks], [mainThreads, mainChunks]] as const) {
@@ -98,7 +105,7 @@ function* decompressed(dataModel: Uint8Array): Generator<Uint8Array> {
 interface Range { offset: number; size: number }
 
 /** Copia somente os intervalos pedidos e para assim que o último termina. */
-function readRanges(dataModel: Uint8Array, ranges: Range[]): Uint8Array[] {
+function readRanges(dataModel: DataModelBytes, ranges: Range[]): Uint8Array[] {
   const targets = ranges.map((range) => new Uint8Array(range.size))
   const end = Math.max(...ranges.map((range) => range.offset + range.size))
   let position = 0
@@ -128,8 +135,12 @@ function xmlRange(xml: string, offsetTag: string, sizeTag: string, limit: number
 
 const xmlItems = (xml: string) => [...xml.matchAll(/<BackupFile>([\s\S]*?)<\/BackupFile>/g)].map((match) => match[1]!)
 
+const isCatalog = (start: Uint8Array) => new TextDecoder('latin1').decode(start) === 'SQLite format 3'
+
 /** Extrai o banco SQLite de metadados do backup, sem manter dados das tabelas em memória. */
-export function readMetadataDatabase(dataModel: Uint8Array): Uint8Array {
+export function readMetadataDatabase(dataModel: DataModelBytes): Uint8Array {
+  // De um PBIX muito grande chega só o catálogo, já separado dos dados (ver powerbi-package.ts).
+  if (isCatalog(dataModel.subarray(0, Math.min(15, dataModel.byteLength)))) return dataModel.subarray(0, dataModel.byteLength)
   const [page] = readRanges(dataModel, [{ offset: 0, size: HEADER_PAGE }])
   const start = page![0] === 0xff && page![1] === 0xfe ? 2 : 0
   if (!utf16(page!.subarray(start, 72)).startsWith(STREAM_STORAGE)) throw new PowerBIDataModelError('O modelo do PBIX não tem o cabeçalho esperado.')
@@ -152,7 +163,7 @@ export function readMetadataDatabase(dataModel: Uint8Array): Uint8Array {
   if (!stored) throw new PowerBIDataModelError('O modelo deste PBIX não contém o catálogo de metadados.')
   const [database] = readRanges(dataModel, [xmlRange(stored, 'm_cbOffsetHeader', 'Size', MAX_METADATA_BYTES)])
   const content = database!.subarray(0, database!.byteLength - trailer)
-  if (new TextDecoder('latin1').decode(content.subarray(0, 15)) !== 'SQLite format 3') throw new PowerBIDataModelError('O catálogo de metadados do PBIX não pôde ser lido.')
+  if (!isCatalog(content.subarray(0, 15))) throw new PowerBIDataModelError('O catálogo de metadados do PBIX não pôde ser lido.')
   return content
 }
 

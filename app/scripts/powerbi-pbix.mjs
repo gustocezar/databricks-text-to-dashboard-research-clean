@@ -24,11 +24,12 @@ import { compareWithPowerBI, DatabricksPlanError, planDatabricks } from '../serv
 import { renderDatabricksReport } from '../server/databricks-report.ts'
 import { applyUnityCatalog, buildEntityMap, summarizeEntityMap, unityQueries } from '../server/powerbi-entity-map.ts'
 import { renderEntityMap } from '../server/powerbi-entity-map-html.ts'
+import { compactPackage } from '../server/powerbi-package.ts'
 import { buildPowerBIProject } from '../server/powerbi-project.ts'
 import { POLICY_QUERY, policyArguments, windowsPowerShellEnv } from './powershell-policy.mjs'
 
 const run = promisify(execFile)
-const MAX_LOCAL_BYTES = 1024 * 1024 * 1024
+const MAX_LOCAL_BYTES = 512 * 1024 * 1024
 const runner = fileURLToPath(new URL('./powerbi-desktop.ps1', import.meta.url))
 
 class UsageError extends Error {}
@@ -43,7 +44,8 @@ async function emptyFolder(path) {
 async function readBytes(path) {
   const file = resolve(path)
   if (!existsSync(file)) throw new UsageError(`Arquivo não encontrado: ${file}`)
-  if ((await stat(file)).size > MAX_LOCAL_BYTES) throw new UsageError('O arquivo passa de 1 GB, limite desta leitura local.')
+  // Acima do limite, só o relatório e a descrição do modelo são lidos, por trechos; os dados das tabelas ficam no arquivo.
+  if ((await stat(file)).size > MAX_LOCAL_BYTES) return await compactPackage(file)
   return new Uint8Array(await readFile(file))
 }
 
@@ -66,7 +68,11 @@ async function loadSource(path) {
   const target = resolve(path)
   if (!existsSync(target)) throw new UsageError(`Não encontrado: ${target}`)
   const folder = (await stat(target)).isDirectory() ? target : /\.pbip$/i.test(target) ? dirname(target) : undefined
-  if (!folder) return { name: basename(target).replace(/\.\w+$/, ''), ...loadPowerBISource(await readBytes(target), basename(target), MAX_LOCAL_BYTES) }
+  if (!folder) {
+    const source = loadPowerBISource(await readBytes(target), basename(target), MAX_LOCAL_BYTES)
+    source.spec.source.fileSize = (await stat(target)).size
+    return { name: basename(target).replace(/\.\w+$/, ''), ...source }
+  }
   const shortcut = (await readdir(folder)).find((name) => /\.pbip$/i.test(name))
   return { name: (shortcut || basename(folder)).replace(/\.pbip$/i, ''), ...loadPowerBISource(await zipFolder(folder), 'projeto.zip', MAX_LOCAL_BYTES) }
 }

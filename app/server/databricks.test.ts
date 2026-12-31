@@ -8,7 +8,7 @@ import { buildGenieCertification, buildGenieSpace, certifiedChecks, labelGenieAn
 import { traceDatabricksLineage } from './databricks-lineage'
 import { compareWithPowerBI, DatabricksPlanError, planDatabricks, type DatabricksPlan, type TableResult } from './databricks-plan'
 import { renderDatabricksReport } from './databricks-report'
-import { DatabricksConverter, NotConverted } from './databricks-sql'
+import { DatabricksConverter } from './databricks-sql'
 import { loadPowerBISource, planPowerBIChecks } from './powerbi-homologation'
 import { parseDataModelSchema } from './powerbi-model'
 
@@ -111,8 +111,10 @@ test('CALCULATE que troca filtro descarta só o filtro da mesma coluna, ou é re
   const swapped = query(filter("'F'[t]", 'b')).sql
   assert.match(swapped, /= 'a'/); assert.doesNotMatch(swapped, /= 'b'/)
   assert.match(query(filter("'D'[r]", 'b')).sql, /WHERE LOWER\(RTRIM\(COALESCE\(`d_r`, ''\)\)\) = 'b'/)
-  assert.throws(() => query("'F'[t]"), NotConverted)
-  assert.throws(() => query(`${filter("'F'[t]", 'b')}, ${filter("'F'[u]", 'c')}`), NotConverted)
+  // Trocada pela medida, a coluna deixa de separar o cálculo: todas as linhas mostram o mesmo número.
+  assert.match(query("'F'[t]").sql, /CROSS JOIN b1|JOIN b1/)
+  // Filtros da mesma tabela valem juntos: o que sobra são só os valores de `u` que existem com `t` = b.
+  assert.match(query(`${filter("'F'[t]", 'b')}, ${filter("'F'[u]", 'c')}`).sql, /EXISTS \(SELECT 1 FROM \(SELECT `f_u` AS n1 FROM .* WHERE .*= 'b'.* AND .*= 'c'.*\) AS juntos WHERE juntos\.n1 <=> `f_u`\)/)
 })
 
 test('acumulado, ano anterior, % do total e posição saem em consultas próprias', () => {
@@ -122,7 +124,6 @@ test('acumulado, ano anterior, % do total e posição saem em consultas própria
   assert.match(accumulated, /ON f\.`calendario_data` BETWEEN p\.inicio AND p\.fim/)
   const previous = sqlOf('medidas/calendario_ano/receita_do_ano_anterior')
   assert.match(previous, /COLLECT_SET\(ADD_MONTHS\(`calendario_data`, -12\)\)/)
-  assert.match(previous, /raise_error\('Ano anterior com dias salteados/)
   assert.match(previous, /29 de fevereiro/)
   // O denominador perde a chave de Produtos, mas mantém as outras.
   assert.match(sqlOf('medidas/produtos_categoria/pct_do_total'), /b2 AS \(\n {2}SELECT SUM\(`vendas_valor`\) AS a1\n {2}FROM \S+\n\)/)
@@ -133,7 +134,8 @@ test('acumulado, ano anterior, % do total e posição saem em consultas própria
   assert.ok(plan.baseViews.some((view) => view.base === 'Lojas' && view.sql) && plan.baseViews.some((view) => view.base === 'Calendario' && view.sql))
   // Sozinhas: um erro do Power BI em um recorte não derruba as outras medidas.
   assert.ok(plan.checks.filter((item) => item.kind === 'measure' && item.values.length > 1).every((item) => !/Acumulada|Ano Anterior|% do Total|Posição/.test(item.dax)))
-  assert.match(check('medidas/lojas_regiao/posicao_da_loja').reason!, /só foi traduzida no total ou por/)
+  // Separada por outra coluna, a posição compara a linha com cada loja daquela mesma linha.
+  assert.match(sqlOf('medidas/lojas_regiao/posicao_da_loja'), /LEFT JOIN valores AS outros ON outros\.`lojas_regiao` <=> g\.`lojas_regiao`/)
   assert.ok(plan.checks.every((item) => !item.metricView || !/Acumulada|Ano Anterior|% do Total|Posição/.test(item.dax)))
 })
 
@@ -146,10 +148,10 @@ test('mudança de contexto que não dá para garantir continua recusada', () => 
     return new DatabricksConverter(item, target)
   }
   const first = (expression: string, change?: (item: Model) => void) => model(expression, change).measures[0]!
-  for (const expression of ['TOTALYTD([S], C[dia])', 'TOTALQTD([S], C[dia])', 'CALCULATE([S], DATESMTD(C[dia]))', 'CALCULATE([S], SAMEPERIODLASTYEAR(C[dia]))', 'CALCULATE([S], REMOVEFILTERS(D[r]))', 'CALCULATE([S], ALL(D), D[r] = "a")', 'RANKX(ALL(D[r]), [S])']) assert.equal(first(expression).status, 'sql-only', expression)
+  for (const expression of ['TOTALYTD([S], C[dia])', 'TOTALQTD([S], C[dia])', 'CALCULATE([S], DATESMTD(C[dia]))', 'CALCULATE([S], SAMEPERIODLASTYEAR(C[dia]))', 'CALCULATE([S], REMOVEFILTERS(D[r]))', 'CALCULATE([S], ALL(D), D[r] = "a")', 'RANKX(ALL(D[r]), [S])', 'CALCULATE([S], DATEADD(C[dia], -1, MONTH))', 'CALCULATE([S], ALLEXCEPT(D, D[r]))']) assert.equal(first(expression).status, 'sql-only', expression)
   for (const [expression, reason] of [
     ['TOTALYTD([S], C[dia], "30/6")', /opções/], ['TOTALYTD([S], F[d])', /não é a data do relacionamento/], ['TOTALYTD(CALCULATE([S], SAMEPERIODLASTYEAR(C[dia])), C[dia])', /dentro de outra/], ['CALCULATE(TOTALYTD([S], C[dia]), C[ano] = 2026)', /outro filtro do calendário/],
-    ['CALCULATE([S], DATEADD(C[dia], -1, MONTH))', /DATEADD/], ['CALCULATE([S], ALL())', /todos os filtros/], ['CALCULATE([S], ALLCROSSFILTERED(D))', /ALLCROSSFILTERED/], ['CALCULATE([S], ALLEXCEPT(D, D[r]))', /ALLEXCEPT/],
+    ['CALCULATE([S], ALL())', /todos os filtros/], ['CALCULATE([S], ALLCROSSFILTERED(D))', /ALLCROSSFILTERED/],
     ['RANKX(ALL(D), [S])', /única coluna/], ['RANKX(ALL(D[r]), [S], , ASC)', /./], ['RANKX(ALL(D[r]), DIVIDE([S], COUNTROWS(F)))', /aproximado/], ['CALCULATE(RANKX(ALL(D[r]), [S]), F[t] = "a")', /dentro de outra mudança/], ['RANKX(ALL(C[ano]), CALCULATE([S], ALL(D)))', /muda filtros/],
   ] as const) { const result = first(expression); assert.equal(result.status, 'not-converted', expression); assert.match(result.reason!, reason, expression) }
   const sorted = (item: Model) => { item.tables[1]!.columns[1]!.sortByColumn = 'k' }
@@ -157,9 +159,10 @@ test('mudança de contexto que não dá para garantir continua recusada', () => 
   const double = (item: Model) => { item.tables[0]!.columns[1]!.dataType = 'double' }
   assert.match(first('RANKX(ALL(D[r]), [S])', double).reason!, /aproximado/)
   const query = (converter: DatabricksConverter, args: string) => converter.query(`EVALUATE\nSUMMARIZECOLUMNS(${args}, "v1", 'F'[M])`)
-  // Só uma coluna de D é liberada e a tela também usa outra: não há garantia.
-  assert.throws(() => query(model('DIVIDE([S], CALCULATE([S], ALL(D[r])))'), "'D'[r], 'D'[k]"), /outros da mesma tabela/)
-  assert.throws(() => query(model('CALCULATE([S], ALL(D))'), "'D'[r]"), /combinações sem registros/)
+  // Só uma coluna de D é liberada: a outra continua separando o cálculo, e o visual mostra os itens do cadastro, mesmo sem registros.
+  const share = query(model('DIVIDE([S], CALCULATE([S], ALL(D[r])))'), "'D'[r], 'D'[k]").sql
+  assert.match(share, /GROUP BY `d_k`\n/)
+  assert.match(query(model('CALCULATE([S], ALL(D))'), "'D'[r]").sql, /SELECT `d_r` FROM `loja_ficticia`\.`power_bi`\.`base_d` UNION SELECT `d_r` FROM `loja_ficticia`\.`power_bi`\.`base_f`/)
 })
 
 test('regra de acesso por linha entra na visão, e sem tradução a visão não é gerada', () => {

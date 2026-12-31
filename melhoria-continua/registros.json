@@ -2332,5 +2332,199 @@
         "event": "Apontado em relatos de uso, reproduzido com dados fictícios e corrigido."
       }
     ]
+  },
+  {
+    "id": "PBI-039",
+    "title": "Formas comuns de DAX continuavam recusadas",
+    "status": "validated-local",
+    "areas": [
+      "power-bi",
+      "databricks",
+      "dax"
+    ],
+    "symptoms": [
+      "Medidas com DATEADD em meses, ALLEXCEPT, SUMX sobre lista ou FORMAT sem conversão"
+    ],
+    "root_cause": "As formas não tinham tradução comprovada, só a documentação.",
+    "double_diamond": {
+      "discover": "Relatos traziam muitas medidas recusadas.",
+      "define": "Faltava uma referência independente para cada forma.",
+      "develop": "A mesma consulta foi feita no Power BI Desktop e no SQL convertido, com dados fictícios.",
+      "deliver": "Conversão ampliada, com 3.069 de 3.073 consultas iguais, nenhuma diferente e 4 recusadas."
+    },
+    "solution": "Traduzir as formas e aceitar só as que deram igual no Power BI Desktop.",
+    "prevention": [
+      "Comparar cada forma nova com o Power BI Desktop antes de tirar a marca de não provada",
+      "Manter a recusa, com o motivo, onde falta comparação"
+    ],
+    "evidence": [
+      "app/server/databricks-sql.ts",
+      "docs/POWERBI-LINHAGEM-SQL-E-GENIE.md"
+    ],
+    "regression": [
+      "app/server/databricks-forms.test.ts: DATEADD",
+      "app/server/databricks-forms.test.ts: ALLEXCEPT",
+      "app/server/databricks-forms.test.ts: SUMX"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2026-12-31",
+        "event": "Pendência dos relatos de uso, resolvida e comparada com o Power BI Desktop com dados fictícios."
+      }
+    ]
+  },
+  {
+    "id": "PBI-040",
+    "title": "Filtros da tela sobre a mesma tabela eram tratados separados",
+    "status": "validated-local",
+    "areas": [
+      "power-bi",
+      "databricks",
+      "dax"
+    ],
+    "symptoms": [
+      "Medida que ignora uma coluna somava itens que a tela já tinha retirado"
+    ],
+    "root_cause": "O Power BI junta os filtros de colunas da mesma tabela em combinações; a conversão tratava cada coluna sozinha.",
+    "double_diamond": {
+      "discover": "A comparação com o Desktop mostrou quatro consultas diferentes.",
+      "define": "Todas ignoravam uma coluna e mantinham outra da mesma tabela.",
+      "develop": "As combinações que a tela deixou passaram a restringir a outra coluna.",
+      "deliver": "As consultas passaram a dar igual."
+    },
+    "solution": "Calcular as combinações da tela antes de retirar o filtro de uma coluna.",
+    "prevention": [
+      "Testar medidas que ignoram uma coluna junto com outra da mesma tabela"
+    ],
+    "evidence": [
+      "app/server/databricks-sql.ts"
+    ],
+    "regression": [
+      "app/server/databricks-forms.test.ts: ALLEXCEPT"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2026-12-31",
+        "event": "Pendência dos relatos de uso, resolvida e comparada com o Power BI Desktop com dados fictícios."
+      }
+    ]
+  },
+  {
+    "id": "PBI-041",
+    "title": "Filtro de medida e N maiores no mesmo visual ficavam pendentes",
+    "status": "validated-local",
+    "areas": [
+      "power-bi",
+      "filtros",
+      "homologação"
+    ],
+    "symptoms": [
+      "Visual com N maiores e outro filtro sem conferência",
+      "Matriz e cartão com filtro de medida sem conferência"
+    ],
+    "root_cause": "A ordem e o nível em que o Power BI aplica esses filtros não eram conhecidos.",
+    "double_diamond": {
+      "discover": "Os visuais ficavam pendentes por falta de prova.",
+      "define": "Faltava ver a consulta que o Power BI escreve.",
+      "develop": "As consultas do Desktop foram lidas em visuais fictícios.",
+      "deliver": "Ordem, nível da matriz e casos em que o filtro é ignorado foram reproduzidos."
+    },
+    "solution": "Repetir a ordem das consultas do Desktop: colunas, N maiores e filtro de medida.",
+    "prevention": [
+      "Não supor a ordem: ler a consulta do Desktop"
+    ],
+    "evidence": [
+      "app/server/powerbi-homologation.ts"
+    ],
+    "regression": [
+      "app/server/databricks-forms.test.ts: N maiores"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2026-12-31",
+        "event": "Pendência dos relatos de uso, resolvida e comparada com o Power BI Desktop com dados fictícios."
+      }
+    ]
+  },
+  {
+    "id": "PBI-042",
+    "title": "Calendário por fórmula e data relativa bloqueavam o relatório",
+    "status": "validated-local",
+    "areas": [
+      "power-bi",
+      "databricks",
+      "power-query"
+    ],
+    "symptoms": [
+      "Calendário criado com List.Dates ou CALENDAR sem origem",
+      "Filtro de últimos dias ou deste mês sem tradução"
+    ],
+    "root_cause": "O calendário não vem de tabela nenhuma, e o filtro relativo muda a cada dia.",
+    "double_diamond": {
+      "discover": "Relatos citavam calendário e período relativo.",
+      "define": "Faltava refazer a lista de datas e fixar o dia da leitura.",
+      "develop": "A lista é gerada no Databricks, e o período vira datas fixas dos dois lados.",
+      "deliver": "As datas ficaram iguais às da tabela de calendário fictícia."
+    },
+    "solution": "Gerar as datas em SQL e fixar o período no dia da leitura.",
+    "prevention": [
+      "Mostrar no relatório o período usado",
+      "Recusar semana do calendário, que depende do início da semana"
+    ],
+    "evidence": [
+      "app/server/databricks-lineage.ts",
+      "app/server/powerbi-filters.ts"
+    ],
+    "regression": [
+      "app/server/databricks-forms.test.ts: calendário",
+      "app/server/databricks-forms.test.ts: data relativa"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2026-12-31",
+        "event": "Pendência dos relatos de uso, resolvida e comparada com o Power BI Desktop com dados fictícios."
+      }
+    ]
+  },
+  {
+    "id": "PBI-043",
+    "title": "PBIX grande não podia ser lido pelos comandos",
+    "status": "validated-local",
+    "areas": [
+      "power-bi",
+      "pbix"
+    ],
+    "symptoms": [
+      "Arquivo acima do limite recusado antes da leitura"
+    ],
+    "root_cause": "O arquivo inteiro era carregado na memória, com os dados das tabelas.",
+    "double_diamond": {
+      "discover": "Um relato citava um PBIX acima do limite.",
+      "define": "Só o relatório e a descrição do modelo são necessários.",
+      "develop": "A leitura passou a ser por trechos, com suporte a arquivos acima de 4 GB.",
+      "deliver": "Um arquivo fictício de 5 GB foi lido sem carregar os dados."
+    },
+    "solution": "Ler por trechos só as partes necessárias.",
+    "prevention": [
+      "Não aumentar o limite sem trocar a forma de leitura"
+    ],
+    "evidence": [
+      "app/server/powerbi-package.ts",
+      "app/scripts/powerbi-pbix.mjs"
+    ],
+    "regression": [
+      "app/server/powerbi-package.test.ts"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2026-12-31",
+        "event": "Pendência dos relatos de uso, resolvida e comparada com o Power BI Desktop com dados fictícios."
+      }
+    ]
   }
 ]

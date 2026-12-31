@@ -55,7 +55,7 @@ const CASTS: Record<string, { sql: (value: string) => string; note?: string }> =
 /** `kind` só existe em coluna calculada no Power Query sem tipo declarado. */
 interface ColumnSql { sql: string; source: string | null; kind?: MKind }
 type Columns = Map<string, ColumnSql>
-interface Relation { objects: string[]; from?: string; path: string[]; columns: Columns | null; where: string[]; notes: string[]; /** Colunas de um SELECT simples, ligadas à origem. */ traced?: Columns }
+interface Relation { objects: string[]; from?: string; path: string[]; columns: Columns | null; where: string[]; notes: string[]; /** Colunas de um SELECT simples, ligadas à origem. */ traced?: Columns; /** Não vem de tabela nenhuma: é um calendário gerado por fórmula. */ generated?: true }
 
 /** `each [Coluna] = "x" and [Outra] <> null`; qualquer outra forma fica sem tradução. */
 function rowFilter(expression: string, column: (name: string) => string, note: (text: string) => void): string {
@@ -110,15 +110,73 @@ function nativeQuery(sql: string, defaultCatalog?: string): Relation {
   return { objects, from: `(\n${text}\n)`, path: [], columns: null, where: [], notes: ['a origem é uma consulta SQL escrita dentro do Power BI', ...(traced ? [] : ['a consulta tem cálculos ou junções; a coluna física precisa ser conferida'])], ...(columns.size ? { traced: columns } : {}) } as Relation & { traced?: Columns }
 }
 
-function readM(expression: string): Relation {
+/** Datas e quantidades de dias que um calendário feito no Power Query usa como limites. */
+function calendarValue(text: string, known: (name: string) => string | undefined, notes: string[], depth = 0): { sql: string; kind: 'date' | 'int' } {
+  if (depth > 30) throw new Unresolved('calendário com limites em círculo')
+  const run = (value: string) => calendarValue(value, known, notes, depth + 1), source = text.trim()
+  const as = (value: string, kind: 'date' | 'int') => { const found = run(value); if (found.kind !== kind) throw new Unresolved(`limite do calendário não traduzido: ${source.slice(0, 60)}`); return found.sql }
+  if (TODAY.test(source)) { if (!notes.includes(TODAY_NOTE)) notes.push(TODAY_NOTE); return { sql: 'CURRENT_DATE()', kind: 'date' } }
+  if (/^\d+$/.test(source)) return { sql: source, kind: 'int' }
+  const named = known(mName(source))
+  if (named !== undefined) return run(named)
+  const sum = /^([\s\S]+)\s([+-])\s*(\d+|[\p{L}_][\p{L}\p{N}_]*)$/u.exec(source)
+  if (sum && splitTop(source).length === 1 && balanced(sum[1]!)) return { sql: `(${as(sum[1]!, 'int')} ${sum[2]} ${as(sum[3]!, 'int')})`, kind: 'int' }
+  const call = /^([#A-Za-z][\w.]*)\s*\(([\s\S]*)\)$/.exec(source)
+  if (!call || !balanced(call[2]!)) throw new Unresolved(`limite do calendário não traduzido: ${source.slice(0, 60)}`)
+  const args = splitTop(call[2]!)
+  if (call[1] === '#date' && args.length === 3) return { sql: `MAKE_DATE(${args.map((item) => as(item, 'int')).join(', ')})`, kind: 'date' }
+  if (call[1] === 'Date.From' && args.length === 1) return { sql: as(args[0]!, 'date'), kind: 'date' }
+  if (call[1] === 'Date.Year' && args.length === 1) return { sql: `YEAR(${as(args[0]!, 'date')})`, kind: 'int' }
+  if (call[1] === 'Duration.Days' && args.length === 1) {
+    const between = /^([\s\S]+?)\s*-\s*([\p{L}_#][\s\S]*)$/u.exec(args[0]!)
+    if (between && balanced(between[1]!)) return { sql: `DATEDIFF(${as(between[1]!, 'date')}, ${as(between[2]!, 'date')})`, kind: 'int' }
+  }
+  if (['Date.StartOfYear', 'Date.StartOfMonth'].includes(call[1]!) && args.length === 1) return { sql: `CAST(TRUNC(${as(args[0]!, 'date')}, '${call[1]!.slice(12).toUpperCase()}') AS DATE)`, kind: 'date' }
+  if (call[1] === 'Date.EndOfYear' && args.length === 1) return { sql: `MAKE_DATE(YEAR(${as(args[0]!, 'date')}), 12, 31)`, kind: 'date' }
+  if (call[1] === 'Date.EndOfMonth' && args.length === 1) return { sql: `LAST_DAY(${as(args[0]!, 'date')})`, kind: 'date' }
+  if (['Date.AddDays', 'Date.AddMonths', 'Date.AddYears'].includes(call[1]!) && args.length === 2) {
+    const date = as(args[0]!, 'date'), negative = args[1]!.trim().startsWith('-'), amount = `${negative ? '-' : ''}${as(args[1]!.trim().replace(/^-/, ''), 'int')}`
+    return { sql: call[1] === 'Date.AddDays' ? `DATE_ADD(${date}, ${amount})` : `ADD_MONTHS(${date}, ${amount}${call[1] === 'Date.AddYears' ? ' * 12' : ''})`, kind: 'date' }
+  }
+  throw new Unresolved(`limite do calendário não traduzido: ${source.slice(0, 60)}`)
+}
+
+function balanced(text: string): boolean {
+  let depth = 0
+  for (const letter of text.replace(/"(?:[^"]|"")*"/g, '')) { if ('([{'.includes(letter)) depth += 1; else if (')]}'.includes(letter) && --depth < 0) return false }
+  return depth === 0
+}
+
+/** `List.Dates(início, quantidade, um dia)`, com o nome que a coluna recebe em Table.FromList ou #table. */
+function dateList(text: string, name: string, known: (name: string) => string | undefined): Relation | undefined {
+  const source = known(mName(text)) ?? text, call = /^List\.Dates\s*\(([\s\S]*)\)$/.exec(source.trim())
+  if (!call) return undefined
+  const [from, size, step] = splitTop(call[1]!), notes = ['a lista de datas é gerada por fórmula no Power BI e refeita no Databricks']
+  if (!from || !size || !/^#duration\(\s*1\s*,\s*0\s*,\s*0\s*,\s*0\s*\)$/.test(step?.trim() || '')) throw new Unresolved('calendário com passo diferente de um dia')
+  const start = calendarValue(from, known, notes), days = calendarValue(size, known, notes)
+  if (start.kind !== 'date' || days.kind !== 'int') throw new Unresolved('limite do calendário não traduzido')
+  return { objects: [], from: `(SELECT EXPLODE(SEQUENCE(${start.sql}, DATE_ADD(${start.sql}, ${days.sql} - 1), INTERVAL 1 DAY)) AS ${sqlName(name)})`, path: [], columns: new Map([[name, { sql: sqlName(name), source: null, kind: 'date' }]]), where: [], notes, generated: true }
+}
+
+function readM(expression: string, parameters: Map<string, string> = new Map()): Relation {
   const source = stripComments(expression).trim()
   const body = /^let\b([\s\S]*)\bin\b([\s\S]*)$/.exec(source)
-  const steps = new Map<string, Relation>()
+  const steps = new Map<string, Relation>(), raw = new Map<string, string>()
+  const known = (name: string) => raw.get(name) ?? parameters.get(name)
   const lists = (value: string) => [...value.matchAll(/\{\s*("(?:[^"]|"")*")\s*,\s*("(?:[^"]|"")*"|[^{}"]+?)\s*\}/g)].map((match) => [mText(match[1]!), match[2]!.trim()] as const)
-  const evaluate = (raw: string): Relation => {
-    const text = raw.trim()
-    const known = steps.get(mName(text))
-    if (known) return known
+  const evaluate = (value: string): Relation => {
+    const text = value.trim()
+    const step = steps.get(mName(text))
+    if (step) return step
+    if (raw.has(mName(text)) && raw.get(mName(text)) !== text) return evaluate(raw.get(mName(text))!)
+    const listed = /^Table\.FromList\s*\(([\s\S]*)\)$/.exec(text)
+    if (listed) {
+      const [list, splitter, columns, ...rest] = splitTop(listed[1]!)
+      const name = /^(?:\{\s*("(?:[^"]|"")*")\s*\}|type table\s*\[\s*(#"(?:[^"]|"")*"|[\p{L}_][\p{L}\p{N}_]*)\s*=\s*(?:nullable\s+)?date\s*\])$/u.exec(columns?.trim() || '')
+      const dates = /^Splitter\.SplitByNothing\(\s*\)$/.test(splitter?.trim() || '') && (name || !columns || columns.trim() === 'null') && rest.every((item) => ['null', 'ExtraValues.Error'].includes(item.trim()))
+        ? dateList(list!, name?.[1] ? mText(name[1]) : name?.[2] ? mName(name[2]) : 'Column1', known) : undefined
+      if (dates) return dates
+    }
     // Passos de navegação: origem{[Name="x",Kind="Table"]}[Data], um por linha ou encadeados.
     const navigation = /^([\s\S]*?)\{\s*\[([^\]]*)\]\s*\}\s*\[Data\]$/.exec(text)
     if (navigation && /Name\s*=/.test(navigation[2]!)) {
@@ -164,7 +222,7 @@ function readM(expression: string): Relation {
         if (cast.note) next.notes.push(`${column}: ${cast.note}`)
       }
     } else if (name === 'Table.SelectRows') next.where.push(rowFilter(args.slice(1).join(', '), (column) => current(column).sql, (text) => { next.notes.push(text) }))
-    else if (name === 'Table.AddColumn') addColumn(next, args, current)
+    else if (name === 'Table.AddColumn') addColumn(next, args, current, (name) => { const list = known(name)?.trim(); return list && /^\{\s*"(?:[^"]|"")*"(?:\s*,\s*"(?:[^"]|"")*")*\s*\}$/.test(list) ? splitTop(list.slice(1, -1)).map(mText) : undefined })
     else if (!['Table.SelectColumns', 'Table.RemoveColumns', 'Table.ReorderColumns', 'Table.Buffer'].includes(name)) throw new Unresolved(`etapa do Power Query não traduzida: ${name}`)
     return next
   }
@@ -172,19 +230,21 @@ function readM(expression: string): Relation {
   for (const step of splitTop(body[1]!)) {
     const match = /^(#"(?:[^"]|"")*"|[\p{L}_][\p{L}\p{N}_.]*)\s*=\s*([\s\S]+)$/u.exec(step)
     if (!match) throw new Unresolved('etapa do Power Query não reconhecida')
-    steps.set(mName(match[1]!), evaluate(match[2]!))
+    // Limites e listas de um calendário não são tabelas; ficam guardados e só são lidos por quem os usa.
+    try { steps.set(mName(match[1]!), evaluate(match[2]!)) } catch (error) { if (!(error instanceof Unresolved)) throw error; raw.set(mName(match[1]!), match[2]!.trim()) }
   }
+  if (raw.has(mName(body[2]!))) return evaluate(body[2]!)
   const result = steps.get(mName(body[2]!))
   if (!result) throw new Unresolved('o resultado final do Power Query não foi identificado')
   return result
 }
 
 /** Coluna nova do Power Query. O tipo declarado na etapa vale; sem ele, decide o tipo da coluna no modelo. */
-function addColumn(relation: Relation, args: string[], current: (column: string) => { sql: string; source: string | null }) {
+function addColumn(relation: Relation, args: string[], current: (column: string) => { sql: string; source: string | null }, list: (name: string) => string[] | undefined) {
   const [, name, each, type] = args
   if (!/^"(?:[^"]|"")*"$/.test(name || '') || !/^each\s/.test(each || '') || args.length > 4) throw new Unresolved('etapa do Power Query não traduzida: Table.AddColumn')
   let value: ReturnType<typeof translateM>
-  try { value = translateM(each!, (column) => current(column).sql, sqlText) } catch (error) { if (error instanceof MUntranslated) throw new Unresolved(`coluna ${mText(name!)} do Power Query: ${error.message}`); throw error }
+  try { value = translateM(each!, (column) => current(column).sql, sqlText, list) } catch (error) { if (error instanceof MUntranslated) throw new Unresolved(`coluna ${mText(name!)} do Power Query: ${error.message}`); throw error }
   if (!value.columns.length && !value.today) throw new Unresolved(`coluna ${mText(name!)} do Power Query não usa nenhuma coluna`)
   const cast = type && type !== 'null' ? CASTS[type.toLowerCase()] : undefined
   if (type && type !== 'null' && !cast) throw new Unresolved(`tipo não traduzido: ${type}`)
@@ -207,9 +267,30 @@ function physical(relation: Relation, column: string): { sql: string; source: st
   return relation.traced?.get(column) ?? { sql: sqlName(column), source: relation.traced || relation.from?.startsWith('(') ? null : `${relation.objects[0]}.${column}` }
 }
 
-/** DATATABLE vira uma lista de valores; é a única tabela calculada traduzida. */
+/** CALENDAR com datas escritas na fórmula, com colunas de ano, mês e dia acrescentadas por ADDCOLUMNS. */
+function calculatedCalendar(node: DaxNode): { from: string; names: string[] } | undefined {
+  if (node.kind !== 'call' || !['CALENDAR', 'ADDCOLUMNS'].includes(node.name)) return undefined
+  const [calendar, ...added] = node.name === 'CALENDAR' ? [node] : node.args
+  if (calendar?.kind !== 'call' || calendar.name !== 'CALENDAR' || calendar.args.length !== 2 || added.length % 2) return undefined
+  const limits = calendar.args.map((item) => {
+    const parts = item.kind === 'call' && item.name === 'DATE' && item.args.length === 3 ? item.args.map((part) => part.kind === 'number' && /^\d+$/.test(part.value) ? part.value : undefined) : []
+    if (parts.length !== 3 || parts.some((part) => !part)) throw new Unresolved('calendário por fórmula DAX com limites calculados')
+    return `MAKE_DATE(${parts.join(', ')})`
+  })
+  const names = ['Date'], columns = ['`Date`']
+  for (let index = 0; index < added.length; index += 2) {
+    const name = added[index]!, value = added[index + 1]!, part = value.kind === 'call' && ['YEAR', 'MONTH', 'DAY', 'QUARTER'].includes(value.name) && value.args.length === 1 ? value.args[0]! : undefined
+    if (name.kind !== 'string' || !part || (part.kind !== 'reference' && part.kind !== 'column') || part.name !== 'Date') throw new Unresolved('calendário por fórmula DAX com uma coluna ainda sem tradução')
+    names.push(name.value); columns.push(`CAST(${(value as { name: string }).name}(\`Date\`) AS BIGINT) AS ${sqlName(name.value)}`)
+  }
+  return { names, from: `(SELECT ${columns.join(', ')} FROM (SELECT EXPLODE(SEQUENCE(${limits.join(', ')}, INTERVAL 1 DAY)) AS \`Date\`))` }
+}
+
+/** DATATABLE vira uma lista de valores; CALENDAR, uma sequência de dias. */
 function calculatedTable(expression: string): { from: string; names: string[] } {
   const node = parseDax(expression)
+  const calendar = calculatedCalendar(node)
+  if (calendar) return calendar
   if (node.kind !== 'call' || node.name !== 'DATATABLE') throw new Unresolved('tabela calculada por fórmula DAX')
   const pairs = node.args.slice(0, -1), data = node.args.at(-1)
   const types: Record<string, string> = { STRING: 'STRING', DOUBLE: 'DOUBLE', INTEGER: 'BIGINT', CURRENCY: 'DECIMAL(19,4)', BOOLEAN: 'BOOLEAN' }
@@ -231,7 +312,7 @@ function calculatedTable(expression: string): { from: string; names: string[] } 
   return { names, from: `(SELECT ${names.map((name, index) => `CAST(c${index + 1} AS ${casts[index]}) AS ${sqlName(name)}`).join(', ')} FROM VALUES ${rows.join(', ')} AS t(${names.map((_name, index) => `c${index + 1}`).join(', ')}))` }
 }
 
-function traceTable(table: PowerBITable): DatabricksTableSource {
+function traceTable(table: PowerBITable, parameters: Map<string, string>): DatabricksTableSource {
   const base = { table: table.name, objects: [], columns: {}, where: [], notes: [], mode: table.partitions[0]?.mode || 'não informado' }
   const fail = (reason: string): DatabricksTableSource => ({ ...base, status: 'unresolved', reason })
   if (!table.partitions.length) return fail('o arquivo não traz a origem desta tabela')
@@ -246,9 +327,9 @@ function traceTable(table: PowerBITable): DatabricksTableSource {
         if (!names.includes(name)) throw new Unresolved(`coluna ${column.name} não encontrada na tabela digitada`)
         return [column.name, { sql: sqlName(name), source: null }]
       }))
-      return { ...base, status: 'power-bi-only', from, columns, notes: ['os valores foram digitados no Power BI e não existem no Databricks'] }
+      return { ...base, status: 'power-bi-only', from, columns, notes: [/^\s*(?:ADDCOLUMNS\s*\(\s*)?CALENDAR\s*\(/i.test(expression) ? 'a lista de datas é gerada por fórmula no Power BI e refeita no Databricks' : 'os valores foram digitados no Power BI e não existem no Databricks'] }
     }
-    const relation = readM(expression)
+    const relation = readM(expression, parameters)
     if (!relation.from) return fail('a origem não chega a uma tabela do Databricks')
     const columns = Object.fromEntries(table.columns.filter((column) => !column.expression).map((column) => {
       const name = column.sourceColumn || column.name
@@ -257,7 +338,7 @@ function traceTable(table: PowerBITable): DatabricksTableSource {
       // O Power BI guarda "número decimal fixo" com quatro casas, seja qual for o tipo da origem.
       return [column.name, column.dataType === 'decimal' && !/^CAST\(.*DECIMAL\(19,4\)\)$/.test(value.sql) ? { ...value, sql: `CAST(${value.sql} AS DECIMAL(19,4))` } : value]
     }))
-    return { ...base, status: 'mapped', objects: relation.objects, from: relation.from, columns, where: relation.where, notes: relation.notes }
+    return { ...base, status: relation.generated ? 'power-bi-only' : 'mapped', objects: relation.objects, from: relation.from, columns, where: relation.where, notes: relation.notes }
   } catch (error) {
     if (error instanceof Unresolved || error instanceof DaxSyntaxError) return fail(error.message)
     throw error
@@ -273,7 +354,9 @@ export interface DatabricksLineage {
 }
 
 export function traceDatabricksLineage(model: PowerBIReportSpec['model']): DatabricksLineage {
-  const tables = model.tables.map(traceTable)
+  // Parâmetros do Power Query com valor simples, como o ano inicial de um calendário.
+  const parameters = new Map((model.expressions ?? []).flatMap((item) => { const value = /^(\d+|#date\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\))\s*(?:meta\b|$)/.exec(item.expression.trim())?.[1]; return value ? [[item.name, value] as const] : [] }))
+  const tables = model.tables.map((table) => traceTable(table, parameters))
   const byName = new Map(model.tables.map((table) => [table.name.toLowerCase(), table]))
   const sources = new Map(tables.map((table) => [table.table.toLowerCase(), table]))
   const measures = new Map(model.tables.flatMap((table) => table.measures.map((measure) => [measure.name.toLowerCase(), { table, measure }] as const)))

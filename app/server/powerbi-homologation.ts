@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { unzipSync } from 'fflate'
-import type { PowerBIFilter, PowerBIReportSpec } from '../shared/powerbi'
+import type { PowerBIAggregateFilter, PowerBIFilter, PowerBIReportSpec } from '../shared/powerbi'
 import { reconcileIndependentTable, type IndependentTableReconciliation } from '../shared/independent-reconciliation'
 import { asArray, asRecord, parseEmbeddedJson, parsePowerBIJson, text } from './powerbi-ast'
 import { analyzePowerBIArchive } from './powerbi'
@@ -121,15 +121,42 @@ function contextFor(filters: PowerBIFilter[], visual: { page: string; id: string
 
 const contextHash = (filters: PowerBIFilter[]) => sha256(filters.map((filter) => filter.translated ? filter.after ? JSON.stringify(filter.after) : filter.dax.join(' ') : filter.description).sort())
 
-/** Por que o filtro que depende de um resultado agregado não pode ser usado neste visual. */
-function lateFilterProblem(visual: RawVisual, context: PowerBIFilter[], keys: number): string | undefined {
-  const late = context.filter((filter) => filter.after)
-  if (!late.length) return undefined
-  if (late.length > 1) return 'combina dois filtros que dependem de resultados (N maiores ou valor de medida), e a ordem entre eles não foi comprovada'
-  // Relatório, página e segmentações entram antes de escolher os N maiores; sobre outro filtro do próprio visual, não há comprovação.
-  if (late[0]!.after!.kind === 'top') return context.some((filter) => filter.scope === 'visual' && filter !== late[0]) ? 'combina os N maiores com outro filtro do próprio visual, e a ordem entre eles não foi comprovada' : undefined
-  if (visual.type === 'pivotTable') return 'filtra uma matriz pelo resultado de uma medida, e o nível em que o Power BI aplica esse filtro não foi comprovado'
-  return keys ? undefined : 'filtra pelo resultado de uma medida sem mostrar nenhuma coluna'
+/** `inside`: só serve para calcular a lista seguinte; o visual não a recebe como filtro. */
+interface LateList { name: string; dax: string; inside?: boolean }
+/** Um visual com medidas, colunas e filtros já lidos. */
+interface LateContext { keys: string[]; values: string[]; early: string[]; late: PowerBIAggregateFilter[] }
+
+/**
+ * Listas calculadas antes do visual, na ordem das consultas que o Power BI Desktop escreve: os N maiores entram depois de todos os
+ * filtros de coluna, e o filtro sobre medida vem por último, já dentro dos N maiores. Um texto no lugar da lista é o motivo da recusa.
+ */
+function lateFilters(visual: RawVisual, { keys, values, early, late }: LateContext): LateList[] | string {
+  const top = late.filter((item) => item.kind === 'top'), measured = late.filter((item) => item.kind === 'measure'), lists: LateList[] = []
+  const add = (dax: string, inside = false) => lists.push({ name: `__f${lists.length + 1}`, dax, ...(inside ? { inside } : {}) })
+  const names = () => lists.map((item) => item.name)
+  if (top.length > 1 || measured.length > 1) return 'combina mais de um filtro do mesmo tipo que depende de resultados, e a ordem entre eles não foi comprovada'
+  if (top[0]) add(`TOPN(${top[0].count}, SUMMARIZECOLUMNS(${[top[0].column, ...early, '"ordem"', top[0].by].join(', ')}), [ordem], ${top[0].direction})`)
+  const [filter] = measured
+  if (!filter) return lists
+  // Em um cartão, ou em uma tabela só com medidas, a consulta do Power BI Desktop não leva o filtro sobre medida: o número sai como se ele não existisse.
+  if (['card', 'multiRowCard'].includes(visual.type) || (visual.type === 'tableEx' && !keys.length)) return lists
+  if (!keys.length) return 'filtra pelo resultado de uma medida sem mostrar nenhuma coluna'
+  const columnsOf = (items: unknown[]) => items.map((value) => { const field = JSON.stringify(value ?? null).includes('"Schema":"extension"') ? null : fieldReference(value, visual.sources); return field?.kind === 'column' ? daxColumn(field.table, field.name) : undefined })
+  const results = values.map((value, index) => `"v${index + 1}", ${value}`)
+  let level = keys
+  if (visual.type === 'pivotTable') {
+    // Um nível de coluna ainda fechado não entra na consulta; os de linha entram todos.
+    const rows = columnsOf(visual.totals!.rows), columns = columnsOf(visual.totals!.columns).filter((item) => !item || keys.includes(item))
+    if ([...rows, ...columns].some((item) => !item) || columns.length > 1) return 'filtra pelo resultado de uma medida uma matriz com vários níveis de coluna, e o nível em que o Power BI aplica esse filtro não foi comprovado'
+    level = (rows.length ? rows : columns) as string[]
+    // Com colunas, vale o total de cada linha, contando só as combinações que a matriz mostra.
+    if (rows.length && columns.length) add(`SUMMARIZECOLUMNS(${[...rows, ...columns, ...early, ...names(), ...results].join(', ')})`, true)
+  }
+  // Só existem as linhas em que o visual tem algum valor, mesmo que a condição aceite um resultado vazio ou use outra medida.
+  const outside = filter.values.some((value) => !values.includes(value)), shown = outside || filter.blank
+  const empty = values.map((_value, index) => `ISBLANK([v${index + 1}])`).join(' && ')
+  add(`FILTER(SUMMARIZECOLUMNS(${[...level, ...early, ...names(), ...(shown ? results : []), ...filter.values.map((value, index) => `"f${index + 1}", ${value}`)].join(', ')}), ${shown && outside ? `(${filter.condition}) && NOT (${empty})` : filter.condition})`)
+  return lists
 }
 
 /** Totais e subtotais não são a soma das linhas quando a medida é média, contagem distinta ou índice: cada nível é uma pergunta própria. */
@@ -175,14 +202,11 @@ export function planPowerBIChecks({ spec, parts }: PowerBISource): PowerBICheckP
       else if (AGGREGATE[aggregation ?? -1]) values.set(`${AGGREGATE[aggregation!]}(${column})`, `${AGGREGATE[aggregation!]} de ${table}[${name}]`)
     }
     if (!values.size && new Set(fields.map((field) => field!.table)).size > 1) { pend('lista colunas de tabelas diferentes sem nenhuma medida'); continue }
-    const problem = lateFilterProblem(visual, context, keys.size)
-    if (problem) { pend(problem); continue }
     // Como nas consultas do próprio Power BI: primeiro uma tabela com os itens que passam, depois ela filtra o visual e os totais dele.
-    const early = context.flatMap((filter) => filter.dax), after = context.find((filter) => filter.after)?.after
-    const chosen = !after ? '' : after.kind === 'top'
-      ? `TOPN(${after.count}, SUMMARIZECOLUMNS(${[after.column, ...early, '"ordem"', after.by].join(', ')}), [ordem], ${after.direction})`
-      : `FILTER(SUMMARIZECOLUMNS(${[...keys.keys(), ...early, ...after.values.map((expression, index) => `"f${index + 1}", ${expression}`)].join(', ')}), ${after.condition})`
-    const query = (columns: string[]) => `EVALUATE\n${chosen && `VAR __f1 = ${chosen}\nRETURN\n`}SUMMARIZECOLUMNS(\n  ${[...columns, ...early, ...(chosen ? ['__f1'] : []), ...[...values.keys()].map((expression, index) => `"v${index + 1}", ${expression}`)].join(',\n  ')}\n)${columns.length ? `\nORDER BY ${columns.join(', ')}` : ''}`
+    const early = context.flatMap((filter) => filter.dax)
+    const lists = lateFilters(visual, { keys: [...keys.keys()], values: [...values.keys()], early, late: context.flatMap((filter) => filter.after ? [filter.after] : []) })
+    if (typeof lists === 'string') { pend(lists); continue }
+    const query = (columns: string[]) => `EVALUATE\n${lists.map((item) => `VAR ${item.name} = ${item.dax}\n`).join('')}${lists.length ? 'RETURN\n' : ''}SUMMARIZECOLUMNS(\n  ${[...columns, ...early, ...lists.filter((item) => !item.inside).map((item) => item.name), ...[...values.keys()].map((expression, index) => `"v${index + 1}", ${expression}`)].join(',\n  ')}\n)${columns.length ? `\nORDER BY ${columns.join(', ')}` : ''}`
     const levels = visual.totals && values.size ? totalLevels(visual, [...keys.keys()], query) : []
     plan.checks.push({
       id, page: visual.page, visual: visual.id, title, keys: [...keys.values()], values: [...values.values()], filters: context.map((filter) => filter.description), contextHash: contextHash(context),
