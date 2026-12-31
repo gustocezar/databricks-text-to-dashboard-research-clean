@@ -214,7 +214,7 @@ async function rodar(kit, porta, situacao, falhas) {
   const vistas = [], robo = await conectar(portaNavegador, () => vivo)
   if (robo) {
     processo.on('exit', () => { void robo.fechar() })
-    // Dez minutos passam em poucos segundos.
+    // Dez minutos passam em poucas esperas.
     if (situacao === 'consulta-longa') await robo.acelerar(50)
     const telas = respostas(situacao, porta, kit)
     if (process.env.GUARDAR) for (const [nome, fazer] of Object.entries(telas)) telas[nome] = async (r, vez, e) => { await r.foto(join(kit, `tela-${vistas.length}.png`)); await fazer(r, vez, e) }
