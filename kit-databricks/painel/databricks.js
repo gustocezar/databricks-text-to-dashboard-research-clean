@@ -8352,11 +8352,11 @@ function handleIntersectionResults(result, left, right) {
   }
   const bothKeys = [...unrecKeys].filter(([, f]) => f.l && f.r).map(([k]) => k);
   if (bothKeys.length) {
-    const aggregated = unrecIssue ? bothKeys.filter((k) => unrecIssue.keys.includes(k)) : [];
-    if (aggregated.length)
-      result.issues.push({ ...unrecIssue, keys: aggregated });
+    const aggregated2 = unrecIssue ? bothKeys.filter((k) => unrecIssue.keys.includes(k)) : [];
+    if (aggregated2.length)
+      result.issues.push({ ...unrecIssue, keys: aggregated2 });
     for (const k of bothKeys) {
-      if (!aggregated.includes(k) && keyIssues.has(k))
+      if (!aggregated2.includes(k) && keyIssues.has(k))
         result.issues.push(keyIssues.get(k));
     }
   }
@@ -23828,21 +23828,21 @@ function visit(schema, fnOrHandlers) {
       case "object": {
         const oldShape = def.shape;
         const keys = Object.keys(oldShape);
-        let changed = false;
+        let changed2 = false;
         const newShape = {};
         for (const k of keys) {
           const mapped = run(oldShape[k]);
           if (mapped !== oldShape[k])
-            changed = true;
+            changed2 = true;
           newShape[k] = mapped;
         }
         let newCatchall = def.catchall;
         if (def.catchall) {
           newCatchall = run(def.catchall);
           if (newCatchall !== def.catchall)
-            changed = true;
+            changed2 = true;
         }
-        return changed ? clone(s, { ...def, shape: newShape, catchall: newCatchall }) : s;
+        return changed2 ? clone(s, { ...def, shape: newShape, catchall: newCatchall }) : s;
       }
       case "array": {
         const mapped = run(def.element);
@@ -23850,21 +23850,21 @@ function visit(schema, fnOrHandlers) {
       }
       case "tuple": {
         const oldItems = def.items;
-        let changed = false;
+        let changed2 = false;
         const newItems = [];
         for (const item of oldItems) {
           const mapped = run(item);
           if (mapped !== item)
-            changed = true;
+            changed2 = true;
           newItems.push(mapped);
         }
         let newRest = def.rest;
         if (def.rest) {
           newRest = run(def.rest);
           if (newRest !== def.rest)
-            changed = true;
+            changed2 = true;
         }
-        return changed ? clone(s, { ...def, items: newItems, rest: newRest }) : s;
+        return changed2 ? clone(s, { ...def, items: newItems, rest: newRest }) : s;
       }
       case "record":
       case "map": {
@@ -23878,15 +23878,15 @@ function visit(schema, fnOrHandlers) {
       }
       case "union": {
         const oldOptions = def.options;
-        let changed = false;
+        let changed2 = false;
         const newOptions = [];
         for (const opt of oldOptions) {
           const mapped = run(opt);
           if (mapped !== opt)
-            changed = true;
+            changed2 = true;
           newOptions.push(mapped);
         }
-        return changed ? clone(s, { ...def, options: newOptions }) : s;
+        return changed2 ? clone(s, { ...def, options: newOptions }) : s;
       }
       case "intersection": {
         const newLeft = run(def.left);
@@ -24756,6 +24756,7 @@ var NotConverted = class extends Error {
 var same = (left, right) => left.toLowerCase() === right.toLowerCase();
 var special = (item) => /one/i.test(item.fromCardinality || "many") || /many/i.test(item.toCardinality || "one");
 var filtersBothWays = (item) => /both|automatic/i.test(item.crossFilteringBehavior) || /one/i.test(item.fromCardinality || "many");
+var changed = (context) => Boolean(context.filters.length || context.removed.length || context.period || context.via || context.unkeyed?.length);
 var key = (ref) => `${ref.table}[${ref.column}]`.toLowerCase();
 var slug = (value) => value.replaceAll("%", " pct ").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "campo";
 function uniqueSlugs(items, name) {
@@ -24834,6 +24835,15 @@ function switchToIf(args) {
   }
   return result;
 }
+function excludesBlank(node2) {
+  const filled = (item) => item.kind === "number" && Number(item.value) !== 0 || item.kind === "string" && item.value !== "" || item.kind === "call" && item.name === "DATE";
+  if (node2.kind !== "binary") return false;
+  if (node2.operator === "&&") return excludesBlank(node2.left) || excludesBlank(node2.right);
+  if (node2.operator === "||") return excludesBlank(node2.left) && excludesBlank(node2.right);
+  if (node2.operator === "IN") return node2.left.kind === "column" && node2.right.kind === "list" && node2.right.rows.every((row2) => row2.every(filled));
+  return node2.operator === "=" && node2.left.kind === "column" && filled(node2.right);
+}
+var nearly = (limit) => `1e-9 * GREATEST(1, ABS(${limit}))`;
 var DatabricksConverter = class {
   lineage;
   measures;
@@ -24845,6 +24855,8 @@ var DatabricksConverter = class {
   target;
   /** Colunas que o visual mostra, durante a tradução de uma consulta. Fora dela, ISINSCOPE ainda não tem resposta. */
   scope;
+  /** Filtros da tela, durante a tradução de uma consulta. */
+  screen = [];
   /** O que a última medida lida usou: motivos para não entrar na metric view e formas ainda não comparadas. */
   sqlOnly = /* @__PURE__ */ new Set();
   unproven = /* @__PURE__ */ new Set();
@@ -25143,7 +25155,7 @@ var DatabricksConverter = class {
   }
   /** Aplica os argumentos do CALCULATE na ordem do DAX: primeiro o que remove filtros, depois o que filtra. */
   changeContext(context, args) {
-    let { filters, period, via } = context;
+    let { filters, period, via, unkeyed } = context;
     const removed = new Map(context.removed.map((column3) => [key(column3), column3]));
     const drop = (names) => {
       filters = filters.filter((filter) => {
@@ -25162,6 +25174,23 @@ var DatabricksConverter = class {
       this.unproven.add("DATEADD");
       return { kind: "call", name: "SAMEPERIODLASTYEAR", args: [dates] };
     });
+    const selected = args.filter((node2) => isCall(node2, ["ALLSELECTED"]));
+    if (selected.length) {
+      if (filters.length || context.removed.length || period || via) throw new NotConverted("usa ALLSELECTED depois de trocar os filtros da tela");
+      args = args.filter((node2) => !selected.includes(node2));
+      if (args.some((node2) => removes(node2) || times(node2) || isCall(node2, ["USERELATIONSHIP"]))) throw new NotConverted("usa ALLSELECTED junto com outra função que troca os filtros da tela");
+      const every = (name) => this.table(name).columns.map((column3) => ({ table: this.table(name).name, column: column3.name }));
+      unkeyed = [...unkeyed ?? [], ...selected.flatMap((node2) => {
+        if (node2.kind !== "call" || !node2.args.length) return this.model.tables.flatMap((table3) => every(table3.name));
+        return node2.args.flatMap((item) => {
+          if (item.kind === "table") return [...this.reach(item.name).keys()].flatMap(every);
+          if (item.kind !== "column") throw new NotConverted("usa ALLSELECTED com opções não traduzidas");
+          return [this.unsorted(item.table, item.name)];
+        });
+      })];
+      this.unproven.add("ALLSELECTED");
+      this.sqlOnly.add("compara com o total do que está na tela (ALLSELECTED)");
+    }
     const links = args.filter((node2) => isCall(node2, ["USERELATIONSHIP"]));
     if (links.length > 1 || links.length && via) throw new NotConverted("ativa mais de um relacionamento no mesmo cálculo");
     if (links[0]) via = this.alternative(links[0]);
@@ -25189,7 +25218,14 @@ var DatabricksConverter = class {
     const added = args.filter((node2) => !removes(node2) && !times(node2)).map((node2) => this.filterArgument(node2));
     if (added.some((filter) => filter.table) && (via !== context.via || args.some((node2) => removes(node2) || times(node2)) || added.some((filter) => !filter.keep))) throw new NotConverted("filtra uma tabela inteira e troca outros filtros no mesmo CALCULATE");
     for (const filter of added) if (!filter.keep) drop(filter.columns.map(key));
-    return { filters: [...filters, ...added], removed: [...removed.values()], period, via };
+    if (selected.length && added.some((filter) => filter.keep)) throw new NotConverted("usa ALLSELECTED junto com um filtro que mantém os da tela");
+    return { filters: [...filters, ...added], removed: [...removed.values()], period, via, unkeyed };
+  }
+  /** Coluna que pode ser liberada sozinha: ordenada por outra, o Power BI pode manter o filtro da que a ordena. */
+  unsorted(name, columnName2) {
+    const { table: table3, column: column3 } = this.column({ table: name, column: columnName2 });
+    if (column3.sortByColumn) throw new NotConverted(`ignora a separação por ${table3.name}[${column3.name}], que é ordenada por outra coluna; o Power BI pode manter o filtro dela`);
+    return { table: table3.name, column: column3.name };
   }
   /** USERELATIONSHIP: só quando o relacionamento inativo troca um ativo entre as mesmas tabelas e a mesma coluna de cadastro. */
   alternative(node2) {
@@ -25229,7 +25265,7 @@ var DatabricksConverter = class {
         if (same(period.date.table, name)) throw new NotConverted("aplica inteligência de tempo sobre o próprio calendário");
         if ([...removed, ...filters.flatMap((filter) => filter.columns)].some((column3) => same(column3.table, period.date.table))) throw new NotConverted("combina inteligência de tempo com outro filtro do calendário");
       }
-      return { kind: "leaf", type, precision, leaf: leaves.push({ base: name, aggregate, filters, removed, period, via, row: row2 }) - 1 };
+      return { kind: "leaf", type, precision, leaf: leaves.push({ base: name, aggregate, filters, removed, period, via, row: row2, unkeyed: context.unkeyed }) - 1 };
     };
     const iterated = (node2) => {
       if (node2.kind === "table") return { base: this.table(node2.name).name, conditions: [] };
@@ -25342,7 +25378,7 @@ var DatabricksConverter = class {
           return wrap(sql, all.length ? ` FILTER (WHERE ${all.join(" AND ")})` : "");
         }, context, [...rows, ...conditions], type, precision);
       };
-      const aggregated = (name, precision = "real") => {
+      const aggregated2 = (name, precision = "real") => {
         if (!name.startsWith("AVERAGE")) return precision;
         if (precision === "fixed") throw new NotConverted("tira a média de um número decimal fixo, cujo arredondamento não foi comprovado");
         return "real";
@@ -25361,7 +25397,7 @@ var DatabricksConverter = class {
         if (node2.name.startsWith("COUNT")) return measured(first.table, sql, (value, filter) => `NULLIF(COUNT(${value})${filter}, 0)`, [], [first]);
         if (type === "string" && ["MIN", "MAX"].includes(node2.name)) return measured(first.table, sql, (value, filter) => `${node2.name}_BY(${value}, ${value} COLLATE UNICODE_CI)${filter}`, [], [first], type);
         if (type !== "number" && !(type === "date" && ["MIN", "MAX"].includes(node2.name))) throw new NotConverted(`usa ${node2.name} em um campo que não é número`);
-        return measured(first.table, sql, (value, filter) => `${AGGREGATES[node2.name]}(${value})${filter}`, [], [first], type, aggregated(node2.name, precision));
+        return measured(first.table, sql, (value, filter) => `${AGGREGATES[node2.name]}(${value})${filter}`, [], [first], type, aggregated2(node2.name, precision));
       }
       if (Object.hasOwn(ITERATORS, node2.name) || node2.name === "COUNTROWS") {
         size(node2.name === "COUNTROWS" ? 1 : 2);
@@ -25369,7 +25405,7 @@ var DatabricksConverter = class {
         if (node2.name === "COUNTROWS") return measured(base, "1", (value2, filter) => `NULLIF(COUNT(${value2})${filter}, 0)`, conditions, []);
         const value = rowSql(base, second);
         if (value.type !== "number") throw new NotConverted(`usa ${node2.name} em um cálculo que não é número`);
-        return measured(base, value.sql, (sql, filter) => `${ITERATORS[node2.name]}(${sql})${filter}`, conditions, [second], "number", aggregated(node2.name, value.precision));
+        return measured(base, value.sql, (sql, filter) => `${ITERATORS[node2.name]}(${sql})${filter}`, conditions, [second], "number", aggregated2(node2.name, value.precision));
       }
       switch (node2.name) {
         case "CALCULATE": {
@@ -25384,8 +25420,8 @@ var DatabricksConverter = class {
           return visit2(first, this.changeContext(context, [{ kind: "call", name: node2.name.replace("TOTAL", "DATES"), args: [second] }]), variables, stack);
         case "RANKX": {
           size(2);
-          if (first.kind !== "call" || first.name !== "ALL" || first.args.length !== 1 || first.args[0].kind !== "column") throw new NotConverted("classifica uma lista que não é ALL de uma única coluna");
-          if (context.filters.length || context.removed.length || context.period || context.via) throw new NotConverted("classifica dentro de outra mudança de filtro");
+          if (first.kind !== "call" || !["ALL", "ALLSELECTED"].includes(first.name) || first.args.length !== 1 || first.args[0].kind !== "column") throw new NotConverted("classifica uma lista que não é ALL nem ALLSELECTED de uma única coluna");
+          if (changed(context)) throw new NotConverted("classifica dentro de outra mudança de filtro");
           const { table: table3, column: column3 } = this.column({ table: first.args[0].table, column: first.args[0].name });
           if (column3.sortByColumn) throw new NotConverted(`classifica ${table3.name}[${column3.name}], que é ordenada por outra coluna; o Power BI pode manter o filtro dela`);
           const before = this.sqlOnly;
@@ -25399,7 +25435,12 @@ var DatabricksConverter = class {
           if (!this.reach(base).has(table3.name) || same(base, table3.name)) throw new NotConverted(`classifica ${table3.name}, que não filtra ${base}`);
           const text3 = this.render(inside.scalar, (index) => inside.leaves[index].aggregate(""));
           if (/\bAS DOUBLE\b|\bAVG\(/.test(text3) || inside.leaves.some((leaf) => leaf.row.some((item) => this.usesDouble(item)))) throw new NotConverted("classifica por um número aproximado, em que empates podem sair diferentes");
-          return { kind: "leaf", type: "number", precision: "int", leaf: leaves.push({ base, filters: [], removed: [], row: [], aggregate: () => text3, rank: { column: { table: table3.name, column: column3.name }, ...inside } }) - 1 };
+          const selected = first.name === "ALLSELECTED";
+          if (selected) {
+            this.unproven.add("ALLSELECTED");
+            this.sqlOnly.add("classifica só o que está na tela (ALLSELECTED)");
+          }
+          return { kind: "leaf", type: "number", precision: "int", leaf: leaves.push({ base, filters: [], removed: [], row: [], aggregate: () => text3, rank: { selected, column: { table: table3.name, column: column3.name }, ...inside } }) - 1 };
         }
         case "DIVIDE": {
           size(2, 3);
@@ -25446,11 +25487,35 @@ var DatabricksConverter = class {
         case "ISINSCOPE": {
           size(1);
           if (first.kind !== "column") throw new NotConverted("usa ISINSCOPE sem indicar uma coluna");
-          if (context.filters.length || context.removed.length || context.period || context.via) throw new NotConverted("usa ISINSCOPE depois de trocar os filtros da tela");
+          if (changed(context)) throw new NotConverted("usa ISINSCOPE depois de trocar os filtros da tela");
           const { table: table3, column: column3 } = this.column({ table: first.table, column: first.name });
           this.unproven.add("ISINSCOPE");
           this.sqlOnly.add("muda conforme o nível que o visual mostra (ISINSCOPE)");
           return this.scope ? fixed(this.scope.has(key({ table: table3.name, column: column3.name }))) : op("boolean", [], () => "FALSE", () => false);
+        }
+        case "SELECTEDVALUE":
+        case "HASONEVALUE": {
+          size(1, ...node2.name === "SELECTEDVALUE" ? [2] : []);
+          if (first.kind !== "column") throw new NotConverted(`usa ${node2.name} sem indicar uma coluna`);
+          if (changed(context)) throw new NotConverted(`usa ${node2.name} depois de trocar os filtros da tela`);
+          const { table: table3, column: column3 } = this.column({ table: first.table, column: first.name });
+          const ref = { table: table3.name, column: column3.name }, wanted = node2.name === "SELECTEDVALUE";
+          this.unproven.add(node2.name);
+          this.sqlOnly.add(`depende do que está escolhido na tela (${node2.name})`);
+          const place = [...this.scope ?? []].indexOf(key(ref));
+          if (place >= 0) return wanted ? { kind: "literal", sql: `${place}`, type: this.type(ref), precision: this.precision(ref) } : fixed(true);
+          const near = this.reach(table3.name);
+          if ([...this.scope ?? []].some((item) => [...near.keys()].some((name) => item.startsWith(`${name.toLowerCase()}[`)))) throw new NotConverted(`usa ${node2.name} em ${table3.name}[${column3.name}], e o visual separa por outra coluna ligada a ela`);
+          const extra = this.model.relationships.some((item) => item.isActive && same(item.toTable, table3.name)) && !this.screen.some((filter) => near.has(filter.columns[0].table) && !filter.chosen && excludesBlank(filter.node));
+          const { sql, type, precision } = rowSql(table3.name, first), value = type === "string" ? sameText(sql) : sql;
+          const single = (result, other2) => () => `CASE WHEN COUNT(DISTINCT ${value}) + COALESCE(MAX(CASE WHEN ${value} IS NULL THEN 1 ELSE 0 END), 0) = 1 THEN ${extra ? `raise_error('${node2.name}: há um valor só em ${`${table3.name}[${column3.name}]`.replace(/['\\]/g, " ")}, e um código sem par no fato mudaria a resposta no Power BI')` : result} ELSE ${other2} END`;
+          const one = () => add(table3.name, single("TRUE", "FALSE"), context, [first], "boolean");
+          if (!wanted) return one();
+          const chosen = add(table3.name, single(`MAX(${sql})`, "NULL"), context, [first], type, precision);
+          if (!third && !second) return chosen;
+          const other = run(second);
+          if (other.type !== type && other.type !== "blank") throw new NotConverted("devolve tipos diferentes conforme a condição");
+          return op(type, [one(), chosen, other], ([a, b, c]) => `CASE WHEN ${a} THEN ${b} ELSE ${c} END`, () => false, blend(chosen, other));
         }
         case "BLANK":
           size(0);
@@ -25475,6 +25540,7 @@ var DatabricksConverter = class {
     return scalar.blank(scalar.parts.map((part) => this.isBlank(part, leaf)));
   }
   filterSql(filter, base) {
+    if (filter.chosen) return `EXISTS (SELECT 1 FROM escolha WHERE ${filter.columns.map((ref, index) => `escolha.c${index + 1} <=> ${sqlName(this.columnId(ref))}`).join(" AND ")})`;
     const value = this.row(filter.node, filter.columns[0].table, (ref) => sqlName(this.columnId(ref)));
     if (value.type !== "boolean") throw new NotConverted("usa um filtro que não é verdadeiro ou falso");
     if (!this.reach(base).has(filter.columns[0].table)) throw new NotConverted(`filtra ${filter.columns[0].table}, sem relacionamento com ${base}`);
@@ -25699,12 +25765,59 @@ $$`;
       return this.translate(dax);
     } finally {
       this.scope = void 0;
+      this.screen = [];
     }
   }
   translate(dax) {
     const body = /^\s*EVALUATE\s+([\s\S]*?)(?:\s+ORDER\s+BY\s+[\s\S]*)?$/i.exec(dax)?.[1];
     if (!body) throw new NotConverted("consulta DAX em formato inesperado");
     const root = parseDax(body);
+    if (root.kind !== "block") return this.summarize(root);
+    if (root.variables.length !== 1) throw new NotConverted("consulta DAX em formato inesperado");
+    const { name, value } = root.variables[0], choice = this.choose(value);
+    return this.summarize(root.result, { name, ...choice });
+  }
+  /** Itens que passam por um filtro sobre resultado: os N maiores ou os que atendem a uma condição sobre medidas. */
+  choose(node2) {
+    const [first, second, third, fourth] = node2.kind === "call" && ["TOPN", "FILTER"].includes(node2.name) ? node2.args : [];
+    const top = node2.kind === "call" && node2.name === "TOPN", source = top ? second : first;
+    if (!source || !second) throw new NotConverted("consulta DAX em formato inesperado");
+    const special2 = this.sqlOnly;
+    this.sqlOnly = /* @__PURE__ */ new Set();
+    const { keys, precisions, sql, types } = this.summarize(source, void 0, "f"), dependent = this.sqlOnly.size;
+    this.sqlOnly = special2;
+    if (!keys.length || types.some((type) => type !== "number")) throw new NotConverted("filtra por um resultado que não é número");
+    if (dependent && keys.length > 1) throw new NotConverted("filtra por uma medida que depende do que está na tela, em um visual com mais de uma coluna");
+    const inner = `(
+  ${sql.replaceAll("\n", "\n  ")}
+)`, listed = keys.map((item, index) => `${sqlName(this.columnId(item))} AS c${index + 1}`).join(", "), out = keys.map((_item, index) => `c${index + 1}`).join(", ");
+    if (top) {
+      const direction = fourth?.kind === "table" ? fourth.name.toUpperCase() : "";
+      if (first?.kind !== "number" || third?.kind !== "reference" || !["ASC", "DESC"].includes(direction)) throw new NotConverted("consulta DAX em formato inesperado");
+      const ranked = `SELECT ${listed}, \`ordem\` AS v, RANK() OVER (ORDER BY \`ordem\` ${direction}) AS posicao FROM ${inner}`;
+      if (precisions[0] === "int") return { columns: keys, sql: `SELECT ${out} FROM (${ranked}) WHERE posicao <= ${first.value}` };
+      const cut2 = `SELECT *, ${direction === "DESC" ? "MIN" : "MAX"}(CASE WHEN posicao <= ${first.value} THEN v END) OVER () AS corte FROM (${ranked})`;
+      const close = `SELECT *, COUNT(CASE WHEN ${direction === "DESC" ? `v >= corte - ${precisions[0] === "fixed" ? "0.00011" : nearly("corte")}` : `v <= corte + ${precisions[0] === "fixed" ? "0.00011" : nearly("corte")}`} THEN 1 END) OVER () AS perto FROM (${cut2})`;
+      return { columns: keys, sql: `SELECT ${out} FROM (${close}) WHERE CASE WHEN perto > ${first.value} THEN raise_error('Empate na última posição dos N maiores com número aproximado: o Power BI pode escolher outros itens') ELSE posicao <= ${first.value} END` };
+    }
+    const test = (item) => {
+      if (item.kind === "reference") {
+        const index = /^f([1-9]\d*)$/.exec(item.name)?.[1], precision = precisions[Number(index) - 1];
+        if (!precision) throw new NotConverted("consulta DAX em formato inesperado");
+        return { sql: sqlName(item.name), type: "number", precision };
+      }
+      if (item.kind === "unary" && item.operator === "NOT") return { sql: `NOT COALESCE(${test(item.value).sql}, FALSE)`, type: "boolean" };
+      if (item.kind === "call" && item.name === "NOT" && item.args.length === 1) return test({ kind: "unary", operator: "NOT", value: item.args[0] });
+      if (item.kind === "call" && item.name === "ISBLANK" && item.args.length === 1) return { sql: `(${test(item.args[0]).sql} IS NULL)`, type: "boolean" };
+      if (item.kind !== "binary") return this.row(item, "", () => "");
+      const left = test(item.left), right = test(item.right), { sql: compared } = binary(item.operator, left, right);
+      if (left.type !== "number" || left.precision === "int") return { sql: compared, type: "boolean" };
+      const gap = left.precision === "fixed" ? "0.00011" : nearly(right.sql);
+      return { sql: `CASE WHEN ${left.sql} <> 0 AND ABS(${left.sql} - ${right.sql}) <= ${gap} THEN raise_error('Resultado aproximado em cima do limite do filtro: o Power BI pode decidir o contrário') ELSE ${compared} END`, type: "boolean" };
+    };
+    return { columns: keys, sql: `SELECT ${listed} FROM ${inner} WHERE ${test(second).sql}` };
+  }
+  summarize(root, choice, prefix = "") {
     if (root.kind !== "call" || root.name !== "SUMMARIZECOLUMNS") throw new NotConverted("consulta DAX em formato inesperado");
     const keys = [], context = [], values = [];
     for (let index = 0; index < root.args.length; index += 1) {
@@ -25713,14 +25826,17 @@ $$`;
         const { table: table3, column: column3 } = this.column({ table: item.table, column: item.name });
         keys.push({ table: table3.name, column: column3.name });
       } else if (item.kind === "string") values.push({ name: item.value, node: root.args[++index] });
+      else if (item.kind === "table" && choice && same(item.name, choice.name)) context.push({ columns: choice.columns, node: item, keep: true, chosen: true });
       else context.push(this.filterArgument(item));
     }
     if (!values.length) throw new NotConverted("o visual só lista valores, sem medida");
     this.scope = new Set(keys.map(key));
-    const blocks = /* @__PURE__ */ new Map();
+    this.screen = context;
+    const blocks = /* @__PURE__ */ new Map(), types = [], precisions = [];
     const rendered = values.map(({ node: node2 }) => {
       const { scalar, leaves } = this.scalar(node2);
       if (!leaves.length) throw new NotConverted("o visual tem um valor fixo");
+      types.push(scalar.type);
       const names = leaves.map((leaf) => {
         for (const table3 of this.tablesOf(leaf)) this.checkBase(table3);
         const { id: id2, block } = leaf.rank ? this.rankBlock(leaf, leaf.rank, keys, context) : this.leafBlock(leaf, keys, context);
@@ -25731,16 +25847,18 @@ $$`;
         return { id: id2, column: known.select.indexOf(aggregate), complete: known.keys.length === keys.length };
       });
       if (keys.length && !this.isBlank(scalar, (index) => names[index].complete)) throw new NotConverted("o visual mostraria também combinações sem registros");
-      return this.render(scalar, (index) => {
+      const text3 = this.render(scalar, (index) => {
         const place = names[index];
-        return `b${[...blocks.keys()].indexOf(place.id) + 1}.a${place.column + 1}`;
+        return `${prefix}b${[...blocks.keys()].indexOf(place.id) + 1}.a${place.column + 1}`;
       });
+      precisions.push(scalar.precision === "fixed" && !/ AS DOUBLE\)/.test(text3) ? "int" : scalar.precision ?? "real");
+      return text3;
     });
     const list3 = [...blocks.values()];
     const ids = keys.map((item) => sqlName(this.columnId(item)));
-    const complete = list3.map((block, index) => ({ block, alias: `b${index + 1}` })).sort((a, b) => b.block.keys.length - a.block.keys.length);
+    const complete = list3.map((block, index) => ({ block, alias: `${prefix}b${index + 1}` })).sort((a, b) => b.block.keys.length - a.block.keys.length);
     const ctes = list3.map((block, index) => {
-      return `b${index + 1} AS (
+      return `${prefix}b${index + 1} AS (
   ${block.body(block.select).replaceAll("\n", "\n  ")}
 )`;
     });
@@ -25757,18 +25875,24 @@ $$`;
     });
     const keySql = ids.map((id2) => `${seen.length > 1 ? `COALESCE(${seen.map((name) => `${name}.${id2}`).join(", ")})` : `${seen[0]}.${id2}`} AS ${id2}`);
     const outputs = values.map((value) => sqlName(value.name));
-    const sql = `WITH ${ctes.join(",\n")},
-resultado AS (
-  SELECT ${[...keySql, ...rendered.map((item, index) => `${item} AS ${outputs[index]}`)].join(",\n    ")}
+    const shown = rendered.map((item) => item.replace(/\uE000(\d+)\uE000/g, (_match, index) => keySql[Number(index)].replace(/ AS `[^`]*`$/, "")));
+    const sql = `WITH ${[...choice ? [`escolha AS (
+  ${choice.sql.replaceAll("\n", "\n  ")}
+)`] : [], ...ctes].join(",\n")},
+${prefix}resultado AS (
+  SELECT ${[...keySql, ...shown.map((item, index) => `${item} AS ${outputs[index]}`)].join(",\n    ")}
   ${from.join("\n  ")}
 )
-SELECT * FROM resultado
+SELECT * FROM ${prefix}resultado
 WHERE ${outputs.map((name) => `${name} IS NOT NULL`).join(" OR ")}`;
-    return { sql, columns: [...ids.map((id2) => id2.slice(1, -1)), ...values.map((value) => value.name)], ...this.metricQuery(keys, context, values) };
+    return { sql, columns: [...ids.map((id2) => id2.slice(1, -1)), ...values.map((value) => value.name)], ...choice ? { metricViewReason: "o visual só mostra os itens escolhidos por um resultado (N maiores ou valor de medida)" } : prefix ? {} : this.metricQuery(keys, context, values), keys, types, precisions };
   }
   /** Agregação sobre a visão base, com as chaves e os filtros da tela que ainda valem para ela. */
-  leafBlock(leaf, allKeys, allFilters) {
+  leafBlock(leaf, everyKey, allFilters) {
     const reached = this.reach(leaf.base);
+    const free = new Set(leaf.unkeyed?.map(key)), allKeys = everyKey.filter((item) => !free.has(key(item)));
+    if (everyKey.some((item) => free.has(key(item)) && allKeys.some((other) => same(other.table, item.table)))) throw new NotConverted("usa ALLSELECTED em uma coluna, e o visual separa por outra da mesma tabela");
+    this.whole(allFilters, reached, leaf.base);
     const removed = new Set(leaf.removed.map(key));
     const screen = [...allKeys, ...allFilters.flatMap((filter2) => filter2.columns)];
     this.avoid(leaf.base, screen);
@@ -25793,6 +25917,7 @@ WHERE ${outputs.map((name) => `${name} IS NOT NULL`).join(" OR ")}`;
     }
     const useful = filters.filter((filter2) => reached.has(filter2.columns[0].table)).filter((filter2) => without(filter2, replacedKeys, "a medida troca só uma parte de um filtro do visual"));
     const { period } = leaf;
+    if (period && useful.some((filter2) => filter2.chosen && filter2.columns.some((column3) => this.reach(period.date.table).has(column3.table)))) throw new NotConverted("combina inteligência de tempo com N maiores ou filtro de medida sobre o calendário");
     const onCalendar = (table3) => Boolean(period && same(table3, period.date.table));
     const where = useful.filter((filter2) => !onCalendar(filter2.columns[0].table)).map((filter2) => this.filterSql(filter2, leaf.base));
     const clause = (items, indent = "") => items.length ? `
@@ -25840,13 +25965,22 @@ FROM (
 GROUP BY ${groups.join(", ")}` : ""}`;
     return { id: JSON.stringify([leaf.base, own2, where, period, visible, leaf.via?.fromColumn]), block: { base: leaf.base, select: [], keys, body } };
   }
+  /** Uma lista de itens que combina tabelas só pode ser aplicada onde todas elas filtram a base. */
+  whole(filters, reached, base) {
+    if (filters.some((filter) => filter.chosen && new Set(filter.columns.map((column3) => reached.has(column3.table))).size > 1)) throw new NotConverted(`o visual filtra pelo resultado de uma medida em colunas que nem todas filtram ${base}`);
+  }
   /** Posição na lista completa, como RANKX(ALL(coluna), medida): sem registros vale zero, e empate repete a posição. */
   rankBlock(leaf, rank, keys, context) {
     if (keys.length > 1 || keys[0] && key(keys[0]) !== key(rank.column)) throw new NotConverted(`a posição só foi traduzida no total ou por ${rank.column.table}[${rank.column.column}]`);
-    if (context.some((filter) => filter.columns.some((column3) => same(column3.table, rank.column.table)))) throw new NotConverted(`o visual filtra ${rank.column.table}, e a posição ignora só parte desse filtro`);
+    if (!rank.selected && context.some((filter) => filter.columns.some((column3) => same(column3.table, rank.column.table)))) throw new NotConverted(`o visual filtra ${rank.column.table}, e a posição ignora só parte desse filtro`);
     const reached = this.reach(leaf.base);
     this.avoid(leaf.base, [...keys, ...context.flatMap((filter) => filter.columns)]);
+    this.whole(context, reached, leaf.base);
     const where = context.filter((filter) => reached.has(filter.columns[0].table)).map((filter) => this.filterSql(filter, leaf.base));
+    const near = this.reach(rank.column.table);
+    if (rank.selected) this.whole(context, near, rank.column.table);
+    const own2 = rank.selected ? context.filter((filter) => near.has(filter.columns[0].table)).map((filter) => this.filterSql(filter, rank.column.table)) : [];
+    const listing = own2.length ? ` WHERE ${own2.join(" AND ")}` : "";
     const id2 = sqlName(this.columnId(rank.column)), fact = this.baseObject(leaf.base);
     const value = this.render(rank.scalar, (index) => {
       const item = rank.leaves[index];
@@ -25854,7 +25988,7 @@ GROUP BY ${groups.join(", ")}` : ""}`;
     });
     const from = `FROM ${fact}${where.length ? ` WHERE ${where.join(" AND ")}` : ""}`;
     const listed = `SELECT lista.${id2}, COALESCE(valores.v, 0) AS v
-  FROM (SELECT ${id2} FROM ${this.baseObject(rank.column.table)} UNION SELECT ${id2} FROM ${fact}) AS lista
+  FROM (SELECT ${id2} FROM ${this.baseObject(rank.column.table)}${listing} UNION SELECT ${id2} FROM ${fact}${listing}) AS lista
   LEFT JOIN (SELECT ${id2}, ${value} AS v ${from} GROUP BY ${id2}) AS valores ON lista.${id2} <=> valores.${id2}`;
     const body = () => keys.length ? `SELECT ${id2}, RANK() OVER (ORDER BY v DESC) AS a1
 FROM (
@@ -25863,7 +25997,7 @@ FROM (
 FROM (
   ${listed}
 ) AS itens CROSS JOIN (SELECT COALESCE(${value}, 0) AS v ${from}) AS total`;
-    return { id: JSON.stringify(["rank", leaf.base, id2, value, where]), block: { base: leaf.base, select: [], keys, body } };
+    return { id: JSON.stringify(["rank", leaf.base, id2, value, where, rank.selected]), block: { base: leaf.base, select: [], keys, body } };
   }
   metricQuery(keys, context, values) {
     const measures = [];
@@ -25975,6 +26109,7 @@ var daxColumn = (table3, name) => `'${table3.replaceAll("'", "''")}'[${name.repl
 var readable = (table3, name) => `${table3}[${name}]`;
 var daxText = (value) => `"${value.replaceAll('"', '""')}"`;
 var COMPARISONS2 = ["=", ">", ">=", "<", "<="];
+var AGGREGATE = ["SUM", "AVERAGE", "DISTINCTCOUNT", "MIN", "MAX", "COUNTA", "MEDIAN", "STDEV.P", "VAR.P"];
 var AGGREGATIONS = ["Soma", "Média", "Contagem distinta", "Mínimo", "Máximo", "Contagem", "Mediana"];
 function fieldReference(value, sources = /* @__PURE__ */ new Map()) {
   const node2 = asRecord(value);
@@ -26095,6 +26230,58 @@ function condition(value, sources, columns) {
   }
   throw new Untranslated("usa uma condição não suportada (por exemplo, data relativa ou N maiores)");
 }
+function aggregated(expression2, sources) {
+  const field2 = fieldReference(expression2, sources);
+  if (field2?.kind === "measure") return { dax: daxColumn(field2.table, field2.name), label: readable(field2.table, field2.name) };
+  const name = field2?.kind === "aggregation" ? AGGREGATE[field2.aggregation ?? -1] : void 0;
+  if (!field2 || !name) throw new Untranslated("combina o resultado de uma medida com outra condição");
+  return { dax: `${name}(${daxColumn(field2.table, field2.name)})`, label: `${AGGREGATIONS[field2.aggregation ?? -1] || name} de ${readable(field2.table, field2.name)}` };
+}
+function topItems(definition) {
+  const from = asArray(definition.From).map(asRecord), where = asArray(definition.Where).map(asRecord);
+  const inside = asRecord(asRecord(where[0]?.Condition).In);
+  const source = from.find((item) => item.Expression), query = asRecord(asRecord(asRecord(source?.Expression).Subquery).Query);
+  const wanted = text(asRecord(asRecord(inside.Table).SourceRef).Source);
+  const strange = () => new Untranslated("usa uma subconsulta que não é a dos N maiores");
+  if (where.length !== 1 || asArray(where[0].Target).length || !source || from.filter((item) => item.Expression).length !== 1 || wanted !== text(source.Name) || asArray(query.Where).length) throw strange();
+  const expressions = asArray(inside.Expressions), selected = asArray(query.Select), order = asArray(query.OrderBy).map(asRecord);
+  if (expressions.length !== 1 || selected.length !== 1 || order.length !== 1 || !Number.isInteger(query.Top) || Number(query.Top) < 1 || ![1, 2].includes(Number(order[0].Direction))) throw strange();
+  const inner = querySources(query.From);
+  const column3 = fieldReference(expressions[0], querySources(definition.From)), listed = fieldReference(selected[0], inner);
+  if (column3?.kind !== "column" || listed?.kind !== "column" || column3.table !== listed.table || column3.name !== listed.name) throw strange();
+  const by = aggregated(order[0].Expression, inner), direction = order[0].Direction === 1 ? "ASC" : "DESC", name = readable(column3.table, column3.name);
+  return { after: { kind: "top", count: Number(query.Top), direction, column: daxColumn(column3.table, column3.name), by: by.dax }, label: `${name}: os ${Number(query.Top)} ${direction === "ASC" ? "menores" : "maiores"} por ${by.label}`, fields: [name] };
+}
+function measureCondition(value, sources, values) {
+  const node2 = asRecord(value);
+  for (const [kind, operator2, word] of [["And", "&&", "e"], ["Or", "||", "ou"]]) {
+    if (!node2[kind]) continue;
+    const [left, right2] = ["Left", "Right"].map((side) => measureCondition(asRecord(node2[kind])[side], sources, values));
+    return { dax: `(${left.dax} ${operator2} ${right2.dax})`, label: `${left.label} ${word} ${right2.label}`, blank: kind === "And" ? left.blank && right2.blank : left.blank || right2.blank };
+  }
+  if (node2.Not) {
+    const inner = measureCondition(asRecord(node2.Not).Expression, sources, values);
+    return { dax: `NOT (${inner.dax})`, label: `não (${inner.label})`, blank: !inner.blank };
+  }
+  const comparison = asRecord(node2.Comparison), operator = COMPARISONS2[Number(comparison.ComparisonKind)];
+  if (!node2.Comparison || !operator) throw new Untranslated("filtra pelo resultado de uma medida com uma condição não suportada");
+  const measure = aggregated(comparison.Left, sources), right = literal2(comparison.Right);
+  if (!values.includes(measure.dax)) values.push(measure.dax);
+  const name = `[f${values.indexOf(measure.dax) + 1}]`;
+  if (right.dax === "BLANK()" && operator === "=") return { dax: `ISBLANK(${name})`, label: `${measure.label} é (vazio)`, blank: true };
+  if (!/^-?\d+(?:\.\d+)?$/.test(right.dax)) throw new Untranslated("compara o resultado de uma medida com algo que não é um número simples");
+  const limit = Number(right.dax);
+  return { dax: `${name} ${operator} ${right.dax}`, label: `${measure.label} ${operator} ${right.label}`, blank: { "=": limit === 0, ">": limit < 0, ">=": limit <= 0, "<": limit > 0, "<=": limit >= 0 }[operator] };
+}
+function byResult(definition) {
+  const sources = querySources(definition.From), values = [];
+  const parts = asArray(definition.Where).map((item) => {
+    if (asArray(asRecord(item).Target).length) throw new Untranslated("usa um alvo específico");
+    return measureCondition(asRecord(item).Condition, sources, values);
+  });
+  if (parts.every((part) => part.blank)) throw new Untranslated("filtra pelo resultado de uma medida e aceita resultado vazio, o que mostraria também itens sem registro");
+  return { after: { kind: "measure", values, condition: parts.map((part) => part.dax).join(" && ") }, label: parts.map((part) => part.label).join(" e ") };
+}
 function translate(filter) {
   const definition = asRecord(filter);
   if (asArray(definition.From).some((item) => asRecord(item).Expression)) throw new Untranslated("usa uma subconsulta, como os N maiores");
@@ -26121,6 +26308,13 @@ function readFilter(value, scope, location) {
   if (!asArray(definition.Where).length) return null;
   const field2 = describeField(container, definition);
   try {
+    const kind = fieldReference(container.field || container.expression, querySources(definition.From))?.kind;
+    const top = asArray(definition.From).some((item) => asRecord(item).Expression);
+    if (top || kind === "measure" || kind === "aggregation") {
+      if (scope !== "visual") throw new Untranslated(top ? "usa os N maiores fora do próprio visual" : "filtra pelo resultado de uma medida fora do próprio visual");
+      const { after, label: label3 } = top ? topItems(definition) : byResult(definition);
+      return { scope, ...location, field: field2, description: label3, dax: [], translated: true, after };
+    }
     const { dax, label: label2, fields } = translate(definition);
     return { scope, ...location, field: container.field || container.expression ? field2 : fields.join(" e "), description: label2, dax, translated: true };
   } catch (error62) {
@@ -29503,8 +29697,8 @@ function buildTmslFromMetadata(source, name) {
   const owned = (table4, id2, type) => rows(table4).filter((row2) => row2.ObjectID === id2 && row2.ObjectType === type);
   const annotations = (id2, type) => owned("Annotation", id2, type).map((row2) => ({ name: String(row2.Name), value: String(row2.Value ?? "") }));
   const extended2 = (id2, type) => owned("ExtendedProperty", id2, type).map((row2) => row2.Type === 1 ? { type: "json", name: row2.Name, value: json2(row2.Value) ?? {} } : { type: "string", name: row2.Name, value: String(row2.Value ?? "") });
-  const changed = (id2, type) => owned("ChangedProperty", id2, type).map((row2) => ({ property: row2.Property }));
-  const extras = (id2, type) => ({ annotations: annotations(id2, type), extendedProperties: extended2(id2, type), changedProperties: changed(id2, type) });
+  const changed2 = (id2, type) => owned("ChangedProperty", id2, type).map((row2) => ({ property: row2.Property }));
+  const extras = (id2, type) => ({ annotations: annotations(id2, type), extendedProperties: extended2(id2, type), changedProperties: changed2(id2, type) });
   const definition = (table4, id2) => {
     const row2 = id2 ? byId(table4).get(Number(id2)) : void 0;
     return text2(row2?.Expression) ? { expression: String(row2.Expression) } : void 0;
@@ -29962,7 +30156,6 @@ function loadPowerBISource(input2, fileName, maxFileBytes) {
   return { spec, parts: Object.entries(files).map(([path, bytes2]) => ({ path: path.replace(/\\/g, "/"), bytes: bytes2 })) };
 }
 var sha2563 = (value) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
-var AGGREGATE = ["SUM", "AVERAGE", "DISTINCTCOUNT", "MIN", "MAX", "COUNTA", "MEDIAN", "STDEV.P", "VAR.P"];
 function visibleLevels(items) {
   return items.some((item) => item.active) ? items.filter((item) => item.active) : items;
 }
@@ -30027,7 +30220,15 @@ function usedFields(parts) {
 function contextFor(filters, visual2, ignored) {
   return filters.filter((filter) => filter.scope === "report" || filter.page === visual2.page && (filter.scope === "page" || filter.scope === "visual" && filter.visual === visual2.id || filter.scope === "slicer" && filter.visual !== visual2.id && !ignored.has(`${visual2.page}/${filter.visual}/${visual2.id}`)));
 }
-var contextHash = (filters) => sha2563(filters.map((filter) => filter.translated ? filter.dax.join(" ") : filter.description).sort());
+var contextHash = (filters) => sha2563(filters.map((filter) => filter.translated ? filter.after ? JSON.stringify(filter.after) : filter.dax.join(" ") : filter.description).sort());
+function lateFilterProblem(visual2, context, keys) {
+  const late = context.filter((filter) => filter.after);
+  if (!late.length) return void 0;
+  if (late.length > 1) return "combina dois filtros que dependem de resultados (N maiores ou valor de medida), e a ordem entre eles não foi comprovada";
+  if (late[0].after.kind === "top") return context.some((filter) => filter.scope === "visual" && filter !== late[0]) ? "combina os N maiores com outro filtro do próprio visual, e a ordem entre eles não foi comprovada" : void 0;
+  if (visual2.type === "pivotTable") return "filtra uma matriz pelo resultado de uma medida, e o nível em que o Power BI aplica esse filtro não foi comprovado";
+  return keys ? void 0 : "filtra pelo resultado de uma medida sem mostrar nenhuma coluna";
+}
 function totalLevels(visual2, main, query) {
   const { rows, columns } = visual2.totals, levels = [], seen = /* @__PURE__ */ new Set([[...main].sort().join()]);
   for (let row2 = 0; row2 <= rows.length; row2++) for (let column3 = 0; column3 <= columns.length; column3++) {
@@ -30082,9 +30283,18 @@ function planPowerBIChecks({ spec, parts }) {
       pend("lista colunas de tabelas diferentes sem nenhuma medida");
       continue;
     }
+    const problem = lateFilterProblem(visual2, context, keys.size);
+    if (problem) {
+      pend(problem);
+      continue;
+    }
+    const early = context.flatMap((filter) => filter.dax), after = context.find((filter) => filter.after)?.after;
+    const chosen = !after ? "" : after.kind === "top" ? `TOPN(${after.count}, SUMMARIZECOLUMNS(${[after.column, ...early, '"ordem"', after.by].join(", ")}), [ordem], ${after.direction})` : `FILTER(SUMMARIZECOLUMNS(${[...keys.keys(), ...early, ...after.values.map((expression2, index) => `"f${index + 1}", ${expression2}`)].join(", ")}), ${after.condition})`;
     const query = (columns) => `EVALUATE
-SUMMARIZECOLUMNS(
-  ${[...columns, ...context.flatMap((filter) => filter.dax), ...[...values.keys()].map((expression2, index) => `"v${index + 1}", ${expression2}`)].join(",\n  ")}
+${chosen && `VAR __f1 = ${chosen}
+RETURN
+`}SUMMARIZECOLUMNS(
+  ${[...columns, ...early, ...chosen ? ["__f1"] : [], ...[...values.keys()].map((expression2, index) => `"v${index + 1}", ${expression2}`)].join(",\n  ")}
 )${columns.length ? `
 ORDER BY ${columns.join(", ")}` : ""}`;
     const levels = visual2.totals && values.size ? totalLevels(visual2, [...keys.keys()], query) : [];
@@ -31185,8 +31395,8 @@ function condicao(texto3) {
 }
 var medida = (t) => t.replace(/\s+/g, " ").replace(/^'(?:[^']|'')+'(\[)/, "$1").trim();
 function canonico(dax) {
-  const vars = new Map([...dax.matchAll(/VAR\s+(__f\d+)\s*=\s*([\s\S]*?)(?=\nVAR |\nEVALUATE)/g)].map((m) => [m[1], m[2].trim()]));
-  const corpo = dax.slice(dax.search(/EVALUATE\s/));
+  const vars = new Map([...dax.matchAll(/VAR\s+(__f\d+)\s*=\s*([\s\S]*?)(?=\nVAR |\nRETURN\n|\nEVALUATE)/g)].map((m) => [m[1], m[2].trim()]));
+  const corpo = dax.slice(dax.search(/EVALUATE\s/)).replace(/^EVALUATE\nVAR [\s\S]*?\nRETURN\n/, "EVALUATE\n");
   const onde = corpo.indexOf("SUMMARIZECOLUMNS(");
   if (onde < 0) return null;
   const args = dividir(dentro(corpo, onde + "SUMMARIZECOLUMNS".length));
@@ -31198,7 +31408,8 @@ function canonico(dax) {
       medidas.push({ nome, expr: medida(args[++i]) });
       continue;
     }
-    if (a.startsWith("FILTER(")) {
+    if (/^FILTER\((?:FILTER\()*SUMMARIZECOLUMNS\(/.test(a)) avisos.push("filtro pelo resultado de uma medida");
+    else if (a.startsWith("FILTER(")) {
       const [tabela, pred] = dividir(dentro(a, 6));
       const colunas = [...new Set(tabela.match(COLUNA))];
       filtros.add(JSON.stringify({ colunas, condicao: condicao(pred) }));
@@ -32276,7 +32487,7 @@ function montarPlano(rel, dados, arquivo) {
       const conferencias = {};
       for (const cenario of cenarios) {
         let dax = check2.dax;
-        for (const [de, para] of cenario.trocas) dax = dax.replace(de, () => para);
+        for (const [de, para] of cenario.trocas) dax = dax.replaceAll(de, () => para);
         const a = canonico(dax), b = /* @__PURE__ */ new Map();
         for (const [nivel, colunas] of niveis(v)) {
           const c = consultaVisual(rel, pagina2, v, cenario.selecoes, nivel, colunas);
@@ -32698,6 +32909,8 @@ async function converter(r, entrada, modelo, c) {
   if (entregue.missingFields.length) avisos.push(`O relatório usa ${entregue.missingFields.length} campo(s) que o modelo lido não tem: ${[...new Set(entregue.missingFields.map((x) => x.field))].slice(0, 12).join("; ")}${entregue.missingFields.length > 12 ? "…" : ""}. O relatório e o modelo podem ser de versões diferentes. Nada foi trocado por um nome parecido.`);
   const novas = entregue.measures.filter((m) => m.unproven?.length);
   if (novas.length) avisos.push(`${novas.length} medida(s) usam traduções feitas pela documentação e ainda não comprovadas contra um Power BI de verdade: ${novas.slice(0, 12).map((m) => m.name).join("; ")}${novas.length > 12 ? "…" : ""}. Valem só onde a comparação abaixo der igual.`);
+  const escolhidos = comparado.checks.filter((x) => x.kind === "visual" && /\nVAR __f1 = /.test(x.dax));
+  if (escolhidos.length) avisos.push(`${escolhidos.length} visual(is) mostram só os N maiores ou os itens que passam em um filtro sobre medida: ${escolhidos.slice(0, 12).map((x) => x.title).join("; ")}${escolhidos.length > 12 ? "…" : ""}. A consulta foi montada como o Power BI monta a dele, mas isso ainda não foi comprovado em um relatório de verdade. Confira na tela se os itens são os mesmos.`);
   if (comparado.checks.some((x) => x.sql?.includes("UNICODE_CI"))) avisos.push("Há visuais com o primeiro ou o último valor de um texto. Essa tradução ainda não foi comprovada contra um Power BI de verdade: vale só onde a comparação abaixo der igual.");
   const bloqueadas = entregue.baseViews.filter((v) => v.reason);
   for (const v of bloqueadas) avisos.push(`A visão ${v.name} não pode ser criada: ${v.reason}`);

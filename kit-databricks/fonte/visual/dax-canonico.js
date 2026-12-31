@@ -72,8 +72,9 @@ function condicao(texto) {
 const medida = (t) => t.replace(/\s+/g, ' ').replace(/^'(?:[^']|'')+'(\[)/, '$1').trim()
 
 export function canonico(dax) {
-  const vars = new Map([...dax.matchAll(/VAR\s+(__f\d+)\s*=\s*([\s\S]*?)(?=\nVAR |\nEVALUATE)/g)].map((m) => [m[1], m[2].trim()]))
-  const corpo = dax.slice(dax.search(/EVALUATE\s/))
+  const vars = new Map([...dax.matchAll(/VAR\s+(__f\d+)\s*=\s*([\s\S]*?)(?=\nVAR |\nRETURN\n|\nEVALUATE)/g)].map((m) => [m[1], m[2].trim()]))
+  // A lista de itens escolhidos antes vem em DEFINE ou logo depois do EVALUATE, com RETURN.
+  const corpo = dax.slice(dax.search(/EVALUATE\s/)).replace(/^EVALUATE\nVAR [\s\S]*?\nRETURN\n/, 'EVALUATE\n')
   const onde = corpo.indexOf('SUMMARIZECOLUMNS(')
   if (onde < 0) return null
   const args = dividir(dentro(corpo, onde + 'SUMMARIZECOLUMNS'.length))
@@ -81,7 +82,8 @@ export function canonico(dax) {
   for (let i = 0; i < args.length; i++) {
     const a = vars.get(args[i]) ?? args[i]
     if (/^"(?:[^"]|"")*"$/.test(a)) { const nome = a.slice(1, -1); medidas.push({ nome, expr: medida(args[++i]) }); continue }
-    if (a.startsWith('FILTER(')) {
+    if (/^FILTER\((?:FILTER\()*SUMMARIZECOLUMNS\(/.test(a)) avisos.push('filtro pelo resultado de uma medida')
+    else if (a.startsWith('FILTER(')) {
       const [tabela, pred] = dividir(dentro(a, 6))
       const colunas = [...new Set(tabela.match(COLUNA))]
       filtros.add(JSON.stringify({ colunas, condicao: condicao(pred) }))

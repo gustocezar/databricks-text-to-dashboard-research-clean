@@ -2250,5 +2250,87 @@
         "event": "Apontado em relatos de uso, reproduzido com dados fictícios e corrigido."
       }
     ]
+  },
+  {
+    "id": "PBI-037",
+    "title": "Visuais com N maiores ou filtro sobre medida ficavam sem conferência",
+    "status": "validated-local",
+    "areas": [
+      "power-bi",
+      "databricks"
+    ],
+    "symptoms": [
+      "Ranking pendente no plano",
+      "Filtro de medida não traduzido"
+    ],
+    "root_cause": "O leitor só traduzia condições sobre colunas, que não dependem de um resultado já agregado.",
+    "double_diamond": {
+      "discover": "Relatos traziam rankings e filtros de medida sem conversão.",
+      "define": "Faltava calcular a lista de itens antes de filtrar o visual.",
+      "develop": "Filtrar o resultado pronto erraria o Total. A lista calculada antes, como o Power BI faz, serve ao visual e ao Total.",
+      "deliver": "Lista própria em DAX e em SQL, com recusa do que não tem ordem comprovada."
+    },
+    "solution": "Calcular os itens escolhidos primeiro e aplicar a lista ao visual e aos totais dele.",
+    "prevention": [
+      "Não trocar a ordem entre filtros sem comprovação",
+      "Parar em empate com número aproximado"
+    ],
+    "evidence": [
+      "app/server/powerbi-filters.ts",
+      "app/server/powerbi-homologation.ts",
+      "app/server/databricks-sql.ts",
+      "kit-databricks/fonte/visual/dax-canonico.js"
+    ],
+    "regression": [
+      "app/server/databricks-forms.test.ts: N maiores",
+      "app/server/databricks-forms.test.ts: filtro sobre medida"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2026-12-31",
+        "event": "Apontado em relatos de uso, reproduzido com dados fictícios e corrigido."
+      }
+    ]
+  },
+  {
+    "id": "PBI-038",
+    "title": "ALLSELECTED, SELECTEDVALUE e HASONEVALUE eram recusados",
+    "status": "validated-local",
+    "areas": [
+      "power-bi",
+      "databricks",
+      "dax"
+    ],
+    "symptoms": [
+      "Participação sobre o total da tela sem conversão",
+      "Medida que muda conforme a escolha sem conversão"
+    ],
+    "root_cause": "A tradução não separava o que o visual mostra em cada linha do que a tela filtra.",
+    "double_diamond": {
+      "discover": "Relatos traziam medidas que dependem da tela.",
+      "define": "Faltava distinguir a separação por linha dos filtros da tela.",
+      "develop": "A consulta de cada visual já traz os dois. Eles bastam para resolver as três funções.",
+      "deliver": "Tradução por consulta, fora da metric view, marcada como ainda sem prova."
+    },
+    "solution": "Resolver as três funções em cada consulta, pelas colunas e filtros dela.",
+    "prevention": [
+      "Recusar quando outra troca de filtros vem antes",
+      "Conferir a linha vazia do cadastro"
+    ],
+    "evidence": [
+      "app/server/databricks-sql.ts"
+    ],
+    "regression": [
+      "app/server/databricks-forms.test.ts: ALLSELECTED",
+      "app/server/databricks-forms.test.ts: SELECTEDVALUE"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2026-12-31",
+        "event": "Apontado em relatos de uso, reproduzido com dados fictícios e corrigido."
+      }
+    ]
   }
 ]

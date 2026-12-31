@@ -20,16 +20,16 @@ type Precision = 'int' | 'fixed' | 'real'
 interface Value { sql: string; type: SqlType; precision?: Precision }
 type ColumnRef = { table: string; column: string }
 /** `table`: veio de FILTER(Tabela, condição). Vale para a linha inteira, e só na própria tabela tem tradução garantida. */
-interface Filter { columns: ColumnRef[]; node: DaxNode; keep: boolean; table?: string }
+interface Filter { columns: ColumnRef[]; node: DaxNode; keep: boolean; table?: string; /** Só entram os itens de uma lista calculada antes (N maiores ou valor de medida). */ chosen?: boolean }
 /** Conjunto de datas que substitui a seleção do calendário. */
 interface Period { date: ColumnRef; kind: 'YEAR' | 'QUARTER' | 'MONTH' | 'previous-year' }
 /** O que o CALCULATE já fez com o contexto. `removed` são colunas em que o filtro da tela deixa de valer. */
-interface Context { filters: Filter[]; removed: ColumnRef[]; period?: Period; via?: Relationship }
+interface Context { filters: Filter[]; removed: ColumnRef[]; period?: Period; via?: Relationship; /** ALLSELECTED: o visual deixa de separar por estas colunas, mas os filtros da tela sobre elas continuam. */ unkeyed?: ColumnRef[] }
 type Relationship = PowerBIReportSpec['model']['relationships'][number]
 /** VAR que guarda uma tabela. Só pode ser trazida para o lugar em que é usada se os filtros ali forem os mesmos. */
 interface TableVariable { kind: 'table-variable'; node: DaxNode; context: Context }
 type Variables = Map<string, Scalar | TableVariable>
-interface Rank { column: ColumnRef; scalar: Scalar; leaves: Leaf[] }
+interface Rank { column: ColumnRef; /** Lista só o que os filtros da tela deixam (ALLSELECTED). */ selected: boolean; scalar: Scalar; leaves: Leaf[] }
 interface Leaf extends Context { base: string; aggregate: (filter: string) => string; row: DaxNode[]; rank?: Rank }
 interface Block { base: string; select: string[]; keys: ColumnRef[]; body: (select: string[]) => string }
 /** Resultado de uma medida: agregações (folhas) combinadas por uma conta. */
@@ -62,6 +62,7 @@ const same = (left: string, right: string) => left.toLowerCase() === right.toLow
 const special = (item: Relationship) => /one/i.test(item.fromCardinality || 'many') || /many/i.test(item.toCardinality || 'one')
 /** Um-para-um sempre filtra nos dois sentidos; nos outros, só quando o modelo diz. */
 const filtersBothWays = (item: Relationship) => /both|automatic/i.test(item.crossFilteringBehavior) || /one/i.test(item.fromCardinality || 'many')
+const changed = (context: Context) => Boolean(context.filters.length || context.removed.length || context.period || context.via || context.unkeyed?.length)
 const key = (ref: ColumnRef) => `${ref.table}[${ref.column}]`.toLowerCase()
 export const slug = (value: string) => value.replaceAll('%', ' pct ').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'campo'
 
@@ -158,6 +159,19 @@ function switchToIf(args: DaxNode[]): DaxNode {
   return result!
 }
 
+/** A condição deixa de fora a linha vazia que o Power BI acrescenta ao cadastro quando o fato tem código sem par? Na dúvida, não. */
+function excludesBlank(node: DaxNode): boolean {
+  const filled = (item: DaxNode) => (item.kind === 'number' && Number(item.value) !== 0) || (item.kind === 'string' && item.value !== '') || (item.kind === 'call' && item.name === 'DATE')
+  if (node.kind !== 'binary') return false
+  if (node.operator === '&&') return excludesBlank(node.left) || excludesBlank(node.right)
+  if (node.operator === '||') return excludesBlank(node.left) && excludesBlank(node.right)
+  if (node.operator === 'IN') return node.left.kind === 'column' && node.right.kind === 'list' && node.right.rows.every((row) => row.every(filled))
+  return node.operator === '=' && node.left.kind === 'column' && filled(node.right)
+}
+
+/** Duas contas aproximadas podem diferir na última casa. Perto demais do limite, a escolha não é confiável, e a consulta para. */
+const nearly = (limit: string) => `1e-9 * GREATEST(1, ABS(${limit}))`
+
 export class DatabricksConverter {
   readonly lineage: DatabricksLineage
   readonly measures: ConvertedMeasure[]
@@ -169,6 +183,8 @@ export class DatabricksConverter {
   private readonly target: DatabricksTarget
   /** Colunas que o visual mostra, durante a tradução de uma consulta. Fora dela, ISINSCOPE ainda não tem resposta. */
   private scope?: Set<string>
+  /** Filtros da tela, durante a tradução de uma consulta. */
+  private screen: Filter[] = []
   /** O que a última medida lida usou: motivos para não entrar na metric view e formas ainda não comparadas. */
   private sqlOnly = new Set<string>()
   private unproven = new Set<string>()
@@ -427,7 +443,7 @@ export class DatabricksConverter {
 
   /** Aplica os argumentos do CALCULATE na ordem do DAX: primeiro o que remove filtros, depois o que filtra. */
   private changeContext(context: Context, args: DaxNode[]): Context {
-    let { filters, period, via } = context
+    let { filters, period, via, unkeyed } = context
     const removed = new Map(context.removed.map((column) => [key(column), column]))
     const drop = (names: string[]) => {
       filters = filters.filter((filter) => {
@@ -448,6 +464,23 @@ export class DatabricksConverter {
       this.unproven.add('DATEADD')
       return { kind: 'call', name: 'SAMEPERIODLASTYEAR', args: [dates] }
     })
+    const selected = args.filter((node) => isCall(node, ['ALLSELECTED']))
+    if (selected.length) {
+      if (filters.length || context.removed.length || period || via) throw new NotConverted('usa ALLSELECTED depois de trocar os filtros da tela')
+      args = args.filter((node) => !selected.includes(node))
+      if (args.some((node) => removes(node) || times(node) || isCall(node, ['USERELATIONSHIP']))) throw new NotConverted('usa ALLSELECTED junto com outra função que troca os filtros da tela')
+      const every = (name: string) => this.table(name).columns.map((column) => ({ table: this.table(name).name, column: column.name }))
+      unkeyed = [...unkeyed ?? [], ...selected.flatMap((node): ColumnRef[] => {
+        if (node.kind !== 'call' || !node.args.length) return this.model.tables.flatMap((table) => every(table.name))
+        return node.args.flatMap((item) => {
+          if (item.kind === 'table') return [...this.reach(item.name).keys()].flatMap(every)
+          if (item.kind !== 'column') throw new NotConverted('usa ALLSELECTED com opções não traduzidas')
+          return [this.unsorted(item.table, item.name)]
+        })
+      })]
+      this.unproven.add('ALLSELECTED')
+      this.sqlOnly.add('compara com o total do que está na tela (ALLSELECTED)')
+    }
     const links = args.filter((node) => isCall(node, ['USERELATIONSHIP']))
     if (links.length > 1 || (links.length && via)) throw new NotConverted('ativa mais de um relacionamento no mesmo cálculo')
     if (links[0]) via = this.alternative(links[0])
@@ -477,8 +510,16 @@ export class DatabricksConverter {
     // FILTER(Tabela, …) é calculado com os filtros de antes; junto com algo que os troca, o resultado seria outro.
     if (added.some((filter) => filter.table) && (via !== context.via || args.some((node) => removes(node) || times(node)) || added.some((filter) => !filter.keep))) throw new NotConverted('filtra uma tabela inteira e troca outros filtros no mesmo CALCULATE')
     for (const filter of added) if (!filter.keep) drop(filter.columns.map(key))
+    if (selected.length && added.some((filter) => filter.keep)) throw new NotConverted('usa ALLSELECTED junto com um filtro que mantém os da tela')
     // Uma troca feita por fora continua valendo sobre a tela, mesmo que a de dentro use KEEPFILTERS.
-    return { filters: [...filters, ...added], removed: [...removed.values()], period, via }
+    return { filters: [...filters, ...added], removed: [...removed.values()], period, via, unkeyed }
+  }
+
+  /** Coluna que pode ser liberada sozinha: ordenada por outra, o Power BI pode manter o filtro da que a ordena. */
+  private unsorted(name: string, columnName: string): ColumnRef {
+    const { table, column } = this.column({ table: name, column: columnName })
+    if (column.sortByColumn) throw new NotConverted(`ignora a separação por ${table.name}[${column.name}], que é ordenada por outra coluna; o Power BI pode manter o filtro dela`)
+    return { table: table.name, column: column.name }
   }
 
   /** USERELATIONSHIP: só quando o relacionamento inativo troca um ativo entre as mesmas tabelas e a mesma coluna de cadastro. */
@@ -515,7 +556,7 @@ export class DatabricksConverter {
         if (same(period.date.table, name)) throw new NotConverted('aplica inteligência de tempo sobre o próprio calendário')
         if ([...removed, ...filters.flatMap((filter) => filter.columns)].some((column) => same(column.table, period.date.table))) throw new NotConverted('combina inteligência de tempo com outro filtro do calendário')
       }
-      return { kind: 'leaf', type, precision, leaf: leaves.push({ base: name, aggregate, filters, removed, period, via, row }) - 1 }
+      return { kind: 'leaf', type, precision, leaf: leaves.push({ base: name, aggregate, filters, removed, period, via, row, unkeyed: context.unkeyed }) - 1 }
     }
     const iterated = (node: DaxNode): { base: string; conditions: DaxNode[] } => {
       if (node.kind === 'table') return { base: this.table(node.name).name, conditions: [] }
@@ -654,8 +695,8 @@ export class DatabricksConverter {
         case 'TOTALYTD': case 'TOTALQTD': case 'TOTALMTD': size(2); return visit(first!, this.changeContext(context, [{ kind: 'call', name: node.name.replace('TOTAL', 'DATES'), args: [second!] }]), variables, stack)
         case 'RANKX': {
           size(2)
-          if (first!.kind !== 'call' || first!.name !== 'ALL' || first!.args.length !== 1 || first!.args[0]!.kind !== 'column') throw new NotConverted('classifica uma lista que não é ALL de uma única coluna')
-          if (context.filters.length || context.removed.length || context.period || context.via) throw new NotConverted('classifica dentro de outra mudança de filtro')
+          if (first!.kind !== 'call' || !['ALL', 'ALLSELECTED'].includes(first!.name) || first!.args.length !== 1 || first!.args[0]!.kind !== 'column') throw new NotConverted('classifica uma lista que não é ALL nem ALLSELECTED de uma única coluna')
+          if (changed(context)) throw new NotConverted('classifica dentro de outra mudança de filtro')
           const { table, column } = this.column({ table: first!.args[0]!.table, column: first!.args[0]!.name })
           if (column.sortByColumn) throw new NotConverted(`classifica ${table.name}[${column.name}], que é ordenada por outra coluna; o Power BI pode manter o filtro dela`)
           const before = this.sqlOnly
@@ -670,7 +711,9 @@ export class DatabricksConverter {
           // Com número aproximado, um empate no Power BI pode virar diferença na última casa, e vice-versa.
           const text = this.render(inside.scalar, (index) => inside.leaves[index]!.aggregate(''))
           if (/\bAS DOUBLE\b|\bAVG\(/.test(text) || inside.leaves.some((leaf) => leaf.row.some((item) => this.usesDouble(item)))) throw new NotConverted('classifica por um número aproximado, em que empates podem sair diferentes')
-          return { kind: 'leaf', type: 'number', precision: 'int', leaf: leaves.push({ base, filters: [], removed: [], row: [], aggregate: () => text, rank: { column: { table: table.name, column: column.name }, ...inside } }) - 1 }
+          const selected = first!.name === 'ALLSELECTED'
+          if (selected) { this.unproven.add('ALLSELECTED'); this.sqlOnly.add('classifica só o que está na tela (ALLSELECTED)') }
+          return { kind: 'leaf', type: 'number', precision: 'int', leaf: leaves.push({ base, filters: [], removed: [], row: [], aggregate: () => text, rank: { selected, column: { table: table.name, column: column.name }, ...inside } }) - 1 }
         }
         case 'DIVIDE': {
           size(2, 3)
@@ -704,12 +747,37 @@ export class DatabricksConverter {
         case 'ISINSCOPE': {
           size(1)
           if (first!.kind !== 'column') throw new NotConverted('usa ISINSCOPE sem indicar uma coluna')
-          if (context.filters.length || context.removed.length || context.period || context.via) throw new NotConverted('usa ISINSCOPE depois de trocar os filtros da tela')
+          if (changed(context)) throw new NotConverted('usa ISINSCOPE depois de trocar os filtros da tela')
           const { table, column } = this.column({ table: first!.table, column: first!.name })
           this.unproven.add('ISINSCOPE')
           this.sqlOnly.add('muda conforme o nível que o visual mostra (ISINSCOPE)')
           // Fora de uma consulta, os dois lados da condição são lidos, para que nenhuma origem fique sem conferir.
           return this.scope ? fixed(this.scope.has(key({ table: table.name, column: column.name }))) : op('boolean', [], () => 'FALSE', () => false)
+        }
+        case 'SELECTEDVALUE': case 'HASONEVALUE': {
+          size(1, ...(node.name === 'SELECTEDVALUE' ? [2] : []))
+          if (first!.kind !== 'column') throw new NotConverted(`usa ${node.name} sem indicar uma coluna`)
+          if (changed(context)) throw new NotConverted(`usa ${node.name} depois de trocar os filtros da tela`)
+          const { table, column } = this.column({ table: first!.table, column: first!.name })
+          const ref = { table: table.name, column: column.name }, wanted = node.name === 'SELECTEDVALUE'
+          this.unproven.add(node.name)
+          this.sqlOnly.add(`depende do que está escolhido na tela (${node.name})`)
+          // O visual separa por esta coluna: em cada linha há um valor só, o da própria linha.
+          const place = [...this.scope ?? []].indexOf(key(ref))
+          if (place >= 0) return wanted ? { kind: 'literal', sql: `\uE000${place}\uE000`, type: this.type(ref), precision: this.precision(ref) } : fixed(true)
+          const near = this.reach(table.name)
+          if ([...this.scope ?? []].some((item) => [...near.keys()].some((name) => item.startsWith(`${name.toLowerCase()}[`)))) throw new NotConverted(`usa ${node.name} em ${table.name}[${column.name}], e o visual separa por outra coluna ligada a ela`)
+          // Com código sem par no fato, o cadastro ganha uma linha vazia no Power BI, que seria um segundo valor.
+          const extra = this.model.relationships.some((item) => item.isActive && same(item.toTable, table.name)) && !this.screen.some((filter) => near.has(filter.columns[0]!.table) && !filter.chosen && excludesBlank(filter.node))
+          const { sql, type, precision } = rowSql(table.name, first!), value = type === 'string' ? sameText(sql) : sql
+          const single = (result: string, other: string) => () => `CASE WHEN COUNT(DISTINCT ${value}) + COALESCE(MAX(CASE WHEN ${value} IS NULL THEN 1 ELSE 0 END), 0) = 1 THEN ${extra ? `raise_error('${node.name}: há um valor só em ${`${table.name}[${column.name}]`.replace(/['\\]/g, ' ')}, e um código sem par no fato mudaria a resposta no Power BI')` : result} ELSE ${other} END`
+          const one = () => add(table.name, single('TRUE', 'FALSE'), context, [first!], 'boolean')
+          if (!wanted) return one()
+          const chosen = add(table.name, single(`MAX(${sql})`, 'NULL'), context, [first!], type, precision)
+          if (!third && !second) return chosen
+          const other = run(second!)
+          if (other.type !== type && other.type !== 'blank') throw new NotConverted('devolve tipos diferentes conforme a condição')
+          return op(type, [one(), chosen, other], ([a, b, c]) => `CASE WHEN ${a} THEN ${b} ELSE ${c} END`, () => false, blend(chosen, other))
         }
         case 'BLANK': size(0); return { kind: 'literal', sql: 'NULL', type: 'blank' }
         default: throw unsupported(node.name)
@@ -731,6 +799,7 @@ export class DatabricksConverter {
   }
 
   private filterSql(filter: Filter, base: string): string {
+    if (filter.chosen) return `EXISTS (SELECT 1 FROM escolha WHERE ${filter.columns.map((ref, index) => `escolha.c${index + 1} <=> ${sqlName(this.columnId(ref))}`).join(' AND ')})`
     const value = this.row(filter.node, filter.columns[0]!.table, (ref) => sqlName(this.columnId(ref)))
     if (value.type !== 'boolean') throw new NotConverted('usa um filtro que não é verdadeiro ou falso')
     if (!this.reach(base).has(filter.columns[0]!.table)) throw new NotConverted(`filtra ${filter.columns[0]!.table}, sem relacionamento com ${base}`)
@@ -926,27 +995,74 @@ export class DatabricksConverter {
 
   /** Converte a mesma consulta DAX que é executada no Power BI. */
   query(dax: string): ConvertedQuery {
-    try { return this.translate(dax) } finally { this.scope = undefined }
+    try { return this.translate(dax) } finally { this.scope = undefined; this.screen = [] }
   }
 
   private translate(dax: string): ConvertedQuery {
     const body = /^\s*EVALUATE\s+([\s\S]*?)(?:\s+ORDER\s+BY\s+[\s\S]*)?$/i.exec(dax)?.[1]
     if (!body) throw new NotConverted('consulta DAX em formato inesperado')
     const root = parseDax(body)
+    if (root.kind !== 'block') return this.summarize(root)
+    // Uma lista de itens calculada antes: `VAR __f1 = … RETURN SUMMARIZECOLUMNS(…, __f1, …)`.
+    if (root.variables.length !== 1) throw new NotConverted('consulta DAX em formato inesperado')
+    const { name, value } = root.variables[0]!, choice = this.choose(value)
+    return this.summarize(root.result, { name, ...choice })
+  }
+
+  /** Itens que passam por um filtro sobre resultado: os N maiores ou os que atendem a uma condição sobre medidas. */
+  private choose(node: DaxNode): { columns: ColumnRef[]; sql: string } {
+    const [first, second, third, fourth] = node.kind === 'call' && ['TOPN', 'FILTER'].includes(node.name) ? node.args : []
+    const top = node.kind === 'call' && node.name === 'TOPN', source = top ? second : first
+    if (!source || !second) throw new NotConverted('consulta DAX em formato inesperado')
+    const special = this.sqlOnly
+    this.sqlOnly = new Set()
+    const { keys, precisions, sql, types } = this.summarize(source, undefined, 'f'), dependent = this.sqlOnly.size
+    this.sqlOnly = special
+    if (!keys.length || types.some((type) => type !== 'number')) throw new NotConverted('filtra por um resultado que não é número')
+    if (dependent && keys.length > 1) throw new NotConverted('filtra por uma medida que depende do que está na tela, em um visual com mais de uma coluna')
+    const inner = `(\n  ${sql.replaceAll('\n', '\n  ')}\n)`, listed = keys.map((item, index) => `${sqlName(this.columnId(item))} AS c${index + 1}`).join(', '), out = keys.map((_item, index) => `c${index + 1}`).join(', ')
+    if (top) {
+      const direction = fourth?.kind === 'table' ? fourth.name.toUpperCase() : ''
+      if (first?.kind !== 'number' || third?.kind !== 'reference' || !['ASC', 'DESC'].includes(direction)) throw new NotConverted('consulta DAX em formato inesperado')
+      const ranked = `SELECT ${listed}, \`ordem\` AS v, RANK() OVER (ORDER BY \`ordem\` ${direction}) AS posicao FROM ${inner}`
+      // Empate na última posição traz todos os empatados, como no TOPN.
+      if (precisions[0] === 'int') return { columns: keys, sql: `SELECT ${out} FROM (${ranked}) WHERE posicao <= ${first.value}` }
+      const cut = `SELECT *, ${direction === 'DESC' ? 'MIN' : 'MAX'}(CASE WHEN posicao <= ${first.value} THEN v END) OVER () AS corte FROM (${ranked})`
+      const close = `SELECT *, COUNT(CASE WHEN ${direction === 'DESC' ? `v >= corte - ${precisions[0] === 'fixed' ? '0.00011' : nearly('corte')}` : `v <= corte + ${precisions[0] === 'fixed' ? '0.00011' : nearly('corte')}`} THEN 1 END) OVER () AS perto FROM (${cut})`
+      return { columns: keys, sql: `SELECT ${out} FROM (${close}) WHERE CASE WHEN perto > ${first.value} THEN raise_error('Empate na última posição dos N maiores com número aproximado: o Power BI pode escolher outros itens') ELSE posicao <= ${first.value} END` }
+    }
+    const test = (item: DaxNode): Value => {
+      if (item.kind === 'reference') { const index = /^f([1-9]\d*)$/.exec(item.name)?.[1], precision = precisions[Number(index) - 1]; if (!precision) throw new NotConverted('consulta DAX em formato inesperado'); return { sql: sqlName(item.name), type: 'number', precision } }
+      if (item.kind === 'unary' && item.operator === 'NOT') return { sql: `NOT COALESCE(${test(item.value).sql}, FALSE)`, type: 'boolean' }
+      if (item.kind === 'call' && item.name === 'NOT' && item.args.length === 1) return test({ kind: 'unary', operator: 'NOT', value: item.args[0]! })
+      if (item.kind === 'call' && item.name === 'ISBLANK' && item.args.length === 1) return { sql: `(${test(item.args[0]!).sql} IS NULL)`, type: 'boolean' }
+      if (item.kind !== 'binary') return this.row(item, '', () => '')
+      const left = test(item.left), right = test(item.right), { sql: compared } = binary(item.operator, left, right)
+      if (left.type !== 'number' || left.precision === 'int') return { sql: compared, type: 'boolean' }
+      const gap = left.precision === 'fixed' ? '0.00011' : nearly(right.sql)
+      return { sql: `CASE WHEN ${left.sql} <> 0 AND ABS(${left.sql} - ${right.sql}) <= ${gap} THEN raise_error('Resultado aproximado em cima do limite do filtro: o Power BI pode decidir o contrário') ELSE ${compared} END`, type: 'boolean' }
+    }
+    return { columns: keys, sql: `SELECT ${listed} FROM ${inner} WHERE ${test(second).sql}` }
+  }
+
+  private summarize(root: DaxNode, choice?: { name: string; columns: ColumnRef[]; sql: string }, prefix = ''): ConvertedQuery & { keys: ColumnRef[]; types: SqlType[]; precisions: Precision[] } {
     if (root.kind !== 'call' || root.name !== 'SUMMARIZECOLUMNS') throw new NotConverted('consulta DAX em formato inesperado')
     const keys: ColumnRef[] = [], context: Filter[] = [], values: { name: string; node: DaxNode }[] = []
     for (let index = 0; index < root.args.length; index += 1) {
       const item = root.args[index]!
       if (item.kind === 'column') { const { table, column } = this.column({ table: item.table, column: item.name }); keys.push({ table: table.name, column: column.name }) }
       else if (item.kind === 'string') values.push({ name: item.value, node: root.args[++index]! })
+      else if (item.kind === 'table' && choice && same(item.name, choice.name)) context.push({ columns: choice.columns, node: item, keep: true, chosen: true })
       else context.push(this.filterArgument(item))
     }
     if (!values.length) throw new NotConverted('o visual só lista valores, sem medida')
     this.scope = new Set(keys.map(key))
-    const blocks = new Map<string, Block>()
+    this.screen = context
+    const blocks = new Map<string, Block>(), types: SqlType[] = [], precisions: Precision[] = []
     const rendered = values.map(({ node }) => {
       const { scalar, leaves } = this.scalar(node)
       if (!leaves.length) throw new NotConverted('o visual tem um valor fixo')
+      types.push(scalar.type)
       const names = leaves.map((leaf) => {
         for (const table of this.tablesOf(leaf)) this.checkBase(table)
         const { id, block } = leaf.rank ? this.rankBlock(leaf, leaf.rank, keys, context) : this.leafBlock(leaf, keys, context)
@@ -957,13 +1073,16 @@ export class DatabricksConverter {
         return { id, column: known.select.indexOf(aggregate), complete: known.keys.length === keys.length }
       })
       if (keys.length && !this.isBlank(scalar, (index) => names[index]!.complete)) throw new NotConverted('o visual mostraria também combinações sem registros')
-      return this.render(scalar, (index) => { const place = names[index]!; return `b${[...blocks.keys()].indexOf(place.id) + 1}.a${place.column + 1}` })
+      const text = this.render(scalar, (index) => { const place = names[index]!; return `${prefix}b${[...blocks.keys()].indexOf(place.id) + 1}.a${place.column + 1}` })
+      // Decimal fixo só é exato enquanto não passa por uma divisão.
+      precisions.push(scalar.precision === 'fixed' && !/ AS DOUBLE\)/.test(text) ? 'int' : scalar.precision ?? 'real')
+      return text
     })
     const list = [...blocks.values()]
     const ids = keys.map((item) => sqlName(this.columnId(item)))
-    const complete = list.map((block, index) => ({ block, alias: `b${index + 1}` })).sort((a, b) => b.block.keys.length - a.block.keys.length)
+    const complete = list.map((block, index) => ({ block, alias: `${prefix}b${index + 1}` })).sort((a, b) => b.block.keys.length - a.block.keys.length)
     const ctes = list.map((block, index) => {
-      return `b${index + 1} AS (\n  ${block.body(block.select).replaceAll('\n', '\n  ')}\n)`
+      return `${prefix}b${index + 1} AS (\n  ${block.body(block.select).replaceAll('\n', '\n  ')}\n)`
     })
     const seen: string[] = []
     const from = complete.map(({ block, alias }, index) => {
@@ -975,13 +1094,18 @@ export class DatabricksConverter {
     })
     const keySql = ids.map((id) => `${seen.length > 1 ? `COALESCE(${seen.map((name) => `${name}.${id}`).join(', ')})` : `${seen[0]}.${id}`} AS ${id}`)
     const outputs = values.map((value) => sqlName(value.name))
-    const sql = `WITH ${ctes.join(',\n')},\nresultado AS (\n  SELECT ${[...keySql, ...rendered.map((item, index) => `${item} AS ${outputs[index]}`)].join(',\n    ')}\n  ${from.join('\n  ')}\n)\nSELECT * FROM resultado\nWHERE ${outputs.map((name) => `${name} IS NOT NULL`).join(' OR ')}`
-    return { sql, columns: [...ids.map((id) => id.slice(1, -1)), ...values.map((value) => value.name)], ...this.metricQuery(keys, context, values) }
+    // Onde a medida lê o valor da própria linha (SELECTEDVALUE), entra a coluna que o visual mostra.
+    const shown = rendered.map((item) => item.replace(/\uE000(\d+)\uE000/g, (_match, index) => keySql[Number(index)]!.replace(/ AS `[^`]*`$/, '')))
+    const sql = `WITH ${[...(choice ? [`escolha AS (\n  ${choice.sql.replaceAll('\n', '\n  ')}\n)`] : []), ...ctes].join(',\n')},\n${prefix}resultado AS (\n  SELECT ${[...keySql, ...shown.map((item, index) => `${item} AS ${outputs[index]}`)].join(',\n    ')}\n  ${from.join('\n  ')}\n)\nSELECT * FROM ${prefix}resultado\nWHERE ${outputs.map((name) => `${name} IS NOT NULL`).join(' OR ')}`
+    return { sql, columns: [...ids.map((id) => id.slice(1, -1)), ...values.map((value) => value.name)], ...(choice ? { metricViewReason: 'o visual só mostra os itens escolhidos por um resultado (N maiores ou valor de medida)' } : prefix ? {} : this.metricQuery(keys, context, values)), keys, types, precisions }
   }
 
   /** Agregação sobre a visão base, com as chaves e os filtros da tela que ainda valem para ela. */
-  private leafBlock(leaf: Leaf, allKeys: ColumnRef[], allFilters: Filter[]): { id: string; block: Block } {
+  private leafBlock(leaf: Leaf, everyKey: ColumnRef[], allFilters: Filter[]): { id: string; block: Block } {
     const reached = this.reach(leaf.base)
+    const free = new Set(leaf.unkeyed?.map(key)), allKeys = everyKey.filter((item) => !free.has(key(item)))
+    if (everyKey.some((item) => free.has(key(item)) && allKeys.some((other) => same(other.table, item.table)))) throw new NotConverted('usa ALLSELECTED em uma coluna, e o visual separa por outra da mesma tabela')
+    this.whole(allFilters, reached, leaf.base)
     const removed = new Set(leaf.removed.map(key))
     const screen = [...allKeys, ...allFilters.flatMap((filter) => filter.columns)]
     this.avoid(leaf.base, screen)
@@ -1007,6 +1131,7 @@ export class DatabricksConverter {
     }
     const useful = filters.filter((filter) => reached.has(filter.columns[0]!.table)).filter((filter) => without(filter, replacedKeys, 'a medida troca só uma parte de um filtro do visual'))
     const { period } = leaf
+    if (period && useful.some((filter) => filter.chosen && filter.columns.some((column) => this.reach(period.date.table).has(column.table)))) throw new NotConverted('combina inteligência de tempo com N maiores ou filtro de medida sobre o calendário')
     const onCalendar = (table: string) => Boolean(period && same(table, period.date.table))
     const where = useful.filter((filter) => !onCalendar(filter.columns[0]!.table)).map((filter) => this.filterSql(filter, leaf.base))
     const clause = (items: string[], indent = '') => items.length ? `\n${indent}WHERE ${items.join(`\n${indent}  AND `)}` : ''
@@ -1044,21 +1169,32 @@ export class DatabricksConverter {
     return { id: JSON.stringify([leaf.base, own, where, period, visible, leaf.via?.fromColumn]), block: { base: leaf.base, select: [], keys, body } }
   }
 
+  /** Uma lista de itens que combina tabelas só pode ser aplicada onde todas elas filtram a base. */
+  private whole(filters: Filter[], reached: Map<string, unknown>, base: string) {
+    if (filters.some((filter) => filter.chosen && new Set(filter.columns.map((column) => reached.has(column.table))).size > 1)) throw new NotConverted(`o visual filtra pelo resultado de uma medida em colunas que nem todas filtram ${base}`)
+  }
+
   /** Posição na lista completa, como RANKX(ALL(coluna), medida): sem registros vale zero, e empate repete a posição. */
   private rankBlock(leaf: Leaf, rank: Rank, keys: ColumnRef[], context: Filter[]): { id: string; block: Block } {
     if (keys.length > 1 || (keys[0] && key(keys[0]) !== key(rank.column))) throw new NotConverted(`a posição só foi traduzida no total ou por ${rank.column.table}[${rank.column.column}]`)
-    if (context.some((filter) => filter.columns.some((column) => same(column.table, rank.column.table)))) throw new NotConverted(`o visual filtra ${rank.column.table}, e a posição ignora só parte desse filtro`)
+    if (!rank.selected && context.some((filter) => filter.columns.some((column) => same(column.table, rank.column.table)))) throw new NotConverted(`o visual filtra ${rank.column.table}, e a posição ignora só parte desse filtro`)
     const reached = this.reach(leaf.base)
     this.avoid(leaf.base, [...keys, ...context.flatMap((filter) => filter.columns)])
+    this.whole(context, reached, leaf.base)
     const where = context.filter((filter) => reached.has(filter.columns[0]!.table)).map((filter) => this.filterSql(filter, leaf.base))
+    // ALLSELECTED: a própria lista também respeita os filtros sobre o cadastro. Filtros de outras tabelas não encurtam a lista.
+    const near = this.reach(rank.column.table)
+    if (rank.selected) this.whole(context, near, rank.column.table)
+    const own = rank.selected ? context.filter((filter) => near.has(filter.columns[0]!.table)).map((filter) => this.filterSql(filter, rank.column.table)) : []
+    const listing = own.length ? ` WHERE ${own.join(' AND ')}` : ''
     const id = sqlName(this.columnId(rank.column)), fact = this.baseObject(leaf.base)
     const value = this.render(rank.scalar, (index) => { const item = rank.leaves[index]!; return item.aggregate(item.filters.map((filter) => this.filterSql(filter, leaf.base)).join(' AND ')) })
     const from = `FROM ${fact}${where.length ? ` WHERE ${where.join(' AND ')}` : ''}`
-    const listed = `SELECT lista.${id}, COALESCE(valores.v, 0) AS v\n  FROM (SELECT ${id} FROM ${this.baseObject(rank.column.table)} UNION SELECT ${id} FROM ${fact}) AS lista\n  LEFT JOIN (SELECT ${id}, ${value} AS v ${from} GROUP BY ${id}) AS valores ON lista.${id} <=> valores.${id}`
+    const listed = `SELECT lista.${id}, COALESCE(valores.v, 0) AS v\n  FROM (SELECT ${id} FROM ${this.baseObject(rank.column.table)}${listing} UNION SELECT ${id} FROM ${fact}${listing}) AS lista\n  LEFT JOIN (SELECT ${id}, ${value} AS v ${from} GROUP BY ${id}) AS valores ON lista.${id} <=> valores.${id}`
     const body = () => keys.length
       ? `SELECT ${id}, RANK() OVER (ORDER BY v DESC) AS a1\nFROM (\n  ${listed}\n)`
       : `SELECT 1 + COUNT(CASE WHEN itens.v > total.v THEN 1 END) AS a1\nFROM (\n  ${listed}\n) AS itens CROSS JOIN (SELECT COALESCE(${value}, 0) AS v ${from}) AS total`
-    return { id: JSON.stringify(['rank', leaf.base, id, value, where]), block: { base: leaf.base, select: [], keys, body } }
+    return { id: JSON.stringify(['rank', leaf.base, id, value, where, rank.selected]), block: { base: leaf.base, select: [], keys, body } }
   }
 
   private metricQuery(keys: ColumnRef[], context: Filter[], values: { name: string; node: DaxNode }[]): Pick<ConvertedQuery, 'metricView' | 'metricViewReason'> {

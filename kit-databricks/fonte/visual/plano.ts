@@ -85,7 +85,7 @@ export function montarPlano(rel: Json, dados: Uint8Array, arquivo: string): Json
       const conferencias: Json = {}
       for (const cenario of cenarios) {
         let dax = check.dax
-        for (const [de, para] of cenario.trocas) dax = dax.replace(de, () => para)
+        for (const [de, para] of cenario.trocas) dax = dax.replaceAll(de, () => para)
         const a = canonico(dax)!, b = new Map<string, Json>()
         for (const [nivel, colunas] of niveis(v)) {
           const c = consultaVisual(rel, pagina, v, cenario.selecoes, nivel, colunas)

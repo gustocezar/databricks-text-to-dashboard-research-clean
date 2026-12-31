@@ -204,6 +204,8 @@ async function converter(r: Relatorio, entrada: Entrada, modelo: Modelo, c: Conf
   if (entregue.missingFields.length) avisos.push(`O relatório usa ${entregue.missingFields.length} campo(s) que o modelo lido não tem: ${[...new Set(entregue.missingFields.map((x) => x.field))].slice(0, 12).join('; ')}${entregue.missingFields.length > 12 ? '…' : ''}. O relatório e o modelo podem ser de versões diferentes. Nada foi trocado por um nome parecido.`)
   const novas = entregue.measures.filter((m) => m.unproven?.length)
   if (novas.length) avisos.push(`${novas.length} medida(s) usam traduções feitas pela documentação e ainda não comprovadas contra um Power BI de verdade: ${novas.slice(0, 12).map((m) => m.name).join('; ')}${novas.length > 12 ? '…' : ''}. Valem só onde a comparação abaixo der igual.`)
+  const escolhidos = comparado.checks.filter((x) => x.kind === 'visual' && /\nVAR __f1 = /.test(x.dax))
+  if (escolhidos.length) avisos.push(`${escolhidos.length} visual(is) mostram só os N maiores ou os itens que passam em um filtro sobre medida: ${escolhidos.slice(0, 12).map((x) => x.title).join('; ')}${escolhidos.length > 12 ? '…' : ''}. A consulta foi montada como o Power BI monta a dele, mas isso ainda não foi comprovado em um relatório de verdade. Confira na tela se os itens são os mesmos.`)
   if (comparado.checks.some((x) => x.sql?.includes('UNICODE_CI'))) avisos.push('Há visuais com o primeiro ou o último valor de um texto. Essa tradução ainda não foi comprovada contra um Power BI de verdade: vale só onde a comparação abaixo der igual.')
   const bloqueadas = entregue.baseViews.filter((v) => v.reason)
   for (const v of bloqueadas) avisos.push(`A visão ${v.name} não pode ser criada: ${v.reason}`)

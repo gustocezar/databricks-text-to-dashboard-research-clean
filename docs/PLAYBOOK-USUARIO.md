@@ -628,6 +628,7 @@ Comece com **um relatório só**. As consultas ligam o SQL warehouse escolhido, 
 - **Não conferido:** faltou permissão, houve limite ou a resposta veio incompleta. Não trate como igual.
 
 - **Sem prova contra um Power BI de verdade:** a medida usa uma forma traduzida pela documentação. Vale só onde a comparação der igual.
+- **N maiores ou filtro sobre medida:** confira na tela se os itens do visual são os mesmos, porque a ordem dos filtros ainda não foi comprovada em um relatório de verdade.
 - **Campos que o modelo não tem:** o relatório e o modelo podem ser de versões diferentes. Confira os arquivos antes de olhar os números.
 
 Se o kit parar no meio, rode de novo e deixe marcado **Continuar de onde a última execução parou**.

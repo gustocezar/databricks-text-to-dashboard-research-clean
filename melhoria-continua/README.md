@@ -74,7 +74,7 @@ O arquivo `registros.json` é a fonte de verdade legível por pessoas e agentes.
 
 `npm test` e `npm run build` validam automaticamente o esquema, IDs duplicados, estados, fases e histórico. Ao adicionar um registro, execute também uma busca para confirmar que ele pode ser encontrado pelos sintomas prováveis.
 
-## Índice — 77 registros
+## Índice — 79 registros
 
 | ID | Problema | Estado |
 |---|---|---|
@@ -154,4 +154,6 @@ O arquivo `registros.json` é a fonte de verdade legível por pessoas e agentes.
 | PBI-034 | Lista com zero contava também as linhas sem valor | validated-local |
 | PBI-035 | Relacionamento sem tradução bloqueava medidas que não o usavam | validated-local |
 | PBI-036 | Relatório e modelo de versões diferentes não eram avisados | validated-local |
+| PBI-037 | Visuais com N maiores ou filtro sobre medida ficavam sem conferência | validated-local |
+| PBI-038 | ALLSELECTED, SELECTEDVALUE e HASONEVALUE eram recusados | validated-local |
 | KIT-010 | Parada no meio perdia as consultas já feitas | validated-local |
