@@ -18,12 +18,14 @@ type Json = Record<string, any>
 type Arquivos = Record<string, Uint8Array>
 type Caminho = 'sql' | 'metricView' | 'genie'
 interface Relatorio { id: string; nome: string; nomeModelo?: string; area: string; modelo: string; semEndereco?: string; areaDoRelatorio?: string; publicado?: Publicado }
-interface Config { endereco: string; warehouse: string; catalogo: string; esquema: string; gruposPorPapel: Record<string, string>; grupoAcessoTotal: string; genies: Record<string, string>; criarVisoes: boolean; maximoDeConsultas: number; maximoDePerguntas: number }
+interface Config { endereco: string; warehouse: string; catalogo: string; esquema: string; gruposPorPapel: Record<string, string>; grupoAcessoTotal: string; genies: Record<string, string>; criarVisoes: boolean; continuar: boolean; maximoDeConsultas: number; maximoDePerguntas: number }
 interface Resumo { id: string; nome: string; estado: string; detalhe: string; paginas: [string, string][] }
 interface Fazer { databricks: boolean; copia: boolean }
 
 /** Situação esperada, com uma orientação para a pessoa. Não é defeito do kit. */
 class Parada extends Error {}
+/** O serviço recusou ou não respondeu a uma consulta. Uma sozinha não encerra o trabalho. */
+class FalhaDoServico extends Error {}
 /** O serviço não entregou o modelo, mas a pessoa pode ter o arquivo dele. */
 class SemModelo extends Parada {}
 
@@ -199,6 +201,9 @@ async function converter(r: Relatorio, entrada: Entrada, modelo: Modelo, c: Conf
     comparado = { ...planDatabricks({ ...fonte.spec, model: { ...fonte.spec.model, roles: [], unreadSecurity: undefined } }, verificacoes, alvo), report: r.nome }
     avisos.push('O modelo tem regras de acesso por linha. Os números foram comparados sem elas, como uma conta que edita o modelo os vê. As regras convertidas estão em 1-visoes-base.sql e precisam ser testadas com uma pessoa de cada papel.')
   }
+  if (entregue.missingFields.length) avisos.push(`O relatório usa ${entregue.missingFields.length} campo(s) que o modelo lido não tem: ${[...new Set(entregue.missingFields.map((x) => x.field))].slice(0, 12).join('; ')}${entregue.missingFields.length > 12 ? '…' : ''}. O relatório e o modelo podem ser de versões diferentes. Nada foi trocado por um nome parecido.`)
+  const novas = entregue.measures.filter((m) => m.unproven?.length)
+  if (novas.length) avisos.push(`${novas.length} medida(s) usam traduções feitas pela documentação e ainda não comprovadas contra um Power BI de verdade: ${novas.slice(0, 12).map((m) => m.name).join('; ')}${novas.length > 12 ? '…' : ''}. Valem só onde a comparação abaixo der igual.`)
   if (comparado.checks.some((x) => x.sql?.includes('UNICODE_CI'))) avisos.push('Há visuais com o primeiro ou o último valor de um texto. Essa tradução ainda não foi comprovada contra um Power BI de verdade: vale só onde a comparação abaixo der igual.')
   const bloqueadas = entregue.baseViews.filter((v) => v.reason)
   for (const v of bloqueadas) avisos.push(`A visão ${v.name} não pode ser criada: ${v.reason}`)
@@ -220,6 +225,7 @@ async function gravarConversao(id: string, p: DatabricksPlan) {
     '## Medidas sem tradução', '', ...(p.measures.filter((m) => m.status === 'not-converted').map((m) => linha(m.name, m.reason))), '',
     '## Medidas só em SQL (não cabem na metric view)', '', ...(p.measures.filter((m) => m.status === 'sql-only').map((m) => linha(m.name, m.reason))), '',
     '## Tabelas', '', ...(p.tables.filter((t) => t.reason).map((t) => linha(t.table, t.reason))), '',
+    '## Campos do relatório que o modelo não tem', '', ...(p.missingFields.map((f) => linha(f.field, `página ${f.page}, visual ${f.title}`))), '',
     '## Colunas', '', ...(p.unavailableColumns.map((t) => linha(t.column, t.reason))), '',
     '## Visuais e consultas', '', ...(p.visuals.filter((v) => v.reason).map((v) => linha(v.title, v.reason))), ...(p.checks.filter((v) => !v.sql).map((v) => linha(v.title, v.reason))), '',
   ].join('\n'))
@@ -227,15 +233,34 @@ async function gravarConversao(id: string, p: DatabricksPlan) {
 
 // ---------- 3. resultados ----------
 interface Corrida extends SourceRun { faltas: Map<string, string> }
-const corrida = (engine: string): Corrida => ({ engine, results: [], faltas: new Map() })
+const corrida = (engine: string, plan?: string): Corrida => ({ engine, plan, results: [], faltas: new Map() })
 
-async function lerPowerBI(r: Relatorio, plano: DatabricksPlan, limite: number): Promise<{ corrida: Corrida; avisos: string[] }> {
-  const c = corrida(`Power BI, modelo publicado, em ${agora()}`), avisos: string[] = []
-  const atualizado = async () => { const { codigo, json } = await api('atualizacao', { area: r.area, modelo: r.modelo }); return codigo === 200 ? json.value?.[0] : undefined }
-  const antes = await atualizado()
+/** O que já foi lido, gravado de tempos em tempos. Se a execução parar, a próxima pode continuar daqui. */
+interface Parcial { version: 1; plano: string; modelo: string; atualizacao: string; endereco: string; concluido: boolean; corridas: Partial<Record<'powerbi' | 'sql' | 'metricView', { engine: string; results: TableResult[] }>> }
+type Avancar = () => Promise<void>
+
+/** Só reaproveita com o mesmo relatório, o mesmo modelo e a mesma atualização dos dados. */
+async function lerParcial(r: Relatorio, plano: DatabricksPlan, atualizacao: string, c: Config, avisos: string[]): Promise<Parcial['corridas']> {
+  if (!c.continuar) return {}
+  const p = (await api('parcial', { id: r.id })).json as Partial<Parcial>
+  if (p.version !== 1 || p.concluido || !p.corridas?.powerbi) return {}
+  const mudou = p.plano !== plano.id || p.modelo !== r.modelo ? 'o relatório, o modelo ou as consultas mudaram' : p.atualizacao !== atualizacao ? 'os dados do modelo foram atualizados depois dela' : ''
+  if (mudou) { avisos.push(`A execução anterior não foi aproveitada, porque ${mudou}. Tudo foi consultado de novo.`); return {} }
+  const { powerbi, sql, metricView } = p.corridas
+  avisos.push(`Parte dos resultados veio da execução anterior, que parou no meio (${[powerbi, sql, metricView].filter((x) => x?.results.length).map((x) => x!.engine).join('; ')}). Se os dados do Databricks mudaram desde então, uma diferença pode vir daí: rode tudo de novo antes de concluir.`)
+  return p.endereco === c.endereco ? p.corridas : { powerbi }
+}
+
+async function ultimaAtualizacao(r: Relatorio): Promise<Json | undefined> {
+  const { codigo, json } = await api('atualizacao', { area: r.area, modelo: r.modelo })
+  return codigo === 200 ? json.value?.[0] : undefined
+}
+
+async function lerPowerBI(r: Relatorio, plano: DatabricksPlan, limite: number, c: Corrida, antes: Json | undefined, avancar: Avancar): Promise<string[]> {
+  const avisos: string[] = [], prontos = new Set(c.results.map((x) => x.id))
   let seguidas = 0
   for (const [i, check] of plano.checks.entries()) {
-    if (!check.sql) continue
+    if (!check.sql || prontos.has(check.id)) continue
     if (c.results.length + c.faltas.size >= limite) { c.faltas.set(check.id, `passa do limite de ${limite} consultas escolhido na tela`); continue }
     passo(`${r.nome}: consultando o Power BI (${i + 1} de ${plano.checks.length})`)
     const { json } = await api('consulta', { area: r.area, modelo: r.modelo, dax: check.dax })
@@ -249,11 +274,12 @@ async function lerPowerBI(r: Relatorio, plano: DatabricksPlan, limite: number): 
     const colunas = check.keys.length + check.values.length
     // O serviço corta em 100 mil linhas ou 1 milhão de valores, sem dar erro.
     c.results.push({ id: check.id, columns: colunas, rows: linhas, truncated: linhas.length >= 100_000 || linhas.length * colunas >= 1_000_000 })
+    await avancar()
   }
-  const depois = await atualizado()
+  const depois = await ultimaAtualizacao(r)
   if (antes?.endTime) c.engine += `; dados atualizados em ${new Date(antes.endTime).toLocaleString('pt-BR')}`
   if (antes?.requestId !== depois?.requestId) avisos.push('O modelo foi atualizado durante a leitura. Rode de novo antes de concluir algo.')
-  return { corrida: c, avisos }
+  return avisos
 }
 
 const NUMERO = /^(?:BYTE|SHORT|INT|LONG|FLOAT|DOUBLE|DECIMAL|TINYINT|SMALLINT|BIGINT)$/
@@ -271,11 +297,16 @@ class ErroSql extends Error {
 async function executar(sql: string, rota = 'databricks/consulta') {
   let { codigo, json } = await api(rota, { sql })
   for (let i = 0; json.status && ['PENDING', 'RUNNING'].includes(json.status.state); i++) {
-    if (i > 200) throw new Error('a consulta passou de 10 minutos')
+    if (i > 200) {
+      // Sem cancelar, ela continuaria gastando o warehouse.
+      await api('databricks/cancelar', { id: json.statement_id }).catch(() => {})
+      throw new Error('a consulta passou de 10 minutos e foi cancelada')
+    }
     await pausa(Math.min(5000, 1000 + i * 250));
     ({ codigo, json } = await api('databricks/estado', { id: json.statement_id }))
   }
-  if (codigo >= 400) throw new Parada(`O Databricks recusou a consulta (${codigo}): ${erroDe(json)}`)
+  if (codigo === 401 || codigo === 403) throw new Parada(`O Databricks recusou a consulta (${codigo}): ${erroDe(json)}`)
+  if (codigo >= 400) throw new FalhaDoServico(`o Databricks recusou a consulta (${codigo}): ${erroDe(json)}`)
   if (json.status?.state !== 'SUCCEEDED') throw new ErroSql(erroDe(json.status ?? {}), String(json.status?.error?.error_code ?? json.status?.state ?? ''))
   const dados: (string | null)[][] = [...(json.result?.data_array ?? [])]
   for (let parte = json.result?.next_chunk_index; parte !== undefined && parte !== null;) {
@@ -299,24 +330,34 @@ export function semVisoes(plano: DatabricksPlan, sql: string): string {
   }, sql)
 }
 
-async function lerDatabricks(r: Relatorio, plano: DatabricksPlan, referencia: Corrida, caminho: 'sql' | 'metricView', config: Config): Promise<Corrida> {
-  const c = corrida(`Databricks, ${caminho === 'sql' ? 'direto nas tabelas de origem, sem criar nada' : 'metric views no Unity Catalog'}, em ${agora()}`)
+async function lerDatabricks(r: Relatorio, plano: DatabricksPlan, referencia: Corrida, caminho: 'sql' | 'metricView', config: Config, c: Corrida, avancar: Avancar): Promise<void> {
   const prontos = new Map(referencia.results.filter((x) => !x.truncated).map((x) => [x.id, x]))
-  const checks = plano.checks.filter((x) => x[caminho] && prontos.has(x.id))
-  for (const [i, check] of checks.entries()) {
+  const checks = plano.checks.filter((x) => x[caminho] && prontos.has(x.id)).map((check) => ({ check, sql: caminho === 'sql' ? semVisoes(plano, check.sql!) : check.metricView! }))
+  // O texto da consulta também precisa ser o mesmo: uma versão nova do kit pode gerar outro.
+  const textos = new Map(checks.map(({ check, sql }) => [check.id, sql]))
+  c.results = c.results.filter((x) => !x.error && x.sql === textos.get(x.id))
+  const lidos = new Set(c.results.map((x) => x.id))
+  let seguidas = 0
+  for (const [i, { check, sql }] of checks.entries()) {
+    if (lidos.has(check.id)) continue
     passo(`${r.nome}: consultando o Databricks, ${caminho === 'sql' ? 'SQL' : 'metric view'} (${i + 1} de ${checks.length})`)
-    const sql = caminho === 'sql' ? semVisoes(plano, check.sql!) : check.metricView!
-    try { c.results.push({ id: check.id, ...await executar(sql), sql }) } catch (e) {
-      if (!(e instanceof ErroSql)) { if (e instanceof Parada) throw e; c.faltas.set(check.id, mensagem(e)); continue }
+    try { c.results.push({ id: check.id, ...await executar(sql), sql }); seguidas = 0 } catch (e) {
+      if (!(e instanceof ErroSql)) {
+        if (e instanceof Parada) throw e
+        c.faltas.set(check.id, mensagem(e))
+        if (e instanceof FalhaDoServico && ++seguidas === 3) throw new Parada(`O Databricks falhou em três consultas seguidas, e o kit parou para não insistir. Última resposta: ${e.message}. O que já foi lido está guardado: rode de novo e marque para continuar.`)
+        continue
+      }
+      seguidas = 0
       const texto = `${e.codigo} ${e.message}`
-      if (NAO_EXISTE.test(texto) && caminho === 'metricView') { c.faltas.set('*', `as metric views ainda não existem em ${config.catalogo}.${config.esquema}`); return c }
+      if (NAO_EXISTE.test(texto) && caminho === 'metricView') { c.faltas.set('*', `as metric views ainda não existem em ${config.catalogo}.${config.esquema}`); return }
       if (NAO_EXISTE.test(texto)) c.faltas.set(check.id, `tabela de origem não encontrada: ${e.message}`)
       else if (SEM_ACESSO.test(texto)) c.faltas.set(check.id, `sem permissão no Unity Catalog: ${e.message}`)
       else if (/too large|exceed|limit/i.test(texto)) c.faltas.set(check.id, `o resultado é grande demais: ${e.message}`)
       else c.results.push({ id: check.id, rows: [], error: e.message, sql })
     }
+    await avancar()
   }
-  return c
 }
 
 async function perguntarGenie(r: Relatorio, plano: DatabricksPlan, certificadas: DatabricksPlan['checks'], espaco: string, limite: number): Promise<Corrida> {
@@ -450,29 +491,46 @@ async function tratar({ r, entrada, avisos: doEndereco }: Preparado, modelo: Mod
     await salvar(`${r.id}/genie-espaco.json`, buildGenieSpace(comparado, certificadas, filtros))
     await salvar(`${r.id}/genie-selo.json`, buildGenieCertification(comparado, certificadas, data))
     await salvar(`${r.id}/genie-perguntas.json`, certificadas.map((x) => ({ id: x.id, question: genieQuestion(x) })))
-    for (const [nome, x] of Object.entries(corridas)) await salvar(`${r.id}/valores-${nome}.json`, { engine: x.engine, results: x.results, faltas: Object.fromEntries(x.faltas) })
+    for (const [nome, x] of Object.entries(corridas)) await salvar(`${r.id}/valores-${nome}.json`, { engine: x.engine, plan: x.plan, results: x.results, faltas: Object.fromEntries(x.faltas) })
     return { resultado, certificadas }
   }
-  let parada = ''
+  let parada = '', atualizacao = '', gravado = Date.now(), completo = false
+  const guardarParcial = async (concluido = false) => {
+    if (!corridas.powerbi) return
+    gravado = Date.now()
+    const de = (x?: Corrida) => x && { engine: x.engine, results: x.results }
+    await salvar(`${r.id}/parcial.json`, JSON.stringify({ version: 1, plano: comparado.id, modelo: r.modelo, atualizacao, endereco: c.endereco, concluido, corridas: concluido ? {} : { powerbi: de(corridas.powerbi), sql: de(corridas.sql), metricView: de(corridas.metricView) } } satisfies Parcial))
+  }
+  const avancar = async () => { if (Date.now() - gravado > 30_000) await guardarParcial() }
   try {
     // Antes da comparação: o mapa vale mesmo quando nenhuma medida converte.
     if (c.endereco && c.warehouse) await conferirMapa(r, mapa)
     if (!comparado.checks.some((x) => x.sql)) throw new Parada('Nenhuma consulta pôde ser convertida, então não há o que comparar. Os motivos estão em nao-converte.md; o mais comum é a origem de uma tabela não ter sido reconhecida.')
     if (r.semEndereco) throw new Parada(`As medidas foram convertidas, mas os números não foram comparados. ${r.semEndereco}`)
-    const pbi = await lerPowerBI(r, comparado, c.maximoDeConsultas)
-    corridas.powerbi = pbi.corrida; avisos.push(...pbi.avisos)
-    if (!pbi.corrida.results.length) throw new Parada('O Power BI não devolveu nenhum valor para comparar.')
+    const antes = await ultimaAtualizacao(r)
+    atualizacao = String(antes?.requestId ?? '')
+    const anterior = await lerParcial(r, comparado, atualizacao, c, avisos)
+    // A corrida já fica registrada antes de começar: uma parada no meio não perde o que foi lido.
+    const comecar = (caminho: 'powerbi' | 'sql' | 'metricView', onde: string) => { const x = corrida(`${onde}, em ${agora()}`, comparado.id); x.results = [...anterior[caminho]?.results ?? []]; corridas[caminho] = x; return x }
+    const powerbi = comecar('powerbi', 'Power BI, modelo publicado')
+    avisos.push(...await lerPowerBI(r, comparado, c.maximoDeConsultas, powerbi, antes, avancar))
+    await guardarParcial()
+    if (!powerbi.results.length) throw new Parada('O Power BI não devolveu nenhum valor para comparar.')
     await gravar()
     if (!c.endereco || !c.warehouse) throw new Parada('Só o Power BI foi lido. A comparação com o Databricks ficou de fora, como você escolheu na tela.')
     // Um modelo importado mostra os dados da última atualização; o Databricks mostra os de agora.
     avisos.push('O Databricks foi lido agora. Se o modelo do Power BI for importado, os dados dele são os da última atualização. Uma diferença só nos dias mais recentes costuma vir daí.')
-    corridas.sql = await lerDatabricks(r, comparado, corridas.powerbi, 'sql', c)
+    await lerDatabricks(r, comparado, powerbi, 'sql', c, comecar('sql', 'Databricks, direto nas tabelas de origem, sem criar nada'), avancar)
+    await guardarParcial()
     ;({ itens: origem } = await conferirOrigem(r, comparado).then(async (x) => { await salvar(`${r.id}/origem-no-unity-catalog.json`, x.bruto); return x }))
-    if (!c.catalogo || !c.esquema) throw new Parada('O SQL foi comparado. A metric view e a Genie ficaram de fora: na tela, escolha o catálogo e o esquema onde as visões estão ou serão criadas.')
+    completo = !c.catalogo || !c.esquema
+    if (completo) throw new Parada('O SQL foi comparado. A metric view e a Genie ficaram de fora: na tela, escolha o catálogo e o esquema onde as visões estão ou serão criadas.')
     if (c.criarVisoes) await criarVisoes(entregue, avisos)
-    corridas.metricView = await lerDatabricks(r, comparado, corridas.powerbi, 'metricView', c)
+    const metricView = comecar('metricView', 'Databricks, metric views no Unity Catalog')
+    await lerDatabricks(r, comparado, powerbi, 'metricView', c, metricView, avancar)
+    await guardarParcial()
     const { certificadas } = await gravar()
-    if (!corridas.metricView.results.length) avisos.push('A metric view e a Genie não foram comparadas, porque as visões ainda não existem no Unity Catalog. Quem administra o esquema pode criá-las com 1-visoes-base.sql e 2-metric-views.sql.')
+    if (!metricView.results.length) avisos.push('A metric view e a Genie não foram comparadas, porque as visões ainda não existem no Unity Catalog. Quem administra o esquema pode criá-las com 1-visoes-base.sql e 2-metric-views.sql.')
     else {
       const criar = c.genies[r.id] === CRIAR
       let espaco = criar ? '' : c.genies[r.id] ?? ''
@@ -486,6 +544,8 @@ async function tratar({ r, entrada, avisos: doEndereco }: Preparado, modelo: Mod
       else corridas.genie = await perguntarGenie(r, comparado, certificadas, espaco, c.maximoDePerguntas)
     }
   } catch (e) { parada = mensagem(e); avisos.unshift(parada); registrar(`${r.nome}: ${parada}`) }
+  // Quem ficou só com o SQL, por escolha, também terminou: não há o que continuar.
+  await guardarParcial(!parada || completo)
   const { resultado } = await gravar()
   if (corridas.sql && corridas.powerbi) primeiras.set(r.id, { plano: comparado, resultado, powerbi: corridas.powerbi })
   const rota = (k: Caminho, s: string) => resultado.filter((o) => o.routes[k].status === s).length
@@ -642,6 +702,10 @@ async function telaEscolhas(c: Config, prontos: Preparado[]): Promise<void> {
   }
   const catalogo = lista('Catálogo das visões', catalogos.itens, c.catalogo, { fixos: [{ id: '', nome: 'Nenhum: comparar só o SQL' }], digitar: 'Nome do catálogo', ajuda: sem(catalogos, 'Onde as visões estão ou serão criadas.'), mudou: (v) => { void mostrarEsquemas(v, '') } })
   await mostrarEsquemas(c.catalogo, c.esquema)
+  // Só aparece quando a execução anterior de algum destes relatórios parou no meio.
+  const parados: string[] = []
+  for (const { r } of prontos) { const { json } = await api('parcial', { id: r.id }).catch(() => ({ json: {} as Json })); if (json.version === 1 && !json.concluido) parados.push(r.nome) }
+  const continuar = marcar('Continuar de onde a última execução parou', parados.length > 0, `Vale para ${parados.join(', ')}. Só reaproveita o que já foi lido se o relatório, o modelo e a atualização dos dados forem os mesmos.`)
   const visoes = marcar('Criar as visões que faltarem nesse esquema', false, 'Grava no Unity Catalog. Uma visão que já existe nunca é trocada. Esta escolha não fica guardada.')
   const espacos = prontos.map(({ r }) => [r.id, lista(prontos.length > 1 ? `Genie para ${r.nome}` : 'Genie', genies.itens, c.genies[r.id] ?? '', {
     fixos: [{ id: '', nome: 'Não perguntar à Genie' }, { id: CRIAR, nome: 'Criar um espaço novo com as perguntas que baterem' }], digitar: 'Código do espaço da Genie', ajuda: sem(genies, 'Precisa das visões. As perguntas ficam no histórico da Genie, com o seu nome.'),
@@ -651,7 +715,7 @@ async function telaEscolhas(c: Config, prontos: Preparado[]): Promise<void> {
   const total = texto('Grupo que vê todas as linhas', c.grupoAcessoTotal, 'Se ficar vazio, o SQL sai com um nome começado por pbi_, para trocar depois.', nomes)
   const consultas = numero('Máximo de consultas por relatório', c.maximoDeConsultas, 5000), perguntas = numero('Máximo de perguntas à Genie por relatório', c.maximoDePerguntas, 500)
   const guardar = async () => {
-    const x: Config = { ...c, warehouse: warehouse.valor(), catalogo: catalogo.valor(), esquema: catalogo.valor() ? esquema.valor() : '', criarVisoes: visoes.valor(), grupoAcessoTotal: papeis.length ? total.valor() : c.grupoAcessoTotal,
+    const x: Config = { ...c, warehouse: warehouse.valor(), catalogo: catalogo.valor(), esquema: catalogo.valor() ? esquema.valor() : '', criarVisoes: visoes.valor(), continuar: parados.length > 0 && continuar.valor(), grupoAcessoTotal: papeis.length ? total.valor() : c.grupoAcessoTotal,
       gruposPorPapel: { ...c.gruposPorPapel, ...Object.fromEntries(porPapel.map(([p, f]) => [p, f.valor()])) }, genies: { ...c.genies, ...Object.fromEntries(espacos.map(([id, f]) => [id, f.valor()])) }, maximoDeConsultas: consultas.valor(), maximoDePerguntas: perguntas.valor() }
     if (!x.warehouse) throw new Error('Escolha o SQL warehouse.')
     if (x.catalogo && !x.esquema) throw new Error('Escolha o esquema das visões, ou deixe o catálogo em "Nenhum".')
@@ -661,7 +725,7 @@ async function telaEscolhas(c: Config, prontos: Preparado[]): Promise<void> {
     Object.assign(c, x, { gruposPorPapel: Object.fromEntries(Object.entries(x.gruposPorPapel).filter(([, g]) => g)) })
   }
   await tela('Como comparar no Databricks?', [
-    warehouse.no, catalogo.no, lugarEsquema, visoes.no, ...espacos.map(([, f]) => f.no),
+    parados.length ? continuar.no : false, warehouse.no, catalogo.no, lugarEsquema, visoes.no, ...espacos.map(([, f]) => f.no),
     papeis.length ? el('div', {}, el('h3', {}, 'Quem vê o quê'), el('p', {}, 'O modelo tem regras de acesso por linha. Diga qual grupo do Databricks corresponde a cada papel.'), ...porPapel.map(([, f]) => f.no), total.no) : false,
     el('h3', {}, 'Limites'), consultas.no, perguntas.no,
   ], [{ nome: 'Continuar', fazer: guardar }])
@@ -749,8 +813,8 @@ function resumirCopia(r: Relatorio, c: Copia, tela?: Json): Resumo {
 async function principal() {
   const { json } = await api('config')
   const { relatorios: enderecos = {}, databricks = {}, fazer: antes } = json.escolhas as Json
-  const padrao: Config = { endereco: '', warehouse: '', catalogo: '', esquema: '', gruposPorPapel: {}, grupoAcessoTotal: '', genies: {}, criarVisoes: false, maximoDeConsultas: 400, maximoDePerguntas: 20 }
-  const c: Config = { ...padrao, ...databricks, criarVisoes: false }
+  const padrao: Config = { endereco: '', warehouse: '', catalogo: '', esquema: '', gruposPorPapel: {}, grupoAcessoTotal: '', genies: {}, criarVisoes: false, continuar: false, maximoDeConsultas: 400, maximoDePerguntas: 20 }
+  const c: Config = { ...padrao, ...databricks, criarVisoes: false, continuar: false }
   passo('Responda às telas abaixo. As escolhas ficam guardadas para a próxima vez, só neste computador.')
   const fazer = await telaFazer(antes)
   const pedidos = await telaRelatorios(json.relatorios, new Set(json.pedidos as string[]))

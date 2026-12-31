@@ -40,6 +40,10 @@ Todas as mudanças relevantes deste projeto são registradas aqui. O versionamen
 
 ### Corrigido e limites
 
+- PBI-034: `IN` com zero, texto vazio ou falso na lista também contava as linhas sem valor, e `BLANK()` na lista era tratado como zero. Agora a lista segue a regra do Power BI, em que só `BLANK()` encontra o vazio.
+- PBI-035: um relacionamento muitos-para-muitos ou nos dois sentidos bloqueava todas as medidas ligadas, mesmo sem ser usado. Agora só bloqueia a consulta que passa por ele. `SWITCH`, `ISINSCOPE`, `USERELATIONSHIP`, `TREATAS` com valores, variável com tabela, divisão com `/` e colunas calculadas de calendário no Power Query passam a ser convertidos, com a marca de que ainda não foram provados contra um Power BI de verdade.
+- PBI-036: o plano identifica o relatório e o modelo pelo conteúdo, lista os campos do relatório que o modelo não tem e recusa resultado gerado com outro plano.
+- KIT-010: uma parada no meio perdia as consultas já feitas. O kit guarda o que leu, continua depois, segue adiante quando só uma consulta é recusada e cancela a que passa de 10 minutos.
 - PBI-033: a apresentação impressa ou salva em PDF perdia o selo da Genie, o aviso de resultado cortado e o de dados sintéticos. Agora os avisos aparecem em cada lâmina, na tela e no papel, e a impressão termina com a página de limites e origem.
 - KIT-007: a prova por visual podia aprovar uma matriz sem conferir no Databricks os totais, os subtotais e os níveis que se abrem. Agora cada nível vira uma consulta própria, e a matriz só é aprovada com todos iguais. `docs/DECISOES-REVISOES-EXTERNAS.md` guarda os apontamentos de revisões que já têm decisão.
 

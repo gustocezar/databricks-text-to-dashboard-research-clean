@@ -2094,5 +2094,161 @@
         "event": "Falha encontrada na main 69b58db, reproduzida e corrigida no teste."
       }
     ]
+  },
+  {
+    "id": "PBI-034",
+    "title": "Lista com zero contava também as linhas sem valor",
+    "status": "validated-local",
+    "areas": [
+      "power-bi",
+      "dax",
+      "sql"
+    ],
+    "symptoms": [
+      "IN com 0, texto vazio ou FALSE dá um número maior que o do Power BI"
+    ],
+    "root_cause": "A comparação com = trata vazio e zero como iguais, como no DAX. A mesma regra foi usada em IN, que no DAX é estrito.",
+    "double_diamond": {
+      "discover": "Ao conferir relatos de filtros que não batiam, a lista {0, 1} trouxe linhas sem valor.",
+      "define": "No DAX, = e IN tratam o vazio de formas diferentes.",
+      "develop": "Trocar também a regra do = quebraria o que já foi provado; só a da lista mudou.",
+      "deliver": "Conferido em Spark com valores calculados à parte. Falta o Power BI Desktop."
+    },
+    "solution": "Uma função própria para IN, em que só BLANK() encontra o vazio.",
+    "prevention": [
+      "Testar cada operador com zero, texto vazio e sem valor"
+    ],
+    "evidence": [
+      "app/server/databricks-sql.ts"
+    ],
+    "regression": [
+      "app/server/databricks-forms.test.ts: lista com zero"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2026-12-31",
+        "event": "Apontado em relatos de uso, reproduzido com dados fictícios e corrigido."
+      }
+    ]
+  },
+  {
+    "id": "PBI-035",
+    "title": "Relacionamento sem tradução bloqueava medidas que não o usavam",
+    "status": "validated-local",
+    "areas": [
+      "power-bi",
+      "dax",
+      "relacionamentos"
+    ],
+    "symptoms": [
+      "Quase todas as medidas saem como não convertidas",
+      "relacionamento não é muitos-para-um",
+      "usa uma forma ainda sem tradução"
+    ],
+    "root_cause": "A verificação recusava a tabela de fatos inteira se houvesse perto dela um relacionamento especial, sem olhar o que a consulta usava. Formas comuns de DAX e do Power Query também não tinham tradução.",
+    "double_diamond": {
+      "discover": "Relatos de modelos com muitas medidas bloqueadas foram reproduzidos com um modelo inventado.",
+      "define": "O relacionamento só muda o número quando a consulta passa por ele ou quando cria um segundo caminho.",
+      "develop": "Ignorar o relacionamento sempre daria número errado. A opção escolhida procura todos os caminhos e recusa só os que afetam a consulta.",
+      "deliver": "Em Spark local, 50 consultas iguais aos valores calculados à parte. Cada medida nova sai marcada como ainda sem prova contra o Power BI."
+    },
+    "solution": "Procurar os caminhos que filtram a tabela, recusar por consulta e traduzir as formas com regra clara na documentação.",
+    "prevention": [
+      "Bloquear pela consulta, e não pelo modelo inteiro",
+      "Marcar o que foi traduzido sem prova"
+    ],
+    "evidence": [
+      "app/server/databricks-sql.ts",
+      "app/server/power-query-expression.ts"
+    ],
+    "regression": [
+      "app/server/databricks-forms.test.ts"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2026-12-31",
+        "event": "Apontado em relatos de uso, reproduzido com dados fictícios e corrigido."
+      }
+    ]
+  },
+  {
+    "id": "PBI-036",
+    "title": "Relatório e modelo de versões diferentes não eram avisados",
+    "status": "validated-local",
+    "areas": [
+      "power-bi",
+      "rastreabilidade"
+    ],
+    "symptoms": [
+      "Campos do relatório não existem no modelo",
+      "Resultado antigo comparado com um plano novo"
+    ],
+    "root_cause": "O plano não guardava qual conteúdo foi lido, e um campo ausente só aparecia dentro do motivo de cada visual.",
+    "double_diamond": {
+      "discover": "Relatos citavam arquivos de datas diferentes e campos que não existiam.",
+      "define": "Faltava dizer qual arquivo foi lido e o que não combinava.",
+      "develop": "Nome e data do arquivo mudam sem o conteúdo mudar. O código vem do conteúdo.",
+      "deliver": "O plano mostra os códigos e a lista de campos ausentes, e a comparação recusa outro plano."
+    },
+    "solution": "Identificar relatório, modelo e plano pelo conteúdo e listar os campos ausentes.",
+    "prevention": [
+      "Nunca trocar um campo ausente por um nome parecido"
+    ],
+    "evidence": [
+      "app/server/powerbi-homologation.ts",
+      "app/server/databricks-plan.ts"
+    ],
+    "regression": [
+      "app/server/databricks-forms.test.ts: o plano diz qual relatório",
+      "app/server/databricks-forms.test.ts: resultado de outro plano"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2026-12-31",
+        "event": "Apontado em relatos de uso, reproduzido com dados fictícios e corrigido."
+      }
+    ]
+  },
+  {
+    "id": "KIT-010",
+    "title": "Parada no meio perdia as consultas já feitas",
+    "status": "validated-local",
+    "areas": [
+      "kit-databricks",
+      "databricks"
+    ],
+    "symptoms": [
+      "A execução para e recomeça do zero",
+      "O Databricks recusou a consulta"
+    ],
+    "root_cause": "Os resultados de cada etapa só eram guardados no fim dela, e qualquer recusa do serviço encerrava o trabalho.",
+    "double_diamond": {
+      "discover": "Relatos citavam execuções longas interrompidas e refeitas.",
+      "define": "Uma parada no meio do SQL descartava o que já tinha chegado.",
+      "develop": "Aproveitar sem conferir misturaria versões. O reaproveitamento exige o mesmo plano, modelo, atualização, endereço e texto SQL.",
+      "deliver": "Nas situações simuladas, a segunda execução não repete nenhuma consulta ao Power BI, e uma recusa isolada não impede as outras."
+    },
+    "solution": "Guardar o parcial a cada 30 segundos e na parada, oferecer a continuação na tela e parar só com acesso negado ou três recusas seguidas.",
+    "prevention": [
+      "Guardar cada resultado quando chega",
+      "Dizer quando parte do resultado veio de outra execução"
+    ],
+    "evidence": [
+      "kit-databricks/fonte/pagina.ts",
+      "kit-databricks/homologar.ps1"
+    ],
+    "regression": [
+      "kit-databricks/fonte/teste/testar.mjs: retomar e uma-recusa"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2026-12-31",
+        "event": "Apontado em relatos de uso, reproduzido com dados fictícios e corrigido."
+      }
+    ]
   }
 ]

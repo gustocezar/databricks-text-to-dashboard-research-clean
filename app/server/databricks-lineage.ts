@@ -1,5 +1,6 @@
 import type { PowerBIReportSpec, PowerBITable } from '../shared/powerbi'
 import { type DaxNode, DaxSyntaxError, parseDax, walkDax } from './dax-expression'
+import { type MKind, MUntranslated, TODAY, TODAY_NOTE, translateM } from './power-query-expression'
 
 /** Fonte de uma tabela do modelo, já descrita como consulta do Databricks. */
 export interface DatabricksTableSource {
@@ -51,20 +52,24 @@ const CASTS: Record<string, { sql: (value: string) => string; note?: string }> =
   'type logical': { sql: (value) => `CAST(${value} AS BOOLEAN)` },
 }
 
-type Columns = Map<string, { sql: string; source: string | null }>
+/** `kind` só existe em coluna calculada no Power Query sem tipo declarado. */
+interface ColumnSql { sql: string; source: string | null; kind?: MKind }
+type Columns = Map<string, ColumnSql>
 interface Relation { objects: string[]; from?: string; path: string[]; columns: Columns | null; where: string[]; notes: string[]; /** Colunas de um SELECT simples, ligadas à origem. */ traced?: Columns }
 
 /** `each [Coluna] = "x" and [Outra] <> null`; qualquer outra forma fica sem tradução. */
-function rowFilter(expression: string, column: (name: string) => string): string {
+function rowFilter(expression: string, column: (name: string) => string, note: (text: string) => void): string {
   const body = expression.replace(/^each\s+/, '').trim()
   const either = body.split(/\s+or\s+/), every = body.split(/\s+and\s+/)
   if (either.length > 1 && every.length > 1) throw new Unresolved('filtro de linhas com "and" e "or" juntos')
   const parts = (either.length > 1 ? either : every).map((part) => {
-    const match = /^\(?\s*\[([^\]]+)\]\s*(=|<>|>=|<=|>|<)\s*("(?:[^"]|"")*"|-?\d+(?:\.\d+)?|null|true|false|#date\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\))\s*\)?$/.exec(part.trim())
+    const match = /^\(?\s*\[([^\]]+)\]\s*(=|<>|>=|<=|>|<)\s*("(?:[^"]|"")*"|-?\d+(?:\.\d+)?|null|true|false|#date\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\)|(?:Date\.From|DateTime\.Date)\(\s*DateTime\.(?:Fixed)?LocalNow\(\s*\)\s*\))\s*\)?$/.exec(part.trim())
     if (!match) throw new Unresolved(`filtro de linhas não traduzido: ${part.trim().slice(0, 80)}`)
     const [, name, operator, raw] = match as unknown as [string, string, string, string]
     const date = /^#date\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/.exec(raw)
-    const value = raw.startsWith('"') ? sqlText(mText(raw)) : date ? `DATE'${date[1]!.padStart(4, '0')}-${date[2]!.padStart(2, '0')}-${date[3]!.padStart(2, '0')}'` : raw.toUpperCase()
+    const today = TODAY.test(raw)
+    if (today) note(TODAY_NOTE)
+    const value = today ? 'CURRENT_DATE()' : raw.startsWith('"') ? sqlText(mText(raw)) : date ? `DATE'${date[1]!.padStart(4, '0')}-${date[2]!.padStart(2, '0')}-${date[3]!.padStart(2, '0')}'` : raw.toUpperCase()
     const left = column(name.replace(/^#"|"$/g, ''))
     // No Power Query, null é um valor: `<> "x"` mantém as linhas vazias.
     if (operator === '=') return `${left} <=> ${value}`
@@ -158,7 +163,8 @@ function readM(expression: string): Relation {
         next.columns!.set(column, { ...value, sql: cast.sql(value.sql) })
         if (cast.note) next.notes.push(`${column}: ${cast.note}`)
       }
-    } else if (name === 'Table.SelectRows') next.where.push(rowFilter(args.slice(1).join(', '), (column) => current(column).sql))
+    } else if (name === 'Table.SelectRows') next.where.push(rowFilter(args.slice(1).join(', '), (column) => current(column).sql, (text) => { next.notes.push(text) }))
+    else if (name === 'Table.AddColumn') addColumn(next, args, current)
     else if (!['Table.SelectColumns', 'Table.RemoveColumns', 'Table.ReorderColumns', 'Table.Buffer'].includes(name)) throw new Unresolved(`etapa do Power Query não traduzida: ${name}`)
     return next
   }
@@ -171,6 +177,30 @@ function readM(expression: string): Relation {
   const result = steps.get(mName(body[2]!))
   if (!result) throw new Unresolved('o resultado final do Power Query não foi identificado')
   return result
+}
+
+/** Coluna nova do Power Query. O tipo declarado na etapa vale; sem ele, decide o tipo da coluna no modelo. */
+function addColumn(relation: Relation, args: string[], current: (column: string) => { sql: string; source: string | null }) {
+  const [, name, each, type] = args
+  if (!/^"(?:[^"]|"")*"$/.test(name || '') || !/^each\s/.test(each || '') || args.length > 4) throw new Unresolved('etapa do Power Query não traduzida: Table.AddColumn')
+  let value: ReturnType<typeof translateM>
+  try { value = translateM(each!, (column) => current(column).sql, sqlText) } catch (error) { if (error instanceof MUntranslated) throw new Unresolved(`coluna ${mText(name!)} do Power Query: ${error.message}`); throw error }
+  if (!value.columns.length && !value.today) throw new Unresolved(`coluna ${mText(name!)} do Power Query não usa nenhuma coluna`)
+  const cast = type && type !== 'null' ? CASTS[type.toLowerCase()] : undefined
+  if (type && type !== 'null' && !cast) throw new Unresolved(`tipo não traduzido: ${type}`)
+  // O tipo escrito em Table.AddColumn só declara; não converte. Valor de outro tipo daria erro no Power BI.
+  const declared: Record<string, MKind[]> = { 'int64.type': ['int'], 'type number': ['int'], 'currency.type': ['int'], 'type text': ['text'], 'type date': ['date'], 'type datetime': ['date'], 'type logical': ['boolean'] }
+  if (cast && value.kind !== 'any' && !declared[type!.toLowerCase()]!.includes(value.kind)) throw new Unresolved(`coluna ${mText(name!)} do Power Query tem um tipo diferente do cálculo`)
+  if (value.today) relation.notes.push(`${mText(name!)}: ${TODAY_NOTE}`)
+  relation.columns!.set(mText(name!), { sql: cast ? cast.sql(value.sql) : value.sql, source: value.columns.length === 1 ? current(value.columns[0]!).source : null, ...(cast ? {} : { kind: value.kind }) })
+}
+
+/** Sem tipo declarado, o modelo converte ao carregar. Só as conversões que não mudam o valor são aceitas. */
+function loaded(sql: string, kind: MKind, dataType: string, column: string): string {
+  const accepted: Record<string, Record<string, string>> = { int: { int64: 'BIGINT', double: 'DOUBLE', decimal: 'DECIMAL(19,4)', string: 'STRING' }, text: { string: 'STRING' }, date: { dateTime: 'TIMESTAMP' }, boolean: { boolean: 'BOOLEAN' } }
+  const type = accepted[kind]?.[dataType]
+  if (!type) throw new Unresolved(`coluna ${column} do Power Query sem tipo que combine com o do modelo`)
+  return `CAST(${sql} AS ${type})`
 }
 
 function physical(relation: Relation, column: string): { sql: string; source: string | null } {
@@ -222,7 +252,8 @@ function traceTable(table: PowerBITable): DatabricksTableSource {
     if (!relation.from) return fail('a origem não chega a uma tabela do Databricks')
     const columns = Object.fromEntries(table.columns.filter((column) => !column.expression).map((column) => {
       const name = column.sourceColumn || column.name
-      const value = relation.columns?.get(name) ?? physical(relation, name)
+      const { sql, source, kind }: ColumnSql = relation.columns?.get(name) ?? physical(relation, name)
+      const value = { sql: kind ? loaded(sql, kind, column.dataType, column.name) : sql, source }
       // O Power BI guarda "número decimal fixo" com quatro casas, seja qual for o tipo da origem.
       return [column.name, column.dataType === 'decimal' && !/^CAST\(.*DECIMAL\(19,4\)\)$/.test(value.sql) ? { ...value, sql: `CAST(${value.sql} AS DECIMAL(19,4))` } : value]
     }))

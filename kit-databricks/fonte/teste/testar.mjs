@@ -46,6 +46,10 @@ const situacoes = {
   'sem-visoes': { rotas: [[74, 0, 0], [0, 0, 22], [0, 0, 22]] },
   // O acesso ao Databricks vence duas vezes no meio, e o kit o renova sem pedir outro login.
   renovar: { rotas: PARTE, vezes: [['/oidc/v1/authorize', 1], ['/oidc/v1/token', 3]] },
+  // A primeira execução para no meio do SQL. A segunda aproveita o que já foi lido e só consulta o que falta.
+  retomar: { rotas: PARTE, contem: ['loja/evidencia.json', 'Parte dos resultados veio da execução anterior'], vezes: [['/executeQueries', 74]] },
+  // Uma consulta recusada sozinha fica sem conferir, e as outras seguem.
+  'uma-recusa': { rotas: [[73, 0, 1], [22, 0, 0], [4, 0, 18]] },
   // O login recusado aparece na tela, e dá para seguir sem o Databricks.
   login: { rotas: [[0, 0, 74], [0, 0, 22], [0, 0, 22]], texto: 'O Databricks recusou o login', sem: 'sql/statements' },
   'sem-permissao': { texto: 'não tem permissão de leitura e gravação no modelo', arquivo: 'loja/pedido-ao-administrador.md', sem: 'oidc' },
@@ -96,6 +100,7 @@ const situacoes = {
 }
 const ENDERECO = `https://app.powerbi.com/groups/${MODELO}/reports/${MODELO}/pagina?experience=power-bi`
 
+let segunda = false
 /** O que a pessoa responde em cada tela. */
 function respostas(situacao, porta, pasta) {
   const conferir = (certo, texto) => { if (!certo) throw new Error(texto) }
@@ -103,7 +108,7 @@ function respostas(situacao, porta, pasta) {
   const tela = situacao.startsWith('tela'), converte = !tela || situacao.startsWith('tela-prova'), copia = tela || ['tudo', 'copia-sem-modelo'].includes(situacao)
   return {
     'O que você quer fazer?': async (r) => {
-      conferir(await r.valor('Converter para o Databricks') && await r.valor('Recriar o relatório'), 'as duas opções deviam vir marcadas')
+      if (!segunda) conferir(await r.valor('Converter para o Databricks') && await r.valor('Recriar o relatório'), 'as duas opções deviam vir marcadas')
       await r.preencher('Converter para o Databricks', converte); await r.preencher('Recriar o relatório', copia)
       await r.clicar('Continuar')
     },
@@ -143,6 +148,8 @@ function respostas(situacao, porta, pasta) {
     },
     'Como comparar no Databricks?': async (r, vez, e) => {
       conferir(await r.valor('Criar as visões') === false, 'criar visões veio ligado')
+      conferir(e.texto.includes('Continuar de onde') === segunda, 'a opção de continuar apareceu na hora errada')
+      if (segunda) { conferir(await r.valor('Continuar de onde') === true, 'a opção de continuar não veio marcada'); await r.clicar('Continuar'); return }
       if (situacao === 'segunda-vez') { conferir(await r.valor('SQL warehouse') === 'abc123' && await r.valor('Esquema das visões') === 'power_bi' && await r.valor('Genie') === 'genie1', 'as escolhas não vieram preenchidas'); await r.clicar('Continuar'); return }
       if (situacao === 'sem-listas') {
         if (vez) conferir(e.alerta.includes('SQL warehouse'), `faltou o aviso do código errado: ${e.alerta}`)
@@ -225,6 +232,12 @@ for (const nome of partes ? Object.keys(situacoes).filter((_, i) => i % partes =
   preparar(kit, nome, porta)
   const servidor = spawn(process.execPath, [join(aqui, 'servidor.mjs'), kit, porta, nome, join(aqui, 'dados'), ...(process.env.SPARK ? [process.env.SPARK] : [])], { stdio: ['ignore', 'pipe', 'inherit'] })
   await new Promise((ok) => servidor.stdout.once('data', ok))
+  segunda = false
+  if (nome === 'retomar') {
+    const primeira = await rodar(kit, porta, nome, falhas)
+    if (!simples(primeira.texto).includes(simples('O Databricks recusou a consulta (403)'))) falhas.push(`a primeira execução não parou como devia: ${primeira.texto}`)
+    segunda = true
+  }
   const { codigo, texto } = await rodar(kit, porta, nome, falhas)
   servidor.kill()
   const resultados = join(kit, 'resultados'), execucao = existsSync(resultados) ? join(resultados, readdirSync(resultados).at(-1)) : ''

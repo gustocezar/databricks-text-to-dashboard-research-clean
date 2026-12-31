@@ -26,7 +26,7 @@ $raiz = $PSScriptRoot
 
 # Resumo (SHA-256) de INTEGRIDADE.json, que lista o resumo de cada arquivo do kit. Como fica dentro deste script,
 # a assinatura do script protege o kit inteiro. Preenchido por fonte/selar.mjs.
-$selo = 'a1004c21a1e422b9f9afc462a91f3866c4286ba3f24ab6923536f71a831c88e2'
+$selo = '4f3154ae961c1529fa2c3f91562c19a8b4685211141386b93ae649cd83e1b8f1'
 
 function Parar($texto) { Write-Host ''; Write-Host $texto -ForegroundColor Yellow; exit 1 }
 
@@ -585,6 +585,23 @@ function Get-Destino([string]$nome) {
   return $destino
 }
 
+# O resultado parcial é regravado várias vezes. Ele só troca o anterior depois de estar inteiro no disco.
+function Save-Texto([string]$destino, [string]$texto) {
+  if ((Split-Path $destino -Leaf) -ne 'parcial.json' -or -not [IO.File]::Exists($destino)) { [IO.File]::WriteAllText($destino, $texto, $utf8); return }
+  $novo = "$destino.novo"
+  [IO.File]::WriteAllText($novo, $texto, $utf8)
+  [IO.File]::Replace($novo, $destino, [NullString]::Value)
+}
+# O que a execução anterior deste relatório deixou guardado. Só vale a mais recente que chegou a ler alguma coisa.
+function Get-Parcial([string]$id) {
+  $pastaDasExecucoes = Join-Path $raiz 'resultados'
+  if (-not $entradas.Contains($id) -or -not (Test-Path -LiteralPath $pastaDasExecucoes)) { return '{}' }
+  $achado = Get-ChildItem -LiteralPath $pastaDasExecucoes -Directory | Where-Object { $_.Name -match '^\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d$' -and $_.Name -lt $execucao } | Sort-Object Name -Descending |
+    ForEach-Object { Join-Path $_.FullName "$id/parcial.json" } | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+  if (-not $achado) { return '{}' }
+  return [IO.File]::ReadAllText($achado, $utf8)
+}
+
 $segredo = [guid]::NewGuid().ToString('N')
 $servidor = $null
 foreach ($porta in (Get-Random -InputObject (20000..45000) -Count 15)) {
@@ -669,6 +686,7 @@ try {
         }
         '^api/databricks/criar$' { $r = Send-Criacao $p.sql; Send-Json $c $r.Texto $r.Codigo; break }
         '^api/databricks/estado$' { $r = Invoke-Databricks 'GET' "sql/statements/$(Get-Codigo $p.id)"; Send-Json $c $r.Texto $r.Codigo; break }
+        '^api/databricks/cancelar$' { $r = Invoke-Databricks 'POST' "sql/statements/$(Get-Codigo $p.id)/cancel" '{}'; Send-Json $c '{}' $r.Codigo; break }
         '^api/databricks/parte$' { $r = Invoke-Databricks 'GET' "sql/statements/$(Get-Codigo $p.id)/result/chunks/$([int]$p.parte)"; Send-Json $c $r.Texto $r.Codigo; break }
         '^api/genie/perguntar$' { $r = Invoke-Databricks 'POST' "genie/spaces/$(Get-Codigo $p.espaco)/start-conversation" (@{ content = [string]$p.pergunta } | ConvertTo-Json); Send-Json $c $r.Texto $r.Codigo; break }
         '^api/genie/(mensagem|resultado)$' {
@@ -682,7 +700,8 @@ try {
         }
         '^api/genie/lembrar$' { if ($entradas.Contains("$($p.id)")) { $dbx.genies["$($p.id)"] = Get-Codigo $p.espaco; Save-Escolhas }; Send-Json $c '{}'; break }
         '^api/consulta$' { $r = Invoke-Consulta $p.area $p.modelo $p.dax; Send-Json $c $r.Texto $r.Codigo; break }
-        '^api/salvar$' { [IO.File]::WriteAllText((Get-Destino $c.Request.QueryString['arquivo']), $corpo, $utf8); Send-Json $c '{"ok":true}'; break }
+        '^api/parcial$' { Send-Json $c (Get-Parcial $p.id); break }
+        '^api/salvar$' { Save-Texto (Get-Destino $c.Request.QueryString['arquivo']) $corpo; Send-Json $c '{"ok":true}'; break }
         '^api/gravar$' {
           $saida = [IO.File]::Create((Get-Destino $c.Request.QueryString['arquivo']))
           try { $c.Request.InputStream.CopyTo($saida) } finally { $saida.Close() }

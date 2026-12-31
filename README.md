@@ -118,6 +118,7 @@ Abra `http://localhost:7100` e selecione **Explorar demonstração**. Se a porta
 - **Power BI Desktop, 24/12/2026 — dados fictícios:** ENV-06 passou no Desktop 2.161.851.0, com atualização, DAX, números e visuais. A réplica criada só a partir do PBIX ficou igual ao original, com os 11 visuais iguais.
 - **Databricks real de teste (Free Edition), 26/12/2026 — dados fictícios:** 68 de 68 consultas SQL e 22 de 22 da metric view iguais ao Power BI, regra de acesso por região conferida e Genie com 24 de 24 respostas certas depois do ajuste da instrução. Detalhes no [guia da conversão](docs/POWERBI-LINHAGEM-SQL-E-GENIE.md).
 - **Kit do trabalho, 28/12/2026 — serviços simulados:** as 38 situações de teste passaram no Linux, e a regressão do app tem **314 testes, 313 aprovados e 1 pulado fora do Windows**. O Total das tabelas passou a ser desenhado e conferido. Falta rodar com o Power BI, o Fabric e o Databricks da empresa.
+- **Conversão ampliada, 31/12/2026 — dados fictícios:** 40 de 40 situações do kit no Linux e **326 testes, 325 aprovados e 1 pulado fora do Windows**. As traduções novas deram 50 consultas iguais aos valores calculados à parte em Spark local; elas ainda não foram comparadas com um Power BI de verdade.
 - **Pendente para piloto ampliado:** relatório real no kit, segunda identidade, acesso negado controlado, erros reais, auditoria persistente e store externo de sessões. AF-05, AF-06 e os aceites de Teams oficial/customizado também permanecem separados.
 
 ## Regras visuais da v0.2.0

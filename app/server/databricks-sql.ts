@@ -19,11 +19,16 @@ type SqlType = 'number' | 'string' | 'date' | 'boolean' | 'blank'
 type Precision = 'int' | 'fixed' | 'real'
 interface Value { sql: string; type: SqlType; precision?: Precision }
 type ColumnRef = { table: string; column: string }
-interface Filter { columns: ColumnRef[]; node: DaxNode; keep: boolean }
+/** `table`: veio de FILTER(Tabela, condição). Vale para a linha inteira, e só na própria tabela tem tradução garantida. */
+interface Filter { columns: ColumnRef[]; node: DaxNode; keep: boolean; table?: string }
 /** Conjunto de datas que substitui a seleção do calendário. */
 interface Period { date: ColumnRef; kind: 'YEAR' | 'QUARTER' | 'MONTH' | 'previous-year' }
 /** O que o CALCULATE já fez com o contexto. `removed` são colunas em que o filtro da tela deixa de valer. */
-interface Context { filters: Filter[]; removed: ColumnRef[]; period?: Period }
+interface Context { filters: Filter[]; removed: ColumnRef[]; period?: Period; via?: Relationship }
+type Relationship = PowerBIReportSpec['model']['relationships'][number]
+/** VAR que guarda uma tabela. Só pode ser trazida para o lugar em que é usada se os filtros ali forem os mesmos. */
+interface TableVariable { kind: 'table-variable'; node: DaxNode; context: Context }
+type Variables = Map<string, Scalar | TableVariable>
 interface Rank { column: ColumnRef; scalar: Scalar; leaves: Leaf[] }
 interface Leaf extends Context { base: string; aggregate: (filter: string) => string; row: DaxNode[]; rank?: Rank }
 interface Block { base: string; select: string[]; keys: ColumnRef[]; body: (select: string[]) => string }
@@ -46,11 +51,17 @@ export interface ConvertedMeasure {
   sql?: string
   /** Muda os filtros da tela durante o cálculo; por isso é conferida em uma consulta só dela. */
   changesContext?: boolean
+  /** Formas traduzidas pela documentação, ainda sem comparação com um Power BI de verdade: valem só onde a conferência der igual. */
+  unproven?: string[]
 }
 
 export interface ConvertedQuery { sql: string; metricView?: string; metricViewReason?: string; columns: string[] }
 
 const same = (left: string, right: string) => left.toLowerCase() === right.toLowerCase()
+/** Um-para-um e muitos-para-muitos não viram uma junção simples com a tabela de cadastro. */
+const special = (item: Relationship) => /one/i.test(item.fromCardinality || 'many') || /many/i.test(item.toCardinality || 'one')
+/** Um-para-um sempre filtra nos dois sentidos; nos outros, só quando o modelo diz. */
+const filtersBothWays = (item: Relationship) => /both|automatic/i.test(item.crossFilteringBehavior) || /one/i.test(item.fromCardinality || 'many')
 const key = (ref: ColumnRef) => `${ref.table}[${ref.column}]`.toLowerCase()
 export const slug = (value: string) => value.replaceAll('%', ' pct ').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'campo'
 
@@ -122,6 +133,31 @@ function binary(operator: string, left: Value, right: Value): Value {
   return { sql: `${side(left)} ${operator} ${side(right)}`, type: 'boolean' }
 }
 
+/** IN não trata vazio como zero, texto vazio ou falso, ao contrário do sinal de igual. */
+function inList(left: Value, right: Value): string {
+  if (right.type === 'blank') return `(${left.sql} IS NULL)`
+  const { sql } = binary('=', left, right)
+  return right.sql === BLANK[right.type] || (right.type === 'number' && Number(right.sql) === 0) ? `(${left.sql} IS NOT NULL AND ${sql})` : sql
+}
+
+const constant = (node: DaxNode): boolean => node.kind === 'number' || node.kind === 'string' || (node.kind === 'unary' && node.operator === '-' && node.value.kind === 'number')
+  || (node.kind === 'call' && ['TRUE', 'FALSE', 'BLANK', 'DATE'].includes(node.name) && node.args.every(constant))
+const TABLE_FUNCTIONS = new Set(['FILTER', 'ALL', 'ALLNOBLANKROW', 'ALLSELECTED', 'ALLEXCEPT', 'VALUES', 'DISTINCT', 'CALCULATETABLE', 'SUMMARIZE', 'SUMMARIZECOLUMNS', 'ADDCOLUMNS', 'SELECTCOLUMNS', 'TOPN', 'TREATAS', 'UNION', 'INTERSECT', 'EXCEPT', 'CROSSJOIN', 'GENERATE', 'NATURALINNERJOIN', 'NATURALLEFTOUTERJOIN', 'DATATABLE', 'ROW', 'GROUPBY', 'WINDOW', 'OFFSET', 'INDEX', 'KEEPFILTERS', 'DATESYTD', 'DATESQTD', 'DATESMTD', 'DATESINPERIOD', 'DATESBETWEEN', 'SAMEPERIODLASTYEAR', 'DATEADD', 'PARALLELPERIOD'])
+
+/** SWITCH é uma sequência de IF. Com valor vazio, zero ou falso, a comparação do SWITCH não foi comprovada. */
+function switchToIf(args: DaxNode[]): DaxNode {
+  const [subject, ...rest] = args
+  if (!subject || rest.length < 2) throw new NotConverted('usa SWITCH com opções não traduzidas')
+  const always = subject.kind === 'call' && subject.name === 'TRUE'
+  let result: DaxNode | undefined = rest.length % 2 ? rest.at(-1) : undefined
+  for (let index = Math.floor(rest.length / 2) * 2 - 2; index >= 0; index -= 2) {
+    const option = rest[index]!
+    if (!always && !((option.kind === 'number' && Number(option.value) !== 0) || (option.kind === 'string' && option.value !== ''))) throw new NotConverted('usa SWITCH comparando com vazio, zero ou outro cálculo')
+    result = { kind: 'call', name: 'IF', args: [always ? option : { kind: 'binary', operator: '=', left: subject, right: option }, rest[index + 1]!, ...(result ? [result] : [])] }
+  }
+  return result!
+}
+
 export class DatabricksConverter {
   readonly lineage: DatabricksLineage
   readonly measures: ConvertedMeasure[]
@@ -131,6 +167,11 @@ export class DatabricksConverter {
   private readonly measureHome = new Map<string, PowerBITable>()
   private readonly model: PowerBIReportSpec['model']
   private readonly target: DatabricksTarget
+  /** Colunas que o visual mostra, durante a tradução de uma consulta. Fora dela, ISINSCOPE ainda não tem resposta. */
+  private scope?: Set<string>
+  /** O que a última medida lida usou: motivos para não entrar na metric view e formas ainda não comparadas. */
+  private sqlOnly = new Set<string>()
+  private unproven = new Set<string>()
 
   constructor(model: PowerBIReportSpec['model'], target: DatabricksTarget) {
     this.model = model
@@ -147,10 +188,13 @@ export class DatabricksConverter {
       const { table, measure } = item
       const base: Omit<ConvertedMeasure, 'status'> = { table: table.name, name: measure.name, id: ids.get(item)!, expression: measure.expression, formatString: measure.formatString }
       try {
+        this.sqlOnly.clear(); this.unproven.clear()
         const { scalar, leaves } = this.scalar({ kind: 'reference', name: measure.name })
         for (const leaf of leaves) for (const table of this.tablesOf(leaf)) this.checkBase(table)
-        if (leaves.some((leaf) => leaf.removed.length || leaf.period || leaf.rank)) base.changesContext = true
+        if (this.sqlOnly.size || leaves.some((leaf) => leaf.removed.length || leaf.period || leaf.rank || leaf.via)) base.changesContext = true
+        if (this.unproven.size) base.unproven = [...this.unproven]
         try {
+          if (this.sqlOnly.size) throw new NotConverted([...this.sqlOnly].join('; '))
           const { base: home, sql } = this.metric(scalar, leaves)
           return { ...base, status: 'converted' as const, base: home, sql }
         } catch (error) {
@@ -198,7 +242,7 @@ export class DatabricksConverter {
     const queue = [this.table(base).name]
     while (queue.length) {
       const current = queue.shift()!
-      for (const item of this.model.relationships.filter((relationship) => relationship.isActive && same(relationship.fromTable, current))) {
+      for (const item of this.model.relationships.filter((relationship) => relationship.isActive && !special(relationship) && same(relationship.fromTable, current))) {
         const to = this.table(item.toTable).name
         if (reached.has(to)) throw new NotConverted(`há mais de um caminho de relacionamento até ${to}`)
         reached.set(to, { from: current, fromColumn: item.fromColumn, toColumn: item.toColumn })
@@ -208,23 +252,51 @@ export class DatabricksConverter {
     return reached
   }
 
+  /**
+   * Tabelas que também filtram a base, mas por um caminho sem tradução: relacionamento que não é muitos-para-um, ou o sentido
+   * contrário de um que filtra nos dois. Enquanto a consulta não usa nenhuma delas, esse caminho não muda o número.
+   */
+  private beyond(base: string): Map<string, string> {
+    const reached = this.reach(base), found = new Map<string, string>()
+    // A volta pelo mesmo relacionamento que levou até a tabela não é outro caminho: filtrar a base por ela mesma não muda nada.
+    const queue = [...reached].map(([name, path]) => ({ name, by: path ? this.linkOf(name, path) : undefined }))
+    const seen = new Set<Relationship>()
+    while (queue.length) {
+      const { name, by } = queue.shift()!
+      for (const item of this.model.relationships) {
+        if (!item.isActive || item === by || seen.has(item)) continue
+        const other = same(item.fromTable, name) ? item.toTable : same(item.toTable, name) && filtersBothWays(item) ? item.fromTable : undefined
+        if (!other) continue
+        // O caminho comum, muitos-para-um a partir da base, já está em `reached`.
+        if (!found.has(name) && same(item.fromTable, name) && !special(item)) continue
+        seen.add(item)
+        const table = this.table(other).name
+        const reason = found.get(name) ?? (special(item) ? `o relacionamento ${item.fromTable}–${item.toTable} não é muitos-para-um` : `o relacionamento ${item.fromTable}–${item.toTable} filtra nos dois sentidos`)
+        if (reached.has(table)) throw new NotConverted(`${reason}, e há outro caminho até ${table}`)
+        if (!found.has(table)) { found.set(table, reason); queue.push({ name: table, by: item }) }
+      }
+    }
+    return found
+  }
+
+  /** O relacionamento comum que levou de `path.from` até a tabela. */
+  private linkOf(name: string, path: { from: string; fromColumn: string; toColumn: string }) {
+    return this.model.relationships.find((item) => item.isActive && !special(item) && same(item.fromTable, path.from) && same(item.toTable, name) && same(item.fromColumn, path.fromColumn) && same(item.toColumn, path.toColumn))
+  }
+
+  /** Recusa a consulta que usa uma tabela ligada à base por um caminho sem tradução. */
+  private avoid(base: string, columns: ColumnRef[]) {
+    const beyond = this.beyond(base)
+    for (const column of columns) { const reason = beyond.get(column.table); if (reason) throw new NotConverted(`${reason}, e a consulta usa ${column.table}[${column.column}]`) }
+  }
+
   /** Todas as visões que a folha lê: a base, o calendário e a lista da classificação. */
   private tablesOf(leaf: Leaf): string[] {
     return [leaf.base, ...(leaf.period ? [leaf.period.date.table] : []), ...(leaf.rank ? [leaf.rank.column.table] : [])]
   }
 
   private checkBase(base: string) {
-    const component = new Set([this.table(base).name.toLowerCase()])
-    for (let grew = true; grew;) {
-      grew = false
-      for (const item of this.model.relationships.filter((relationship) => relationship.isActive)) {
-        const ends = [item.fromTable.toLowerCase(), item.toTable.toLowerCase()]
-        if (!ends.some((end) => component.has(end))) continue
-        if (/both/i.test(item.crossFilteringBehavior)) throw new NotConverted(`o relacionamento ${item.fromTable}–${item.toTable} filtra nos dois sentidos`)
-        if (/one/i.test(item.fromCardinality || 'many') || /many/i.test(item.toCardinality || 'one')) throw new NotConverted(`o relacionamento ${item.fromTable}–${item.toTable} não é muitos-para-um`)
-        for (const end of ends) if (!component.has(end)) { component.add(end); grew = true }
-      }
-    }
+    if (this.beyond(base).size || [...this.reach(base)].some(([name, path]) => path && filtersBothWays(this.linkOf(name, path)!))) this.unproven.add('relacionamento muitos-para-muitos ou nos dois sentidos perto da medida')
     for (const name of this.reach(base).keys()) {
       const source = this.lineage.tables.find((table) => table.table === name)!
       if (source.status === 'unresolved') throw new NotConverted(`a origem da tabela ${name} não foi mapeada: ${source.reason}`)
@@ -250,7 +322,7 @@ export class DatabricksConverter {
       const lefts = node.left.kind === 'list' ? node.left.rows[0]! : [node.left]
       const options = node.right.rows.map((values) => {
         if (values.length !== lefts.length) throw new NotConverted('usa uma lista com quantidade de colunas diferente')
-        return values.map((value, index) => binary('=', run(lefts[index]!), run(value)).sql).join(' AND ')
+        return values.map((value, index) => inList(run(lefts[index]!), run(value))).join(' AND ')
       })
       return { sql: options.length > 1 ? `(${options.map((item) => lefts.length > 1 ? `(${item})` : item).join(' OR ')})` : lefts.length > 1 ? `(${options[0]})` : options[0]!, type: 'boolean' }
     }
@@ -280,6 +352,7 @@ export class DatabricksConverter {
         if (yes.type !== no.type && yes.type !== 'blank' && no.type !== 'blank') throw new NotConverted('devolve tipos diferentes conforme a condição')
         return { sql: `CASE WHEN ${typed(first!, 'boolean')} THEN ${yes.sql} ELSE ${no.sql} END`, type: yes.type === 'blank' ? no.type : yes.type, precision: blend(yes, no) }
       }
+      case 'SWITCH': this.unproven.add('SWITCH'); return run(switchToIf(node.args))
       case 'CONTAINSSTRING': case 'LEFT': case 'RIGHT': case 'LEN': return this.textCall(node.name, node.args, typed)
       default: throw unsupported(node.name)
     }
@@ -306,11 +379,21 @@ export class DatabricksConverter {
 
   /** Argumento de filtro do CALCULATE: condição direta, KEEPFILTERS ou FILTER sobre ALL/VALUES das mesmas colunas. */
   private filterArgument(node: DaxNode, keep = false): Filter {
+    // TREATAS com valores escritos na fórmula é o mesmo que escolher esses valores na coluna.
+    if (node.kind === 'call' && node.name === 'TREATAS' && node.args[0]?.kind === 'list' && node.args[0].rows.every((row) => row.length === node.args.length - 1 && row.every(constant)) && node.args.slice(1).every((item) => item.kind === 'column')) {
+      this.unproven.add('TREATAS')
+      const columns = node.args.slice(1)
+      return this.filterArgument({ kind: 'binary', operator: 'IN', left: columns.length > 1 ? { kind: 'list', rows: [columns] } : columns[0]!, right: node.args[0] }, keep)
+    }
     if (node.kind === 'call' && node.name === 'KEEPFILTERS' && node.args.length === 1) return this.filterArgument(node.args[0]!, true)
     if (node.kind === 'call' && node.name === 'FILTER' && node.args.length === 2) {
       let source = node.args[0]!
       if (source.kind === 'call' && source.name === 'KEEPFILTERS' && source.args.length === 1) { source = source.args[0]!; keep = true }
       const columns = this.predicateColumns(node.args[1]!)
+      if (source.kind === 'table' && columns.every((item) => same(item.table, source.kind === 'table' ? source.name : ''))) {
+        this.unproven.add('FILTER sobre a tabela inteira')
+        return { columns, node: node.args[1]!, keep: true, table: this.table(source.name).name }
+      }
       if (source.kind !== 'call' || !['ALL', 'VALUES', 'SUMMARIZE'].includes(source.name)) throw new NotConverted('filtra uma tabela inteira dentro do CALCULATE')
       const listed = source.args.filter((_item, index) => !(source.kind === 'call' && source.name === 'SUMMARIZE' && index === 0)).map((item) => { if (item.kind !== 'column') throw new NotConverted('filtra uma tabela inteira dentro do CALCULATE'); return key({ table: item.table, column: item.name }) })
       if (listed.length !== columns.length || columns.some((item) => !listed.includes(key(item)))) throw new NotConverted('filtra colunas diferentes das que lista')
@@ -344,10 +427,12 @@ export class DatabricksConverter {
 
   /** Aplica os argumentos do CALCULATE na ordem do DAX: primeiro o que remove filtros, depois o que filtra. */
   private changeContext(context: Context, args: DaxNode[]): Context {
-    let { filters, period } = context
+    let { filters, period, via } = context
     const removed = new Map(context.removed.map((column) => [key(column), column]))
     const drop = (names: string[]) => {
       filters = filters.filter((filter) => {
+        // O filtro da tabela inteira leva junto as colunas dela e das que a filtram; tirar uma parte não tem tradução garantida.
+        if (filter.table && names.some((name) => [...this.reach(filter.table!).keys()].some((table) => name.startsWith(`${table.toLowerCase()}[`)))) throw new NotConverted('troca só uma parte de um filtro da tabela inteira')
         const shared = filter.columns.filter((column) => names.includes(key(column))).length
         if (shared && shared < filter.columns.length) throw new NotConverted('troca só uma parte de um filtro combinado')
         return !shared
@@ -356,6 +441,18 @@ export class DatabricksConverter {
     const isCall = (node: DaxNode, names: string[]) => node.kind === 'call' && names.includes(node.name)
     const removes = (node: DaxNode) => isCall(node, ['ALL', 'REMOVEFILTERS'])
     const times = (node: DaxNode) => isCall(node, ['DATESYTD', 'DATESQTD', 'DATESMTD', 'SAMEPERIODLASTYEAR'])
+    // A documentação define SAMEPERIODLASTYEAR como DATEADD de menos um ano.
+    args = args.map((node): DaxNode => {
+      const [dates, amount, unit] = node.kind === 'call' && node.name === 'DATEADD' && node.args.length === 3 ? node.args : []
+      if (!dates || amount?.kind !== 'unary' || amount.value.kind !== 'number' || amount.value.value !== '1' || unit?.kind !== 'table' || !same(unit.name, 'YEAR')) return node
+      this.unproven.add('DATEADD')
+      return { kind: 'call', name: 'SAMEPERIODLASTYEAR', args: [dates] }
+    })
+    const links = args.filter((node) => isCall(node, ['USERELATIONSHIP']))
+    if (links.length > 1 || (links.length && via)) throw new NotConverted('ativa mais de um relacionamento no mesmo cálculo')
+    if (links[0]) via = this.alternative(links[0])
+    if (filters.some((filter) => filter.table) && (links.length || args.some(times))) throw new NotConverted('troca só uma parte de um filtro da tabela inteira')
+    args = args.filter((node) => !links.includes(node))
     for (const node of args) {
       if (node.kind !== 'call' || !removes(node)) continue
       if (!node.args.length) throw new NotConverted(`ignora todos os filtros da tela (${node.name} sem coluna)`)
@@ -377,9 +474,23 @@ export class DatabricksConverter {
       period = { date: this.calendar(node.args[0]), kind: TO_DATE[node.name] ?? 'previous-year' }
     }
     const added = args.filter((node) => !removes(node) && !times(node)).map((node) => this.filterArgument(node))
+    // FILTER(Tabela, …) é calculado com os filtros de antes; junto com algo que os troca, o resultado seria outro.
+    if (added.some((filter) => filter.table) && (via !== context.via || args.some((node) => removes(node) || times(node)) || added.some((filter) => !filter.keep))) throw new NotConverted('filtra uma tabela inteira e troca outros filtros no mesmo CALCULATE')
     for (const filter of added) if (!filter.keep) drop(filter.columns.map(key))
     // Uma troca feita por fora continua valendo sobre a tela, mesmo que a de dentro use KEEPFILTERS.
-    return { filters: [...filters, ...added], removed: [...removed.values()], period }
+    return { filters: [...filters, ...added], removed: [...removed.values()], period, via }
+  }
+
+  /** USERELATIONSHIP: só quando o relacionamento inativo troca um ativo entre as mesmas tabelas e a mesma coluna de cadastro. */
+  private alternative(node: DaxNode): Relationship {
+    const columns = node.kind === 'call' ? node.args.map((item) => { if (item.kind !== 'column') throw new NotConverted('usa USERELATIONSHIP sem indicar duas colunas'); return key({ table: item.table, column: item.name }) }) : []
+    const link = columns.length === 2 && this.model.relationships.find((item) => columns.includes(key({ table: item.fromTable, column: item.fromColumn })) && columns.includes(key({ table: item.toTable, column: item.toColumn })))
+    if (!link) throw new NotConverted('usa USERELATIONSHIP com um relacionamento que não está no modelo')
+    if (link.isActive) throw new NotConverted('usa USERELATIONSHIP com um relacionamento que já é o ativo')
+    const current = this.model.relationships.filter((item) => item.isActive && same(item.fromTable, link.fromTable) && same(item.toTable, link.toTable))
+    if (current.length !== 1 || !same(current[0]!.toColumn, link.toColumn) || [link, current[0]!].some((item) => special(item) || filtersBothWays(item))) throw new NotConverted(`usa USERELATIONSHIP entre ${link.fromTable} e ${link.toTable} de uma forma ainda sem tradução`)
+    this.unproven.add('USERELATIONSHIP')
+    return link
   }
 
   /** Traduz uma medida para folhas de agregação e a conta que as combina. */
@@ -388,6 +499,15 @@ export class DatabricksConverter {
     const add = (base: string, aggregate: Leaf['aggregate'], context: Context, row: DaxNode[], type: SqlType = 'number', precision?: Precision): Scalar => {
       const name = this.table(base).name
       const reached = this.reach(name)
+      this.avoid(name, [...context.filters.flatMap((filter) => filter.columns), ...(context.period ? [context.period.date] : [])])
+      const whole = context.filters.find((filter) => filter.table && !same(filter.table, name))
+      if (whole) throw new NotConverted(`filtra a tabela ${whole.table} inteira para calcular sobre ${name}`)
+      const { via } = context
+      if (via) {
+        if (!same(via.fromTable, name)) throw new NotConverted(`ativa um relacionamento de ${via.fromTable} para calcular sobre ${name}`)
+        const swapped = this.reach(via.toTable)
+        for (const item of row) walkDax(item, (part) => { if (part.kind === 'column' && swapped.has(this.column({ table: part.table, column: part.name }).table.name)) throw new NotConverted(`lê ${part.table}[${part.name}] linha a linha com outro relacionamento ativo`) })
+      }
       const filters = context.filters.filter((filter) => reached.has(filter.columns[0]!.table))
       const removed = context.removed.filter((column) => reached.has(column.table))
       const period = context.period && reached.has(context.period.date.table) ? context.period : undefined
@@ -395,7 +515,7 @@ export class DatabricksConverter {
         if (same(period.date.table, name)) throw new NotConverted('aplica inteligência de tempo sobre o próprio calendário')
         if ([...removed, ...filters.flatMap((filter) => filter.columns)].some((column) => same(column.table, period.date.table))) throw new NotConverted('combina inteligência de tempo com outro filtro do calendário')
       }
-      return { kind: 'leaf', type, precision, leaf: leaves.push({ base: name, aggregate, filters, removed, period, row }) - 1 }
+      return { kind: 'leaf', type, precision, leaf: leaves.push({ base: name, aggregate, filters, removed, period, via, row }) - 1 }
     }
     const iterated = (node: DaxNode): { base: string; conditions: DaxNode[] } => {
       if (node.kind === 'table') return { base: this.table(node.name).name, conditions: [] }
@@ -418,18 +538,48 @@ export class DatabricksConverter {
       const { type, precision } = binary(operator, as('a', left), as('b', right))
       return op(type, [left, right], ([a, b]) => binary(operator, as(a!, left), as(b!, right)).sql, ([a, b]) => operator === '*' ? a! || b! : ['+', '-'].includes(operator) ? a! && b! : false, precision)
     }
-    const visit = (node: DaxNode, context: Context, variables: Map<string, Scalar>, stack: string[]): Scalar => {
+    const truth = (item: Scalar): boolean | undefined => item.kind === 'literal' && item.type === 'boolean' ? item.sql === 'TRUE' : undefined
+    const fixed = (value: boolean): Scalar => ({ kind: 'literal', sql: value ? 'TRUE' : 'FALSE', type: 'boolean' })
+    /** Troca as variáveis pelo que elas guardam, nos lugares em que a fórmula espera uma tabela ou um cálculo por linha. */
+    const inline = (node: DaxNode, context: Context, variables: Variables, constants: Map<string, DaxNode>): DaxNode => {
+      const run = (item: DaxNode) => inline(item, context, variables, constants)
+      if (node.kind === 'table') {
+        const name = node.name.toLowerCase(), variable = variables.get(name)
+        if (constants.has(name)) return constants.get(name)!
+        if (!variable) return node
+        if (variable.kind !== 'table-variable') throw new NotConverted(`usa a variável ${node.name}, que guarda o resultado de um cálculo, para filtrar ou calcular linha a linha`)
+        if (variable.context !== context) throw new NotConverted(`usa a tabela da variável ${node.name} depois de trocar os filtros em que ela foi calculada`)
+        return variable.node
+      }
+      if (node.kind === 'call') return { ...node, args: node.args.map(run) }
+      if (node.kind === 'binary') return { ...node, left: run(node.left), right: run(node.right) }
+      if (node.kind === 'unary') return { ...node, value: run(node.value) }
+      if (node.kind === 'list') return { ...node, rows: node.rows.map((row) => row.map(run)) }
+      return node
+    }
+    const literals = new WeakMap<Variables, Map<string, DaxNode>>()
+    const visit = (node: DaxNode, context: Context, variables: Variables, stack: string[]): Scalar => {
       const run = (item: DaxNode) => visit(item, context, variables, stack)
       if (node.kind === 'number') return { kind: 'literal', sql: node.value, type: 'number', precision: precisionOf(node.value) }
       if (node.kind === 'string') return { kind: 'literal', sql: sqlText(node.value), type: 'string' }
       if (node.kind === 'block') {
         const inner = new Map(variables)
-        for (const variable of node.variables) inner.set(variable.name.toLowerCase(), visit(variable.value, context, inner, stack))
+        const known = new Map(literals.get(variables))
+        literals.set(inner, known)
+        for (const { name, value } of node.variables) {
+          const id = name.toLowerCase()
+          known.delete(id)
+          if (constant(value)) known.set(id, value)
+          const holdsTable = value.kind === 'call' ? TABLE_FUNCTIONS.has(value.name) : value.kind === 'table' && (inner.get(value.name.toLowerCase())?.kind === 'table-variable' || (!inner.has(value.name.toLowerCase()) && this.tables.has(value.name.toLowerCase())))
+          if (holdsTable) { this.unproven.add('variável que guarda uma tabela'); inner.set(id, { kind: 'table-variable', node: inline(value, context, inner, known), context }) }
+          else inner.set(id, visit(value, context, inner, stack))
+        }
         return visit(node.result, context, inner, stack)
       }
       if (node.kind === 'table') {
         const variable = variables.get(node.name.toLowerCase())
         if (!variable) throw new NotConverted(`usa a tabela ${node.name} como valor`)
+        if (variable.kind === 'table-variable') throw new NotConverted(`usa a tabela da variável ${node.name} como valor`)
         return variable
       }
       if (node.kind === 'reference' || node.kind === 'column') {
@@ -441,12 +591,24 @@ export class DatabricksConverter {
       }
       if (node.kind === 'unary') {
         const value = run(node.value)
+        if (node.operator === 'NOT' && truth(value) !== undefined) return fixed(!truth(value))
         if (value.type !== (node.operator === '-' ? 'number' : 'boolean')) throw new NotConverted('usa um tipo de dado inesperado')
         return op(value.type, [value], ([a]) => node.operator === '-' ? `(-${a})` : `NOT COALESCE(${a}, FALSE)`, ([a]) => node.operator === '-' && a!, value.precision)
       }
-      if (node.kind === 'binary') { if (node.operator === 'IN') throw new NotConverted('compara o resultado com uma lista'); return combine(node.operator, run(node.left), run(node.right)) }
+      if (node.kind === 'binary') { if (node.operator === 'IN') throw new NotConverted('compara o resultado com uma lista');
+        const left = run(node.left), right = run(node.right), [a, b] = [truth(left), truth(right)]
+        if (['&&', '||'].includes(node.operator) && a !== undefined && b !== undefined) return fixed(node.operator === '&&' ? a && b : a || b)
+        if (node.operator !== '/') return combine(node.operator, left, right)
+        if ([left, right].some((part) => part.type !== 'number')) throw new NotConverted('divide um campo que não é número')
+        this.unproven.add('divisão com /')
+        this.sqlOnly.add('usa o operador /, que para com erro na divisão por zero em vez de devolver infinito')
+        const value = (sql: string, part: Scalar): Value => ({ sql, type: part.type, precision: part.precision })
+        const split = (x: string, y: string) => divide(value(x, left), value(y, right), y)
+        return op('number', [left, right], ([x, y]) => `CASE WHEN ${x} IS NULL AND ${y} IS NULL THEN NULL WHEN COALESCE(${y}, 0) = 0 THEN raise_error('Divisão por zero: no Power BI o resultado seria infinito') ELSE ${split(x!, y!).sql} END`, ([x]) => x!, split('x', 'y').precision)
+      }
       if (node.kind !== 'call') throw new NotConverted('usa uma lista como valor')
-      const [first, second, third] = node.args
+      const plain = (item: DaxNode) => inline(item, context, variables, literals.get(variables) ?? new Map())
+      const [first, second, third] = Object.hasOwn(ITERATORS, node.name) || node.name === 'COUNTROWS' ? node.args.map(plain) : node.args
       const size = (...sizes: number[]) => { if (!sizes.includes(node.args.length)) throw new NotConverted(`usa ${node.name} com opções não traduzidas`) }
       const measured = (base: string, sql: string, wrap: (value: string, filter: string) => string, conditions: DaxNode[], rows: DaxNode[], type: SqlType = 'number', precision: Precision = 'int') => {
         const where = conditional(base, conditions)
@@ -486,19 +648,23 @@ export class DatabricksConverter {
       switch (node.name) {
         case 'CALCULATE': {
           if (!first) throw new NotConverted('usa CALCULATE sem expressão')
-          const inner = this.changeContext(context, node.args.slice(1))
+          const inner = this.changeContext(context, node.args.slice(1).map(plain))
           return visit(first, inner, variables, stack)
         }
         case 'TOTALYTD': case 'TOTALQTD': case 'TOTALMTD': size(2); return visit(first!, this.changeContext(context, [{ kind: 'call', name: node.name.replace('TOTAL', 'DATES'), args: [second!] }]), variables, stack)
         case 'RANKX': {
           size(2)
           if (first!.kind !== 'call' || first!.name !== 'ALL' || first!.args.length !== 1 || first!.args[0]!.kind !== 'column') throw new NotConverted('classifica uma lista que não é ALL de uma única coluna')
-          if (context.filters.length || context.removed.length || context.period) throw new NotConverted('classifica dentro de outra mudança de filtro')
+          if (context.filters.length || context.removed.length || context.period || context.via) throw new NotConverted('classifica dentro de outra mudança de filtro')
           const { table, column } = this.column({ table: first!.args[0]!.table, column: first!.args[0]!.name })
           if (column.sortByColumn) throw new NotConverted(`classifica ${table.name}[${column.name}], que é ordenada por outra coluna; o Power BI pode manter o filtro dela`)
-          const inside = this.scalar(second!)
+          const before = this.sqlOnly
+          this.sqlOnly = new Set()
+          const inside = this.scalar(second!), special = this.sqlOnly.size
+          this.sqlOnly = before
+          if (special) throw new NotConverted('classifica por uma medida que depende do visual ou divide com /')
           const base = inside.leaves[0]?.base
-          if (!base || inside.leaves.some((leaf) => leaf.base !== base || leaf.rank || leaf.period || leaf.removed.length || leaf.filters.some((filter) => !filter.keep))) throw new NotConverted('classifica por uma medida que combina tabelas ou muda filtros')
+          if (!base || inside.leaves.some((leaf) => leaf.base !== base || leaf.rank || leaf.period || leaf.via || leaf.removed.length || leaf.filters.some((filter) => !filter.keep))) throw new NotConverted('classifica por uma medida que combina tabelas ou muda filtros')
           if (inside.scalar.type !== 'number' || !this.isBlank(inside.scalar, () => true)) throw new NotConverted('classifica por uma medida que tem valor mesmo sem registros')
           if (!this.reach(base).has(table.name) || same(base, table.name)) throw new NotConverted(`classifica ${table.name}, que não filtra ${base}`)
           // Com número aproximado, um empate no Power BI pode virar diferença na última casa, e vice-versa.
@@ -517,7 +683,9 @@ export class DatabricksConverter {
         }
         case 'IF': {
           size(2, 3)
-          const parts = [run(first!), run(second!), third ? run(third) : { kind: 'literal', sql: 'NULL', type: 'blank' } satisfies Scalar]
+          const condition = run(first!), known = truth(condition), nothing = { kind: 'literal', sql: 'NULL', type: 'blank' } satisfies Scalar
+          if (known !== undefined) return known ? run(second!) : third ? run(third) : nothing
+          const parts = [condition, run(second!), third ? run(third) : nothing]
           const types = new Set(parts.slice(1).map((part) => part.type).filter((type) => type !== 'blank'))
           if (parts[0]!.type !== 'boolean' || types.size > 1) throw new NotConverted('devolve tipos diferentes conforme a condição')
           return op([...types][0] ?? 'blank', parts, ([a, b, c]) => `CASE WHEN ${a} THEN ${b} ELSE ${c} END`, ([, b, c]) => b! && c!, blend(parts[1]!, parts[2]!))
@@ -530,6 +698,19 @@ export class DatabricksConverter {
         }
         case 'ISBLANK': size(1); return op('boolean', [run(first!)], ([a]) => `(${a} IS NULL)`, () => false)
         case 'ABS': { size(1); const value = run(first!); if (value.type !== 'number') throw new NotConverted('usa ABS em um campo que não é número'); return op('number', [value], ([a]) => `ABS(${a})`, ([a]) => a!, value.precision) }
+        case 'SWITCH': this.unproven.add('SWITCH'); return run(switchToIf(node.args))
+        case 'TRUE': case 'FALSE': size(0); return fixed(node.name === 'TRUE')
+        case 'DATE': return { kind: 'literal', ...this.row(node, '', () => '') }
+        case 'ISINSCOPE': {
+          size(1)
+          if (first!.kind !== 'column') throw new NotConverted('usa ISINSCOPE sem indicar uma coluna')
+          if (context.filters.length || context.removed.length || context.period || context.via) throw new NotConverted('usa ISINSCOPE depois de trocar os filtros da tela')
+          const { table, column } = this.column({ table: first!.table, column: first!.name })
+          this.unproven.add('ISINSCOPE')
+          this.sqlOnly.add('muda conforme o nível que o visual mostra (ISINSCOPE)')
+          // Fora de uma consulta, os dois lados da condição são lidos, para que nenhuma origem fique sem conferir.
+          return this.scope ? fixed(this.scope.has(key({ table: table.name, column: column.name }))) : op('boolean', [], () => 'FALSE', () => false)
+        }
         case 'BLANK': size(0); return { kind: 'literal', sql: 'NULL', type: 'blank' }
         default: throw unsupported(node.name)
       }
@@ -563,6 +744,7 @@ export class DatabricksConverter {
   private metric(scalar: Scalar, leaves: Leaf[]): { base: string; sql: string } {
     if (!leaves.length) throw new NotConverted('é um valor fixo, sem agregação')
     if (leaves.some((leaf) => leaf.period)) throw new NotConverted('usa um período calculado a partir da seleção da tela; só a consulta própria foi traduzida')
+    if (leaves.some((leaf) => leaf.via)) throw new NotConverted('usa um relacionamento que não é o ativo; só a consulta própria foi traduzida')
     if (leaves.some((leaf) => leaf.rank)) throw new NotConverted('compara com itens que não estão na tela; só a consulta própria foi traduzida')
     if (leaves.some((leaf) => leaf.removed.length)) throw new NotConverted('ignora filtros da tela; em uma metric view o filtro da pessoa valeria também para o total')
     const replaced = leaves.flatMap((leaf) => leaf.filters.filter((filter) => !filter.keep))
@@ -575,7 +757,7 @@ export class DatabricksConverter {
       const leaf = leaves[index]!
       const filter = leaf.filters.map((item) => this.filterSql(item, leaf.base)).join(' AND ')
       if (leaf.base === main) return leaf.aggregate(filter)
-      if ([...this.reach(leaf.base).keys()].some((name) => mine.has(name))) throw new NotConverted(`combina ${main} e ${leaf.base}, que compartilham dimensões; precisa de uma consulta própria`)
+      if ([...this.reach(leaf.base).keys(), ...this.beyond(leaf.base).keys()].some((name) => mine.has(name))) throw new NotConverted(`combina ${main} e ${leaf.base}, que compartilham dimensões; precisa de uma consulta própria`)
       // O total sai só da própria tabela, sem as dimensões dela.
       const outside = leaf.filters.flatMap((item) => item.columns).find((column) => !same(column.table, leaf.base))
       if (outside) throw new NotConverted(`filtra o total de ${leaf.base} por ${outside.table}[${outside.column}]; precisa de uma consulta própria`)
@@ -591,7 +773,9 @@ export class DatabricksConverter {
   private object(name: string) { return [this.target.catalog, this.target.schema, name].map(sqlName).join('.') }
   baseName(base: string) { return `base_${this.tableIds.get(this.table(base))}` }
   metricName(base: string) { return `metricas_${this.tableIds.get(this.table(base))}` }
-  baseObject(base: string) { return this.object(this.baseName(base)) }
+  /** Dois sublinhados não aparecem em nome de tabela convertido, então a visão alternativa nunca toma o nome de outra. */
+  viewName(base: string, via?: Relationship) { return `${this.baseName(base)}${via ? `__por_${slug(via.fromColumn)}` : ''}` }
+  baseObject(base: string, via?: Relationship) { return this.object(this.viewName(base, via)) }
   metricObject(base: string) { return this.object(this.metricName(base)) }
 
   /** Uma tabela do modelo como subconsulta do Databricks, inclusive as colunas calculadas. */
@@ -643,9 +827,12 @@ export class DatabricksConverter {
       const hidden = role.permissions.find((permission) => permission.blocked && this.usedBy(base).has(permission.table.toLowerCase()))
       if (hidden) throw new NotConverted(`o papel ${role.name} não pode ver ${hidden.blocked!.includes('*') ? `a tabela ${hidden.table}` : `${hidden.table}[${hidden.blocked!.join('], [')}]`}`)
     }
+    const beyond = this.beyond(base)
+    const far = this.model.roles.flatMap((role) => role.permissions).find((permission) => permission.filterExpression.trim() && beyond.has(this.table(permission.table).name))
+    if (far) throw new NotConverted(`há uma regra sobre ${far.table}, e ${beyond.get(this.table(far.table).name)}`)
     // Basta uma ponta: a regra de outra tabela de fatos chegaria a esta visão pela dimensão em comum.
-    const special = this.model.relationships.find((item) => item.isActive && item.securityFilteringBehavior && [item.fromTable, item.toTable].some((name) => [...reached.keys()].some((table) => same(table, name))))
-    if (special) throw new NotConverted(`o relacionamento ${special.fromTable}–${special.toTable} aplica a regra de acesso de outra forma`)
+    const other = this.model.relationships.find((item) => item.isActive && item.securityFilteringBehavior && [item.fromTable, item.toTable].some((name) => [...reached.keys()].some((table) => same(table, name))))
+    if (other) throw new NotConverted(`o relacionamento ${other.fromTable}–${other.toTable} aplica a regra de acesso de outra forma`)
     const roles = this.model.roles.map((role) => {
       const conditions = role.permissions.filter((permission) => permission.filterExpression.trim() && reached.has(this.table(permission.table).name)).map((permission) => {
         const value = this.row(parseDax(permission.filterExpression), permission.table, (ref) => { if (!same(ref.table, permission.table)) throw new NotConverted('usa outra tabela'); return sqlName(this.columnId(ref)) })
@@ -663,9 +850,20 @@ export class DatabricksConverter {
     return [...new Set([...leaves.map((leaf) => leaf.base), ...leaves.flatMap((leaf) => this.tablesOf(leaf))])]
   }
 
+  /** Visões a mais, com o relacionamento que USERELATIONSHIP ativa no lugar do ativo. */
+  alternatives(): { base: string; via: Relationship }[] {
+    const leaves = this.measures.flatMap((measure) => measure.status === 'not-converted' ? [] : this.scalar({ kind: 'reference', name: measure.name }).leaves)
+    return [...new Set(leaves.flatMap((leaf) => leaf.via ? [leaf.via] : []))].map((via) => ({ base: this.table(via.fromTable).name, via }))
+  }
+
   /** Fato e dimensões em uma linha por registro, com a mesma direção dos relacionamentos do modelo. */
-  baseView(base: string): string {
+  baseView(base: string, via?: Relationship): string {
     const reached = this.reach(base)
+    if (via) {
+      reached.set(this.table(via.toTable).name, { from: this.table(base).name, fromColumn: via.fromColumn, toColumn: via.toColumn })
+      const ruled = [...this.reach(via.toTable).keys()].find((name) => this.model.roles.some((role) => role.permissions.some((permission) => same(permission.table, name) && permission.filterExpression.trim())))
+      if (ruled) throw new NotConverted(`há uma regra de acesso sobre ${ruled}, que esta visão liga por outro relacionamento`)
+    }
     const alias = (name: string) => sqlName(this.tableIds.get(this.table(name))!)
     const joins = [...reached].flatMap(([name, link]) => {
       if (!link) return []
@@ -674,7 +872,7 @@ export class DatabricksConverter {
       const side = (ref: ColumnRef) => { const sql = `${alias(ref.table)}.${sqlName(this.columnId(ref))}`; return text ? sameText(sql) : sql }
       return [`LEFT JOIN ${alias(name)} ON ${side(from)} = ${side(to)}`]
     })
-    const constants = [...this.constants.values()].filter((item) => this.measures.some((measure) => measure.base === base && measure.sql?.includes(sqlName(item.id))))
+    const constants = via ? [] : [...this.constants.values()].filter((item) => this.measures.some((measure) => measure.base === base && measure.sql?.includes(sqlName(item.id))))
     let security: string | undefined
     try {
       security = this.security(base)
@@ -685,7 +883,7 @@ export class DatabricksConverter {
       throw error
     }
     return [
-      `CREATE OR REPLACE VIEW ${this.baseObject(base)} AS`,
+      `CREATE OR REPLACE VIEW ${this.baseObject(base, via)} AS`,
       `WITH ${[...reached.keys()].map((name) => `${alias(name)} AS (\n  ${this.relation(name)}\n)`).join(',\n')}`,
       `SELECT ${[...[...reached.keys()].map((name) => `${alias(name)}.*`), ...constants.map((item) => `(SELECT ${item.sql} FROM (${this.relation(item.base)})) AS ${sqlName(item.id)}`)].join(',\n  ')}`,
       `FROM ${alias(base)}`, ...joins, ...(security ? [`WHERE ${security}`] : []),
@@ -728,6 +926,10 @@ export class DatabricksConverter {
 
   /** Converte a mesma consulta DAX que é executada no Power BI. */
   query(dax: string): ConvertedQuery {
+    try { return this.translate(dax) } finally { this.scope = undefined }
+  }
+
+  private translate(dax: string): ConvertedQuery {
     const body = /^\s*EVALUATE\s+([\s\S]*?)(?:\s+ORDER\s+BY\s+[\s\S]*)?$/i.exec(dax)?.[1]
     if (!body) throw new NotConverted('consulta DAX em formato inesperado')
     const root = parseDax(body)
@@ -740,6 +942,7 @@ export class DatabricksConverter {
       else context.push(this.filterArgument(item))
     }
     if (!values.length) throw new NotConverted('o visual só lista valores, sem medida')
+    this.scope = new Set(keys.map(key))
     const blocks = new Map<string, Block>()
     const rendered = values.map(({ node }) => {
       const { scalar, leaves } = this.scalar(node)
@@ -781,6 +984,7 @@ export class DatabricksConverter {
     const reached = this.reach(leaf.base)
     const removed = new Set(leaf.removed.map(key))
     const screen = [...allKeys, ...allFilters.flatMap((filter) => filter.columns)]
+    this.avoid(leaf.base, screen)
     for (const column of leaf.removed) {
       if (!screen.some((item) => key(item) === key(column))) continue
       if (screen.some((item) => same(item.table, column.table) && !removed.has(key(item)))) throw new NotConverted('a medida ignora um filtro que o visual combina com outros da mesma tabela')
@@ -808,8 +1012,8 @@ export class DatabricksConverter {
     const clause = (items: string[], indent = '') => items.length ? `\n${indent}WHERE ${items.join(`\n${indent}  AND `)}` : ''
     const own = keys.map((item) => sqlName(this.columnId(item)))
     if (!period) {
-      const body = (select: string[]) => `SELECT ${[...own, ...select.map((sql, column) => `${sql} AS a${column + 1}`)].join(', ')}\nFROM ${this.baseObject(leaf.base)}${clause(where)}${own.length ? `\nGROUP BY ${own.join(', ')}` : ''}`
-      return { id: JSON.stringify([leaf.base, own, where]), block: { base: leaf.base, select: [], keys, body } }
+      const body = (select: string[]) => `SELECT ${[...own, ...select.map((sql, column) => `${sql} AS a${column + 1}`)].join(', ')}\nFROM ${this.baseObject(leaf.base, leaf.via)}${clause(where)}${own.length ? `\nGROUP BY ${own.join(', ')}` : ''}`
+      return { id: JSON.stringify([leaf.base, own, where, leaf.via?.fromColumn]), block: { base: leaf.base, select: [], keys, body } }
     }
 
     // O período sai do calendário (as datas visíveis em cada linha do visual) e só então filtra o fato.
@@ -836,8 +1040,8 @@ export class DatabricksConverter {
       match = `f.${date} = p.dia`
     }
     const groups = [...names.map((name) => `p.${name}`), ...factKeys.map((id) => `f.${id}`)]
-    const body = (select: string[]) => `SELECT ${[...dateKeys.map((id, index) => `p.k${index + 1} AS ${id}`), ...factKeys.map((id) => `f.${id}`), ...select.map((sql, column) => `${sql} AS a${column + 1}`)].join(', ')}\nFROM (\n  ${range}\n) AS p JOIN ${this.baseObject(leaf.base)} AS f ON ${match}${clause(where)}${groups.length ? `\nGROUP BY ${groups.join(', ')}` : ''}`
-    return { id: JSON.stringify([leaf.base, own, where, period, visible]), block: { base: leaf.base, select: [], keys, body } }
+    const body = (select: string[]) => `SELECT ${[...dateKeys.map((id, index) => `p.k${index + 1} AS ${id}`), ...factKeys.map((id) => `f.${id}`), ...select.map((sql, column) => `${sql} AS a${column + 1}`)].join(', ')}\nFROM (\n  ${range}\n) AS p JOIN ${this.baseObject(leaf.base, leaf.via)} AS f ON ${match}${clause(where)}${groups.length ? `\nGROUP BY ${groups.join(', ')}` : ''}`
+    return { id: JSON.stringify([leaf.base, own, where, period, visible, leaf.via?.fromColumn]), block: { base: leaf.base, select: [], keys, body } }
   }
 
   /** Posição na lista completa, como RANKX(ALL(coluna), medida): sem registros vale zero, e empate repete a posição. */
@@ -845,6 +1049,7 @@ export class DatabricksConverter {
     if (keys.length > 1 || (keys[0] && key(keys[0]) !== key(rank.column))) throw new NotConverted(`a posição só foi traduzida no total ou por ${rank.column.table}[${rank.column.column}]`)
     if (context.some((filter) => filter.columns.some((column) => same(column.table, rank.column.table)))) throw new NotConverted(`o visual filtra ${rank.column.table}, e a posição ignora só parte desse filtro`)
     const reached = this.reach(leaf.base)
+    this.avoid(leaf.base, [...keys, ...context.flatMap((filter) => filter.columns)])
     const where = context.filter((filter) => reached.has(filter.columns[0]!.table)).map((filter) => this.filterSql(filter, leaf.base))
     const id = sqlName(this.columnId(rank.column)), fact = this.baseObject(leaf.base)
     const value = this.render(rank.scalar, (index) => { const item = rank.leaves[index]!; return item.aggregate(item.filters.map((filter) => this.filterSql(filter, leaf.base)).join(' AND ')) })
@@ -878,7 +1083,7 @@ export class DatabricksConverter {
   /** O que o Power BI garante no modelo e o Databricks não garante sozinho. Cada consulta precisa devolver zero. */
   integrityChecks(): { id: string; title: string; sql: string }[] {
     const known = new Set(this.lineage.tables.filter((table) => table.status !== 'unresolved').map((table) => table.table))
-    const checks = this.model.relationships.filter((item) => item.isActive && this.model.tables.some((table) => same(table.name, item.toTable)) && known.has(this.table(item.toTable).name)).map((item) => {
+    const checks = this.model.relationships.filter((item) => item.isActive && !special(item) && this.model.tables.some((table) => same(table.name, item.toTable)) && known.has(this.table(item.toTable).name)).map((item) => {
       const table = this.table(item.toTable).name, id = sqlName(this.columnId({ table, column: item.toColumn }))
       const value = this.type({ table, column: item.toColumn }) === 'string' ? sameText(id) : id
       return { id: `chave-${slug(table)}`, title: `${table}[${item.toColumn}] sem repetição`, sql: `SELECT COUNT(*) AS problemas FROM (SELECT ${value} FROM (${this.relation(table)}) GROUP BY ${value} HAVING COUNT(*) > 1)` }
