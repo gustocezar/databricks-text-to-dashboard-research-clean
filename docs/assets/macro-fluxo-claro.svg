@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="mf" viewBox="0 0 1280 728" fill="none" role="img" aria-label="Dois caminhos da esquerda para a direita. No primeiro, a pergunta em texto passa pela escolha do modelo, pelo Databricks e pela conferência, e vira painel. No segundo, o relatório do Power BI é convertido e recriado, cada visual é provado em duas partes e sai um relatório novo. A consulta aprovada na prova vira selo nas respostas do primeiro caminho."><title>Macro fluxo do projeto</title><style>.mf text{font-family:"DM Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}.mf .mf-t{font-size:23px;font-weight:700}.mf .mf-f{font-size:19px;font-weight:700}.mf .mf-p{font-size:19px}.mf .mf-c{font-size:20px;font-weight:600}.mf-corre{stroke-dasharray:2 16;animation:mf-corre 1.2s linear infinite}@keyframes mf-corre{to{stroke-dashoffset:-18}}@media (prefers-reduced-motion:reduce){.mf-corre{animation:none}.mf-ponto,.mf-luz{display:none}}</style><defs><marker id="mf-claro-a" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="9" refY="8" orient="auto"><path d="M3 2L11 8L3 14" fill="none" stroke="#0B7A70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="mf-claro-b" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="9" refY="8" orient="auto"><path d="M3 2L11 8L3 14" fill="none" stroke="#C2480E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></marker></defs><rect x="1" y="1" width="1278" height="726" rx="20" fill="#F4F5F6" stroke="#D3D9DE" stroke-width="2"/><text class="mf-c" x="40" y="38" fill="#5F6770">Entrar</text>
+<text class="mf-c" x="290" y="38" fill="#5F6770">Preparar</text>
+<text class="mf-c" x="540" y="38" fill="#5F6770">Consultar</text>
+<text class="mf-c" x="790" y="38" fill="#5F6770">Conferir</text>
+<text class="mf-c" x="1040" y="38" fill="#5F6770">Entregar</text>
+<path d="M240 130H284" stroke="#0B7A70" stroke-width="3" stroke-linecap="round" opacity=".45" marker-end="url(#mf-claro-a)"/>
+<path class="mf-corre" d="M240 130H284" stroke="#0B7A70" stroke-width="3" stroke-linecap="round"/>
+<circle class="mf-ponto" r="8" fill="#0B7A70" opacity="0"><animateMotion path="M240 130H284" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.100;0.150;1" dur="10s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0;0" calcMode="discrete" keyTimes="0;0.100;0.150;1" dur="10s" repeatCount="indefinite"/></circle>
+<path d="M490 130H534" stroke="#0B7A70" stroke-width="3" stroke-linecap="round" opacity=".45" marker-end="url(#mf-claro-a)"/>
+<path class="mf-corre" d="M490 130H534" stroke="#0B7A70" stroke-width="3" stroke-linecap="round"/>
+<circle class="mf-ponto" r="8" fill="#0B7A70" opacity="0"><animateMotion path="M490 130H534" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.250;0.300;1" dur="10s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0;0" calcMode="discrete" keyTimes="0;0.250;0.300;1" dur="10s" repeatCount="indefinite"/></circle>
+<path d="M740 130H784" stroke="#0B7A70" stroke-width="3" stroke-linecap="round" opacity=".45" marker-end="url(#mf-claro-a)"/>
+<path class="mf-corre" d="M740 130H784" stroke="#0B7A70" stroke-width="3" stroke-linecap="round"/>
+<circle class="mf-ponto" r="8" fill="#0B7A70" opacity="0"><animateMotion path="M740 130H784" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.420;0.470;1" dur="10s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0;0" calcMode="discrete" keyTimes="0;0.420;0.470;1" dur="10s" repeatCount="indefinite"/></circle>
+<path d="M990 130H1034" stroke="#0B7A70" stroke-width="3" stroke-linecap="round" opacity=".45" marker-end="url(#mf-claro-a)"/>
+<path class="mf-corre" d="M990 130H1034" stroke="#0B7A70" stroke-width="3" stroke-linecap="round"/>
+<circle class="mf-ponto" r="8" fill="#0B7A70" opacity="0"><animateMotion path="M990 130H1034" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.760;0.810;1" dur="10s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0;0" calcMode="discrete" keyTimes="0;0.760;0.810;1" dur="10s" repeatCount="indefinite"/></circle>
+<path d="M240 448C268 448 262 368 284 368" stroke="#C2480E" stroke-width="3" stroke-linecap="round" opacity=".45" marker-end="url(#mf-claro-b)"/>
+<path class="mf-corre" d="M240 448C268 448 262 368 284 368" stroke="#C2480E" stroke-width="3" stroke-linecap="round"/>
+<circle class="mf-ponto" r="8" fill="#C2480E" opacity="0"><animateMotion path="M240 448C268 448 262 368 284 368" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.100;0.150;1" dur="10s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0;0" calcMode="discrete" keyTimes="0;0.100;0.150;1" dur="10s" repeatCount="indefinite"/></circle>
+<path d="M240 448C268 448 262 528 284 528" stroke="#C2480E" stroke-width="3" stroke-linecap="round" opacity=".45" marker-end="url(#mf-claro-b)"/>
+<path class="mf-corre" d="M240 448C268 448 262 528 284 528" stroke="#C2480E" stroke-width="3" stroke-linecap="round"/>
+<circle class="mf-ponto" r="8" fill="#C2480E" opacity="0"><animateMotion path="M240 448C268 448 262 528 284 528" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.100;0.150;1" dur="10s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0;0" calcMode="discrete" keyTimes="0;0.100;0.150;1" dur="10s" repeatCount="indefinite"/></circle>
+<path d="M490 368H534" stroke="#C2480E" stroke-width="3" stroke-linecap="round" opacity=".45" marker-end="url(#mf-claro-b)"/>
+<path class="mf-corre" d="M490 368H534" stroke="#C2480E" stroke-width="3" stroke-linecap="round"/>
+<circle class="mf-ponto" r="8" fill="#C2480E" opacity="0"><animateMotion path="M490 368H534" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.250;0.300;1" dur="10s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0;0" calcMode="discrete" keyTimes="0;0.250;0.300;1" dur="10s" repeatCount="indefinite"/></circle>
+<path d="M740 368H784" stroke="#C2480E" stroke-width="3" stroke-linecap="round" opacity=".45" marker-end="url(#mf-claro-b)"/>
+<path class="mf-corre" d="M740 368H784" stroke="#C2480E" stroke-width="3" stroke-linecap="round"/>
+<circle class="mf-ponto" r="8" fill="#C2480E" opacity="0"><animateMotion path="M740 368H784" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.420;0.470;1" dur="10s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0;0" calcMode="discrete" keyTimes="0;0.420;0.470;1" dur="10s" repeatCount="indefinite"/></circle>
+<path d="M490 528H784" stroke="#C2480E" stroke-width="3" stroke-linecap="round" opacity=".45" marker-end="url(#mf-claro-b)"/>
+<path class="mf-corre" d="M490 528H784" stroke="#C2480E" stroke-width="3" stroke-linecap="round"/>
+<circle class="mf-ponto" r="8" fill="#C2480E" opacity="0"><animateMotion path="M490 528H784" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.250;0.470;1" dur="10s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0;0" calcMode="discrete" keyTimes="0;0.250;0.470;1" dur="10s" repeatCount="indefinite"/></circle>
+<path d="M990 448H1034" stroke="#C2480E" stroke-width="3" stroke-linecap="round" opacity=".45" marker-end="url(#mf-claro-b)"/>
+<path class="mf-corre" d="M990 448H1034" stroke="#C2480E" stroke-width="3" stroke-linecap="round"/>
+<circle class="mf-ponto" r="8" fill="#C2480E" opacity="0"><animateMotion path="M990 448H1034" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.620;0.670;1" dur="10s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0;0" calcMode="discrete" keyTimes="0;0.620;0.670;1" dur="10s" repeatCount="indefinite"/></circle>
+<path d="M890 300V206" stroke="#C2480E" stroke-width="3" stroke-linecap="round" opacity=".45" marker-end="url(#mf-claro-b)"/>
+<path class="mf-corre" d="M890 300V206" stroke="#C2480E" stroke-width="3" stroke-linecap="round"/>
+<circle class="mf-ponto" r="8" fill="#C2480E" opacity="0"><animateMotion path="M890 300V206" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.620;0.700;1" dur="10s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0;0" calcMode="discrete" keyTimes="0;0.620;0.700;1" dur="10s" repeatCount="indefinite"/></circle>
+<rect x="40" y="60" width="200" height="140" rx="14" fill="#FDFDFE" stroke="#C3CAD0" stroke-width="2"/>
+<rect class="mf-luz" x="40" y="60" width="200" height="140" rx="14" stroke="#0B7A70" stroke-width="5" opacity="0"><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.010;0.030;0.100;0.150;1"/></rect>
+<path transform="translate(56 74) scale(1.25)" d="M4 5h16v11H10l-4 4v-4H4zM8 9h8M8 12h5" stroke="#0B7A70" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text class="mf-t" x="56" y="134" fill="#1B1D21">Pergunta</text>
+<text class="mf-p" x="56" y="160" fill="#454B53">Escrita na tela ou</text>
+<text class="mf-p" x="56" y="182" fill="#454B53">vinda do Teams</text>
+<rect x="290" y="60" width="200" height="140" rx="14" fill="#FDFDFE" stroke="#C3CAD0" stroke-width="2"/>
+<rect class="mf-luz" x="290" y="60" width="200" height="140" rx="14" stroke="#0B7A70" stroke-width="5" opacity="0"><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.150;0.170;0.250;0.300;1"/></rect>
+<path transform="translate(306 74) scale(1.25)" d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM14 17l2 2 4-5" stroke="#0B7A70" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text class="mf-t" x="306" y="134" fill="#1B1D21">Escolha</text>
+<text class="mf-p" x="306" y="160" fill="#454B53">A pessoa decide</text>
+<text class="mf-p" x="306" y="182" fill="#454B53">entre três modelos</text>
+<rect x="540" y="60" width="200" height="376" rx="14" fill="#1B1D21" stroke="#C3CAD0" stroke-width="2"/>
+<rect class="mf-luz" x="540" y="60" width="200" height="376" rx="14" stroke="#0B7A70" stroke-width="5" opacity="0"><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.300;0.320;0.420;0.470;1"/></rect>
+<path transform="translate(556 74) scale(1.25)" d="M4 6c0-4 16-4 16 0v12c0 4-16 4-16 0zM4 6c0 4 16 4 16 0M4 12c0 4 16 4 16 0" stroke="#F4F5F6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text class="mf-t" x="556" y="134" fill="#F4F5F6">Databricks</text>
+<text class="mf-f" x="556" y="176" fill="#F4F5F6">Genie</text>
+<text class="mf-p" x="556" y="199" fill="#D5DADF">escreve o SQL</text>
+<text class="mf-f" x="556" y="246" fill="#F4F5F6">SQL warehouse</text>
+<text class="mf-p" x="556" y="269" fill="#D5DADF">faz a conta</text>
+<text class="mf-f" x="556" y="316" fill="#F4F5F6">Unity Catalog</text>
+<text class="mf-p" x="556" y="339" fill="#D5DADF">decide o que cada</text>
+<text class="mf-p" x="556" y="362" fill="#D5DADF">pessoa pode ver</text>
+<rect x="790" y="60" width="200" height="140" rx="14" fill="#FDFDFE" stroke="#C3CAD0" stroke-width="2"/>
+<rect class="mf-luz" x="790" y="60" width="200" height="140" rx="14" stroke="#0B7A70" stroke-width="5" opacity="0"><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.470;0.490;0.760;0.810;1"/></rect>
+<path transform="translate(806 74) scale(1.25)" d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5" stroke="#0B7A70" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text class="mf-t" x="806" y="134" fill="#1B1D21">Conferência</text>
+<text class="mf-p" x="806" y="160" fill="#454B53">Avisos e selo em</text>
+<text class="mf-p" x="806" y="182" fill="#454B53">cada resposta</text>
+<rect x="1040" y="60" width="200" height="140" rx="14" fill="#FDFDFE" stroke="#C3CAD0" stroke-width="2"/>
+<rect class="mf-luz" x="1040" y="60" width="200" height="140" rx="14" stroke="#0B7A70" stroke-width="5" opacity="0"><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.810;0.830;0.930;0.980;1"/></rect>
+<path transform="translate(1056 74) scale(1.25)" d="M3 4h18v14H3zM7 14v-3M12 14V8M17 14v-5M9 21h6" stroke="#0B7A70" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text class="mf-t" x="1056" y="134" fill="#1B1D21">Painel</text>
+<text class="mf-p" x="1056" y="160" fill="#454B53">React, HTML e</text>
+<text class="mf-p" x="1056" y="182" fill="#454B53">apresentação</text>
+<rect x="40" y="378" width="200" height="140" rx="14" fill="#FDFDFE" stroke="#C3CAD0" stroke-width="2"/>
+<rect class="mf-luz" x="40" y="378" width="200" height="140" rx="14" stroke="#C2480E" stroke-width="5" opacity="0"><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.010;0.030;0.100;0.150;1"/></rect>
+<path transform="translate(56 392) scale(1.25)" d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6" stroke="#C2480E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text class="mf-t" x="56" y="452" fill="#1B1D21">Relatório</text>
+<text class="mf-p" x="56" y="478" fill="#454B53">Power BI em PBIX,</text>
+<text class="mf-p" x="56" y="500" fill="#454B53">PBIT ou PBIP</text>
+<rect x="290" y="300" width="200" height="136" rx="14" fill="#FDFDFE" stroke="#C3CAD0" stroke-width="2"/>
+<rect class="mf-luz" x="290" y="300" width="200" height="136" rx="14" stroke="#C2480E" stroke-width="5" opacity="0"><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.150;0.170;0.250;0.300;1"/></rect>
+<path transform="translate(306 314) scale(1.25)" d="M4 8h15l-4-4M20 16H5l4 4" stroke="#C2480E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text class="mf-t" x="306" y="374" fill="#1B1D21">Converter</text>
+<text class="mf-p" x="306" y="399" fill="#454B53">DAX vira SQL e</text>
+<text class="mf-p" x="306" y="421" fill="#454B53">metric views</text>
+<rect x="290" y="460" width="200" height="136" rx="14" fill="#FDFDFE" stroke="#C3CAD0" stroke-width="2"/>
+<rect class="mf-luz" x="290" y="460" width="200" height="136" rx="14" stroke="#C2480E" stroke-width="5" opacity="0"><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.150;0.170;0.250;0.300;1"/></rect>
+<path transform="translate(306 474) scale(1.25)" d="M8 8h12v12H8zM8 16H4V4h12v4" stroke="#C2480E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text class="mf-t" x="306" y="534" fill="#1B1D21">Recriar</text>
+<text class="mf-p" x="306" y="559" fill="#454B53">Réplica, HTML e</text>
+<text class="mf-p" x="306" y="581" fill="#454B53">projeto React</text>
+<rect x="790" y="300" width="200" height="296" rx="14" fill="#FDFDFE" stroke="#C3CAD0" stroke-width="2"/>
+<rect class="mf-luz" x="790" y="300" width="200" height="296" rx="14" stroke="#C2480E" stroke-width="5" opacity="0"><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.470;0.490;0.620;0.670;1"/></rect>
+<path transform="translate(806 314) scale(1.25)" d="M4 6l2 2 3-4M12 6h8M4 13l2 2 3-4M12 13h8M4 20l2 2 3-4M12 20h8" stroke="#C2480E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text class="mf-t" x="806" y="374" fill="#1B1D21">Prova</text>
+<text class="mf-p" x="806" y="400" fill="#454B53">Visual por visual</text>
+<text class="mf-f" x="806" y="452" fill="#1B1D21">Parte 1</text>
+<text class="mf-p" x="806" y="475" fill="#454B53">Databricks igual</text>
+<text class="mf-p" x="806" y="497" fill="#454B53">ao Power BI</text>
+<text class="mf-f" x="806" y="536" fill="#1B1D21">Parte 2</text>
+<text class="mf-p" x="806" y="559" fill="#454B53">HTML igual ao</text>
+<text class="mf-p" x="806" y="581" fill="#454B53">original</text>
+<rect x="1040" y="300" width="200" height="296" rx="14" fill="#FDFDFE" stroke="#C3CAD0" stroke-width="2"/>
+<rect class="mf-luz" x="1040" y="300" width="200" height="296" rx="14" stroke="#C2480E" stroke-width="5" opacity="0"><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.670;0.690;0.930;0.980;1"/></rect>
+<path transform="translate(1056 314) scale(1.25)" d="M6 3h8l4 4v14H6zM14 3v4h4M9 15l2 2 4-5" stroke="#C2480E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text class="mf-t" x="1056" y="374" fill="#1B1D21">Relatório novo</text>
+<text class="mf-p" x="1056" y="400" fill="#454B53">Com cada número</text>
+<text class="mf-p" x="1056" y="422" fill="#454B53">conferido</text>
+<text class="mf-f" x="1056" y="474" fill="#1B1D21">Catálogo</text>
+<text class="mf-p" x="1056" y="497" fill="#454B53">Oito modelos</text>
+<text class="mf-p" x="1056" y="519" fill="#454B53">modernos, com os</text>
+<text class="mf-p" x="1056" y="541" fill="#454B53">totais conferidos</text>
+<text class="mf-p" x="910" y="245" fill="#454B53">A consulta aprovada na prova</text><text class="mf-p" x="910" y="268" fill="#454B53">vira selo nas respostas</text>
+<rect x="40" y="628" width="1200" height="72" rx="14" fill="#E3E7EA"/>
+<text class="mf-f" x="64" y="658" fill="#1B1D21">Login da própria pessoa</text><text class="mf-p" x="64" y="683" fill="#454B53">Senhas não chegam ao navegador</text>
+<text class="mf-f" x="470" y="658" fill="#1B1D21">Original intacto</text><text class="mf-p" x="470" y="683" fill="#454B53">Toda mudança é feita em cópia</text>
+<text class="mf-f" x="850" y="658" fill="#1B1D21">Decisão humana</text><text class="mf-p" x="850" y="683" fill="#454B53">Sem prova, o visual não é aprovado</text></svg>

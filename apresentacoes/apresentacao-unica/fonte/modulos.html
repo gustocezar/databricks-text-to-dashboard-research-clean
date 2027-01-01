@@ -1,0 +1,311 @@
+<section id="capa" class="escura" lang="pt-BR">
+<p class="lead">Databricks Text to Dashboard</p>
+<div style="flex:1"></div>
+<h1>Módulos, conversas<br>e comandos do projeto</h1>
+<p class="lead" style="width:1300px">O que cada parte faz, o que uma entrega à outra e o que esperar de cada comando.</p>
+<p class="rodape">Versão 0.2.0 e kit do trabalho, em 01/01/2027. Exemplos só com dados fictícios.</p>
+<aside>Esta apresentação completa a de estado do projeto, que traz provas e pendências. Aqui o foco é entender as partes e saber usar cada comando. Todos os exemplos usam a Loja Fictícia, um relatório com dados inventados.</aside>
+</section>
+<section id="resumo" class="tom" lang="pt-BR">
+<h2>Duas jornadas que se encontram na Genie</h2>
+<div class="cards" style="flex:1">
+<div class="card grande" style="padding:48px; gap:24px">
+<h3 style="font-size:40px">Da pergunta ao dashboard</h3>
+<p>A pessoa escreve o que quer saber e escolhe um modelo visual. O aplicativo consulta a Genie com o login dela.</p>
+<p><b>Sai:</b> painel interativo, HTML que abre sem internet e apresentação em cinco narrativas.</p>
+<div style="flex:1"></div>
+<p class="mono">app/</p>
+</div>
+<div class="card grande" style="padding:48px; gap:24px">
+<h3 style="font-size:40px">Do Power BI ao Databricks</h3>
+<p>O arquivo do relatório é lido, recriado e convertido. Cada número é comparado com o Power BI antes de ser aprovado.</p>
+<p><b>Sai:</b> réplica editável, HTML, projeto React, SQL, metric views, mapa de tabelas, catálogo de relatórios e a prova por visual.</p>
+<div style="flex:1"></div>
+<p class="mono">app/ e kit-databricks/</p>
+</div>
+</div>
+<p class="rodape">O que a conversão aprova vira selo nas respostas da Genie, dentro do aplicativo.</p>
+<aside>O projeto tem duas entradas: uma pergunta escrita ou um relatório do Power BI. As duas se encontram na Genie, pelo selo que diz se a consulta já foi conferida.</aside>
+</section>
+<section id="mapa" lang="pt-BR">
+<h2>Como os módulos se conversam</h2>
+<div class="no entrada" style="left:128px; top:232px; width:340px; height:150px"><h3>Pergunta em texto</h3><p>Na tela ou pelo link do Teams</p></div>
+<div class="no entrada" style="left:128px; top:438px; width:340px; height:350px"><h3>Relatório do Power BI</h3><p>PBIX, PBIT ou PBIP</p></div>
+<div class="no " style="left:596px; top:232px; width:620px; height:150px"><h3>Aplicativo</h3><p>Tela React e servidor com login</p><p>Entrega dashboard, HTML e apresentação</p></div>
+<div class="no " style="left:596px; top:438px; width:620px; height:150px"><h3>Regras do Power BI</h3><p>Leem, recriam, convertem e comparam</p><p>Entregam projeto editável e SQL</p></div>
+<div class="no " style="left:596px; top:644px; width:620px; height:144px"><h3>Kit do trabalho</h3><p>Roda no Windows, com telas</p><p>Entrega a prova por visual e os arquivos</p></div>
+<div class="no nuvem" style="left:1512px; top:232px; width:280px; height:556px"><h3>Databricks</h3><p>Genie</p><p>SQL warehouse</p><p>Unity Catalog, que decide o que cada pessoa vê</p></div>
+<div class="no entrada" style="left:128px; top:844px; width:1664px; height:96px"><h3>Apoio a todos: configuração assistida, memória de erros, testes e CI</h3></div>
+<svg class="ligas" viewBox="0 0 1920 1080" aria-hidden="true"><defs><marker id="seta" markerUnits="userSpaceOnUse" markerWidth="20" markerHeight="20" refX="14" refY="10" orient="auto-start-reverse"><path d="M4 3L14 10L4 17"/></marker></defs><path d="M468 307L596 307" marker-end="url(#seta)"/><path d="M468 513L596 513" marker-end="url(#seta)"/><path d="M468 716L596 716" marker-end="url(#seta)"/><path d="M906 438L906 382" marker-end="url(#seta)"/><path d="M906 588L906 644" marker-end="url(#seta)"/><path d="M1216 277L1512 277" marker-end="url(#seta)" marker-start="url(#seta)"/><path d="M1216 747L1512 747" marker-end="url(#seta)" marker-start="url(#seta)"/><path d="M1216 682L1318 682"/><path d="M1318 682L1318 342"/><path d="M1318 342L1216 342" marker-end="url(#seta)"/></svg>
+<p class="rot" style="left:930px; top:394px; width:280px">leitura do arquivo</p>
+<p class="rot" style="left:930px; top:600px; width:280px">regras empacotadas</p>
+<p class="rot" style="left:1244px; top:236px; width:250px">pergunta, resposta</p>
+<p class="rot" style="left:1334px; top:494px; width:166px">selo da Genie</p>
+<p class="rot" style="left:1244px; top:759px; width:250px">consultas</p>
+<aside>Leia da esquerda para a direita. As regras do Power BI são o centro: o aplicativo usa as mesmas regras para ler o arquivo, e o comando montar.mjs as empacota dentro do kit. O kit consulta o Databricks com o login da pessoa. O selo é um arquivo que o responsável copia do resultado do kit para o servidor do aplicativo. Os comandos de conversão do repositório só gravam arquivos: quem consulta o Databricks é o kit ou o aplicativo.</aside>
+</section>
+<section id="modulos" lang="pt-BR">
+<h2>Oito módulos, cada um com uma tarefa</h2>
+<table style="font-size:24px">
+<tr><th style="width:23%">Módulo</th><th style="width:25%">Onde fica</th><th style="width:25%">O que recebe</th><th style="width:27%">O que entrega</th></tr>
+<tr><td><b>Aplicativo</b></td><td>app/src e app/server</td><td>Pergunta e modelo visual escolhido</td><td>Dashboard, HTML e apresentação</td></tr>
+<tr><td><b>Regras do Power BI</b></td><td>app/server/powerbi-* e databricks-*</td><td>PBIX, PBIT ou PBIP</td><td>Projeto editável, SQL, metric views e mapa de tabelas</td></tr>
+<tr><td><b>Kit do trabalho</b></td><td>kit-databricks</td><td>PBIX e login da pessoa</td><td>Réplica, HTML, React, catálogo e prova por visual</td></tr>
+<tr><td><b>Configuração assistida</b></td><td>app/scripts/setup-*</td><td>Respostas e login no navegador</td><td>Ambiente pronto para abrir</td></tr>
+<tr><td><b>Entrada pelo Teams</b></td><td>app/teams</td><td>Mensagem com a pergunta</td><td>Cartão com link para o aplicativo</td></tr>
+<tr><td><b>Galeria de modelos</b></td><td>galeria-modelos</td><td>Nada: usa dados inventados</td><td>Seis modelos com 18 gráficos</td></tr>
+<tr><td><b>Memória de erros</b></td><td>melhoria-continua</td><td>Sintoma ou mensagem de erro</td><td>Causa, solução e prevenção já registradas</td></tr>
+<tr><td><b>Experimento Graphify e Whyloom</b></td><td>experimentos</td><td>Tarefas de comparação</td><td>Plano validado; campanha ainda não executada</td></tr>
+</table>
+<aside>O Teams entrega um cartão com link. O painel não abre dentro da mensagem, e o registro em um Teams real ainda não foi feito.</aside>
+</section>
+<section id="por-que" class="tom" lang="pt-BR">
+<h2>Por que cada módulo existe e o que traz de ganho</h2>
+<table style="font-size:28px">
+<tr><th style="width:22%">Módulo</th><th style="width:41%">Intenção</th><th style="width:37%">Ganho</th></tr>
+<tr><td><b>Aplicativo</b></td><td>Dar autonomia a quem tem a dúvida, com as regras de acesso mantidas</td><td>A resposta chega sem encomendar um relatório</td></tr>
+<tr><td><b>Regras do Power BI</b></td><td>Aproveitar o que já foi construído, em vez de começar do zero</td><td>O conhecimento do relatório segue para o Databricks</td></tr>
+<tr><td><b>Kit do trabalho</b></td><td>Fazer a mudança sem tirar os dados reais da empresa</td><td>Cada visual sai com uma prova que dá para mostrar</td></tr>
+<tr><td><b>Configuração assistida</b></td><td>Não depender de um especialista para começar</td><td>A demonstração abre sem criar nada na nuvem</td></tr>
+<tr><td><b>Entrada pelo Teams</b></td><td>Estar onde as pessoas já trabalham</td><td>Menos um endereço para lembrar</td></tr>
+<tr><td><b>Galeria de modelos</b></td><td>Combinar a aparência antes de construir</td><td>Menos retrabalho: todos olham um exemplo</td></tr>
+<tr><td><b>Memória de erros</b></td><td>Aprender uma vez só</td><td>A causa e a solução já estão registradas</td></tr>
+<tr><td><b>Experimento</b></td><td>Escolher ferramentas de apoio com teste, não por opinião</td><td>Vai dar base para a escolha; ainda não começou</td></tr>
+</table>
+<p class="rodape">O tempo economizado ainda não foi medido. O primeiro relatório real é a oportunidade de medir.</p>
+<aside>A versão sem termos técnicos, com objetivo, intenção e ganho de cada módulo e de cada passo, está na parte de conceitos.</aside>
+</section>
+<section id="pergunta" lang="pt-BR">
+<h2>Da pergunta ao painel em cinco passos</h2>
+<div class="cards" style="gap:24px">
+<div class="passo"><p class="n">1</p><h3>Perguntar</h3><p>A tela recebe o texto e o servidor confere a sessão da pessoa.</p></div>
+<div class="passo"><p class="n">2</p><h3>Escolher</h3><p>O servidor sugere três dos seis modelos. A pessoa decide antes de consultar.</p></div>
+<div class="passo"><p class="n">3</p><h3>Consultar</h3><p>A Genie cria o SQL e o warehouse executa, com as permissões da pessoa.</p></div>
+<div class="passo"><p class="n">4</p><h3>Conferir</h3><p>O servidor separa medidas de códigos, marca resposta cortada e aplica o selo.</p></div>
+<div class="passo"><p class="n">5</p><h3>Entregar</h3><p>React, HTML e apresentação leem a mesma descrição do painel.</p></div>
+</div>
+<div class="card" style="flex:none">
+<h3>O que passa de um passo ao outro</h3>
+<p>Uma única descrição do painel, o <b>DashboardSpec</b>, leva indicadores, gráficos, tabela, texto e SQL. Por isso os números são os mesmos nas três saídas, sem nova consulta.</p>
+</div>
+<p class="rodape">Senhas e tokens do Databricks ficam no servidor e não chegam ao navegador. Contrato em app/shared/dashboard.ts.</p>
+<aside>No modo demonstração, os passos 3 e 4 usam dados inventados e nada é consultado fora do computador.</aside>
+</section>
+<section id="tela" class="tom" lang="pt-BR">
+<h2>A pessoa escolhe o formato antes de gerar</h2>
+<div style="display:flex; gap:40px">
+<div style="display:flex; flex-direction:column; gap:16px; width:812px"><img src="imagens/app-modelos.webp" alt="Tela do aplicativo com a pergunta escrita e três modelos sugeridos: Performance comercial, Visão executiva e Operação em tempo real" style="width:812px; height:557px; object-fit:contain; border:1px solid #C3CAD0; border-radius:12px"><p>Três modelos sugeridos, com um recomendado</p></div>
+<div style="display:flex; flex-direction:column; gap:16px; width:812px"><img src="imagens/app-narrativas.webp" alt="Estúdio de apresentação com cinco narrativas e a prévia da primeira lâmina" style="width:812px; height:557px; object-fit:contain; border:1px solid #C3CAD0; border-radius:12px"><p>Cinco narrativas com os mesmos números</p></div>
+</div>
+<p class="rodape">Capturas de 28/12/2026, no modo demonstração, com dados inventados.</p>
+<aside>Estas telas abrem com npm run setup:auto -- --demo, sem Databricks.</aside>
+</section>
+<section id="powerbi" lang="pt-BR">
+<h2>Do Power BI ao Databricks por dois caminhos</h2>
+<div style="display:flex; flex-direction:column; gap:16px">
+<h3>Recriar o relatório</h3>
+<div class="cards" style="gap:24px">
+<div class="passo"><h3>Extrair</h3><p>O PBIX vira um projeto editável, sem os dados.</p></div>
+<div class="passo"><h3>Comparar</h3><p>Original e réplica recebem as mesmas consultas.</p></div>
+<div class="passo"><h3>Alterar</h3><p>Medidas e visuais novos entram em outra cópia.</p></div>
+</div>
+</div>
+<div style="display:flex; flex-direction:column; gap:16px">
+<h3>Converter para o Databricks</h3>
+<div class="cards" style="gap:24px">
+<div class="passo"><h3>Converter</h3><p>Fórmulas DAX viram SQL e metric views, com a origem de cada coluna.</p></div>
+<div class="passo"><h3>Consultar</h3><p>O Power BI devolve os números de referência.</p></div>
+<div class="passo"><h3>Comparar</h3><p>SQL, metric view e Genie precisam dar o mesmo número.</p></div>
+<div class="passo"><h3>Selar</h3><p>Só consulta aprovada ganha o selo no aplicativo.</p></div>
+</div>
+</div>
+<p class="rodape">No trabalho, o kit faz os dois caminhos pelas telas. No repositório, cada passo é um comando.</p>
+<aside>Compare a réplica antes de alterar. Depois da alteração, as diferenças pedidas aparecem no resultado, como esperado.</aside>
+</section>
+<section id="contratos" class="tom" lang="pt-BR">
+<h2>O que um módulo entrega ao outro</h2>
+<table>
+<tr><th style="width:20%">Peça</th><th style="width:22%">Quem cria</th><th style="width:27%">Quem usa</th><th style="width:31%">Para quê</th></tr>
+<tr><td><b>DashboardSpec</b></td><td>Servidor do aplicativo</td><td>React, HTML e apresentação</td><td>Mostrar os mesmos números em todas as saídas</td></tr>
+<tr><td><b>PowerBIReportSpec</b></td><td>Leitor do Power BI</td><td>Aplicativo, réplica e conversão</td><td>Descrever páginas, visuais, medidas e filtros</td></tr>
+<tr><td><b>plano.json</b></td><td>powerbi:databricks</td><td>powerbi:consultar e powerbi:comparar</td><td>Listar as consultas de cada visual</td></tr>
+<tr><td><b>powerbi.json</b></td><td>powerbi:consultar</td><td>powerbi:comparar</td><td>Guardar os números de referência</td></tr>
+<tr><td><b>genie-selo.json</b></td><td>powerbi:comparar ou kit</td><td>Servidor do aplicativo</td><td>Dizer se a consulta da Genie já foi conferida</td></tr>
+<tr><td><b>Pasta painel</b></td><td>montar.mjs</td><td>Kit do trabalho</td><td>Levar as regras do projeto para o Windows, sem Node</td></tr>
+<tr><td><b>registros.json</b></td><td>Quem corrige um erro</td><td>npm test e npm run build</td><td>Impedir que o histórico de erros fique inválido</td></tr>
+</table>
+<p class="rodape">O selo entra no aplicativo pela variável GENIE_CERTIFICATION_FILE, que aponta para o genie-selo.json.</p>
+<aside>Estas são as conversas de verdade entre os módulos: arquivos e contratos com nome fixo. Se um deles muda, os testes acusam.</aside>
+</section>
+<section id="cmd-app" lang="pt-BR">
+<h2>Abrir o aplicativo</h2>
+<div>
+<div class="topo"><p>Comando, na pasta app</p><p>O que faz</p><p>Resultado esperado</p></div>
+<div class="linha"><p class="cmd">npm ci</p><p>Instala as dependências</p><p>Termina sem erro. Exige Node 22.12 ou mais novo</p></div>
+<div class="linha"><p class="cmd">npm run setup</p><p>Compara os modos e recomenda um</p><p>Você escolhe Apps, local ou HTML. Nada é criado sem digitar CRIAR</p></div>
+<div class="linha"><p class="cmd">npm run setup:auto -- --demo</p><p>Abre a demonstração sozinho</p><p>“Health check aprovado” e a tela em localhost:7100</p></div>
+<div class="linha"><p class="cmd">npm run setup:apps</p><p>Prepara o Databricks Apps</p><p>Endereço publicado, depois do login e do CRIAR</p></div>
+<div class="linha"><p class="cmd">npm run setup:local</p><p>Prepara o uso local com login</p><p>Arquivo .env pronto. A prova é entrar e fazer uma pergunta</p></div>
+<div class="linha"><p class="cmd">npm run dev</p><p>Inicia o servidor de desenvolvimento</p><p>Mostra o endereço. Se a porta estiver ocupada, usa outra</p></div>
+</div>
+<p class="rodape">Rodados em 01/01/2027: npm ci, setup:auto com --demo e dev. Os que dependem do Databricks não foram repetidos hoje.</p>
+<aside>Para uma primeira olhada, basta npm ci e npm run setup:auto -- --demo.</aside>
+</section>
+<section id="cmd-replica" class="tom" lang="pt-BR">
+<h2>Recriar e alterar um relatório</h2>
+<div>
+<div class="topo"><p>Comando, na pasta app</p><p>O que faz</p><p>Resultado esperado</p></div>
+<div class="linha"><p class="cmd">npm run powerbi:extrair --<br>loja.pbix --saida replica</p><p>Cria o projeto editável</p><p>“Projeto criado”, com a contagem de páginas, visuais, tabelas e medidas</p></div>
+<div class="linha"><p class="cmd">npm run powerbi:homologar --<br>--original loja.pbix<br>--replica replica --saida resultado</p><p>Compara original e réplica</p><p>relatorio.md com igual, DIFERENTE ou não conferido em cada visual</p></div>
+<div class="linha"><p class="cmd">npm run powerbi:alterar --<br>--projeto replica<br>--mudancas mudancas.json<br>--saida alterada</p><p>Aplica mudanças em outra cópia</p><p>“Cópia alterada” e a lista de arquivos mudados. O original não muda</p></div>
+<div class="linha"><p class="cmd">npm run powerbi:modelos</p><p>Lista modelos abertos</p><p>Portas do Power BI Desktop. Só no Windows</p></div>
+</div>
+<p class="rodape">Para comparar números, original e réplica ficam abertos no Desktop. Com --so-definicao, só layout e filtros são comparados.</p>
+<aside>Comandos escritos em várias linhas só para caber. Digite tudo em uma linha.</aside>
+</section>
+<section id="cmd-databricks" lang="pt-BR">
+<h2>Converter para o Databricks e comparar</h2>
+<div>
+<div class="topo"><p>Comando, na pasta app</p><p>O que faz</p><p>Resultado esperado</p></div>
+<div class="linha"><p class="cmd">npm run powerbi:mapa --<br>--original loja.pbix --saida mapa</p><p>Mostra a origem das tabelas</p><p>mapa.html, mapa.json e as consultas que conferem tudo no Unity Catalog</p></div>
+<div class="linha"><p class="cmd">npm run powerbi:databricks --<br>--original loja.pbix<br>--catalogo meu_catalogo<br>--esquema power_bi --saida conversao</p><p>Converte as medidas</p><p>Cinco arquivos SQL, plano.json e relatorio.html. Mostra quantas medidas converteram e o motivo das outras</p></div>
+<div class="linha"><p class="cmd">npm run powerbi:consultar --<br>--plano conversao/plano.json<br>--original loja.pbix<br>--saida powerbi.json</p><p>Lê os números de referência</p><p>powerbi.json. Só no Windows, com o relatório aberto</p></div>
+<div class="linha"><p class="cmd">npm run powerbi:comparar --<br>--plano conversao/plano.json<br>--powerbi powerbi.json<br>--sql sql.json --saida resultado</p><p>Compara os resultados</p><p>Contagem de iguais, diferentes e não conferidas, além do selo e do espaço da Genie</p></div>
+</div>
+<p class="rodape">O repositório não busca o sql.json no Databricks: a pessoa executa as consultas, ou o kit faz tudo.</p>
+<aside>O comando comparar também aceita --metrica e --genie, com os resultados da metric view e da Genie. O comando mapa não converte nada: diz se cada tabela vem do Unity Catalog, em parte, por cálculo, de fora ou sem origem identificada. Foi testado com modelos fictícios e respostas simuladas; ainda não rodou em um Databricks real.</aside>
+</section>
+<section id="saida" lang="pt-BR">
+<h2>O que aparece quando dá certo</h2>
+<div class="term">
+<p class="c">npm run powerbi:extrair -- LojaFicticia.pbix --saida replica</p>
+<pre>Projeto criado: replica/LojaFicticia - replica.pbip
+3 página(s), 17 visual(is), 5 tabela(s), 4 medida(s), 3 relacionamento(s).</pre>
+</div>
+<div class="term">
+<p class="c">npm run powerbi:databricks -- --original loja-databricks ... --saida conversao</p>
+<pre>8 medida(s) convertida(s), 6 só em SQL, 0 não convertida(s).</pre>
+</div>
+<div class="term">
+<p class="c">npm run powerbi:comparar -- --plano conversao/plano.json ... --saida resultado</p>
+<pre>SQL: 68 iguais, 0 diferentes, 26 não conferidas, 13 não convertidas
+Metric view: 22 iguais, 0 diferentes, 0 não conferidas, 85 não convertidas</pre>
+</div>
+<p class="rodape">Saídas de 01/01/2027, com a Loja Fictícia. A comparação usou respostas gravadas do Power BI Desktop e do Spark local.</p>
+<aside>Só em SQL quer dizer que a medida funciona em uma consulta pronta, mas mudaria em uma metric view, onde a pessoa filtra à vontade. O plano inclui consultas extras, como totais e recortes. As que não têm tradução contam como não convertidas, e as 26 não conferidas não têm resposta gravada para comparar.</aside>
+</section>
+<section id="kit" class="tom" lang="pt-BR">
+<h2>O kit faz tudo pelas telas, sem comandos</h2>
+<div style="display:flex; gap:56px">
+<div style="width:760px; display:flex; flex-direction:column; gap:28px">
+<div style="display:flex; flex-direction:column; gap:6px"><h3>1. Abrir INICIAR.cmd</h3><p>Baixe o repositório em ZIP, extraia em Documentos e entre com a conta de trabalho.</p></div>
+<div style="display:flex; flex-direction:column; gap:6px"><h3>2. Responder às telas</h3><p>Qual relatório, o que fazer e onde comparar. Nenhum arquivo para editar.</p></div>
+<div style="display:flex; flex-direction:column; gap:6px"><h3>3. Deixar as janelas abertas</h3><p>O kit passa por cada página sozinho e compara números e tela.</p></div>
+<div style="display:flex; flex-direction:column; gap:6px"><h3>4. Ler a prova por visual</h3><p>Aprovado, diferente ou não conferido, com o motivo.</p></div>
+</div>
+<div style="display:flex; flex-direction:column; gap:16px; width:848px"><img src="imagens/kit-html-visao-geral.webp" alt="Relatório da Loja Fictícia recriado em HTML, com receita de R$ 29,42 mil, 301 pedidos e gráficos por mês, categoria e canal" style="width:848px; height:477px; object-fit:contain; border:1px solid #C3CAD0; border-radius:12px"><p class="p24">HTML recriado pelo kit com a Loja Fictícia. O treemap ainda não é desenhado e aparece com aviso.</p></div>
+</div>
+<p class="rodape">Precisa só de Windows com PowerShell e Edge. Se a empresa exigir assinatura, siga kit-databricks/PARA-A-TI.md.</p>
+<aside>O kit não publica nada no Power BI. Só grava no Databricks se a pessoa marcar essa opção naquela execução.</aside>
+</section>
+<section id="catalogo" lang="pt-BR">
+<h2>O kit também cria relatórios modernos</h2>
+<div style="display:flex; gap:56px">
+<div style="width:760px; display:flex; flex-direction:column; gap:28px">
+<div style="display:flex; flex-direction:column; gap:6px"><h3>1. Escolher o modelo</h3><p>Oito modelos animados, do resumo da diretoria à simulação. A pessoa escolhe o que serve à situação.</p></div>
+<div style="display:flex; flex-direction:column; gap:6px"><h3>2. Informar os campos</h3><p>Na tela do kit, indicar a data, a receita e o produto. Perdas, comissões e despesas abrem mais modelos.</p></div>
+<div style="display:flex; flex-direction:column; gap:6px"><h3>3. Conferir os totais</h3><p>A soma das partes precisa dar o total do Power BI. Medida que não soma, como média, é recusada.</p></div>
+<div style="display:flex; flex-direction:column; gap:6px"><h3>4. Saber o limite</h3><p>Não imita o relatório original, não usa os filtros gravados nele e não entra na homologação.</p></div>
+</div>
+<div style="display:flex; flex-direction:column; gap:16px; width:848px"><img src="imagens/kit-catalogo.webp" alt="Catálogo de relatórios com uma busca e o modelo Risco em movimento, um gráfico de bolhas por categoria e região" style="width:848px; height:477px; object-fit:contain; border:1px solid #C3CAD0; border-radius:12px"><p class="p24">Catálogo criado pelo kit com dados fictícios. Abre sem internet.</p></div>
+</div>
+<p class="rodape">Saem catalogo-de-relatorios.html e catalogo-react.zip. Os dois levam os números dentro deles.</p>
+<aside>O catálogo é a terceira opção da tela inicial do kit. Lê até 24 meses. O agente e a busca usam regras, não IA. Foi testado com a Loja Fictícia e um Power BI simulado; falta um relatório real.</aside>
+</section>
+<section id="kit-arquivos" class="tom" lang="pt-BR">
+<h2>O que o kit deixa na pasta resultados</h2>
+<table style="font-size:24px">
+<tr><th style="width:34%">Arquivo</th><th style="width:32%">Para que serve</th><th style="width:34%">O que esperar</th></tr>
+<tr><td><b>prova-por-visual.html</b></td><td>Resultado único de cada visual</td><td>Aprovado só quando Databricks e HTML batem com o Power BI</td></tr>
+<tr><td><b>mapa-de-tabelas.html</b></td><td>Ver as tabelas, as ligações e a origem</td><td>O que vem ou não do Unity Catalog. Sai mesmo sem conversão</td></tr>
+<tr><td><b>replica-power-bi.zip</b></td><td>Abrir e editar no Power BI Desktop</td><td>Projeto sem dados: é preciso atualizar</td></tr>
+<tr><td><b>relatorio-em-html.html</b></td><td>Abrir o relatório sem internet</td><td>Foto dos números daquele momento</td></tr>
+<tr><td><b>projeto-react.zip</b></td><td>Equipe técnica continuar o painel</td><td>Mesmo código e números do HTML</td></tr>
+<tr><td><b>catalogo-de-relatorios.html</b> e <b>.zip</b></td><td>Escolher entre oito modelos modernos</td><td>Totais do Power BI, mas não serve para homologar</td></tr>
+<tr><td><b>comparacao-visual.html</b></td><td>Ver original, réplica e HTML lado a lado</td><td>Diferenças apontadas em cada visual</td></tr>
+<tr><td><b>relatorio.html</b> e <b>nao-converte.md</b></td><td>Entender a conversão das medidas</td><td>Origem de cada medida e o motivo das que não convertem</td></tr>
+<tr><td><b>1 a 5, em .sql</b></td><td>Criar visões e metric views</td><td>Arquivos para revisar antes de executar</td></tr>
+<tr><td><b>genie-espaco.json</b> e <b>genie-selo.json</b></td><td>Preparar a Genie e o selo</td><td>Só perguntas que já bateram</td></tr>
+</table>
+<p class="rodape">Os arquivos em HTML e os projetos React levam os números dentro deles. Não envie a pasta resultados para o Git.</p>
+<aside>A prova por visual só sai quando a conversão e a comparação de tela rodam juntas.</aside>
+</section>
+<section id="cmd-teams" class="tom" lang="pt-BR">
+<h2>Teams, galeria, kit e memória de erros</h2>
+<div>
+<div class="topo"><p>Comando, na pasta app</p><p>O que faz</p><p>Resultado esperado</p></div>
+<div class="linha"><p class="cmd">npm run teams:setup</p><p>Registra o bot no Teams</p><p>Pede login e CRIAR. Exige servidor público com HTTPS</p></div>
+<div class="linha"><p class="cmd">npm run teams:package</p><p>Gera o pacote do Teams</p><p>teams/dist/text-to-dashboard.zip, sem segredos</p></div>
+<div class="linha"><p class="cmd">npm run history:search -- "sintoma"</p><p>Procura erros já resolvidos</p><p>Registros com causa, solução e prevenção</p></div>
+<div class="linha"><p class="cmd">npm run dev<br>(na pasta galeria-modelos)</p><p>Abre a galeria</p><p>Seis modelos para comparar no navegador</p></div>
+<div class="linha"><p class="cmd">node kit-databricks/fonte/montar.mjs<br>(na raiz)</p><p>Remonta e sela o kit</p><p>“arquivos selados”. Sem mudança no código, o Git não acusa diferença</p></div>
+<div class="linha"><p class="cmd">npm run powerbi:conferir</p><p>Diz o que falta em cada relatório</p><p>O próximo passo, sem mostrar nomes nem valores</p></div>
+<div class="linha"><p class="cmd">make pilot-check<br>(na raiz)</p><p>Confere o experimento</p><p>116 testes aprovados e nenhuma chamada a modelos</p></div>
+</div>
+<p class="rodape">O teams:setup nunca foi rodado em um Teams real. Os outros rodaram em 28/12/2026 (o conferir, em 01/01/2027).</p>
+<aside>Rode o montar.mjs sempre que mudar app/server, homologar.ps1 ou a pasta fonte do kit.</aside>
+</section>
+<section id="cmd-testes" lang="pt-BR">
+<h2>Testar antes de publicar</h2>
+<div>
+<div class="topo"><p>Comando, na pasta app</p><p>O que faz</p><p>Resultado esperado</p></div>
+<div class="linha"><p class="cmd">npm test</p><p>Roda todos os testes</p><p>347 aprovados e 1 pulado fora do Windows</p></div>
+<div class="linha"><p class="cmd">npm run lint</p><p>Confere o estilo do código</p><p>Termina sem mensagem de erro</p></div>
+<div class="linha"><p class="cmd">npm run build</p><p>Gera a versão de produção</p><p>“built” e a pasta dist</p></div>
+<div class="linha"><p class="cmd">npm audit</p><p>Procura falhas conhecidas</p><p>“found 0 vulnerabilities”</p></div>
+<div class="linha"><p class="cmd">npm run test:powerbi:as-code</p><p>Altera e desfaz em uma cópia</p><p>“passed” na estrutura e no rollback</p></div>
+<div class="linha"><p class="cmd">npm run test:offline:chrome</p><p>Abre o HTML no Chrome sem internet</p><p>Termina sem erro e grava as capturas</p></div>
+<div class="linha"><p class="cmd">node kit-databricks/fonte/teste/testar.mjs<br>(na raiz)</p><p>Usa o kit como uma pessoa</p><p>44 de 44 situações. Precisa de PowerShell</p></div>
+</div>
+<p class="rodape">Rodados em 01/01/2027, no Linux. O teste do kit também passou no Windows, pela verificação automática do GitHub.</p>
+<aside>Há ainda testes no Chrome para as seis versões do painel, as apresentações, as fontes da Genie e o fluxo guiado do Power BI. Passaram em 28/12/2026, com dados fictícios. Eles precisam do aplicativo aberto em localhost:7100 e, fora do Mac, da variável CHROME_BIN com o caminho do navegador.</aside>
+</section>
+<section id="resultados" class="tom" lang="pt-BR">
+<h2>Resultados que já temos para comparar</h2>
+<div style="display:grid; grid-template-columns:repeat(3,1fr); gap:32px">
+<div class="card" style="gap:16px"><p class="num">68 de 68</p><p>consultas SQL iguais ao Power BI</p><p class="p24">Databricks de teste, 26/12</p></div>
+<div class="card" style="gap:16px"><p class="num">22 de 22</p><p>consultas na metric view iguais</p><p class="p24">Databricks de teste, 26/12</p></div>
+<div class="card" style="gap:16px"><p class="num">24 de 24</p><p>respostas certas da Genie</p><p class="p24">Depois de ajustar a instrução, 26/12</p></div>
+<div class="card" style="gap:16px"><p class="num">11 de 11</p><p>visuais da réplica iguais</p><p class="p24">Power BI Desktop, 24/12</p></div>
+<div class="card" style="gap:16px"><p class="num">4.053</p><p>de 4.057 consultas DAX iguais</p><p class="p24">Desktop e Spark local, 31/12. Outras 4 recusadas</p></div>
+<div class="card" style="gap:16px"><p class="num">4 de 4</p><p>perguntas respondidas no aplicativo</p><p class="p24">Databricks Apps, 17/12, uma conta</p></div>
+</div>
+<p class="rodape">Dados fictícios ou públicos. Um relatório real da empresa ainda não passou pelo kit.</p>
+<aside>Na primeira rodada, a Genie acertou 21 de 22. Depois do ajuste da instrução, 24 de 24. A Genie pode variar entre execuções.</aside>
+</section>
+<section id="desvios" lang="pt-BR">
+<h2>Quando o resultado sai diferente do esperado</h2>
+<table>
+<tr><th style="width:28%">O que aparece</th><th style="width:36%">O que quer dizer</th><th style="width:36%">O que fazer</th></tr>
+<tr><td><b>0 medida(s) convertida(s)</b></td><td>Os dados não vêm do Databricks, como em uma tabela digitada no Power BI</td><td>Usar um relatório ligado ao Databricks e ler o motivo de cada medida</td></tr>
+<tr><td><b>Não conferido</b></td><td>Faltou permissão, resposta ou tradução. Não é igual nem diferente</td><td>Ler o motivo e repetir só o que faltou</td></tr>
+<tr><td><b>DIFERENTE</b></td><td>Valor, filtro ou campo não bateu</td><td>Atualizar os dados dos dois lados e comparar de novo antes de mexer</td></tr>
+<tr><td><b>Funciona só no Windows</b></td><td>O comando precisa do Power BI Desktop aberto</td><td>Rodar no Windows, com o relatório aberto</td></tr>
+<tr><td><b>Só aceita scripts assinados</b></td><td>Regra da empresa. Nada foi executado</td><td>Enviar o kit à TI com o PARA-A-TI.md</td></tr>
+<tr><td><b>TEAMS_APP_ID inválido</b></td><td>Falta o registro do aplicativo no Teams</td><td>Preencher os identificadores antes de gerar o pacote</td></tr>
+</table>
+<p class="rodape">Para outros erros, comece por npm run history:search. A memória tem 87 registros.</p>
+<aside>O PBIX da Loja Fictícia do repositório tem dados digitados, então dá 0 medidas convertidas. Isso é esperado. O exemplo que converte é criado com node scripts/build-databricks-example.mjs.</aside>
+</section>
+<section id="proximo" class="escura" lang="pt-BR">
+<p class="lead">Próximo passo</p>
+<h2 style="font-size:84px; width:1400px">Rodar o kit no trabalho<br>com um relatório</h2>
+<div style="flex:1"></div>
+<div style="display:flex; gap:64px">
+<div style="flex:1; display:flex; flex-direction:column; gap:12px"><h3 style="color:var(--ambar)">Antes</h3><p>Escolher um relatório que lê do Databricks e atualizar os dados dele.</p></div>
+<div style="flex:1; display:flex; flex-direction:column; gap:12px"><h3 style="color:var(--ambar)">Durante</h3><p>Abrir INICIAR.cmd, responder às telas e deixar as janelas abertas.</p></div>
+<div style="flex:1; display:flex; flex-direction:column; gap:12px"><h3 style="color:var(--ambar)">Depois</h3><p>Abrir prova-por-visual.html e listar o que saiu diferente ou não conferido.</p></div>
+</div>
+<p class="rodape">Um relatório piloto aprovado encerra a versão madura. Guia: kit-databricks/LEIA-ME.md.</p>
+<aside>Depois do piloto vêm os outros relatórios e o uso por várias pessoas, que exige uma segunda conta e um teste de acesso negado.</aside>
+</section>

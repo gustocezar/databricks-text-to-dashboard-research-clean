@@ -173,7 +173,8 @@ A cobertura real continua limitada a um workspace e uma identidade: quatro pergu
 | Guia do MVP | `app/README.md` | Execução, configuração, segurança e limitações. |
 | Playbook | `docs/PLAYBOOK-USUARIO.md` | Uso por pessoas com pouca experiência técnica. |
 | Aceite real e local | `docs/ACEITE-FUNCIONAL-GOVERNANCA.md` | Evidências das duas rodadas das quatro perguntas Bakehouse, restrições originais, correções locais e nova validação real v0.2.0, além da governança pendente. |
-| Apresentação do projeto | `apresentacoes/text-to-dashboard-v020/` | Fluxo, confiança nos números, kit, prova por visual, catálogo, evidências, limites e próximo passo; 12 lâminas, revista em 01/01/2027. |
+| Apresentação única | `apresentacoes/apresentacao-unica/` | Índice central, macro fluxo e as quatro apresentações em um HTML animado e em PDF; 63 lâminas. Montada por `fonte/montar.py`; o desenho do fluxo no README vem de `fonte/fluxo.py`. |
+| Estado do projeto | `apresentacoes/text-to-dashboard-v020/` | Fluxo, confiança nos números, kit, prova por visual, catálogo, evidências, limites e próximo passo; 12 lâminas, revista em 01/01/2027. |
 | Módulos e comandos | `apresentacoes/modulos-e-comandos/` | Os oito módulos, o que cada um entrega ao outro, por que cada um existe, os comandos e o resultado esperado de cada um; 21 lâminas, revista em 01/01/2027. |
 | Conceitos para executivos | `apresentacoes/conceitos-executivo/` | Objetivo, intenção e ganho de cada módulo e de cada passo, a origem dos dados, a regra da prova, os ganhos por área e o próximo passo, sem código; 22 lâminas animadas em um HTML que abre sem internet, revista em 01/01/2027. |
 | Notas da versão | `CHANGELOG.md` | Mudanças, validações e pendências da v0.2.0 e baseline v0.1.0. |

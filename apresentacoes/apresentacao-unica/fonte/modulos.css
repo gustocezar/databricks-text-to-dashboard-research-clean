@@ -1,0 +1,51 @@
+:root { --escuro:#1B1D21; --claro:#F4F5F6; --tom:#E3E7EA; --texto:#454B53; --verde:#0B7A70; --ambar:#FF8B4D; --linha:#C3CAD0; }
+body { font-family:'DM Sans', Arial, sans-serif; color:var(--texto); }
+section { background:var(--claro); padding:128px 128px 160px; display:flex; flex-direction:column; gap:40px; counter-increment:page; }
+section.escura { background:var(--escuro); color:#D5DADF; }
+section.tom { background:var(--tom); }
+h1 { font-family:'Bricolage Grotesque', Arial, sans-serif; font-size:112px; line-height:1.05; font-weight:600; color:var(--claro); }
+h2 { font-family:'Bricolage Grotesque', Arial, sans-serif; font-size:60px; line-height:1.1; font-weight:600; color:var(--escuro); }
+.escura h2 { color:var(--claro); }
+h3 { font-family:'Bricolage Grotesque', Arial, sans-serif; font-size:32px; line-height:1.2; font-weight:600; color:var(--escuro); }
+p { font-size:28px; line-height:1.4; }
+ul { font-size:28px; line-height:1.4; }
+table { font-size:27px; line-height:1.35; color:var(--texto); width:1664px; }
+.p24 { font-size:24px; line-height:1.4; }
+.lead { font-size:36px; line-height:1.4; }
+.mono { font-family:'JetBrains Mono', 'Courier New', monospace; font-size:24px; line-height:1.35; color:var(--escuro); }
+.cards { display:flex; gap:32px; }
+.card { flex:1; background:var(--tom); border-radius:16px; padding:36px; display:flex; flex-direction:column; gap:14px; box-sizing:border-box; }
+.tom .card { background:var(--claro); }
+.linha { display:grid; grid-template-columns:640px 380px 580px; gap:32px; padding:14px 0; border-top:1px solid var(--linha); align-items:start; }
+.topo { display:grid; grid-template-columns:640px 380px 580px; gap:32px; padding:0 0 12px; }
+.topo p { font-size:26px; font-weight:600; color:var(--verde); }
+.linha p { font-size:26px; line-height:1.35; }
+.linha .cmd { font-family:'JetBrains Mono', 'Courier New', monospace; font-size:24px; line-height:1.35; color:var(--escuro); }
+.rodape { position:absolute; left:128px; bottom:64px; width:1500px; font-size:24px; line-height:1.4; color:#5F6770; }
+.escura .rodape { color:#A5ADB5; }
+.num { font-family:'Bricolage Grotesque', Arial, sans-serif; font-size:84px; line-height:1; font-weight:600; color:var(--verde); }
+.no { position:absolute; box-sizing:border-box; background:#FDFDFE; border:2px solid var(--verde); border-radius:12px; padding:18px 24px; display:flex; flex-direction:column; gap:6px; justify-content:center; }
+.no h3 { font-size:28px; }
+.no p { font-size:24px; line-height:1.3; }
+.no.entrada { border-color:var(--linha); background:var(--claro); }
+.no.nuvem { background:var(--escuro); border-color:var(--escuro); }
+.no.nuvem h3 { color:var(--claro); }
+.no.nuvem p { color:#D5DADF; }
+.rot { position:absolute; font-size:24px; line-height:1.3; color:var(--texto); }
+.passo { flex:1; display:flex; flex-direction:column; gap:14px; background:var(--tom); border-radius:16px; padding:28px; box-sizing:border-box; }
+.passo .n { font-family:'Bricolage Grotesque', Arial, sans-serif; font-size:44px; line-height:1; font-weight:600; color:var(--verde); }
+.passo p { font-size:28px; line-height:1.4; }
+.term { background:var(--escuro); border-radius:16px; padding:32px 36px; display:flex; flex-direction:column; gap:14px; }
+.term pre { font-family:'JetBrains Mono', 'Courier New', monospace; font-size:28px; line-height:1.4; color:#E3E7EA; }
+.term .c { font-family:'JetBrains Mono', 'Courier New', monospace; font-size:28px; line-height:1.4; color:var(--ambar); }
+.grande p { font-size:34px; }
+.grande .mono { font-size:28px; }
+.card, .passo { background:#FDFDFE; }
+.tom .card { background:#FDFDFE; }
+table { border-collapse:collapse; }
+th { text-align:left; font-weight:700; color:#5F6770; padding:0 20px 10px 0; }
+td { border-top:2px solid var(--linha); padding:10px 20px 10px 0; vertical-align:top; }
+td b { color:var(--escuro); }
+pre { margin:0; white-space:pre-wrap; }
+.ligas { position:absolute; left:0; top:0; width:1920px; height:1080px; }
+.ligas path { fill:none; stroke:var(--verde); stroke-width:3px; stroke-linecap:round; stroke-linejoin:round; }

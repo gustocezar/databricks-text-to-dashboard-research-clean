@@ -19,9 +19,9 @@ O código é a fonte definitiva. Documentos antigos preservam histórico; não r
 
 ## 2. Baseline confirmada
 
-- `main` em `ba6f715`: verificações do PR **#41** aprovadas, inclusive no Windows, com 347 testes aprovados e 1 pulado fora do Windows, 44 de 44 situações do kit, lint e build sem erro.
+- `main` em `154eaec` (PR **#42**, só documentos): verificações aprovadas, inclusive no Windows, com 347 testes aprovados e 1 pulado fora do Windows, 44 de 44 situações do kit, lint e build sem erro.
 - Entregue desde o PR #11: Dockerfile (#12), achados AUD-05/10/11/12 (#13), gerador Power BI ampliado (#14), recriação a partir do PBIX e conversão para o Databricks (#15 e #16), kit para o computador do trabalho (#17 a #19) e correções dos pareceres externos (#20, #21 e #23), critério de encerramento (#22) prova no Databricks de teste com ajustes da Genie (#24), documentos (#25) e correções das revisões seguintes, com prova por visual e projeto React (#26 a #28).
-- Entregue depois: Total das tabelas conferido (#29), apresentações (#30 a #32 e #34), mapa de tabelas ligado ao Unity Catalog (#33), licença MIT (#35), conversão de DAX ampliada e comparada com o Power BI Desktop, com retomada do kit e PBIX grande (#36, #37, #39 e #40), roteiro do Copilot e `powerbi:conferir` (#38) e catálogo de relatórios modernos no kit (#41).
+- Entregue depois: Total das tabelas conferido (#29), apresentações (#30 a #32 e #34), mapa de tabelas ligado ao Unity Catalog (#33), licença MIT (#35), conversão de DAX ampliada e comparada com o Power BI Desktop, com retomada do kit e PBIX grande (#36, #37, #39 e #40), roteiro do Copilot e `powerbi:conferir` (#38), catálogo de relatórios modernos no kit (#41), documentos em dia (#42) e, em seguida, README com índice e apresentação única.
 - Tudo isso foi provado com dados fictícios. Em 26/12/2026 o SQL, a metric view e a Genie também passaram em um Databricks real de teste (Free Edition). Power BI publicado e dados reais continuam `not-run`.
 
 **Histórico dos primeiros PRs:**
