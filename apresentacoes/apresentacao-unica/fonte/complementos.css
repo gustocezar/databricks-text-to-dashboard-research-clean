@@ -1,0 +1,11 @@
+/* O que as partes "estado" e "tempo" acrescentam ao estilo da parte de conceitos. */
+table { border-collapse:collapse; width:1664px; line-height:1.3; }
+th { text-align:left; font-weight:700; color:#5F6770; padding:0 24px 12px 0; }
+td { border-top:2px solid #C3CAD0; padding:13px 24px 13px 0; vertical-align:top; }
+td b { color:var(--tinta); }
+img { object-fit:contain; object-position:left top; }
+.card { gap:14px; }
+.ligas2 { position:absolute; left:0; top:0; width:1920px; height:1080px; }
+.graf text { font-size:24px; fill:#454B53; }
+.pares { flex:1; display:grid; grid-template-columns:1fr 1fr; gap:56px 40px; }
+.pares .num { color:var(--tinta); }
