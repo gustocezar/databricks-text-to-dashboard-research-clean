@@ -1,5 +1,9 @@
 [
  {
+  "arquivo": "painel/catalogo-modelo.html",
+  "sha256": "8b75484ec99de3be33a6791c810efb2265b992e62f752fcc23df30800b93e627"
+ },
+ {
   "arquivo": "painel/comparar.html",
   "sha256": "2ec4b03185417f843cc6a51849534e08396885d6bc6f610f14479aece77420a3"
  },
@@ -13,7 +17,7 @@
  },
  {
   "arquivo": "painel/databricks.js",
-  "sha256": "d0a80b39192464822b2eec9ea1aeac7085745d6c8318e9ff5411f3dc718402bf"
+  "sha256": "928a2d894afe221502aa76197dd090c4e82a3a18ded43abf21cfbaa9ba90d613"
  },
  {
   "arquivo": "painel/powerbi-client-LICENSE.txt",
@@ -22,6 +26,10 @@
  {
   "arquivo": "painel/powerbi.min.js",
   "sha256": "82473b7278feb614d0aef2b2fdb1981a32c9a457c916e33536cfa3d6c63dfcf8"
+ },
+ {
+  "arquivo": "painel/projeto-catalogo.json",
+  "sha256": "c56b1845a4dd4dd14b5ad01f88abcfd6fef65c3d007011403bdfee6c9309590b"
  },
  {
   "arquivo": "painel/projeto-react.json",

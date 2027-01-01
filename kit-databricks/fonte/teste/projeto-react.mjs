@@ -1,5 +1,5 @@
 // Confere que o projeto React entregue pelo kit compila e mostra, em cada página, exatamente o mesmo que a versão em HTML, que é a comparada com o Power BI.
-// Uso: PROJETO=<pasta vazia> node testar.mjs tela, e depois node projeto-react.mjs <pasta>. Baixa os pacotes do npm. Variável: NAVEGADOR.
+// Uso: PROJETO=<pasta vazia> node testar.mjs tela, e depois node projeto-react.mjs <pasta>. Com a situação catalogo, confere o catálogo de relatórios do mesmo jeito. Baixa os pacotes do npm. Variável: NAVEGADOR.
 import { execSync, spawn } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { createReadStream, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -8,18 +8,19 @@ import { tmpdir } from 'node:os'
 import { dirname, extname, join, resolve, sep } from 'node:path'
 
 const pasta = resolve(process.argv[2]), app = resolve(import.meta.dirname, '../../../app')
+const catalogo = existsSync(join(pasta, 'catalogo-react.zip')), nomeDoProjeto = catalogo ? 'catalogo-react' : 'projeto-react'
 const { unzipSync } = createRequire(join(app, 'package.json'))('fflate')
-for (const [nome, dados] of Object.entries(unzipSync(new Uint8Array(readFileSync(join(pasta, 'projeto-react.zip')))))) {
+for (const [nome, dados] of Object.entries(unzipSync(new Uint8Array(readFileSync(join(pasta, `${nomeDoProjeto}.zip`)))))) {
   const destino = join(pasta, nome)
   mkdirSync(dirname(destino), { recursive: true }); writeFileSync(destino, dados)
 }
-const projeto = join(pasta, 'projeto-react'), dist = join(projeto, 'dist')
+const projeto = join(pasta, nomeDoProjeto), dist = join(projeto, 'dist')
 for (const c of ['npm ci --no-audit --no-fund', 'npm run build']) execSync(c, { cwd: projeto, stdio: 'inherit' })
 
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css' }
 const servidor = createServer((req, res) => {
   const caminho = decodeURIComponent(new URL(req.url, 'http://x').pathname)
-  const arquivo = caminho === '/original.html' ? join(pasta, 'relatorio-em-html.html') : join(dist, caminho === '/' ? 'index.html' : caminho)
+  const arquivo = caminho === '/original.html' ? join(pasta, catalogo ? 'catalogo-de-relatorios.html' : 'relatorio-em-html.html') : join(dist, caminho === '/' ? 'index.html' : caminho)
   if (!existsSync(arquivo) || !(arquivo.startsWith(dist + sep) || caminho === '/original.html')) { res.writeHead(404).end(); return }
   res.writeHead(200, { 'Content-Type': TIPOS[extname(arquivo)] ?? 'application/octet-stream' }); createReadStream(arquivo).pipe(res)
 })
@@ -49,7 +50,18 @@ async function ver(endereco) {
     if (r.result?.result?.value) break
     await new Promise((ok) => setTimeout(ok, 200))
   }
-  const { result, error } = await pedir('Runtime.evaluate', { awaitPromise: true, returnByValue: true, expression: `(async () => {
+  // No catálogo há animação: compara o texto de cada modelo depois que ela para.
+  const { result, error } = await pedir('Runtime.evaluate', { awaitPromise: true, returnByValue: true, expression: catalogo ? `(async () => {
+    const pausa = (ms) => new Promise((ok) => setTimeout(ok, ms)), saida = {}
+    for (const id of ['resumo', 'historia', 'agente', 'ponte', 'fluxo', 'simulador', 'bolhas', 'explorador']) {
+      location.hash = 'modelo-' + id
+      for (let i = 0; i < 50 && !document.querySelector('.folha .' + id + ', .folha .m-' + id + ', .m-' + id); i++) await pausa(100)
+      await pausa(1500)
+      const area = document.querySelector('.folha')
+      saida[id] = { visuais: area.querySelectorAll('svg, canvas').length, texto: area.innerText, html: '', aparencia: '' }
+    }
+    return saida
+  })()` : `(async () => {
     const pausa = (ms) => new Promise((ok) => setTimeout(ok, ms)), saida = {}
     for (let i = 0; i < 100 && !document.querySelector('.pagina'); i++) await pausa(100)
     const lista = document.querySelector('.barra select'), paginas = lista ? [...lista.options].map((o) => o.value) : ['unica']

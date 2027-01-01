@@ -30,9 +30,26 @@ function daReferencia(q, reais) {
   }
 }
 
+/** Catálogo: números que somam, feitos da soma de cada célula do mês. [Ticket Médio] não soma, como uma média de verdade. */
+export const celula = (medida, mes, chaves) => 1000 + soma(`${medida}|${mes}|${chaves.join('|')}`) % 90000 + 0.25
+const LISTAS = { "'Produtos'[Categoria]": ['Livros', 'Casa', 'Moda', 'Esporte', 'Jogos', 'Papelaria'], "'Lojas'[Região]": ['Norte', 'Sul', 'Leste'], "'Vendas'[Canal]": ['Loja', 'Site'] }
+function catalogo(dax) {
+  const medidas = [...dax.matchAll(/"m(\d+)", (.+?)(?=, "m|\n|$)/g)].map((m) => m[2]), [, a1, m1, a2, m2] = dax.match(/>= DATE\((\d+), (\d+), 1\).*< DATE\((\d+), (\d+), 1\)/).map(Number)
+  const meses = []; for (let n = a1 * 12 + m1 - 1; n < a2 * 12 + m2 - 1; n++) meses.push(`${Math.floor(n / 12)}-${String(n % 12 + 1).padStart(2, '0')}`)
+  const grupos = dax.match(/ROLLUPGROUP\((.*?)\), "total"/)?.[1].split(', ')
+  const combinar = (gs) => gs.reduce((c, g) => c.flatMap((p) => LISTAS[g].map((x) => [...p, x])), [[]])
+  // A célula é sempre produto, região e canal: agrupar por menos colunas soma as que faltam.
+  const chaves = combinar(Object.keys(LISTAS)), posicao = (grupos ?? []).map((g) => Object.keys(LISTAS).indexOf(g))
+  const de = (medida, ks) => meses.reduce((s, mes) => s + ks.reduce((t, k) => t + celula(medida, mes, k), 0), 0) * (/Ticket/.test(medida) ? 1 / ks.length : /Comiss/.test(medida) ? -1 : 1)
+  const linha = (ks) => Object.fromEntries(medidas.map((m, i) => [`[m${i}]`, de(m, ks)]))
+  return linhas([...(grupos ? combinar(grupos).map((k) => ({ ...Object.fromEntries(grupos.map((g, i) => [nome(g), k[i]])), '[total]': false, ...linha(chaves.filter((c) => posicao.every((p, i) => c[p] === k[i]))) })) : []), { ...Object.fromEntries((grupos ?? []).map((g) => [nome(g), null])), ...(grupos ? { '[total]': true } : {}), ...linha(chaves) }])
+}
+
 /** O mesmo pedido, escrito de qualquer jeito, recebe sempre o mesmo número. */
 export function responder(dax, erro = '', reais = []) {
   if (erro === 'sem-info' && /INFO\./.test(dax)) return { error: { code: 'DatasetExecuteQueriesError', message: 'INFO não é aceita aqui' } }
+  if (/MINX\(/.test(dax)) return linhas([/Calendario/.test(dax) ? { '[min]': '2023-05-02T00:00:00', '[max]': '2026-11-11T00:00:00' } : { '[min]': 'abr', '[max]': 'set' }])
+  if (/^EVALUATE\nSUMMARIZECOLUMNS\([^]*>= DATE\(\d+, \d+, 1\) && .* < DATE\(\d+, \d+, 1\)[^]*"m0", /.test(dax)) return catalogo(dax)
   if (/INFO\.VIEW\.MEASURES/.test(dax)) return linhas(Object.entries(FORMATOS).map(([m, f]) => ({ '[medida]': m, '[formato]': f })))
   if (/INFO\.VIEW\.COLUMNS/.test(dax)) return linhas([{ '[tabela]': 'Calendario', '[coluna]': 'Mês', '[formato]': null, '[ordem]': 'Mês Ordem' }])
   if (/"valor"/.test(dax)) return linhas(MESES.map((v, i) => ({ '[valor]': v, '[ordem]': i + 1 })))

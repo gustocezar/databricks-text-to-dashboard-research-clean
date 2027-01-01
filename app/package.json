@@ -81,6 +81,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",
+    "@fontsource-variable/geist": "6.0.2",
     "@types/sql.js": "^1.16.1",
     "@types/supertest": "^7.2.1",
     "eslint": "^9.39.1",

@@ -8,6 +8,7 @@ import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { delimiter, join, resolve } from 'node:path'
 import { selar } from '../selar.mjs'
+import { celula } from './powerbi-simulado.mjs'
 import { conectar, navegadorDeTeste, responder } from './robo.mjs'
 
 const aqui = import.meta.dirname, fonte = resolve(aqui, '../..'), app = resolve(fonte, '../app'), windows = process.platform === 'win32'
@@ -100,6 +101,10 @@ const situacoes = {
     contem: ['loja/relatorio-em-html.html', '"[ordem]":"Mês Número"'] },
   // Sem o modelo não há conversão, mas o relatório é recriado mesmo assim.
   'copia-sem-modelo': { texto: 'não informou o formato das medidas', arquivo: 'loja/relatorio-em-html.html', telas: ['não foi entregue'], sem: 'oidc' },
+  // Catálogo de relatórios: a medida que não soma e a coluna que não é data são recusadas na tela, e os totais gravados são os do Power BI.
+  catalogo: { arquivo: 'loja/catalogo-react.zip', sem: 'oidc', texto: 'Catálogo criado', telas: ['Catálogo de', 'Catálogo de', 'Catálogo de'], catalogo: ['rec', 'per', 'com', 'des'] },
+  // Só o que o relatório tem: sem perdas nem custos. As respostas da última vez vêm preenchidas.
+  'catalogo-simples': { arquivo: 'loja/catalogo-de-relatorios.html', texto: 'Só os últimos 24 meses foram lidos', catalogo: ['rec'] },
   alterado: { texto: 'Arquivo alterado ou ausente: painel/databricks.html', saida: 1 },
 }
 const ENDERECO = `https://app.powerbi.com/groups/${MODELO}/reports/${MODELO}/pagina?experience=power-bi`
@@ -109,11 +114,11 @@ let segunda = false
 function respostas(situacao, porta, pasta) {
   const conferir = (certo, texto) => { if (!certo) throw new Error(texto) }
   const pular = { 'sem-endereco': 'Seguir sem comparar os números', 'origem-fora-do-databricks': 'Seguir sem comparar os números', 'sem-area': 'Pular este relatório' }[situacao]
-  const tela = situacao.startsWith('tela'), converte = !tela || situacao.startsWith('tela-prova'), copia = tela || ['tudo', 'copia-sem-modelo', 'pbix-grande'].includes(situacao)
+  const tela = situacao.startsWith('tela'), catalogo = situacao.startsWith('catalogo'), converte = !catalogo && (!tela || situacao.startsWith('tela-prova')), copia = tela || ['tudo', 'copia-sem-modelo', 'pbix-grande'].includes(situacao)
   return {
     'O que você quer fazer?': async (r) => {
-      if (!segunda) conferir(await r.valor('Converter para o Databricks') && await r.valor('Recriar o relatório'), 'as duas opções deviam vir marcadas')
-      await r.preencher('Converter para o Databricks', converte); await r.preencher('Recriar o relatório', copia)
+      if (!segunda) conferir(await r.valor('Converter para o Databricks') && await r.valor('Recriar o relatório') && await r.valor('Criar o catálogo'), 'as três opções deviam vir marcadas')
+      await r.preencher('Converter para o Databricks', converte); await r.preencher('Recriar o relatório', copia); await r.preencher('Criar o catálogo', catalogo)
       await r.clicar('Continuar')
     },
     'Comparar a tela de': async (r, vez, e) => {
@@ -130,6 +135,21 @@ function respostas(situacao, porta, pasta) {
       // O segundo período só entra na situação sem erro: as outras ficam mais rápidas.
       if (situacao !== 'tela') await r.preencher('Repetir com outro período', false)
       await r.clicar('Continuar')
+    },
+    'Catálogo de': async (r, vez, e) => {
+      if (situacao === 'catalogo-simples') conferir(await r.valor('Canal') === '', 'a resposta guardada não veio preenchida')
+      if (!vez) conferir(await r.valor('Data') === "'Calendario'[Data]" && await r.valor('Receita ou prêmio') === '[Receita]' && await r.valor('Produto ou ramo') === "'Produtos'[Categoria]", 'os campos não vieram sugeridos')
+      if (situacao === 'catalogo') {
+        if (!vez) { await r.escolher('Meta', 'Ticket Médio'); await r.clicar('Criar o catálogo'); return }
+        if (vez === 1) {
+          conferir(e.alerta.includes('Ticket Médio não pode ser somada'), `faltou recusar a medida que não soma: ${e.alerta}`)
+          await r.escolher('Meta', 'Não tem'); await r.escolher('Data', 'Outro'); await r.preencher('Data: Tabela', 'Vendas[Mês]'); await r.clicar('Criar o catálogo'); return
+        }
+        conferir(e.alerta.includes('não é uma coluna de data'), `faltou recusar a coluna que não é data: ${e.alerta}`)
+        await r.escolher('Data', 'Data')
+        for (const [campo, medida] of [['Perdas ou sinistros', 'Sinistros'], ['Comissões', 'Comissões'], ['Despesas', 'Despesas']]) { await r.escolher(campo, 'Outro'); await r.preencher(`${campo}: [Medida]`, `[${medida}]`) }
+      }
+      await r.clicar('Criar o catálogo')
     },
     'Quais relatórios?': async (r, vez) => {
       if (situacao === 'pasta-vazia' && !vez) { await r.arquivo(join(pasta, 'loja.pbix')); return }
@@ -192,6 +212,7 @@ function preparar(kit, situacao, porta) {
   if (situacao === 'alterado') writeFileSync(join(kit, 'painel/databricks.html'), 'outro')
   if (situacao === 'pasta-vazia') rmSync(pasta, { recursive: true })
   if (situacao === 'segunda-vez') writeFileSync(join(kit, 'escolhas.json'), JSON.stringify({ relatorios: {}, databricks: { endereco: `http://127.0.0.1:${porta}`, warehouse: 'abc123', catalogo: 'loja_ficticia', esquema: 'power_bi', gruposPorPapel: {}, grupoAcessoTotal: '', genies: { loja: 'genie1' }, maximoDeConsultas: 400, maximoDePerguntas: 4, criarVisoes: true } }))
+  if (situacao === 'catalogo-simples') writeFileSync(join(kit, 'escolhas.json'), JSON.stringify({ relatorios: {}, catalogos: { loja: { canal: '' } } }))
   if (situacao === 'escolhas-estragadas') writeFileSync(join(kit, 'escolhas.json'), '{"databricks": ')
 }
 
@@ -285,6 +306,21 @@ for (const nome of partes ? Object.keys(situacoes).filter((_, i) => i % partes =
     const naPagina = JSON.parse(ler('loja/relatorio-em-html.html').match(/<script type="application\/json" id="dados">(.*?)<\/script>/s)?.[1] ?? 'null')
     if (JSON.stringify(json('dados/numeros.json')?.resultados) !== JSON.stringify(naPagina?.resultados)) falhas.push('o projeto React tem outros números')
     if (process.env.PROJETO) for (const n of ['projeto-react.zip', 'relatorio-em-html.html']) copyFileSync(join(execucao, 'loja', n), join(process.env.PROJETO, n))
+  }
+  if (espera.catalogo) {
+    const dados = JSON.parse(ler('loja/catalogo-de-relatorios.html').match(/<script type="application\/json" id="catalogo">(.*?)<\/script>/s)?.[1] ?? '{"linhas":[],"meses":[],"nomes":{}}'), zip = join(execucao, 'loja/catalogo-react.zip')
+    const meses = Array.from({ length: 24 }, (_, i) => `${i ? 2025 + Math.floor((i - 1) / 12) : 2024}-${String((i + 11) % 12 + 1).padStart(2, '0')}`)
+    const chaves = ['Livros', 'Casa', 'Moda', 'Esporte', 'Jogos', 'Papelaria'].flatMap((p) => ['Norte', 'Sul', 'Leste'].flatMap((g) => ['Loja', 'Site'].map((c) => [p, g, c])))
+    if (JSON.stringify(dados.meses) !== JSON.stringify(meses)) falhas.push(`catálogo com outros meses: ${dados.meses}`)
+    if (JSON.stringify(Object.keys(dados.nomes).filter((k) => ['rec', 'per', 'com', 'des', 'meta'].includes(k)).sort()) !== JSON.stringify([...espera.catalogo].sort())) falhas.push(`catálogo com outros campos: ${JSON.stringify(dados.nomes)}`)
+    for (const v of espera.catalogo) for (const mes of meses) { const certo = chaves.reduce((t, k) => t + celula(`[${dados.nomes[v]}]`, mes, k), 0), veio = dados.linhas.filter((l) => l.mes === mes).reduce((t, l) => t + l[v], 0); if (Math.abs(certo - veio) > 0.01) { falhas.push(`catálogo: ${v} em ${mes} devia ser ${certo}, veio ${veio}`); break } }
+    const guardado = JSON.parse(readFileSync(join(kit, 'escolhas.json'), 'utf8').replace(/^\uFEFF/, '')).catalogos?.loja
+    if (guardado?.rec !== '[Receita]' || guardado?.meta !== '') falhas.push(`as respostas do catálogo não foram guardadas: ${JSON.stringify(guardado)}`)
+    // Seis categorias: as quatro maiores e "Outros".
+    if (new Set(dados.linhas.map((l) => l.produto)).size !== 5) falhas.push('as categorias menores não foram juntadas em "Outros"')
+    const partes = existsSync(zip) ? unzipSync(new Uint8Array(readFileSync(zip))) : {}
+    if (!partes['catalogo-react/src/App.jsx'] || JSON.stringify(JSON.parse(strFromU8(partes['catalogo-react/dados/catalogo.json'] ?? strToU8('null')))) !== JSON.stringify(dados)) falhas.push('o projeto React do catálogo está incompleto ou tem outros números')
+    if (process.env.PROJETO && existsSync(zip)) for (const n of ['catalogo-react.zip', 'catalogo-de-relatorios.html']) copyFileSync(join(execucao, 'loja', n), join(process.env.PROJETO, n))
   }
   if (codigo !== (espera.saida ?? 0)) falhas.push(`código de saída ${codigo}`)
   const visto = texto + ler('relatorio.html').replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n))

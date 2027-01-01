@@ -82,6 +82,7 @@ const rotas = [
   [/^GET .*\/refreshes/, () => [200, { value: [{ requestId: 'a', endTime: '2026-12-24T09:00:00Z', status: 'Completed' }] }]],
   [/^POST .*\/executeQueries$/, (_m, corpo) => {
     if (falha === 'sem-build') return [401, { error: { code: 'PowerBINotAuthorizedException', message: 'sem Build' } }]
+    if (falha.startsWith('catalogo')) return [200, simular(corpo.queries[0].query)]
     if (tela && !executou++) return [429, null, { 'Retry-After': '1' }]
     const doPlano = prova && ultimo('plano.json').checks.some((c) => c.kind === 'measure' && c.dax === corpo.queries[0].query)
     if (tela && !doPlano) return erroDaTela === 'sem-build' ? [401, { error: { code: 'PowerBINotAuthorizedException' } }] : [200, simular(corpo.queries[0].query, erroDaTela, reais())]

@@ -36,6 +36,8 @@ Todas as mudanças relevantes deste projeto são registradas aqui. O versionamen
 
 - Power BI as Code P2: tabela nova com linhas digitadas, coluna calculada, relacionamento e visuais de barras, colunas, linhas, tabela, matriz e segmentação, com bloqueios antes da escrita e cenário sintético próprio. Conferido no Desktop em ENV-06.
 
+- Catálogo de relatórios no kit: oito modelos modernos e animados (ECharts e React), do executivo ao operacional, abertos com os totais do modelo publicado, em HTML e como projeto React. A pessoa indica os campos na tela, e uma medida cuja soma não bate com o total do Power BI é recusada. Não substitui a versão fiel. Testado só com a Loja Fictícia e Power BI simulado.
+
 - Roteiro para o Copilot CLI levar relatórios reais até a entrega (`docs/ROTEIRO-COPILOT-ENTREGA.md`) e comando `powerbi:conferir`, que lê os resultados do kit e diz o próximo passo de cada relatório, sem mostrar nomes nem valores. Testado com a Loja Fictícia e serviços simulados.
 
 - Licença MIT na raiz do repositório (`LICENSE`), com a lista das licenças de terceiros no README.

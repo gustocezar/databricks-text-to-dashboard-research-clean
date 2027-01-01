@@ -11,8 +11,10 @@ import { applyUnityCatalog, buildEntityMap, summarizeEntityMap, unityQueries, ty
 import { renderEntityMap } from '@app/server/powerbi-entity-map-html'
 import { loadPowerBISource, planPowerBIChecks } from '@app/server/powerbi-homologation'
 import { PowerBIImportError } from '@app/server/powerbi'
+import { camposDisponiveis, lerDados, montarCatalogo, telaCatalogo, type DadosDoCatalogo, type Mapa } from './catalogo'
 import { copiar, type Comparacao, type Copia, type Publicado } from './copia'
 import { arquivos, el, lista, marcar, numero, tela, texto, type Campo, type Item } from './telas'
+import { converterRelatorio } from './visual/converter.js'
 
 type Json = Record<string, any>
 type Arquivos = Record<string, Uint8Array>
@@ -20,7 +22,7 @@ type Caminho = 'sql' | 'metricView' | 'genie'
 interface Relatorio { id: string; nome: string; nomeModelo?: string; area: string; modelo: string; semEndereco?: string; areaDoRelatorio?: string; publicado?: Publicado }
 interface Config { endereco: string; warehouse: string; catalogo: string; esquema: string; gruposPorPapel: Record<string, string>; grupoAcessoTotal: string; genies: Record<string, string>; criarVisoes: boolean; continuar: boolean; maximoDeConsultas: number; maximoDePerguntas: number }
 interface Resumo { id: string; nome: string; estado: string; detalhe: string; paginas: [string, string][] }
-interface Fazer { databricks: boolean; copia: boolean }
+interface Fazer { databricks: boolean; copia: boolean; catalogo: boolean }
 
 /** Situação esperada, com uma orientação para a pessoa. Não é defeito do kit. */
 class Parada extends Error {}
@@ -592,9 +594,10 @@ async function adicionar(arquivo: File, relatorio = ''): Promise<string> {
 async function telaFazer(antes: Fazer): Promise<Fazer> {
   const databricks = marcar('Converter para o Databricks e comparar os números', antes.databricks, 'Precisa da definição do modelo. Compara SQL, metric views e Genie com o Power BI.')
   const copia = marcar('Recriar o relatório e comparar a tela com a do original', antes.copia, 'Cria uma réplica para o Power BI Desktop e uma versão em HTML.')
-  return tela('O que você quer fazer?', [databricks.no, copia.no], [{ nome: 'Continuar', fazer: async () => {
-    const x = { databricks: databricks.valor(), copia: copia.valor() }
-    if (!x.databricks && !x.copia) throw new Error('Marque pelo menos uma opção.')
+  const catalogo = marcar('Criar o catálogo de relatórios modernos', antes.catalogo, 'Abre modelos prontos, do resumo da diretoria à simulação, com os números deste relatório. Não substitui a versão fiel.')
+  return tela('O que você quer fazer?', [databricks.no, copia.no, catalogo.no], [{ nome: 'Continuar', fazer: async () => {
+    const x = { databricks: databricks.valor(), copia: copia.valor(), catalogo: catalogo.valor() }
+    if (!x.databricks && !x.copia && !x.catalogo) throw new Error('Marque pelo menos uma opção.')
     await api('fazer', x)
     return x
   } }])
@@ -625,7 +628,7 @@ async function preparar(pedido: Relatorio, enderecos: Record<string, string>, fa
   let entrada = await lerEntrada(pedido)
   let achado = await localizar(pedido, entrada, enderecos[pedido.id] ?? '')
   if (achado.relatorio.semEndereco) {
-    const segue = fazer.copia || Object.keys(entrada.modelo).length > 0
+    const segue = fazer.copia || fazer.catalogo || Object.keys(entrada.modelo).length > 0
     const campo = texto('Endereço do relatório no Power BI', enderecos[pedido.id], 'Abra o relatório no Power BI, no navegador, dentro da área de trabalho, e copie o endereço inteiro.')
     achado = await tela(`Onde está publicado ${pedido.nome}?`, [el('p', {}, achado.relatorio.semEndereco), campo.no], [
       { nome: 'Continuar', enquanto: 'Procurando no Power BI…', fazer: async () => {
@@ -644,7 +647,7 @@ async function preparar(pedido: Relatorio, enderecos: Record<string, string>, fa
   if (!fazer.databricks) return { r, entrada, avisos: achado.avisos, papeis: [] }
   // Sem o modelo não há conversão, mas o relatório ainda pode ser recriado.
   const semModelo = (e: unknown): Preparado => {
-    if (!fazer.copia || !(e instanceof Parada)) throw e
+    if (!(fazer.copia || fazer.catalogo) || !(e instanceof Parada)) throw e
     registrar(`${r.nome}: ${mensagem(e)}`)
     return { r, entrada, semModelo: mensagem(e), avisos: achado.avisos, papeis: [] }
   }
@@ -663,7 +666,7 @@ async function preparar(pedido: Relatorio, enderecos: Record<string, string>, fa
           if (!Object.keys(entrada.modelo).length) throw new Error(`${f.name} não traz o modelo. Peça a definição em .bim, .pbit ou .zip.`)
           ok(true)
         }),
-      ], [{ nome: fazer.copia ? 'Seguir sem converter para o Databricks' : 'Pular este relatório', fazer: () => {} }]).then(() => ok(false))
+      ], [{ nome: fazer.copia || fazer.catalogo ? 'Seguir sem converter para o Databricks' : 'Pular este relatório', fazer: () => {} }]).then(() => ok(false))
     })
     if (!chegou) return semModelo(e)
     modelo = await obterModelo(r, entrada)
@@ -793,6 +796,17 @@ async function telaComparar({ r }: Preparado): Promise<Comparacao> {
   ])
 }
 
+/** Lê os números do catálogo com a tela aberta. `undefined`: a pessoa preferiu seguir sem ele. */
+async function prepararCatalogo({ r, entrada, modelo }: Preparado, antes: Mapa): Promise<DadosDoCatalogo | undefined> {
+  if (r.semEndereco) throw new Parada(`O catálogo não foi criado, porque depende dos números do modelo publicado. ${r.semEndereco}`)
+  const partes = partesDoRelatorio(entrada.original)
+  // No formato antigo não há páginas para ler: os campos vêm do modelo ou são digitados.
+  const relatorio = 'Report/definition/report.json' in partes ? (converterRelatorio(partes, r.id, r.nome) as { relatorio: Json }).relatorio : undefined
+  const campos = camposDisponiveis(relatorio, modelo ? abrirModelo(r, entrada, modelo.principal).spec.model.tables : [])
+  passo('Responda à tela abaixo')
+  return telaCatalogo(r.nome, campos, antes, (mapa) => api('catalogo/lembrar', { id: r.id, mapa }), (mapa) => lerDados(r.nome, mapa, async (dax) => (await api('consulta', { area: r.area, modelo: r.modelo, dax })).json, passo))
+}
+
 /** Abre a segunda janela e espera o resultado. */
 async function compararTelas(trabalhos: Json[]): Promise<Json[]> {
   passo('Comparando a tela dos relatórios na outra janela. Deixe as duas abertas.')
@@ -817,7 +831,7 @@ function resumirCopia(r: Relatorio, c: Copia, tela?: Json): Resumo {
 
 async function principal() {
   const { json } = await api('config')
-  const { relatorios: enderecos = {}, databricks = {}, fazer: antes } = json.escolhas as Json
+  const { relatorios: enderecos = {}, databricks = {}, catalogos: mapas = {}, fazer: antes } = json.escolhas as Json
   const padrao: Config = { endereco: '', warehouse: '', catalogo: '', esquema: '', gruposPorPapel: {}, grupoAcessoTotal: '', genies: {}, criarVisoes: false, continuar: false, maximoDeConsultas: 400, maximoDePerguntas: 20 }
   const c: Config = { ...padrao, ...databricks, criarVisoes: false, continuar: false }
   passo('Responda às telas abaixo. As escolhas ficam guardadas para a próxima vez, só neste computador.')
@@ -842,6 +856,8 @@ async function principal() {
   }
   const comparacoes = new Map<Preparado, Comparacao>()
   if (fazer.copia) for (const p of prontos) await tentar(p.r, async () => { comparacoes.set(p, await telaComparar(p)) })
+  const catalogos: [Preparado, DadosDoCatalogo][] = []
+  if (fazer.catalogo) for (const p of prontos) await tentar(p.r, async () => { const d = await prepararCatalogo(p, mapas[p.r.id] ?? {}); if (d) catalogos.push([p, d]) })
   const copias: [Preparado, Copia][] = []
   for (const [i, p] of prontos.entries()) {
     passo('Começando…', i / prontos.length)
@@ -853,6 +869,13 @@ async function principal() {
       copias.push([p, await copiar({ id: r.id, nome: r.nome, area: r.area, modelo: r.modelo, semNumeros: Boolean(r.semEndereco), arquivo: { ...original, semDados: entrada.semDados, partes: partesDoRelatorio(original) }, comparacao, definicao: () => tabelasDoModelo(p) }, { api, salvar, gravar, passo })])
     })
   }
+  for (const [{ r }, dados] of catalogos) await tentar(r, async () => {
+    passo(`${r.nome}: criando o catálogo`)
+    const { html: pagina, projeto } = await montarCatalogo(dados)
+    await salvar(`${r.id}/catalogo-de-relatorios.html`, pagina)
+    await gravar(`${r.id}/catalogo-react.zip`, projeto)
+    resumos.push({ id: r.id, nome: r.nome, estado: 'Catálogo criado', detalhe: `Os totais de cada mês e do período são iguais aos do Power BI. ${dados.avisos.join(' ')}`, paginas: [['catalogo-de-relatorios.html', 'Abrir o catálogo de relatórios'], ['catalogo-react.zip', 'Projeto React do catálogo']] })
+  })
   const trabalhos = copias.flatMap(([, x]) => x.trabalho ?? [])
   const telas = trabalhos.length ? await compararTelas(trabalhos).catch((e) => trabalhos.map((t) => ({ id: t.id, erro: mensagem(e) }))) : []
   for (const [p, x] of copias) {
