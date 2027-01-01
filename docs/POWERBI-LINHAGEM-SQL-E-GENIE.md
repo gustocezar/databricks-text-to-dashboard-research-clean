@@ -59,15 +59,14 @@ Cada visual vira uma consulta. O Total de uma tabela e os totais, subtotais e n�
 
 ### O que foi comparado com o Power BI
 
-Em 31/12/2026, 3.073 consultas foram feitas no Power BI Desktop, com a Loja Fictícia, e repetidas em Spark local com o SQL convertido: **3.069 deram os mesmos valores, nenhuma deu diferente e 4 foram recusadas**, com o motivo. Elas cobrem as medidas desta página, os filtros da tela, os subtotais e as datas de fim de mês. Os dados são fictícios: no relatório de verdade, vale a comparação feita pelo kit.
+Em 31/12/2026, 4.057 consultas foram feitas no Power BI Desktop, com a Loja Fictícia, e repetidas em Spark local com o SQL convertido: **4.053 deram os mesmos valores, nenhuma deu diferente e 4 foram recusadas**, com o motivo. Elas cobrem as medidas desta página, os filtros da tela, os subtotais e as datas de fim de mês. Os dados são fictícios: no relatório de verdade, vale a comparação feita pelo kit.
 
 ### Traduções ainda sem prova
 
 O relatório marca a medida que passa por uma destas formas. Aceite só onde a comparação der igual:
 
 - relacionamento muitos-para-muitos ou nos dois sentidos perto da medida;
-- `FILTER` sobre a tabela inteira;
-- `DATEADD` em meses, quando o recorte passa por 29 de fevereiro.
+- `FILTER` sobre a tabela inteira.
 
 ### Como cada forma é resolvida
 
@@ -87,15 +86,15 @@ O filtro **N maiores** e o filtro **pelo valor de uma medida**, quando ficam no 
 
 - Os N maiores respeitam os filtros do relatório, da página e das segmentações. Empate na última posição traz todos os empatados.
 - Com número aproximado, a consulta para com erro se houver empate na última posição ou valor em cima do limite, porque o Power BI poderia escolher outros itens.
-- Em cartão, e em tabela que só mostra medidas, o Power BI ignora o filtro de medida. A comparação faz o mesmo.
-- Em matriz com uma coluna, o filtro de medida vale no total de cada linha.
-- Ficam pendentes, com o motivo: dois filtros do mesmo tipo no visual, filtro de medida em matriz com mais de um nível de coluna aberto e esses filtros fora do visual.
+- Em cartão, e em qualquer visual que só mostra medidas, o Power BI ignora o filtro de medida. A comparação faz o mesmo.
+- Em matriz, com uma ou mais colunas abertas, o filtro de medida vale no total de cada linha.
+- Ficam pendentes, com o motivo: dois filtros do mesmo tipo no visual e esses filtros fora do visual.
 
 ### Medidas que mudam os filtros da tela
 
-- **Acumulado, ano anterior e outros períodos** exigem que a coluna de data seja a do relacionamento com o calendário. `SAMEPERIODLASTYEAR` para com erro, em vez de devolver um número, se houver 29 de fevereiro no recorte.
-- **`DATEADD` em meses** leva cada dia ao mesmo dia do outro mês. O Power BI só vai até o fim do mês quando os dois últimos dias do mês estão no recorte, e o SQL repete essa regra.
-- **% do total e `ALLEXCEPT`:** filtros da tela sobre colunas da mesma tabela agem juntos. Quando a medida ignora só uma delas, a outra continua restrita às combinações que a tela deixou, como no Power BI. É recusado quando isso se junta a uma lista calculada (N maiores ou filtro de medida).
+- **Acumulado, ano anterior e outros períodos** exigem que a coluna de data seja a do relacionamento com o calendário.
+- **`DATEADD` e `SAMEPERIODLASTYEAR`** levam cada dia ao mesmo dia do outro mês ou ano, inclusive com 29 de fevereiro. O Power BI só vai até o fim do mês quando os dois últimos dias do mês estão no recorte, e o SQL repete essa regra.
+- **% do total e `ALLEXCEPT`:** filtros da tela sobre colunas da mesma tabela agem juntos. Quando a medida ignora só uma delas, a outra continua restrita às combinações que a tela deixou, como no Power BI. O mesmo vale para a lista calculada (N maiores ou filtro de medida); só é recusada a lista que junta outras tabelas.
 - **Posição** compara cada item com os outros da mesma linha do visual, e só para medida exata: com número aproximado, empates poderiam mudar.
 
 ### Arredondamento

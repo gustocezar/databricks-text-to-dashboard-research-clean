@@ -50,6 +50,10 @@ const situacoes = {
   retomar: { rotas: PARTE, contem: ['loja/evidencia.json', 'Parte dos resultados veio da execução anterior'], vezes: [['/executeQueries', 94]] },
   // Uma consulta recusada sozinha fica sem conferir, e as outras seguem.
   'uma-recusa': { rotas: [[93, 0, 1], [22, 0, 0], [4, 0, 18]] },
+  // Uma consulta nunca termina: depois de 10 minutos o kit pede o cancelamento e segue com as outras.
+  'consulta-longa': { rotas: [[93, 0, 1], [22, 0, 0], [4, 0, 18]], contem: ['loja/evidencia.json', 'a consulta passou de 10 minutos e foi cancelada'], vezes: [['/cancel', 1]] },
+  // O PBIX passa do limite e traz um modelo dentro: o kit lê as páginas e pede o modelo ao serviço.
+  'pbix-grande': { rotas: PARTE, contem: ['loja/evidencia.json', 'o kit leu só as páginas dele'], arquivo: 'loja/relatorio-em-html.html', texto: 'A réplica do Power BI não foi criada, porque o PBIX é grande' },
   // O login recusado aparece na tela, e dá para seguir sem o Databricks.
   login: { rotas: [[0, 0, 94], [0, 0, 22], [0, 0, 22]], texto: 'O Databricks recusou o login', sem: 'sql/statements' },
   'sem-permissao': { texto: 'não tem permissão de leitura e gravação no modelo', arquivo: 'loja/pedido-ao-administrador.md', sem: 'oidc' },
@@ -105,7 +109,7 @@ let segunda = false
 function respostas(situacao, porta, pasta) {
   const conferir = (certo, texto) => { if (!certo) throw new Error(texto) }
   const pular = { 'sem-endereco': 'Seguir sem comparar os números', 'origem-fora-do-databricks': 'Seguir sem comparar os números', 'sem-area': 'Pular este relatório' }[situacao]
-  const tela = situacao.startsWith('tela'), converte = !tela || situacao.startsWith('tela-prova'), copia = tela || ['tudo', 'copia-sem-modelo'].includes(situacao)
+  const tela = situacao.startsWith('tela'), converte = !tela || situacao.startsWith('tela-prova'), copia = tela || ['tudo', 'copia-sem-modelo', 'pbix-grande'].includes(situacao)
   return {
     'O que você quer fazer?': async (r) => {
       if (!segunda) conferir(await r.valor('Converter para o Databricks') && await r.valor('Recriar o relatório'), 'as duas opções deviam vir marcadas')
@@ -181,7 +185,7 @@ function preparar(kit, situacao, porta) {
   for (const p of [...readdirSync(join(fonte, 'painel')).map((n) => `painel/${n}`), 'homologar.ps1', 'INTEGRIDADE.json']) copyFileSync(join(fonte, p), join(kit, p))
   const pasta = join(kit, 'entrada/loja')
   mkdirSync(pasta, { recursive: true })
-  writeFileSync(join(situacao === 'pasta-vazia' ? kit : pasta, 'loja.pbix'), ['sem-endereco', 'origem-fora-do-databricks'].includes(situacao) ? inteiro : ligado(situacao.startsWith('tela') ? comBotao : undefined))
+  writeFileSync(join(situacao === 'pasta-vazia' ? kit : pasta, 'loja.pbix'), ['sem-endereco', 'origem-fora-do-databricks'].includes(situacao) ? inteiro : ligado(situacao.startsWith('tela') ? comBotao : situacao === 'pbix-grande' ? (partes) => { partes.DataModel = strToU8('modelo grande demais') } : undefined))
   if (situacao.startsWith('tela')) { writeFileSync(join(kit, 'painel/powerbi.min.js'), readFileSync(join(aqui, 'powerbi-cliente.js'), 'utf8').replace('__ERRO__', situacao.replace(/^tela-(?:prova-?)?/, ''))); selar(kit) }
   if (['modelo-em-arquivo', 'sem-endereco'].includes(situacao)) copyFileSync(join(aqui, 'dados/model.bim'), join(pasta, 'model.bim'))
   if (situacao === 'modelo-pela-tela') copyFileSync(join(aqui, 'dados/model.bim'), join(kit, 'modelo da região.bim'))
@@ -196,7 +200,7 @@ async function rodar(kit, porta, situacao, falhas) {
   const portaNavegador = await portaLivre(), navegador = navegadorDeTeste(kit, process.env.NAVEGADOR || EDGE, portaNavegador)
   // O módulo de login de mentira vem antes dos módulos do Windows PowerShell; os do PowerShell 7 ficam de fora.
   const modulos = [join(aqui, 'modulos'), ...(windows ? [join(process.env.SystemRoot, 'System32/WindowsPowerShell/v1.0/Modules'), join(process.env.ProgramFiles, 'WindowsPowerShell/Modules')] : [])]
-  const argumentos = ['-NoProfile', '-File', join(kit, 'homologar.ps1'), '-Api', `http://127.0.0.1:${porta}`, '-ApiFabric', `http://127.0.0.1:${porta}`, '-IntervaloMs', '0', '-Navegador', navegador]
+  const argumentos = ['-NoProfile', '-File', join(kit, 'homologar.ps1'), '-Api', `http://127.0.0.1:${porta}`, '-ApiFabric', `http://127.0.0.1:${porta}`, '-IntervaloMs', '0', '-Navegador', navegador, ...(situacao === 'pbix-grande' ? ['-LimitePbix', '1000'] : [])]
   // OS vazio impede que o relatório pronto seja aberto na tela.
   const processo = spawn(process.env.POWERSHELL || (windows ? 'powershell.exe' : 'pwsh'), argumentos, { env: { ...(windows ? {} : { LC_ALL: 'C.UTF-8' }), ...process.env, PSModulePath: modulos.join(delimiter), OS: 'teste' }, stdio: ['ignore', 'pipe', 'pipe'] })
   let texto = ''
@@ -210,6 +214,8 @@ async function rodar(kit, porta, situacao, falhas) {
   const vistas = [], robo = await conectar(portaNavegador, () => vivo)
   if (robo) {
     processo.on('exit', () => { void robo.fechar() })
+    // Dez minutos passam em poucas esperas.
+    if (situacao === 'consulta-longa') await robo.acelerar(50)
     const telas = respostas(situacao, porta, kit)
     if (process.env.GUARDAR) for (const [nome, fazer] of Object.entries(telas)) telas[nome] = async (r, vez, e) => { await r.foto(join(kit, `tela-${vistas.length}.png`)); await fazer(r, vez, e) }
     await responder(robo, telas, () => vivo, vistas).catch(async (e) => { falhas.push(`${e.message}\n  tela: ${JSON.stringify(await robo.estado())}`); return robo.fechar().then(() => { processo.kill() }) })

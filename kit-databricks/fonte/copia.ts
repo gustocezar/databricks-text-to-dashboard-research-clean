@@ -15,7 +15,7 @@ export interface Copia { avisos: string[]; replica?: Replica; html: boolean; tra
 
 interface Pedido {
   id: string; nome: string; area: string; modelo: string; semNumeros: boolean
-  arquivo: { nome: string; dados: Uint8Array; partes: Record<string, Uint8Array> }
+  arquivo: { nome: string; dados: Uint8Array; /** Vieram só as páginas de um PBIX grande. */ semDados?: boolean; partes: Record<string, Uint8Array> }
   comparacao: Comparacao
   /** As tabelas do modelo, se a definição dele puder ser lida. */
   definicao: () => Promise<PowerBIReportSpec['model']['tables'] | undefined>
@@ -60,7 +60,8 @@ async function perguntar(p: Pedido, plano: Json, a: Ajuda, avisos: string[]): Pr
 export async function copiar(p: Pedido, a: Ajuda): Promise<Copia> {
   const saida: Copia = { avisos: [], html: false }
   a.passo(`${p.nome}: recriando o relatório`)
-  if (!/\.zip$/i.test(p.arquivo.nome)) {
+  if (p.arquivo.semDados) saida.avisos.push('A réplica do Power BI não foi criada, porque o PBIX é grande e o kit leu só as páginas dele. Ela sai no app, com o comando powerbi:extrair.')
+  else if (!/\.zip$/i.test(p.arquivo.nome)) {
     try {
       saida.replica = montarReplica(p.arquivo.dados, p.arquivo.nome)
       saida.avisos.push(...saida.replica.avisos)

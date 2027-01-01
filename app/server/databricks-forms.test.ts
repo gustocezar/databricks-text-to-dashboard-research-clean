@@ -268,7 +268,8 @@ test('ALLEXCEPT e ALL de uma coluna guardam os outros filtros já combinados', (
     assert.match(sql, /EXISTS \(SELECT 1 FROM \(SELECT `d_g` AS n1 FROM `c`\.`s`\.`base_d` WHERE .*'x'.*'a'.* UNION SELECT .*\) AS juntos WHERE juntos\.n1 <=> `d_g`\)/, expression)
   }
   const lista = `EVALUATE\nVAR __f1 = TOPN(2, SUMMARIZECOLUMNS('D'[r], "ordem", 'F'[S]), [ordem], DESC)\nRETURN\nSUMMARIZECOLUMNS(FILTER(KEEPFILTERS(VALUES('D'[g])), 'D'[g] = "x"), __f1, "v1", 'F'[M])`
-  assert.throws(() => converter('CALCULATE([S], ALL(D[r]))').query(lista), /lista calculada/)
+  // A lista calculada também age junto: sai a coluna ignorada, e a outra fica com as combinações que passaram nela.
+  assert.match(converter('CALCULATE([S], ALL(D[r]))').query(lista).sql, /EXISTS \(SELECT 1 FROM \(SELECT `d_g` AS n1 FROM [\s\S]*escolha[\s\S]*\) AS juntos WHERE juntos\.n1 <=> `d_g`\)/)
 })
 
 test('SUMX e AVERAGEX sobre uma lista calculam a medida para cada item antes de juntar', () => {

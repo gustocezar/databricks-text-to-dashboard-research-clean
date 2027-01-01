@@ -2526,5 +2526,119 @@
         "event": "Pendência dos relatos de uso, resolvida e comparada com o Power BI Desktop com dados fictícios."
       }
     ]
+  },
+  {
+    "id": "PBI-044",
+    "title": "29 de fevereiro e lista calculada paravam ou eram recusados",
+    "status": "validated-local",
+    "areas": [
+      "power-bi",
+      "databricks",
+      "dax"
+    ],
+    "symptoms": [
+      "Ano anterior parava com 29 de fevereiro no recorte",
+      "Medida que ignora filtro era recusada junto com N maiores ou filtro de medida"
+    ],
+    "root_cause": "Faltava comparar essas formas com o Power BI Desktop.",
+    "double_diamond": {
+      "discover": "As duas formas ficaram fora do envio anterior.",
+      "define": "Faltava uma referência com fim de fevereiro e listas calculadas.",
+      "develop": "Mais 984 consultas foram feitas no Desktop, com dados fictícios.",
+      "deliver": "Todas deram igual, e as travas saíram."
+    },
+    "solution": "Usar em SAMEPERIODLASTYEAR a mesma regra de DATEADD e juntar a lista calculada aos filtros da tela.",
+    "prevention": [
+      "Manter a trava até existir comparação"
+    ],
+    "evidence": [
+      "app/server/databricks-sql.ts",
+      "app/server/powerbi-homologation.ts"
+    ],
+    "regression": [
+      "app/server/databricks.test.ts: acumulado, ano anterior",
+      "app/server/databricks-forms.test.ts: ALLEXCEPT"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2026-12-31",
+        "event": "Pendência dos relatos de uso, resolvida e testada com dados fictícios."
+      }
+    ]
+  },
+  {
+    "id": "KIT-011",
+    "title": "Cancelamento de consulta longa não era testado",
+    "status": "validated-local",
+    "areas": [
+      "kit",
+      "databricks"
+    ],
+    "symptoms": [
+      "Consulta parada poderia seguir gastando o warehouse"
+    ],
+    "root_cause": "O limite contava tentativas, e não minutos, e a recusa do cancelamento passava em silêncio.",
+    "double_diamond": {
+      "discover": "O cancelamento estava escrito, mas sem prova.",
+      "define": "Faltava contar o tempo e avisar a recusa.",
+      "develop": "O limite passou a usar o relógio, e o teste simula uma consulta sem fim.",
+      "deliver": "A consulta é cancelada uma vez, e as outras seguem."
+    },
+    "solution": "Cancelar pelo relógio e avisar quando o Databricks não aceitar.",
+    "prevention": [
+      "Testar o caminho de parada, e não só o de sucesso"
+    ],
+    "evidence": [
+      "kit-databricks/fonte/pagina.ts"
+    ],
+    "regression": [
+      "kit-databricks/fonte/teste/testar.mjs: consulta-longa"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2026-12-31",
+        "event": "Pendência dos relatos de uso, resolvida e testada com dados fictícios."
+      }
+    ]
+  },
+  {
+    "id": "KIT-012",
+    "title": "Kit recusava PBIX acima de 300 MB",
+    "status": "validated-local",
+    "areas": [
+      "kit",
+      "pbix",
+      "windows"
+    ],
+    "symptoms": [
+      "Relatório com muitos dados não entrava no kit"
+    ],
+    "root_cause": "O kit carregava o arquivo inteiro para enviar à página.",
+    "double_diamond": {
+      "discover": "Um relato citava um PBIX grande.",
+      "define": "As páginas ocupam pouco; quase tudo são dados.",
+      "develop": "O kit separa as páginas e pede o modelo ao serviço.",
+      "deliver": "O relatório é conferido, com um aviso sobre a origem do modelo."
+    },
+    "solution": "Ler só as páginas e buscar o modelo no serviço ou em um PBIT.",
+    "prevention": [
+      "Avisar de onde veio o modelo"
+    ],
+    "evidence": [
+      "kit-databricks/homologar.ps1",
+      "kit-databricks/fonte/pagina.ts"
+    ],
+    "regression": [
+      "kit-databricks/fonte/teste/testar.mjs: pbix-grande"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2026-12-31",
+        "event": "Pendência dos relatos de uso, resolvida e testada com dados fictícios."
+      }
+    ]
   }
 ]

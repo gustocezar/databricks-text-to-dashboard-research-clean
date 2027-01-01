@@ -12,7 +12,8 @@ param(
   [string]$Navegador = '',
   [string]$Api = 'https://api.powerbi.com',
   [string]$ApiFabric = 'https://api.fabric.microsoft.com',
-  [int]$IntervaloMs = 520
+  [int]$IntervaloMs = 520,
+  [int]$LimitePbix = 300MB
 )
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -26,7 +27,7 @@ $raiz = $PSScriptRoot
 
 # Resumo (SHA-256) de INTEGRIDADE.json, que lista o resumo de cada arquivo do kit. Como fica dentro deste script,
 # a assinatura do script protege o kit inteiro. Preenchido por fonte/selar.mjs.
-$selo = '9f4c523c20b32fa472d66b0ff4b89543bb50bd7ef6a8c537610b85de0bf7b5b4'
+$selo = 'ade434044685360adbdbd796d1c91f3be036f685676402ffea9e04f78310c4dc'
 
 function Parar($texto) { Write-Host ''; Write-Host $texto -ForegroundColor Yellow; exit 1 }
 
@@ -137,7 +138,7 @@ function Get-ListaRelatorios { return '[' + (@($entradas.Values | ForEach-Object
 # Copia para a pasta entrada o arquivo escolhido na tela. Com $relatorio, junta o arquivo do modelo a um relatório que já está lá.
 function Add-Arquivo($pedido, [string]$nome, [string]$relatorio) {
   if ($nome -match '[\\/:*?"<>|\x00-\x1f]' -or [IO.Path]::GetExtension($nome) -notin $extensoes -or -not (Get-Id ([IO.Path]::GetFileNameWithoutExtension($nome)))) { throw "Este arquivo não serve: $nome. Escolha um PBIX, um PBIT, um BIM ou o projeto em .zip." }
-  if ($pedido.ContentLength64 -gt 300MB) { throw 'O arquivo passa de 300 MB. Use o PBIX sem os dados, um PBIT ou o projeto PBIP em .zip.' }
+  if ($pedido.ContentLength64 -gt 300MB -and [IO.Path]::GetExtension($nome) -ne '.pbix') { throw 'O arquivo passa de 300 MB. Use um PBIX, um PBIT ou o projeto PBIP em .zip sem os dados.' }
   New-Item -ItemType Directory -Force $pastaEntrada | Out-Null
   $pasta = $pastaEntrada
   if ($relatorio) {
@@ -292,11 +293,35 @@ function Find-Modelo($id, [string]$modelo, [string]$nomeArea, [string]$endereco)
   return @{ area = [string]$areas[0].id; modelo = $modelo }
 }
 
+# Um PBIX grande quase só tem dados. Aqui vão as páginas e o resto, sem o modelo, que o kit pede ao serviço. O arquivo não é alterado.
+function Get-SemDados([string]$caminho) {
+  Add-Type -AssemblyName System.IO.Compression
+  $entrada = [IO.File]::Open($caminho, 'Open', 'Read', 'ReadWrite')
+  try {
+    try { $pacote = New-Object IO.Compression.ZipArchive $entrada, ([IO.Compression.ZipArchiveMode]::Read) }
+    catch { throw "Não consegui abrir $([IO.Path]::GetFileName($caminho)). Se ele tem rótulo de confidencialidade com criptografia, peça uma cópia que a sua conta possa abrir fora do Power BI." }
+    $itens = @($pacote.Entries | Where-Object { $_.FullName -ne 'DataModel' -and $_.Name })
+    if (($itens | Measure-Object Length -Sum).Sum -gt 300MB) { throw 'Mesmo sem os dados, o relatório passa de 300 MB.' }
+    $memoria = New-Object IO.MemoryStream
+    $novo = New-Object IO.Compression.ZipArchive $memoria, ([IO.Compression.ZipArchiveMode]::Create), $true
+    foreach ($item in $itens) {
+      $de = $item.Open(); $para = $novo.CreateEntry($item.FullName).Open()
+      try { $de.CopyTo($para) } finally { $para.Close(); $de.Close() }
+    }
+    $novo.Dispose()
+    return [Convert]::ToBase64String($memoria.ToArray())
+  } finally { $entrada.Close() }
+}
 function Get-Entrada($id) {
   if (-not $entradas.Contains("$id")) { return '{"erro":"Relatório inválido."}' }
   $itens = $entradas["$id"].Arquivos
-  if (($itens | Measure-Object Length -Sum).Sum -gt 300MB) { return '{"erro":"Os arquivos deste relatório passam de 300 MB. Use o PBIX sem os dados, um PBIT ou o projeto PBIP em .zip."}' }
-  $partes = @($itens | ForEach-Object { '{"nome":' + (ConvertTo-Json $_.Name -Compress) + ',"conteudo":"' + [Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName)) + '"}' })
+  $grande = { param($item) $item.Extension -eq '.pbix' -and $item.Length -gt $LimitePbix }
+  if (($itens | Where-Object { -not (& $grande $_) } | Measure-Object Length -Sum).Sum -gt 300MB) { return '{"erro":"Os arquivos deste relatório passam de 300 MB. Use o PBIX sem os dados, um PBIT ou o projeto PBIP em .zip."}' }
+  $partes = @($itens | ForEach-Object {
+      $semDados = & $grande $_
+      $conteudo = if ($semDados) { Get-SemDados $_.FullName } else { [Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName)) }
+      '{"nome":' + (ConvertTo-Json $_.Name -Compress) + ',"semDados":' + "$semDados".ToLower() + ',"conteudo":"' + $conteudo + '"}'
+    })
   return '{"arquivos":[' + ($partes -join ',') + ']}'
 }
 
