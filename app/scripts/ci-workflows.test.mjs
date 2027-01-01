@@ -38,3 +38,12 @@ test('ENV-01 exige runner Windows real e preserva evidência da fixture sintéti
   assert.match(source, /path: artifacts\/powerbi-as-code\//)
   assert.doesNotMatch(source, /PowerBI_Desktop|powerbi-modeling-mcp|pbix-mcp/i)
 })
+
+test('os testes do Windows e do kit também rodam quando algo chega à main, com os mesmos caminhos do PR', () => {
+  for (const name of ['powerbi-windows.yml', 'kit-databricks.yml']) {
+    const source = workflow(name), paths = (event) => new RegExp(`\\n  ${event}:\\n(?:    branches: \\[main\\]\\n)?    paths:\\n((?:      - .+\\n)+)`).exec(source)?.[1]
+    assert.match(source, /\n  push:\n    branches: \[main\]\n/, name)
+    assert.ok(paths('push'), name)
+    assert.equal(paths('push'), paths('pull_request'), name)
+  }
+})

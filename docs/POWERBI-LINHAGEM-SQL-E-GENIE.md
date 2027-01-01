@@ -76,7 +76,7 @@ O relatório marca a medida que passa por uma destas formas. Aceite só onde a c
 - **Relacionamento muitos-para-muitos ou nos dois sentidos** só bloqueia a consulta que passa por ele, ou o modelo em que ele cria um segundo caminho até a tabela de fatos.
 
 - **`ALLSELECTED`** deixa de separar pela coluna que o visual mostra e mantém os filtros da tela. Vale em `CALCULATE` e em `RANKX(ALLSELECTED(coluna), …)`. É recusado depois de outra troca de filtros; com outra coluna da mesma tabela no visual, os filtros dela continuam valendo.
-- **`SELECTEDVALUE` e `HASONEVALUE`** usam o valor da própria linha, quando o visual mostra a coluna, ou contam os valores que os filtros da tela deixaram. A tabela pode ser solta, como as de parâmetro. A consulta para com erro quando sobra um valor só e um código sem par na tabela de fatos poderia mudar a resposta. O valor escolhido também pode servir de filtro em um `CALCULATE`. É recusado quando o visual separa por outra coluna ligada à coluna lida.
+- **`SELECTEDVALUE` e `HASONEVALUE`** usam o valor da própria linha, quando o visual mostra a coluna (e aí o visual lista todos os itens, mesmo sem registros), ou contam os valores que os filtros da tela deixaram. A tabela pode ser solta, como as de parâmetro. A consulta para com erro quando sobra um valor só e um código sem par na tabela de fatos poderia mudar a resposta. O valor escolhido também pode servir de filtro em um `CALCULATE`. É recusado quando o visual separa por outra coluna ligada à coluna lida.
 - **`SUMX` e `AVERAGEX` sobre uma lista** calculam a medida para cada item antes de juntar.
 - **`FORMAT`** aceita números, em modelos em português ou inglês, nos formatos com milhar, casas decimais e percentual. Junção de textos com `&` também é aceita.
 
@@ -107,7 +107,7 @@ No Power BI, decimal fixo (moeda) dividido por inteiro ou por número aproximado
 
 ### Data relativa
 
-Filtro como "últimos 30 dias" ou "este mês" é fixado no dia da leitura, com as mesmas datas dos dois lados. O relatório mostra o período usado. Semana do calendário é recusada, porque depende do dia em que a semana começa.
+Filtro como "últimos 30 dias" ou "este mês" é fixado no dia da leitura, com as mesmas datas dos dois lados. O relatório mostra o período usado. No kit, que compara com o relatório publicado, o dia é o de UTC, porque [o serviço do Power BI usa UTC](https://learn.microsoft.com/en-us/power-bi/visuals/desktop-slicer-filter-date-range). Nos comandos, que usam o Power BI Desktop, é o do computador. Semana do calendário é recusada, porque depende do dia em que a semana começa.
 
 ## Qual arquivo foi lido
 

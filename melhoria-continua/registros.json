@@ -2640,5 +2640,229 @@
         "event": "Pendência dos relatos de uso, resolvida e testada com dados fictícios."
       }
     ]
+  },
+  {
+    "id": "PBI-045",
+    "title": "Medida que repete a linha do visual derrubava o visual inteiro",
+    "status": "validated-local",
+    "areas": [
+      "powerbi",
+      "databricks",
+      "dax"
+    ],
+    "symptoms": [
+      "\"o visual tem um valor fixo\" em visual separado pela coluna de SELECTEDVALUE ou HASONEVALUE"
+    ],
+    "root_cause": "Sem agregação na medida, a conversão recusava a consulta toda, mesmo com outras medidas no visual.",
+    "double_diamond": {
+      "discover": "A revisão mostrou um visual com SELECTEDVALUE e SUM sem conversão.",
+      "define": "A medida tem valor em todos os itens, e o Power BI lista todos.",
+      "develop": "A lista de itens já usada para medidas com valor sem registros passa a servir aqui.",
+      "deliver": "Conferido em Spark local com itens sem venda e código sem par."
+    },
+    "solution": "Listar os itens das colunas do visual e juntar as outras medidas a eles.",
+    "prevention": [
+      "Testar SELECTEDVALUE sozinho e junto de outra medida"
+    ],
+    "evidence": [
+      "app/server/databricks-sql.ts"
+    ],
+    "regression": [
+      "app/server/databricks-forms.test.ts: medida que só repete a linha do visual"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2027-01-01",
+        "event": "Apontado na oitava revisão externa, reproduzido e corrigido com dados fictícios."
+      }
+    ]
+  },
+  {
+    "id": "PBI-046",
+    "title": "Data relativa usava o fuso do computador contra relatório publicado",
+    "status": "validated-local",
+    "areas": [
+      "powerbi",
+      "kit",
+      "filtros"
+    ],
+    "symptoms": [
+      "Entre 21h e meia-noite em Brasília, a réplica em HTML podia ficar um dia atrás do relatório publicado"
+    ],
+    "root_cause": "O dia da leitura vinha sempre do relógio local, e o serviço do Power BI usa UTC.",
+    "double_diamond": {
+      "discover": "A documentação da Microsoft diz que, publicado, o filtro relativo segue UTC.",
+      "define": "O kit fala com o serviço; os comandos falam com o Desktop.",
+      "develop": "O kit fixa o dia em UTC uma vez, no começo.",
+      "deliver": "O período no relatório diz que o dia está em UTC."
+    },
+    "solution": "Fixar o dia em UTC no kit e manter o relógio local nos comandos do Desktop.",
+    "prevention": [
+      "Testar a virada do dia com horário de Brasília"
+    ],
+    "evidence": [
+      "app/server/powerbi-filters.ts",
+      "kit-databricks/fonte/pagina.ts"
+    ],
+    "regression": [
+      "app/server/databricks-forms.test.ts: data relativa"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2027-01-01",
+        "event": "Apontado na oitava revisão externa, reproduzido e corrigido com dados fictícios."
+      }
+    ]
+  },
+  {
+    "id": "PBI-047",
+    "title": "Motivo da falha ao ler o modelo de PBIX grande se perdia",
+    "status": "validated-local",
+    "areas": [
+      "powerbi",
+      "pbix"
+    ],
+    "symptoms": [
+      "Modelo criptografado ou cortado aparecia como compressão não reconhecida"
+    ],
+    "root_cause": "O motivo era gravado no lugar do modelo, e nenhum leitor o reconhecia.",
+    "double_diamond": {
+      "discover": "A revisão seguiu o texto gravado até a análise.",
+      "define": "Só a leitura por trechos grava o motivo.",
+      "develop": "O leitor do modelo reconhece a marca e repete o motivo.",
+      "deliver": "O aviso da análise mostra a causa."
+    },
+    "solution": "Uma só constante para quem grava e quem lê o motivo.",
+    "prevention": [
+      "Conferir o texto do aviso, e não só que as páginas abrem"
+    ],
+    "evidence": [
+      "app/server/powerbi-datamodel.ts",
+      "app/server/powerbi-package.ts"
+    ],
+    "regression": [
+      "app/server/powerbi-package.test.ts: modelo ilegível"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2027-01-01",
+        "event": "Apontado na oitava revisão externa, reproduzido e corrigido com dados fictícios."
+      }
+    ]
+  },
+  {
+    "id": "KIT-013",
+    "title": "Catálogo não destacava os filtros gravados no relatório",
+    "status": "validated-local",
+    "areas": [
+      "kit",
+      "catalogo",
+      "filtros"
+    ],
+    "symptoms": [
+      "Totais do catálogo diferentes dos vistos no relatório, com a explicação só em um texto recolhido"
+    ],
+    "root_cause": "O catálogo lê o modelo sem os filtros do relatório e não verificava se havia algum.",
+    "double_diamond": {
+      "discover": "A revisão apontou a frase \"iguais aos do Power BI\".",
+      "define": "Os totais são os do modelo, não os da tela filtrada.",
+      "develop": "Os filtros do relatório, das páginas e das segmentações vão para a tela de escolha, o resumo e o topo do catálogo.",
+      "deliver": "A Loja Fictícia mostra os seus filtros no aviso."
+    },
+    "solution": "Listar os filtros que não valem no catálogo, em lugar visível.",
+    "prevention": [
+      "Conferir o aviso na situação catalogo"
+    ],
+    "evidence": [
+      "kit-databricks/fonte/catalogo.ts",
+      "kit-databricks/fonte/visual/catalogo/App.jsx"
+    ],
+    "regression": [
+      "kit-databricks/fonte/teste/testar.mjs: catalogo"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2027-01-01",
+        "event": "Apontado na oitava revisão externa, reproduzido e corrigido com dados fictícios."
+      }
+    ]
+  },
+  {
+    "id": "CI-003",
+    "title": "Testes do Windows e do kit não rodavam na main",
+    "status": "validated-local",
+    "areas": [
+      "ci",
+      "windows",
+      "kit"
+    ],
+    "symptoms": [
+      "Dois PRs aprovados separados podiam não funcionar juntos sem aviso"
+    ],
+    "root_cause": "Os dois workflows só tinham o evento de pull request.",
+    "double_diamond": {
+      "discover": "A revisão leu os eventos dos workflows.",
+      "define": "O PR testa a mudança; ninguém testava a junção de várias.",
+      "develop": "O evento push na main usa os mesmos caminhos.",
+      "deliver": "Um teste compara as duas listas."
+    },
+    "solution": "Rodar também em push na main.",
+    "prevention": [
+      "Manter as listas de caminhos iguais"
+    ],
+    "evidence": [
+      ".github/workflows/kit-databricks.yml",
+      ".github/workflows/powerbi-windows.yml"
+    ],
+    "regression": [
+      "app/scripts/ci-workflows.test.mjs: também rodam quando algo chega à main"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2027-01-01",
+        "event": "Apontado na oitava revisão externa, reproduzido e corrigido com dados fictícios."
+      }
+    ]
+  },
+  {
+    "id": "AGT-001",
+    "title": "Proteção dos agentes deixava passar duas formas de comando",
+    "status": "validated-local",
+    "areas": [
+      "agentes",
+      "seguranca"
+    ],
+    "symptoms": [
+      "Caminho relativo sem a pasta no evento e \"agentes:protecao -- sem 2>&1\" seguiam sem pergunta"
+    ],
+    "root_cause": "As expressões exigiam uma barra antes da pasta e o fim da linha depois da opção.",
+    "double_diamond": {
+      "discover": "A revisão chamou a função com os dois casos.",
+      "define": "O rastro também perdia npm --prefix.",
+      "develop": "As expressões aceitam as formas citadas.",
+      "deliver": "Os casos entraram no teste."
+    },
+    "solution": "Aceitar caminho sem barra inicial, texto depois da opção e npm --prefix.",
+    "prevention": [
+      "Testar cada regra com redirecionamento e sem a pasta no evento"
+    ],
+    "evidence": [
+      ".claude/hooks/guarda.cjs"
+    ],
+    "regression": [
+      "app/scripts/agentes-hooks.test.mjs"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2027-01-01",
+        "event": "Apontado na oitava revisão externa, reproduzido e corrigido com dados fictícios."
+      }
+    ]
   }
 ]

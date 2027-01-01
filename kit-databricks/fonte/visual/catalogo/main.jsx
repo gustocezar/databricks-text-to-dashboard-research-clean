@@ -6,4 +6,4 @@ import './estilo.css'
 
 // Os números vêm dentro da própria página, gravados pelo kit.
 const dados = JSON.parse(document.getElementById('catalogo').textContent)
-createRoot(document.getElementById('raiz')).render(<App base={montarBase(dados)} avisos={dados.avisos} lidoEm={dados.lidoEm} />)
+createRoot(document.getElementById('raiz')).render(<App base={montarBase(dados)} avisos={dados.avisos} filtros={dados.filtros} lidoEm={dados.lidoEm} />)

@@ -57,4 +57,8 @@ test('PBIX grande cortado ou estragado é recusado, e um modelo ilegível não e
   const small = await compact(zipSync({ ...files, DataModel: files.DataModel!.subarray(0, 20_000) }, { level: 0 }))
   assert.equal(loadPowerBISource(small, 'Loja.pbix').spec.report.pages.length, loadPowerBISource(original, 'Loja.pbix').spec.report.pages.length)
   assert.throws(() => buildPowerBIProject(small, 'Loja.pbix'), /PBIT|PBIP/)
+  // O motivo verdadeiro chega à análise, e não um erro genérico sobre a compressão.
+  const warnings = loadPowerBISource(small, 'Loja.pbix').spec.warnings.join(' ')
+  assert.match(warnings, /terminou antes do esperado|blocos inválidos/)
+  assert.doesNotMatch(warnings, /não é reconhecida|modelo não lido/)
 })

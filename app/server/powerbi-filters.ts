@@ -42,8 +42,11 @@ export function querySources(from: unknown): Map<string, string> {
   }))
 }
 
-/** Dia em que a leitura é feita, no relógio deste computador, como no Power BI Desktop. */
-const TODAY = () => { const now = new Date(); return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) }
+let serviceDay: string | undefined
+/** Relatório publicado: o serviço do Power BI calcula datas relativas em UTC, e não no fuso da pessoa. O dia fica fixo até o fim da execução. */
+export const useServiceDay = (now: Date | null = new Date()) => { serviceDay = now?.toISOString().slice(0, 10) }
+/** Dia da leitura: o do serviço, quando fixado, ou o do relógio deste computador, como no Power BI Desktop. */
+const TODAY = () => { if (serviceDay) return new Date(`${serviceDay}T00:00:00Z`); const now = new Date(); return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) }
 const UNITS = ['dia', 'semana', 'mês', 'ano']
 
 /** `hoje`, somado de dias, semanas, meses ou anos. No Power BI a conta de meses recua para o último dia quando o dia não existe. */
@@ -77,7 +80,7 @@ const showDate = (date: Date) => date.toISOString().slice(0, 10).split('-').reve
 /** Intervalo fixado no dia da leitura: os dois lados da comparação recebem as mesmas datas. */
 function relative(target: { dax: string; label: string }, from: Date, until: Date): { dax: string; label: string } {
   const last = new Date(until); last.setUTCDate(last.getUTCDate() - 1)
-  return { dax: `(${target.dax} >= ${daxDate(from)} && ${target.dax} < ${daxDate(until)})`, label: `${target.label} de ${showDate(from)} a ${showDate(last)} (período relativo, calculado em ${showDate(TODAY())})` }
+  return { dax: `(${target.dax} >= ${daxDate(from)} && ${target.dax} < ${daxDate(until)})`, label: `${target.label} de ${showDate(from)} a ${showDate(last)} (período relativo, calculado em ${showDate(TODAY())}${serviceDay ? ', dia em UTC, como no serviço do Power BI' : ''})` }
 }
 
 function literal(value: unknown): { dax: string; label: string } {

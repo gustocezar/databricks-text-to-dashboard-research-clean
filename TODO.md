@@ -125,7 +125,7 @@ Os itens marcados **depois da versão** não bloqueiam o encerramento.
 | PBI-005 real | `validated-local` apenas comparador | Adaptadores independentes autorizados |
 | Outros três relatórios — **depois da versão** | `not-run` | Somente cópias, depois do piloto em `approved-scope` |
 | Whyloom G04–C6 — **depois da versão** | `blocked`/`not-run` | Autorizações de smoke, cleanup e campanha |
-| Arquivos acima de 100 MB — **depois da versão**, salvo se o piloto exigir | `not-run` | Spike separado de arquitetura local/streaming |
+| PBIX acima de 100 MB | `validated-local` nos comandos e no kit | Ler PBIX grande já existe: por trechos nos comandos (PBI-043) e só com as páginas no kit (KIT-012), com dados fictícios. Falta relatório real; o envio pela tela do app continua em 100 MB |
 
 ## 6. Regras de parada e handoff
 

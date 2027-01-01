@@ -5,7 +5,7 @@ import { pipeline } from 'node:stream/promises'
 import { createInflateRaw, inflateRawSync } from 'node:zlib'
 import { strToU8, zipSync } from 'fflate'
 import { PowerBIImportError } from './powerbi'
-import { readMetadataDatabase, PowerBIDataModelError, type DataModelBytes } from './powerbi-datamodel'
+import { readMetadataDatabase, PowerBIDataModelError, UNREAD_MODEL, type DataModelBytes } from './powerbi-datamodel'
 
 const MAX_DIRECTORY_BYTES = 64 * 1024 * 1024
 const MAX_ENTRIES = 6000
@@ -31,12 +31,12 @@ export async function compactPackage(path: string): Promise<Uint8Array> {
       // O cabeçalho de cada parte repete o nome e pode ter campos de outro tamanho: o conteúdo começa depois dele.
       const header = read(entry.offset, 30)
       if (header.readUInt32LE(0) !== 0x04034b50 || header.readUInt16LE(6) & 1) throw invalid()
+      if (entry.method !== 0 && entry.method !== 8) throw invalid()
       const start = entry.offset + 30 + header.readUInt16LE(26) + header.readUInt16LE(28)
       if (/^DataModel$/i.test(entry.path)) { parts[entry.path] = entry.method === 8 ? await inflatedCatalog(path, entry, start) : catalog(entry.compressed, start, read); continue }
       sum += entry.size
       if (sum > MAX_PARTS_BYTES) throw new PowerBIImportError('Sem contar os dados, o relatório passa de 300 MB.', 413, 'POWERBI_DEFINITIONS_TOO_LARGE')
       const content = read(start, entry.compressed)
-      if (entry.method !== 0 && entry.method !== 8) throw invalid()
       try { parts[entry.path] = entry.method ? new Uint8Array(inflateRawSync(content, { maxOutputLength: Math.max(entry.size, 1) })) : new Uint8Array(content) } catch { throw invalid() }
     }
     return zipSync(parts, { level: 0 })
@@ -109,7 +109,7 @@ function catalog(size: number, start: number, read: Read): Uint8Array {
   const source: DataModelBytes = { byteLength: size, subarray: (from, to) => read(start + Math.min(from, size), Math.max(0, Math.min(to, size) - from)) }
   try { return new Uint8Array(readMetadataDatabase(source)) } catch (error) {
     // O motivo aparece na análise, e as páginas do relatório continuam podendo ser lidas.
-    if (error instanceof PowerBIDataModelError) return strToU8(`modelo não lido: ${error.message}`)
+    if (error instanceof PowerBIDataModelError) return strToU8(`${UNREAD_MODEL}${error.message}`)
     throw error
   }
 }

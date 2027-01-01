@@ -1,6 +1,6 @@
 # Decisões sobre as revisões externas
 
-Seis revisões externas do código foram conferidas entre 25 e 28/12/2026. Este arquivo guarda o que se repetiu nelas e já tem decisão. Antes de apontar um destes itens de novo, traga um caso que o reproduza ou uma fonte que contradiga o motivo.
+As revisões externas do código são conferidas aqui desde 25/12/2026. Este arquivo guarda o que se repetiu nelas e já tem decisão. Antes de apontar um destes itens de novo, traga um caso que o reproduza ou uma fonte que contradiga o motivo.
 
 ## Não é defeito
 
@@ -13,6 +13,9 @@ Seis revisões externas do código foram conferidas entre 25 e 28/12/2026. Este 
 | Login do Databricks abre fora do Edge | É o navegador padrão da pessoa, onde a conta de trabalho costuma estar aberta. A resposta volta para um endereço local. |
 | Permissão de gravar vale antes de "Tudo certo?" | Nada é gravado antes dessa tela. A criação só acontece quando a pessoa liga "Criar as visões" ou pede um espaço novo da Genie, e a escolha não fica guardada. |
 | `sql.js` ausente e 14 testes falhando | O pacote está em `app/package.json`. Rode `npm ci` em `app`: a instalação local está velha. |
+| Commits diretos na `main` depois do PR #42 | Não houve: `154eaec` a `45d6ae2` são os PRs #43 a #46. Os testes do Windows e do kit agora rodam também na `main`. |
+| Muitos registros em `validated-local` | É o estado certo: provado com dados fictícios. Só um relatório real muda isso. |
+| `gate` e `skill` vazios no rastro quando o agente só lê o `SKILL.md` | De propósito: ler o arquivo não prova que a etapa começou. Está em `docs/PROTECAO-DOS-AGENTES.md`. |
 | `.databricks/` fora do `.gitignore` | A pasta traz o próprio `.gitignore`, criado pela CLI. |
 
 ## Limite conhecido, para depois do piloto

@@ -72,6 +72,7 @@ Limites da versão em HTML:
 | Também perdas, comissões e despesas | Ponte do resultado, Caminho do dinheiro e E se… |
 
 - **Não substitui a versão fiel.** O catálogo não imita o relatório original e não entra na comparação da tela. Use `relatorio-em-html.html` para homologar.
+- **Os filtros do relatório não valem.** Os números são os do modelo. Se o relatório tem filtros gravados, o kit os lista antes de criar o catálogo e no topo dele.
 - **Os totais são conferidos.** Em cada mês e no período todo, a soma das partes precisa dar o total que o próprio Power BI calcula. Medida que não soma, como média, taxa ou contagem de itens distintos, é recusada na tela.
 - **Período:** até os últimos 24 meses com dados. Região e canal que não existirem ficam em "Não tem".
 - **Filtros gravados no relatório não valem aqui.** Os números vêm do modelo, com o seu acesso. Se o relatório filtra, por exemplo, um tipo de contrato, o total pode ser outro.

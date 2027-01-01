@@ -135,12 +135,17 @@ function xmlRange(xml: string, offsetTag: string, sizeTag: string, limit: number
 
 const xmlItems = (xml: string) => [...xml.matchAll(/<BackupFile>([\s\S]*?)<\/BackupFile>/g)].map((match) => match[1]!)
 
+/** Começo do que fica no lugar do modelo que não pôde ser lido em um PBIX grande; o motivo vem em seguida (ver powerbi-package.ts). */
+export const UNREAD_MODEL = 'modelo não lido: '
+
 const isCatalog = (start: Uint8Array) => new TextDecoder('latin1').decode(start) === 'SQLite format 3'
 
 /** Extrai o banco SQLite de metadados do backup, sem manter dados das tabelas em memória. */
 export function readMetadataDatabase(dataModel: DataModelBytes): Uint8Array {
   // De um PBIX muito grande chega só o catálogo, já separado dos dados (ver powerbi-package.ts).
   if (isCatalog(dataModel.subarray(0, Math.min(15, dataModel.byteLength)))) return dataModel.subarray(0, dataModel.byteLength)
+  const note = new TextDecoder().decode(dataModel.subarray(0, Math.min(1000, dataModel.byteLength)))
+  if (note.startsWith(UNREAD_MODEL)) throw new PowerBIDataModelError(note.slice(UNREAD_MODEL.length))
   const [page] = readRanges(dataModel, [{ offset: 0, size: HEADER_PAGE }])
   const start = page![0] === 0xff && page![1] === 0xfe ? 2 : 0
   if (!utf16(page!.subarray(start, 72)).startsWith(STREAM_STORAGE)) throw new PowerBIDataModelError('O modelo do PBIX não tem o cabeçalho esperado.')

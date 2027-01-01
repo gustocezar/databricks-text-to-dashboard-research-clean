@@ -1,6 +1,16 @@
 name: Validar kit do Power BI ao Databricks
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".gitattributes"
+      - ".github/workflows/kit-databricks.yml"
+      - "app/fixtures/powerbi-pbix/**"
+      - "app/package-lock.json"
+      - "app/server/**"
+      - "app/shared/**"
+      - "kit-databricks/**"
   pull_request:
     paths:
       - ".gitattributes"

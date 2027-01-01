@@ -51,6 +51,12 @@ Todas as mudanças relevantes deste projeto são registradas aqui. O versionamen
 
 ### Corrigido e limites
 
+- PBI-045: `SELECTEDVALUE` ou `HASONEVALUE` da coluna que separa o visual derrubava a conversão dele inteiro. Agora o visual lista todos os itens, como no Power BI. Conferido em Spark local; falta comparar com o Power BI Desktop.
+- PBI-046: no kit, data relativa segue o dia em UTC, como o relatório publicado, e fica fixa durante a execução. Os comandos que usam o Power BI Desktop continuam no relógio do computador.
+- PBI-047: o motivo de um modelo não lido em PBIX grande, como criptografia, aparece na análise.
+- KIT-013: o catálogo mostra, na tela de escolha, no resumo e no topo, os filtros gravados no relatório que não valem nele.
+- AGT-001: a proteção dos agentes reconhece caminho relativo sem a pasta e `agentes:protecao -- sem` seguido de redirecionamento; o rastro anota `npm --prefix`.
+- CI-003: os testes do Windows e do kit rodam também quando algo chega à `main`.
 - PBI-039: mais formas de DAX convertidas: `DATEADD` em dias, meses, trimestres e anos, `PARALLELPERIOD`, `PREVIOUSMONTH` e parecidas, `DATESINPERIOD`, `ALLEXCEPT`, `TREATAS` com valores de outra tabela, `SUMX` e `AVERAGEX` sobre uma lista, `FORMAT` de números e junção de textos. De 3.073 consultas feitas no Power BI Desktop com dados fictícios, 3.069 deram igual ao SQL convertido em Spark local, nenhuma deu diferente e 4 foram recusadas. As formas comprovadas perderam a marca de tradução sem prova.
 - PBI-040: medida que ignora uma coluna somava itens que outro filtro da mesma tabela já tinha retirado. Agora vale a combinação que a tela deixou, como no Power BI.
 - PBI-041: N maiores junto com outros filtros, e filtro de medida em matriz, cartão e tabela só com medidas, seguem a ordem e o nível das consultas do Power BI Desktop. Matriz com vários níveis de coluna abertos também é conferida, no total de cada linha.
