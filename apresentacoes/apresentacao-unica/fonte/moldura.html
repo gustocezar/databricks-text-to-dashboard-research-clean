@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Databricks Text-to-Dashboard, apresentação única</title>
-<meta name="claude:search" content="Apresentação única do projeto Databricks Text-to-Dashboard, com índice central que leva a quatro partes: conceitos, módulos e comandos, estado e provas, tempo e commits. Lâminas em tela cheia, com fluxos animados, navegação por setas e notas de quem apresenta.">
+<meta name="claude:search" content="Apresentação única do projeto Databricks Text-to-Dashboard, com índice central que leva a cinco partes: entregas e fluxo agêntico, conceitos, módulos e comandos, estado e provas, tempo e commits. Lâminas em tela cheia, com fluxos animados, navegação por setas e notas de quem apresenta.">
 <style>
 {{FONTES}}
 {{CONCEITOS}}
@@ -23,10 +23,10 @@ section:not(.ativa), aside { display:none; }
 .cheia .barra { color:#BFE3DE; }
 .barra a:hover, .nota a:hover, .lista a:hover { text-decoration-thickness:3px; }
 a:focus-visible { outline:4px solid #FF8B4D; outline-offset:6px; border-radius:6px; }
-.portas { display:grid; grid-template-columns:repeat(4, 1fr); gap:28px; flex:1; margin-bottom:8px; }
-.porta { box-sizing:border-box; display:flex; flex-direction:column; gap:16px; padding:36px 32px 30px; border-radius:24px; background:#2A2D33; border:3px solid #4B5159; color:#D5DADF; text-decoration:none; font-size:28px; line-height:1.4; transition:border-color .2s, transform .2s; }
+.portas { display:grid; grid-template-columns:repeat(5, 1fr); gap:24px; flex:1; margin-bottom:8px; }
+.porta { box-sizing:border-box; display:flex; flex-direction:column; gap:16px; padding:32px 26px 28px; border-radius:24px; background:#2A2D33; border:3px solid #4B5159; color:#D5DADF; text-decoration:none; font-size:26px; line-height:1.4; transition:border-color .2s, transform .2s; }
 .porta:hover, .porta:focus-visible { border-color:var(--cor); transform:translateY(-8px); }
-.porta strong { font:700 46px/1.1 'Bricolage Grotesque', Arial, sans-serif; color:#F4F5F6; }
+.porta strong { font:700 42px/1.1 'Bricolage Grotesque', Arial, sans-serif; color:#F4F5F6; }
 .porta .para { color:var(--cor); font-weight:600; }
 .porta .conta { margin-top:auto; display:flex; justify-content:space-between; align-items:center; color:#A5ADB5; }
 kbd { font:600 24px/1 'DM Sans', Arial, sans-serif; border:2px solid #4B5159; border-radius:8px; padding:8px 14px; }
@@ -35,11 +35,11 @@ kbd { font:600 24px/1 'DM Sans', Arial, sans-serif; border:2px solid #4B5159; bo
 .nota a { color:#F4F5F6; text-underline-offset:6px; }
 .macro { position:absolute; left:216px; top:192px; width:1488px; }
 .macro svg { display:block; width:100%; }
-.lista { position:absolute; left:128px; right:128px; top:104px; bottom:48px; columns:3; column-gap:56px; column-fill:auto; font-size:22px; line-height:1.2; }
-.lista a { display:flex; gap:14px; padding:3px 0; color:#1B1D21; text-decoration:none; break-inside:avoid; }
+.lista { position:absolute; left:128px; right:128px; top:104px; bottom:48px; columns:4; column-gap:40px; column-fill:auto; font-size:20px; line-height:1.15; }
+.lista a { display:flex; gap:14px; padding:2px 0; color:#1B1D21; text-decoration:none; break-inside:avoid; }
 .lista a:hover { text-decoration:underline; }
 .lista i { font-style:normal; color:#5F6770; width:30px; flex:none; text-align:right; }
-.lista h3 { font-size:32px; margin:22px 0 8px; break-after:avoid; }
+.lista h3 { font-size:28px; margin:16px 0 6px; break-after:avoid; }
 .lista h3:first-child { margin-top:0; }
 .lista h3 a { color:#0B7A70; }
 #notas { position:fixed; z-index:9; left:0; right:0; bottom:0; max-height:40vh; overflow:auto; padding:20px 28px; background:#FDFDFE; color:#1B1D21; font:20px/1.5 'DM Sans', Arial, sans-serif; border-top:4px solid #FF8B4D; }
@@ -64,12 +64,12 @@ kbd { font:600 24px/1 'DM Sans', Arial, sans-serif; border:2px solid #4B5159; bo
 {{LAMINAS}}
 </main>
 <div id="notas" hidden></div>
-<div id="ajuda"><span>Setas ou clique para avançar · I índice · 1 a 4 partes · F tela cheia · N notas de quem apresenta</span></div>
+<div id="ajuda"><span>Setas ou clique para avançar · I índice · 1 a 5 partes · F tela cheia · N notas de quem apresenta</span></div>
 <script>
 const palco = document.getElementById('palco')
 const laminas = [...palco.querySelectorAll('section')]
 const notas = document.getElementById('notas')
-const partes = ['conceitos', 'modulos', 'estado', 'tempo']
+const partes = ['framework', 'conceitos', 'modulos', 'estado', 'tempo']
 let atual = -1
 // Aceita #modulos-5 e também só #modulos.
 const achar = (nome) => Math.max(0, laminas.findIndex((l) => l.id === nome || l.id === `${nome}-1`))

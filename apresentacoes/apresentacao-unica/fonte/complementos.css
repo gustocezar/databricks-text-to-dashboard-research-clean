@@ -9,3 +9,7 @@ img { object-fit:contain; object-position:left top; }
 .graf text { font-size:24px; fill:#454B53; }
 .pares { flex:1; display:grid; grid-template-columns:1fr 1fr; gap:56px 40px; }
 .pares .num { color:var(--tinta); }
+.cmdo, td.mono b { font-family:'JetBrains Mono', 'Courier New', monospace; font-weight:400; color:var(--teal); }
+.cmdo + p { margin:-8px 0 10px; }
+.matriz th:nth-child(n+3), .matriz td:nth-child(n+3) { text-align:center; padding-right:6px; padding-left:6px; }
+.matriz i { display:inline-block; width:22px; height:22px; border-radius:11px; background:var(--teal); }

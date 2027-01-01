@@ -1,4 +1,4 @@
-"""Desenha o macro fluxo do projeto, animado, em SVG: claro e escuro para o README, e dentro da apresentação."""
+"""Desenha o macro fluxo e o fluxo agêntico, animados, em SVG: claro e escuro para o README, e dentro da apresentação."""
 import pathlib
 
 T = 10  # segundos de uma volta completa
@@ -18,6 +18,10 @@ ICONES = {
 DESCRICAO = ('Dois caminhos da esquerda para a direita. No primeiro, a pergunta em texto passa pela escolha do modelo, pelo Databricks e pela '
              'conferência, e vira painel. No segundo, o relatório do Power BI é convertido e recriado, cada visual é provado em duas partes e sai '
              'um relatório novo. A consulta aprovada na prova vira selo nas respostas do primeiro caminho.')
+
+ESTILO = ('.mf text{font-family:"DM Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}.mf .mf-t{font-size:23px;font-weight:700}.mf .mf-f{font-size:19px;font-weight:700}'
+          '.mf .mf-p{font-size:19px}.mf .mf-s{font-size:17.5px}.mf .mf-m{font:600 16px ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}.mf .mf-c{font-size:20px;font-weight:600}.mf-corre{stroke-dasharray:2 16;animation:mf-corre 1.2s linear infinite}'
+          '@keyframes mf-corre{to{stroke-dashoffset:-18}}@media (prefers-reduced-motion:reduce){.mf-corre{animation:none}.mf-ponto,.mf-luz{display:none}}')
 
 
 def desenhar(tema, embutido=False):
@@ -56,29 +60,103 @@ def desenhar(tema, embutido=False):
     no(540, 60, 376, 'base', 'Databricks', [(116, 'Genie', 1), (139, 'escreve o SQL', 0), (186, 'SQL warehouse', 1), (209, 'faz a conta', 0),
                                             (256, 'Unity Catalog', 1), (279, 'decide o que cada', 0), (302, 'pessoa pode ver', 0)], a, .30, .42, True)
     no(790, 60, 140, 'selo', 'Conferência', [(100, 'Avisos e selo em', 0), (122, 'cada resposta', 0)], a, .47, .76)
-    no(1040, 60, 140, 'painel', 'Painel', [(100, 'React, HTML e', 0), (122, 'apresentação', 0)], a, .81, .93)
+    no(1040, 60, 140, 'painel', 'Painel', [(100, 'No app, em HTML', 0), (122, 'ou apresentação', 0)], a, .81, .93)
     no(40, 378, 140, 'arquivo', 'Relatório', [(100, 'Power BI em PBIX,', 0), (122, 'PBIT ou PBIP', 0)], b, .01, .10)
     no(290, 300, 136, 'trocar', 'Converter', [(99, 'DAX vira SQL e', 0), (121, 'metric views', 0)], b, .15, .25)
     no(290, 460, 136, 'copia', 'Recriar', [(99, 'Réplica, HTML e', 0), (121, 'projeto React', 0)], b, .15, .25)
     no(790, 300, 296, 'prova', 'Prova', [(100, 'Visual por visual', 0), (152, 'Parte 1', 1), (175, 'Databricks igual', 0), (197, 'ao Power BI', 0),
                                         (236, 'Parte 2', 1), (259, 'HTML igual ao', 0), (281, 'original', 0)], b, .47, .62)
-    no(1040, 300, 296, 'novo', 'Relatório novo', [(100, 'Com cada número', 0), (122, 'conferido', 0), (174, 'Catálogo', 1), (197, 'Oito modelos', 0),
-                                                 (219, 'modernos, com os', 0), (241, 'totais conferidos', 0)], b, .67, .93)
+    no(1040, 300, 296, 'novo', 'Relatório novo', [(100, 'Em Power BI, HTML', 0), (122, 'e projeto React', 0), (160, 'Camada de dados', 1), (183, 'SQL, metric views', 0),
+                                                 (205, 'e Genie com selo', 0), (243, 'Catálogo', 1), (266, 'Oito modelos', 0)], b, .67, .93)
     o.append(f'<text class="mf-p" x="910" y="245" fill="{c["texto"]}">A consulta aprovada na prova</text><text class="mf-p" x="910" y="268" fill="{c["texto"]}">vira selo nas respostas</text>')
     o.append(f'<rect x="40" y="628" width="1200" height="72" rx="14" fill="{c["faixa"]}"/>')
     for x, t, p in ((64, 'Login da própria pessoa', 'Senhas não chegam ao navegador'), (470, 'Original intacto', 'Toda mudança é feita em cópia'), (850, 'Decisão humana', 'Sem prova, o visual não é aprovado')):
         o.append(f'<text class="mf-f" x="{x}" y="658" fill="{c["titulo"]}">{t}</text><text class="mf-p" x="{x}" y="683" fill="{c["texto"]}">{p}</text>')
     marcas = ''.join(f'<marker id="mf-{tema}-{n}" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="9" refY="8" orient="auto"><path d="M3 2L11 8L3 14" fill="none" stroke="{cor}" '
                      f'stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></marker>' for n, cor in (('a', a), ('b', b)))
-    estilo = ('.mf text{font-family:"DM Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}.mf .mf-t{font-size:23px;font-weight:700}.mf .mf-f{font-size:19px;font-weight:700}'
-              '.mf .mf-p{font-size:19px}.mf .mf-c{font-size:20px;font-weight:600}.mf-corre{stroke-dasharray:2 16;animation:mf-corre 1.2s linear infinite}'
-              '@keyframes mf-corre{to{stroke-dashoffset:-18}}@media (prefers-reduced-motion:reduce){.mf-corre{animation:none}.mf-ponto,.mf-luz{display:none}}')
     fundo = '' if embutido else f'<rect x="1" y="1" width="1278" height="726" rx="20" fill="{c["fundo"]}" stroke="{c["borda"]}" stroke-width="2"/>'
     return (f'<svg xmlns="http://www.w3.org/2000/svg" class="mf" viewBox="0 0 1280 728" fill="none" role="img" aria-label="{DESCRICAO}"><title>Macro fluxo do projeto</title>'
-            f'<style>{estilo}</style><defs>{marcas}</defs>{fundo}' + '\n'.join(o) + '</svg>\n')
+            f'<style>{ESTILO}</style><defs>{marcas}</defs>{fundo}' + '\n'.join(o) + '</svg>\n')
+
+
+AGENTES = ('Uma pessoa responsável pede e aceita. Um agente de código segue o roteiro e roda os comandos, com apoio da memória de erros. O trabalho passa por '
+           'cinco etapas, preparar, entender, converter, provar e entregar, e cada uma só termina quando o gate dela passa. O que não passa volta ao agente, '
+           'que consulta a memória, corrige e repete o gate.')
+ETAPAS = [  # título, módulo, habilidades, o que sai, quando o gate passa
+    ('1. Preparar', 'Configuração assistida', ('npm run setup', 'npm test'), ('Ambiente que abre', 'e testes verdes'), ('Testes passam e o kit', 'é igual ao código')),
+    ('2. Entender', 'Regras do Power BI', ('powerbi:mapa',), ('Tabelas, ligações e', 'a origem de cada uma'), ('A pessoa confirmou o', 'arquivo que vale')),
+    ('3. Converter', 'Kit do trabalho', ('powerbi:databricks', 'powerbi:extrair'), ('SQL, metric views,', 'réplica, HTML e React'), ('Tudo convertido, ou', 'fora do escopo com', 'motivo')),
+    ('4. Provar', 'Kit, SQL e Genie', ('powerbi:comparar', 'powerbi:conferir'), ('Prova por visual e a', 'lista do que falta'), ('Números e tela iguais,', 'visual por visual')),
+    ('5. Entregar', 'Aplicativo e pacote', ('setup:apps', 'powerbi:alterar'), ('Pacote escolhido e', 'Genie com selo'), ('A pessoa responsável', 'aceita por escrito')),
+]
+
+
+def desenhar_agentes(tema, embutido=False):
+    c = CORES[tema]
+    a, b = c['a'], c['b']
+    volta = 15
+    o = []
+
+    def texto(x, y, t, classe='mf-p', cor=None):
+        o.append(f'<text class="{classe}" x="{x}" y="{y}" fill="{cor or c["texto"]}">{t}</text>')
+
+    def acende(t0, t1):
+        return (f'<animate attributeName="opacity" dur="{volta}s" repeatCount="indefinite" values="0;0;1;1;0;0" '
+                f'keyTimes="0;{t0:.3f};{t0 + .01:.3f};{t1:.3f};{t1 + .03:.3f};1"/>')
+
+    def via(d, cor, t0=None, t1=None, dur=volta, duas=False):
+        pontas = f' marker-end="url(#ag-{tema}-{"a" if cor == a else "b"})"' + (f' marker-start="url(#ag-{tema}-{"a" if cor == a else "b"})"' if duas else '')
+        o.append(f'<path d="{d}" stroke="{cor}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".5"{pontas}/>'
+                 f'<path class="mf-corre" d="{d}" stroke="{cor}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>')
+        if t0 is not None:
+            k = f'keyTimes="0;{t0:.3f};{t1:.3f};1" dur="{dur}s" repeatCount="indefinite"'
+            o.append(f'<circle class="mf-ponto" r="7" fill="{cor}" opacity="0"><animateMotion path="{d}" calcMode="linear" keyPoints="0;0;1;1" {k}/>'
+                     f'<animate attributeName="opacity" values="0;1;0;0" calcMode="discrete" {k}/></circle>')
+
+    # Quem participa
+    via('M424 75H442', a); via('M832 75H850', a, duas=True)
+    for x, t, l1, l2, hub in ((40, 'Pessoa responsável', 'Define o escopo, entra com a própria', 'conta e dá o aceite', 0), (448, 'Agente de código', 'Segue o roteiro, roda os comandos', 'e corrige. Nunca aprova', 1),
+                              (856, 'Memória de erros', 'Guarda sintoma, causa e solução.', 'É lida antes de cada correção', 0)):
+        o.append(f'<rect x="{x}" y="20" width="384" height="112" rx="14" fill="{c["hub"] if hub else c["cartao"]}" stroke="{c["linha"]}" stroke-width="2"/>')
+        texto(x + 20, 54, t, 'mf-t', c['hubt'] if hub else c['titulo']); texto(x + 20, 84, l1, cor=c['hubc'] if hub else None); texto(x + 20, 108, l2, cor=c['hubc'] if hub else None)
+    # O agente aciona cada etapa
+    o.append(f'<path d="M148 160H1132M640 132V160" stroke="{a}" stroke-width="3" opacity=".5"/>')
+    for i, (titulo, modulo, comandos, sai, gate) in enumerate(ETAPAS):
+        x, t = 40 + i * 246, .02 + i * .185
+        via(f'M{x + 108} 160V184', a, max(t - .02, .001), t)
+        o.append(f'<rect x="{x}" y="190" width="216" height="232" rx="14" fill="{c["cartao"]}" stroke="{c["linha"]}" stroke-width="2"/>'
+                 f'<rect class="mf-luz" x="{x}" y="190" width="216" height="232" rx="14" stroke="{a}" stroke-width="5" opacity="0">{acende(t, t + .09)}</rect>')
+        texto(x + 16, 226, titulo, 'mf-t', c['titulo']); texto(x + 16, 252, modulo, 'mf-s')
+        for n, comando in enumerate(comandos):
+            texto(x + 16, 290 + n * 24, comando, 'mf-m', a)
+        texto(x + 16, 354, 'Sai', 'mf-f', c['titulo'])
+        for n, linha in enumerate(sai):
+            texto(x + 16, 379 + n * 23, linha, 'mf-s')
+        # Gate da etapa
+        gx, gy = x + 180, 478
+        via(f'M{gx} 422V446', a, t + .09, t + .115)
+        losango = f'M{gx} {gy - 26}L{gx + 26} {gy}L{gx} {gy + 26}L{gx - 26} {gy}Z'
+        o.append(f'<path d="{losango}" fill="{c["cartao"]}" stroke="{b}" stroke-width="3" stroke-linejoin="round"/><path class="mf-luz" d="{losango}" fill="{b}" opacity="0">{acende(t + .115, t + .15)}</path>')
+        o.append(f'<path d="M{gx - 9} {gy}l7 7l12 -14" stroke="{c["titulo"]}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>')
+        texto(x + 16, 485, f'Gate {i + 1}', 'mf-t', b)
+        for n, linha in enumerate(gate):
+            texto(x + 16, 530 + n * 23, linha, 'mf-s')
+        if i < 4:
+            via(f'M{gx + 28} {gy}H{x + 226}Q{x + 231} {gy} {x + 231} {gy - 6}V312Q{x + 231} 306 {x + 236} 306H{x + 241}', a, t + .15, t + .185)
+    # O que não passa volta
+    o.append(f'<rect x="40" y="610" width="1200" height="92" rx="14" fill="{c["faixa"]}"/>')
+    texto(64, 648, 'O gate não passou?', 'mf-t', b)
+    texto(64, 680, 'O agente consulta a memória, corrige com dados fictícios, registra o que aprendeu e repete a etapa.')
+    via('M1240 656H1254Q1262 656 1262 648V84Q1262 76 1256 76H1246', b, .05, .95, 5)
+    marcas = ''.join(f'<marker id="ag-{tema}-{n}" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="9" refY="8" orient="auto-start-reverse"><path d="M3 2L11 8L3 14" fill="none" stroke="{cor}" '
+                     f'stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></marker>' for n, cor in (('a', a), ('b', b)))
+    fundo = '' if embutido else f'<rect x="1" y="1" width="1278" height="726" rx="20" fill="{c["fundo"]}" stroke="{c["borda"]}" stroke-width="2"/>'
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" class="mf" viewBox="0 0 1280 728" fill="none" role="img" aria-label="{AGENTES}"><title>Fluxo agêntico do projeto</title>'
+            f'<style>{ESTILO}</style><defs>{marcas}</defs>{fundo}' + '\n'.join(o) + '</svg>\n')
 
 
 if __name__ == '__main__':
     destino = pathlib.Path(__file__).resolve().parents[3] / 'docs/assets'
     for tema in CORES:
         (destino / f'macro-fluxo-{tema}.svg').write_text(desenhar(tema), encoding='utf-8')
+        (destino / f'fluxo-agentico-{tema}.svg').write_text(desenhar_agentes(tema), encoding='utf-8')

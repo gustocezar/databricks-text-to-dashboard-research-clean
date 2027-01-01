@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="mf" viewBox="0 0 1280 728" fill="none" role="img" aria-label="Uma pessoa responsável pede e aceita. Um agente de código segue o roteiro e roda os comandos, com apoio da memória de erros. O trabalho passa por cinco etapas, preparar, entender, converter, provar e entregar, e cada uma só termina quando o gate dela passa. O que não passa volta ao agente, que consulta a memória, corrige e repete o gate."><title>Fluxo agêntico do projeto</title><style>.mf text{font-family:"DM Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}.mf .mf-t{font-size:23px;font-weight:700}.mf .mf-f{font-size:19px;font-weight:700}.mf .mf-p{font-size:19px}.mf .mf-s{font-size:17.5px}.mf .mf-m{font:600 16px ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}.mf .mf-c{font-size:20px;font-weight:600}.mf-corre{stroke-dasharray:2 16;animation:mf-corre 1.2s linear infinite}@keyframes mf-corre{to{stroke-dashoffset:-18}}@media (prefers-reduced-motion:reduce){.mf-corre{animation:none}.mf-ponto,.mf-luz{display:none}}</style><defs><marker id="ag-claro-a" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="9" refY="8" orient="auto-start-reverse"><path d="M3 2L11 8L3 14" fill="none" stroke="#0B7A70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="ag-claro-b" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="9" refY="8" orient="auto-start-reverse"><path d="M3 2L11 8L3 14" fill="none" stroke="#C2480E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></marker></defs><rect x="1" y="1" width="1278" height="726" rx="20" fill="#F4F5F6" stroke="#D3D9DE" stroke-width="2"/><path d="M424 75H442" stroke="#0B7A70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".5" marker-end="url(#ag-claro-a)"/><path class="mf-corre" d="M424 75H442" stroke="#0B7A70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M832 75H850" stroke="#0B7A70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".5" marker-end="url(#ag-claro-a)" marker-start="url(#ag-claro-a)"/><path class="mf-corre" d="M832 75H850" stroke="#0B7A70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="40" y="20" width="384" height="112" rx="14" fill="#FDFDFE" stroke="#C3CAD0" stroke-width="2"/>
+<text class="mf-t" x="60" y="54" fill="#1B1D21">Pessoa responsável</text>
+<text class="mf-p" x="60" y="84" fill="#454B53">Define o escopo, entra com a própria</text>
+<text class="mf-p" x="60" y="108" fill="#454B53">conta e dá o aceite</text>
+<rect x="448" y="20" width="384" height="112" rx="14" fill="#1B1D21" stroke="#C3CAD0" stroke-width="2"/>
+<text class="mf-t" x="468" y="54" fill="#F4F5F6">Agente de código</text>
+<text class="mf-p" x="468" y="84" fill="#D5DADF">Segue o roteiro, roda os comandos</text>
+<text class="mf-p" x="468" y="108" fill="#D5DADF">e corrige. Nunca aprova</text>
+<rect x="856" y="20" width="384" height="112" rx="14" fill="#FDFDFE" stroke="#C3CAD0" stroke-width="2"/>
+<text class="mf-t" x="876" y="54" fill="#1B1D21">Memória de erros</text>
+<text class="mf-p" x="876" y="84" fill="#454B53">Guarda sintoma, causa e solução.</text>
+<text class="mf-p" x="876" y="108" fill="#454B53">É lida antes de cada correção</text>
+<path d="M148 160H1132M640 132V160" stroke="#0B7A70" stroke-width="3" opacity=".5"/>
+<path d="M148 160V184" stroke="#0B7A70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".5" marker-end="url(#ag-claro-a)"/><path class="mf-corre" d="M148 160V184" stroke="#0B7A70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle class="mf-ponto" r="7" fill="#0B7A70" opacity="0"><animateMotion path="M148 160V184" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.001;0.020;1" dur="15s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0;0" calcMode="discrete" keyTimes="0;0.001;0.020;1" dur="15s" repeatCount="indefinite"/></circle>
+<rect x="40" y="190" width="216" height="232" rx="14" fill="#FDFDFE" stroke="#C3CAD0" stroke-width="2"/><rect class="mf-luz" x="40" y="190" width="216" height="232" rx="14" stroke="#0B7A70" stroke-width="5" opacity="0"><animate attributeName="opacity" dur="15s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.020;0.030;0.110;0.140;1"/></rect>
+<text class="mf-t" x="56" y="226" fill="#1B1D21">1. Preparar</text>
+<text class="mf-s" x="56" y="252" fill="#454B53">Configuração assistida</text>
+<text class="mf-m" x="56" y="290" fill="#0B7A70">npm run setup</text>
+<text class="mf-m" x="56" y="314" fill="#0B7A70">npm test</text>
+<text class="mf-f" x="56" y="354" fill="#1B1D21">Sai</text>
+<text class="mf-s" x="56" y="379" fill="#454B53">Ambiente que abre</text>
+<text class="mf-s" x="56" y="402" fill="#454B53">e testes verdes</text>
+<path d="M220 422V446" stroke="#0B7A70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".5" marker-end="url(#ag-claro-a)"/><path class="mf-corre" d="M220 422V446" stroke="#0B7A70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle class="mf-ponto" r="7" fill="#0B7A70" opacity="0"><animateMotion path="M220 422V446" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.110;0.135;1" dur="15s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0;0" calcMode="discrete" keyTimes="0;0.110;0.135;1" dur="15s" repeatCount="indefinite"/></circle>
+<path d="M220 452L246 478L220 504L194 478Z" fill="#FDFDFE" stroke="#C2480E" stroke-width="3" stroke-linejoin="round"/><path class="mf-luz" d="M220 452L246 478L220 504L194 478Z" fill="#C2480E" opacity="0"><animate attributeName="opacity" dur="15s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.135;0.145;0.170;0.200;1"/></path>
+<path d="M211 478l7 7l12 -14" stroke="#1B1D21" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text class="mf-t" x="56" y="485" fill="#C2480E">Gate 1</text>
+<text class="mf-s" x="56" y="530" fill="#454B53">Testes passam e o kit</text>
+<text class="mf-s" x="56" y="553" fill="#454B53">é igual ao código</text>
+<path d="M248 478H266Q271 478 271 472V312Q271 306 276 306H281" stroke="#0B7A70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".5" marker-end="url(#ag-claro-a)"/><path class="mf-corre" d="M248 478H266Q271 478 271 472V312Q271 306 276 306H281" stroke="#0B7A70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle class="mf-ponto" r="7" fill="#0B7A70" opacity="0"><animateMotion path="M248 478H266Q271 478 271 472V312Q271 306 276 306H281" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.170;0.205;1" dur="15s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0;0" calcMode="discrete" keyTimes="0;0.170;0.205;1" dur="15s" repeatCount="indefinite"/></circle>
+<path d="M394 160V184" stroke="#0B7A70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".5" marker-end="url(#ag-claro-a)"/><path class="mf-corre" d="M394 160V184" stroke="#0B7A70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle class="mf-ponto" r="7" fill="#0B7A70" opacity="0"><animateMotion path="M394 160V184" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.185;0.205;1" dur="15s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0;0" calcMode="discrete" keyTimes="0;0.185;0.205;1" dur="15s" repeatCount="indefinite"/></circle>
+<rect x="286" y="190" width="216" height="232" rx="14" fill="#FDFDFE" stroke="#C3CAD0" stroke-width="2"/><rect class="mf-luz" x="286" y="190" width="216" height="232" rx="14" stroke="#0B7A70" stroke-width="5" opacity="0"><animate attributeName="opacity" dur="15s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.205;0.215;0.295;0.325;1"/></rect>
+<text class="mf-t" x="302" y="226" fill="#1B1D21">2. Entender</text>
+<text class="mf-s" x="302" y="252" fill="#454B53">Regras do Power BI</text>
+<text class="mf-m" x="302" y="290" fill="#0B7A70">powerbi:mapa</text>
+<text class="mf-f" x="302" y="354" fill="#1B1D21">Sai</text>
+<text class="mf-s" x="302" y="379" fill="#454B53">Tabelas, ligações e</text>
+<text class="mf-s" x="302" y="402" fill="#454B53">a origem de cada uma</text>
+<path d="M466 422V446" stroke="#0B7A70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".5" marker-end="url(#ag-claro-a)"/><path class="mf-corre" d="M466 422V446" stroke="#0B7A70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle class="mf-ponto" r="7" fill="#0B7A70" opacity="0"><animateMotion path="M466 422V446" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.295;0.320;1" dur="15s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0;0" calcMode="discrete" keyTimes="0;0.295;0.320;1" dur="15s" repeatCount="indefinite"/></circle>
+<path d="M466 452L492 478L466 504L440 478Z" fill="#FDFDFE" stroke="#C2480E" stroke-width="3" stroke-linejoin="round"/><path class="mf-luz" d="M466 452L492 478L466 504L440 478Z" fill="#C2480E" opacity="0"><animate attributeName="opacity" dur="15s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.320;0.330;0.355;0.385;1"/></path>
+<path d="M457 478l7 7l12 -14" stroke="#1B1D21" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text class="mf-t" x="302" y="485" fill="#C2480E">Gate 2</text>
+<text class="mf-s" x="302" y="530" fill="#454B53">A pessoa confirmou o</text>
+<text class="mf-s" x="302" y="553" fill="#454B53">arquivo que vale</text>
+<path d="M494 478H512Q517 478 517 472V312Q517 306 522 306H527" stroke="#0B7A70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".5" marker-end="url(#ag-claro-a)"/><path class="mf-corre" d="M494 478H512Q517 478 517 472V312Q517 306 522 306H527" stroke="#0B7A70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle class="mf-ponto" r="7" fill="#0B7A70" opacity="0"><animateMotion path="M494 478H512Q517 478 517 472V312Q517 306 522 306H527" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.355;0.390;1" dur="15s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0;0" calcMode="discrete" keyTimes="0;0.355;0.390;1" dur="15s" repeatCount="indefinite"/></circle>
+<path d="M640 160V184" stroke="#0B7A70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".5" marker-end="url(#ag-claro-a)"/><path class="mf-corre" d="M640 160V184" stroke="#0B7A70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle class="mf-ponto" r="7" fill="#0B7A70" opacity="0"><animateMotion path="M640 160V184" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.370;0.390;1" dur="15s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0;0" calcMode="discrete" keyTimes="0;0.370;0.390;1" dur="15s" repeatCount="indefinite"/></circle>
+<rect x="532" y="190" width="216" height="232" rx="14" fill="#FDFDFE" stroke="#C3CAD0" stroke-width="2"/><rect class="mf-luz" x="532" y="190" width="216" height="232" rx="14" stroke="#0B7A70" stroke-width="5" opacity="0"><animate attributeName="opacity" dur="15s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.390;0.400;0.480;0.510;1"/></rect>
+<text class="mf-t" x="548" y="226" fill="#1B1D21">3. Converter</text>
+<text class="mf-s" x="548" y="252" fill="#454B53">Kit do trabalho</text>
+<text class="mf-m" x="548" y="290" fill="#0B7A70">powerbi:databricks</text>
+<text class="mf-m" x="548" y="314" fill="#0B7A70">powerbi:extrair</text>
+<text class="mf-f" x="548" y="354" fill="#1B1D21">Sai</text>
+<text class="mf-s" x="548" y="379" fill="#454B53">SQL, metric views,</text>
+<text class="mf-s" x="548" y="402" fill="#454B53">réplica, HTML e React</text>
+<path d="M712 422V446" stroke="#0B7A70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".5" marker-end="url(#ag-claro-a)"/><path class="mf-corre" d="M712 422V446" stroke="#0B7A70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle class="mf-ponto" r="7" fill="#0B7A70" opacity="0"><animateMotion path="M712 422V446" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.480;0.505;1" dur="15s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0;0" calcMode="discrete" keyTimes="0;0.480;0.505;1" dur="15s" repeatCount="indefinite"/></circle>
+<path d="M712 452L738 478L712 504L686 478Z" fill="#FDFDFE" stroke="#C2480E" stroke-width="3" stroke-linejoin="round"/><path class="mf-luz" d="M712 452L738 478L712 504L686 478Z" fill="#C2480E" opacity="0"><animate attributeName="opacity" dur="15s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.505;0.515;0.540;0.570;1"/></path>
+<path d="M703 478l7 7l12 -14" stroke="#1B1D21" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text class="mf-t" x="548" y="485" fill="#C2480E">Gate 3</text>
+<text class="mf-s" x="548" y="530" fill="#454B53">Tudo convertido, ou</text>
+<text class="mf-s" x="548" y="553" fill="#454B53">fora do escopo com</text>
+<text class="mf-s" x="548" y="576" fill="#454B53">motivo</text>
+<path d="M740 478H758Q763 478 763 472V312Q763 306 768 306H773" stroke="#0B7A70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".5" marker-end="url(#ag-claro-a)"/><path class="mf-corre" d="M740 478H758Q763 478 763 472V312Q763 306 768 306H773" stroke="#0B7A70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle class="mf-ponto" r="7" fill="#0B7A70" opacity="0"><animateMotion path="M740 478H758Q763 478 763 472V312Q763 306 768 306H773" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.540;0.575;1" dur="15s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0;0" calcMode="discrete" keyTimes="0;0.540;0.575;1" dur="15s" repeatCount="indefinite"/></circle>
+<path d="M886 160V184" stroke="#0B7A70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".5" marker-end="url(#ag-claro-a)"/><path class="mf-corre" d="M886 160V184" stroke="#0B7A70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle class="mf-ponto" r="7" fill="#0B7A70" opacity="0"><animateMotion path="M886 160V184" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.555;0.575;1" dur="15s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0;0" calcMode="discrete" keyTimes="0;0.555;0.575;1" dur="15s" repeatCount="indefinite"/></circle>
+<rect x="778" y="190" width="216" height="232" rx="14" fill="#FDFDFE" stroke="#C3CAD0" stroke-width="2"/><rect class="mf-luz" x="778" y="190" width="216" height="232" rx="14" stroke="#0B7A70" stroke-width="5" opacity="0"><animate attributeName="opacity" dur="15s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.575;0.585;0.665;0.695;1"/></rect>
+<text class="mf-t" x="794" y="226" fill="#1B1D21">4. Provar</text>
+<text class="mf-s" x="794" y="252" fill="#454B53">Kit, SQL e Genie</text>
+<text class="mf-m" x="794" y="290" fill="#0B7A70">powerbi:comparar</text>
+<text class="mf-m" x="794" y="314" fill="#0B7A70">powerbi:conferir</text>
+<text class="mf-f" x="794" y="354" fill="#1B1D21">Sai</text>
+<text class="mf-s" x="794" y="379" fill="#454B53">Prova por visual e a</text>
+<text class="mf-s" x="794" y="402" fill="#454B53">lista do que falta</text>
+<path d="M958 422V446" stroke="#0B7A70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".5" marker-end="url(#ag-claro-a)"/><path class="mf-corre" d="M958 422V446" stroke="#0B7A70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle class="mf-ponto" r="7" fill="#0B7A70" opacity="0"><animateMotion path="M958 422V446" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.665;0.690;1" dur="15s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0;0" calcMode="discrete" keyTimes="0;0.665;0.690;1" dur="15s" repeatCount="indefinite"/></circle>
+<path d="M958 452L984 478L958 504L932 478Z" fill="#FDFDFE" stroke="#C2480E" stroke-width="3" stroke-linejoin="round"/><path class="mf-luz" d="M958 452L984 478L958 504L932 478Z" fill="#C2480E" opacity="0"><animate attributeName="opacity" dur="15s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.690;0.700;0.725;0.755;1"/></path>
+<path d="M949 478l7 7l12 -14" stroke="#1B1D21" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text class="mf-t" x="794" y="485" fill="#C2480E">Gate 4</text>
+<text class="mf-s" x="794" y="530" fill="#454B53">Números e tela iguais,</text>
+<text class="mf-s" x="794" y="553" fill="#454B53">visual por visual</text>
+<path d="M986 478H1004Q1009 478 1009 472V312Q1009 306 1014 306H1019" stroke="#0B7A70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".5" marker-end="url(#ag-claro-a)"/><path class="mf-corre" d="M986 478H1004Q1009 478 1009 472V312Q1009 306 1014 306H1019" stroke="#0B7A70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle class="mf-ponto" r="7" fill="#0B7A70" opacity="0"><animateMotion path="M986 478H1004Q1009 478 1009 472V312Q1009 306 1014 306H1019" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.725;0.760;1" dur="15s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0;0" calcMode="discrete" keyTimes="0;0.725;0.760;1" dur="15s" repeatCount="indefinite"/></circle>
+<path d="M1132 160V184" stroke="#0B7A70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".5" marker-end="url(#ag-claro-a)"/><path class="mf-corre" d="M1132 160V184" stroke="#0B7A70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle class="mf-ponto" r="7" fill="#0B7A70" opacity="0"><animateMotion path="M1132 160V184" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.740;0.760;1" dur="15s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0;0" calcMode="discrete" keyTimes="0;0.740;0.760;1" dur="15s" repeatCount="indefinite"/></circle>
+<rect x="1024" y="190" width="216" height="232" rx="14" fill="#FDFDFE" stroke="#C3CAD0" stroke-width="2"/><rect class="mf-luz" x="1024" y="190" width="216" height="232" rx="14" stroke="#0B7A70" stroke-width="5" opacity="0"><animate attributeName="opacity" dur="15s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.760;0.770;0.850;0.880;1"/></rect>
+<text class="mf-t" x="1040" y="226" fill="#1B1D21">5. Entregar</text>
+<text class="mf-s" x="1040" y="252" fill="#454B53">Aplicativo e pacote</text>
+<text class="mf-m" x="1040" y="290" fill="#0B7A70">setup:apps</text>
+<text class="mf-m" x="1040" y="314" fill="#0B7A70">powerbi:alterar</text>
+<text class="mf-f" x="1040" y="354" fill="#1B1D21">Sai</text>
+<text class="mf-s" x="1040" y="379" fill="#454B53">Pacote escolhido e</text>
+<text class="mf-s" x="1040" y="402" fill="#454B53">Genie com selo</text>
+<path d="M1204 422V446" stroke="#0B7A70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".5" marker-end="url(#ag-claro-a)"/><path class="mf-corre" d="M1204 422V446" stroke="#0B7A70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle class="mf-ponto" r="7" fill="#0B7A70" opacity="0"><animateMotion path="M1204 422V446" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.850;0.875;1" dur="15s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0;0" calcMode="discrete" keyTimes="0;0.850;0.875;1" dur="15s" repeatCount="indefinite"/></circle>
+<path d="M1204 452L1230 478L1204 504L1178 478Z" fill="#FDFDFE" stroke="#C2480E" stroke-width="3" stroke-linejoin="round"/><path class="mf-luz" d="M1204 452L1230 478L1204 504L1178 478Z" fill="#C2480E" opacity="0"><animate attributeName="opacity" dur="15s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.875;0.885;0.910;0.940;1"/></path>
+<path d="M1195 478l7 7l12 -14" stroke="#1B1D21" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text class="mf-t" x="1040" y="485" fill="#C2480E">Gate 5</text>
+<text class="mf-s" x="1040" y="530" fill="#454B53">A pessoa responsável</text>
+<text class="mf-s" x="1040" y="553" fill="#454B53">aceita por escrito</text>
+<rect x="40" y="610" width="1200" height="92" rx="14" fill="#E3E7EA"/>
+<text class="mf-t" x="64" y="648" fill="#C2480E">O gate não passou?</text>
+<text class="mf-p" x="64" y="680" fill="#454B53">O agente consulta a memória, corrige com dados fictícios, registra o que aprendeu e repete a etapa.</text>
+<path d="M1240 656H1254Q1262 656 1262 648V84Q1262 76 1256 76H1246" stroke="#C2480E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".5" marker-end="url(#ag-claro-b)"/><path class="mf-corre" d="M1240 656H1254Q1262 656 1262 648V84Q1262 76 1256 76H1246" stroke="#C2480E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle class="mf-ponto" r="7" fill="#C2480E" opacity="0"><animateMotion path="M1240 656H1254Q1262 656 1262 648V84Q1262 76 1256 76H1246" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.050;0.950;1" dur="5s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0;0" calcMode="discrete" keyTimes="0;0.050;0.950;1" dur="5s" repeatCount="indefinite"/></circle></svg>

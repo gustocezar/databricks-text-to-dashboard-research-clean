@@ -1,4 +1,4 @@
-"""Junta as quatro apresentações em um arquivo só, com índice central.
+"""Junta as partes da apresentação em um arquivo só, com índice central.
 
 Uso, nesta pasta:  python3 montar.py
 Com a versão em PDF:  python3 montar.py --pdf   (pede o Chrome ou o Chromium; CHROME_BIN aponta o executável)
@@ -18,6 +18,8 @@ css_conceitos = conceitos[conceitos.index(':root {'):conceitos.index('/* Moldura
 css_conceitos = re.sub(r'^section(\.\w+)?::after.*\n', '', css_conceitos, flags=re.M)
 
 PARTES = [
+    dict(id='framework', nome='Entregas e agentes', para='Para os times técnicos', texto='O que o framework entrega, os módulos, o fluxo agêntico e os gates.',
+         estilo='conceitos', laminas=secoes(ler('framework.html').replace('{{AGENTES}}', fluxo.desenhar_agentes('escuro', True))), cor='var(--larc)'),
     dict(id='conceitos', nome='Conceitos', para='Para quem decide', texto='O que o projeto resolve, sem termos técnicos, com fluxos animados.',
          estilo='conceitos', laminas=secoes(conceitos[conceitos.index('<main'):]), cor='var(--tealc)'),
     dict(id='modulos', nome='Módulos e comandos', para='Para quem usa ou mantém', texto='O que cada parte faz, como rodar e o que esperar de cada comando.',
@@ -83,7 +85,7 @@ INDICE = [
 <p class="lead entra" style="width:1400px">Todo o projeto em uma apresentação. Escolha por onde começar.</p>
 <div class="portas">{cartoes}</div>
 <p class="nota"><a href="#indice-2">Ver o macro fluxo</a><a href="#indice-3">Ver todas as lâminas</a></p>
-<aside>Este é o índice central. Clique em um cartão ou use as teclas 1 a 4. Em qualquer lâmina, a tecla I ou o link Índice volta para cá.</aside>
+<aside>Este é o índice central. Clique em um cartão ou use as teclas 1 a 5. Em qualquer lâmina, a tecla I ou o link Índice volta para cá.</aside>
 </section>''',
     f'''<section id="indice-2" class="conceitos escura" lang="pt-BR"><nav class="barra"><a href="#indice-1">Índice</a><span>Macro fluxo</span></nav>
 <h2>Dois caminhos que se encontram na prova</h2>
@@ -103,7 +105,7 @@ pagina = (ler('moldura.html')
           .replace('{{LAMINAS}}', '\n'.join(laminas)))
 destino = SAIDA / 'apresentacao-unica.html'
 destino.write_text(pagina, encoding='utf-8')
-print(f'{destino.name}: {len(laminas)} lâminas ({soma} das quatro partes e {len(INDICE)} do índice), {len(pagina) // 1024} KB')
+print(f'{destino.name}: {len(laminas)} lâminas ({soma} das partes e {len(INDICE)} do índice), {len(pagina) // 1024} KB')
 
 if '--pdf' in sys.argv:
     chrome = os.environ.get('CHROME_BIN') or next(filter(None, map(shutil.which, ('google-chrome', 'chromium', 'chrome', 'msedge'))), None)
