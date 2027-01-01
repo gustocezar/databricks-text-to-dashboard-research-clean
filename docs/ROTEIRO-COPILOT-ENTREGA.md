@@ -2,6 +2,8 @@
 
 Para o Copilot CLI (ou outro agente) no computador do trabalho. Siga os passos na ordem. Cada passo tem uma saída: se ela não aconteceu, não avance.
 
+O Copilot também carrega as skills de `.claude/skills`, uma por gate, que seguem este roteiro. Se divergirem, vale o roteiro.
+
 O que falta em cada relatório vem de um comando, `npm run powerbi:conferir`, e não da opinião do agente.
 
 ## Para o responsável: como começar
@@ -12,7 +14,7 @@ O que falta em cada relatório vem de um comando, `npm run powerbi:conferir`, e 
 
 > Leia `AGENTS.md`, `TODO.md` e `docs/ROTEIRO-COPILOT-ENTREGA.md`. Siga o roteiro a partir do passo 0, na ordem, e continue até um ponto que dependa de mim. Use `npm run powerbi:conferir` para decidir o próximo passo de cada relatório. Não abra `kit-databricks/entrada` nem `kit-databricks/resultados`. Não publique nem altere nada no Power BI, não crie nada no Databricks e não faça commit nem push. Ao parar, diga o passo, o que foi provado, o que falta e o que você precisa de mim.
 
-Para retomar outro dia:
+Para retomar outro dia, peça `Use a skill /conduzir-entrega` ou cole:
 
 > Leia `docs/ROTEIRO-COPILOT-ENTREGA.md` e `artifacts/entrega/estado.md`. Rode `npm run powerbi:conferir` em `app` e continue do primeiro passo pendente, com as mesmas regras.
 

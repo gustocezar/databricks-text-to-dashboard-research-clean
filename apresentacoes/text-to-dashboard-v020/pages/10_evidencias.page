@@ -59,7 +59,7 @@ elements:
     - {text: 44 de 44}
     - {text: 'Linux e Windows, serviços simulados, 01/01'}
   - - {text: Testes do aplicativo, bold: true, color: $green}
-    - {text: '347 certos, 1 pulado'}
+    - {text: '349 certos, 1 pulado'}
     - {text: 'Linux, 01/01'}
 - elementId: nota
   elementType: text

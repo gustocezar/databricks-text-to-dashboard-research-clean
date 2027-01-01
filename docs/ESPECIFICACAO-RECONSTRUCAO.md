@@ -173,7 +173,8 @@ A cobertura real continua limitada a um workspace e uma identidade: quatro pergu
 | Guia do MVP | `app/README.md` | Execução, configuração, segurança e limitações. |
 | Playbook | `docs/PLAYBOOK-USUARIO.md` | Uso por pessoas com pouca experiência técnica. |
 | Aceite real e local | `docs/ACEITE-FUNCIONAL-GOVERNANCA.md` | Evidências das duas rodadas das quatro perguntas Bakehouse, restrições originais, correções locais e nova validação real v0.2.0, além da governança pendente. |
-| Apresentação única | `apresentacoes/apresentacao-unica/` | Índice central, macro fluxo, entregas e fluxo agêntico com gates, mais as quatro apresentações, em um HTML animado e em PDF; 77 lâminas. Montada por `fonte/montar.py`; os desenhos do README vêm de `fonte/fluxo.py`. |
+| Skills para agentes | `.claude/skills/` | Sete skills lidas pelo Copilot e pelo Claude Code: uma por gate, `conduzir-entrega` e `corrigir-erro`. Seguem `docs/ROTEIRO-COPILOT-ENTREGA.md`, não declaram `allowed-tools` e são conferidas por `app/scripts/skills.test.mjs`. |
+| Apresentação única | `apresentacoes/apresentacao-unica/` | Índice central, macro fluxo, entregas e fluxo agêntico com gates, mais as quatro apresentações, em um HTML animado e em PDF; 78 lâminas. Montada por `fonte/montar.py`; os desenhos do README vêm de `fonte/fluxo.py`. |
 | Estado do projeto | `apresentacoes/text-to-dashboard-v020/` | Fluxo, confiança nos números, kit, prova por visual, catálogo, evidências, limites e próximo passo; 12 lâminas, revista em 01/01/2027. |
 | Módulos e comandos | `apresentacoes/modulos-e-comandos/` | Os oito módulos, o que cada um entrega ao outro, por que cada um existe, os comandos e o resultado esperado de cada um; 21 lâminas, revista em 01/01/2027. |
 | Conceitos para executivos | `apresentacoes/conceitos-executivo/` | Objetivo, intenção e ganho de cada módulo e de cada passo, a origem dos dados, a regra da prova, os ganhos por área e o próximo passo, sem código; 22 lâminas animadas em um HTML que abre sem internet, revista em 01/01/2027. |
@@ -931,7 +932,7 @@ No modo local, o botão de login só é habilitado quando host, client ID, clien
 
 ### Testes automatizados atuais
 
-Em 01/01/2027 a suíte tem **348 testes**: 347 aprovados e 1 que só roda no Windows. Em 20/12 eram 131, e na baseline v0.2.0, 56. Os testes da conversão e do kit estão na seção 28.6; os abaixo são os do fluxo original. Onze regressões em `server/dashboard-presentation.test.ts` cobrem as cinco narrativas, outliers, metas, defesa de indicador, HTML e nomes de arquivo. Cinco regressões em `server/genie-presentation.test.ts` verificam especificamente:
+Em 01/01/2027 a suíte tem **350 testes**: 349 aprovados e 1 que só roda no Windows. Em 20/12 eram 131, e na baseline v0.2.0, 56. Os testes da conversão e do kit estão na seção 28.6; os abaixo são os do fluxo original. Onze regressões em `server/dashboard-presentation.test.ts` cobrem as cinco narrativas, outliers, metas, defesa de indicador, HTML e nomes de arquivo. Cinco regressões em `server/genie-presentation.test.ts` verificam especificamente:
 
 - IDs fora de medidas/KPIs, nome composto e ranking ordenado pela receita;
 - medida não aditiva rotulada como primeira linha, sem falso total;
@@ -1548,7 +1549,7 @@ Um visual é **aprovado** em `prova-por-visual.html` quando o SQL no Databricks 
 
 | Prova | Resultado |
 |---|---|
-| Suíte do app, 01/01/2027 | 348 testes: 347 aprovados e 1 que só roda no Windows |
+| Suíte do app, 01/01/2027 | 350 testes: 349 aprovados e 1 que só roda no Windows |
 | Kit com serviços simulados, no Linux e no Windows | 44 de 44 situações, com erros plantados que precisam ser achados |
 | DAX ampliado, Power BI Desktop contra Spark local, 31/12/2026 | 4.053 de 4.057 consultas iguais, nenhuma diferente e 4 recusadas com motivo |
 | Power BI Desktop 2.161.851.0, 24/12/2026 | Réplica fictícia com os 11 visuais iguais |

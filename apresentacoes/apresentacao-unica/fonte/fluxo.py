@@ -79,15 +79,15 @@ def desenhar(tema, embutido=False):
             f'<style>{ESTILO}</style><defs>{marcas}</defs>{fundo}' + '\n'.join(o) + '</svg>\n')
 
 
-AGENTES = ('Uma pessoa responsável pede e aceita. Um agente de código segue o roteiro e roda os comandos, com apoio da memória de erros. O trabalho passa por '
+AGENTES = ('Uma pessoa responsável pede e aceita. Um agente de código usa uma skill por etapa e roda os comandos, com apoio da memória de erros. O trabalho passa por '
            'cinco etapas, preparar, entender, converter, provar e entregar, e cada uma só termina quando o gate dela passa. O que não passa volta ao agente, '
            'que consulta a memória, corrige e repete o gate.')
-ETAPAS = [  # título, módulo, habilidades, o que sai, quando o gate passa
-    ('1. Preparar', 'Configuração assistida', ('npm run setup', 'npm test'), ('Ambiente que abre', 'e testes verdes'), ('Testes passam e o kit', 'é igual ao código')),
-    ('2. Entender', 'Regras do Power BI', ('powerbi:mapa',), ('Tabelas, ligações e', 'a origem de cada uma'), ('A pessoa confirmou o', 'arquivo que vale')),
-    ('3. Converter', 'Kit do trabalho', ('powerbi:databricks', 'powerbi:extrair'), ('SQL, metric views,', 'réplica, HTML e React'), ('Tudo convertido, ou', 'fora do escopo com', 'motivo')),
-    ('4. Provar', 'Kit, SQL e Genie', ('powerbi:comparar', 'powerbi:conferir'), ('Prova por visual e a', 'lista do que falta'), ('Números e tela iguais,', 'visual por visual')),
-    ('5. Entregar', 'Aplicativo e pacote', ('setup:apps', 'powerbi:alterar'), ('Pacote escolhido e', 'Genie com selo'), ('A pessoa responsável', 'aceita por escrito')),
+ETAPAS = [  # título, skill, comandos, o que sai, quando o gate passa
+    ('1. Preparar', 'preparar-ambiente', ('npm run setup', 'npm test'), ('Ambiente que abre', 'e testes verdes'), ('Testes passam e o kit', 'é igual ao código')),
+    ('2. Entender', 'entender-relatorio', ('powerbi:mapa',), ('Tabelas, ligações e', 'a origem de cada uma'), ('A pessoa confirmou o', 'arquivo que vale')),
+    ('3. Converter', 'converter-relatorio', ('powerbi:databricks', 'powerbi:extrair'), ('SQL, metric views,', 'réplica, HTML e React'), ('Tudo convertido, ou', 'fora do escopo com', 'motivo')),
+    ('4. Provar', 'provar-numeros', ('powerbi:comparar', 'powerbi:conferir'), ('Prova por visual e a', 'lista do que falta'), ('Números e tela iguais,', 'visual por visual')),
+    ('5. Entregar', 'entregar-relatorio', ('setup:apps', 'powerbi:alterar'), ('Pacote escolhido e', 'Genie com selo'), ('A pessoa responsável', 'aceita por escrito')),
 ]
 
 
@@ -115,18 +115,18 @@ def desenhar_agentes(tema, embutido=False):
 
     # Quem participa
     via('M424 75H442', a); via('M832 75H850', a, duas=True)
-    for x, t, l1, l2, hub in ((40, 'Pessoa responsável', 'Define o escopo, entra com a própria', 'conta e dá o aceite', 0), (448, 'Agente de código', 'Segue o roteiro, roda os comandos', 'e corrige. Nunca aprova', 1),
+    for x, t, l1, l2, hub in ((40, 'Pessoa responsável', 'Define o escopo, entra com a própria', 'conta e dá o aceite', 0), (448, 'Agente de código', 'Usa uma skill por etapa, roda os', 'comandos e corrige. Nunca aprova', 1),
                               (856, 'Memória de erros', 'Guarda sintoma, causa e solução.', 'É lida antes de cada correção', 0)):
         o.append(f'<rect x="{x}" y="20" width="384" height="112" rx="14" fill="{c["hub"] if hub else c["cartao"]}" stroke="{c["linha"]}" stroke-width="2"/>')
         texto(x + 20, 54, t, 'mf-t', c['hubt'] if hub else c['titulo']); texto(x + 20, 84, l1, cor=c['hubc'] if hub else None); texto(x + 20, 108, l2, cor=c['hubc'] if hub else None)
     # O agente aciona cada etapa
     o.append(f'<path d="M148 160H1132M640 132V160" stroke="{a}" stroke-width="3" opacity=".5"/>')
-    for i, (titulo, modulo, comandos, sai, gate) in enumerate(ETAPAS):
+    for i, (titulo, skill, comandos, sai, gate) in enumerate(ETAPAS):
         x, t = 40 + i * 246, .02 + i * .185
         via(f'M{x + 108} 160V184', a, max(t - .02, .001), t)
         o.append(f'<rect x="{x}" y="190" width="216" height="232" rx="14" fill="{c["cartao"]}" stroke="{c["linha"]}" stroke-width="2"/>'
                  f'<rect class="mf-luz" x="{x}" y="190" width="216" height="232" rx="14" stroke="{a}" stroke-width="5" opacity="0">{acende(t, t + .09)}</rect>')
-        texto(x + 16, 226, titulo, 'mf-t', c['titulo']); texto(x + 16, 252, modulo, 'mf-s')
+        texto(x + 16, 226, titulo, 'mf-t', c['titulo']); texto(x + 16, 254, skill, 'mf-f', b)
         for n, comando in enumerate(comandos):
             texto(x + 16, 290 + n * 24, comando, 'mf-m', a)
         texto(x + 16, 354, 'Sai', 'mf-f', c['titulo'])

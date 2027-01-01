@@ -41,7 +41,8 @@ Todas as mudanças relevantes deste projeto são registradas aqui. O versionamen
 - Roteiro para o Copilot CLI levar relatórios reais até a entrega (`docs/ROTEIRO-COPILOT-ENTREGA.md`) e comando `powerbi:conferir`, que lê os resultados do kit e diz o próximo passo de cada relatório, sem mostrar nomes nem valores. Testado com a Loja Fictícia e serviços simulados.
 
 - README refeito, com resumo, macro fluxo animado em versão clara e escura, índice dos arquivos e das apresentações. O conteúdo longo que estava nele foi para `docs/DETALHES-DO-PROJETO.md`.
-- Entregas do framework e fluxo agêntico com cinco gates, no README e em uma parte nova da apresentação única, para os times de dados, análise, IA e FDE. Pipeline de dados e skills empacotadas aparecem como ainda não entregues.
+- Entregas do framework e fluxo agêntico com cinco gates, no README e em uma parte nova da apresentação única, para os times de dados, análise, IA e FDE. Pipeline de dados aparece como ainda não entregue.
+- Sete skills para o Copilot e o Claude em `.claude/skills`: uma por gate, `conduzir-entrega` para saber a etapa atual e `corrigir-erro` para usar a memória de erros. Um teste confere se os comandos e arquivos que elas citam existem. O Copilot CLI e o Claude Code encontram as sete; o uso com um relatório real não foi testado.
 - Apresentação única em `apresentacoes/apresentacao-unica`: um índice central leva às partes (entregas e agentes, conceitos, módulos e comandos, estado e provas, tempo e commits), em HTML animado que abre sem internet e em PDF com links. As versões separadas continuam.
 - Apresentações e guias atualizados em 01/01/2027, com o catálogo de relatórios, o `powerbi:conferir` e os resultados dos PRs #36 a #41: estado do projeto (12 lâminas), módulos e comandos (21) e conceitos para executivos (22).
 

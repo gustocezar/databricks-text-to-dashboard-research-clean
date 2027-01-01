@@ -17,7 +17,7 @@ O projeto resolve duas situações:
 | Consultas comparadas com o Power BI Desktop | 4.053 de 4.057 iguais; 4 recusadas com motivo |
 | Respostas da Genie, depois de ajustar a instrução | 24 de 24 certas |
 | Situações de teste do kit, no Linux e no Windows | 44 de 44 |
-| Testes do aplicativo | 347 aprovados e 1 pulado fora do Windows |
+| Testes do aplicativo | 349 aprovados e 1 pulado fora do Windows |
 
 **O que falta:** rodar o kit com um relatório real da empresa. É um MVP controlado, ainda não aprovado para produção nem para uso por várias pessoas.
 
@@ -35,7 +35,7 @@ São nove entregas, e a pessoa escolhe quais quer.
 | **Para sustentar** | Camada de dados | Visões SQL, metric views, acesso por linha e mapa de tabelas |
 | | Genie | Espaço com perguntas já conferidas e selo nas respostas |
 | **Para confiar** | Prova por visual | Mostra, gráfico por gráfico, se o número bate com o Power BI |
-| | Método com agentes | Roteiro, gates, comandos e memória de erros |
+| | Método com agentes | Sete skills, roteiro, gates, comandos e memória de erros |
 
 **Ainda não entrega:** pipeline de dados (ingestão, agenda e camadas bronze, prata e ouro), que é a próxima evolução sugerida; painel nativo AI/BI, que sai só como plano; e dados vivos no HTML e no React que vêm do Power BI. O cartão para o Teams está pronto, mas nunca rodou em um Teams real.
 
@@ -50,28 +50,30 @@ O caminho verde parte de uma pergunta; o laranja, de um relatório. A animação
 
 ## Fluxo agêntico
 
-A pessoa pede e aceita. O agente de código, como o Copilot ou o Claude, segue o [roteiro](docs/ROTEIRO-COPILOT-ENTREGA.md) e roda os comandos. Cada etapa termina em um gate: passou, segue; não passou, corrige e repete.
+A pessoa pede e aceita. O agente de código, como o Copilot ou o Claude, carrega uma skill por etapa, segue o [roteiro](docs/ROTEIRO-COPILOT-ENTREGA.md) e roda os comandos. Cada etapa termina em um gate: passou, segue; não passou, corrige e repete.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/fluxo-agentico-escuro.svg">
-  <img src="docs/assets/fluxo-agentico-claro.svg" width="100%" alt="Fluxo agêntico animado. A pessoa responsável pede ao agente de código, que usa a memória de erros e aciona cinco etapas: preparar, entender, converter, provar e entregar. Cada etapa tem módulo, comandos, saída e um gate. Quando o gate não passa, o agente consulta a memória, corrige e repete a etapa.">
+  <img src="docs/assets/fluxo-agentico-claro.svg" width="100%" alt="Fluxo agêntico animado. A pessoa responsável pede ao agente de código, que usa a memória de erros e aciona cinco etapas: preparar, entender, converter, provar e entregar. Cada etapa tem skill, comandos, saída e um gate. Quando o gate não passa, o agente consulta a memória, corrige e repete a etapa.">
 </picture>
 
-| Gate | Módulo e habilidade | Quando usar | O que esperar | Para ir ao próximo |
+| Gate | Skill e comandos | Quando usar | O que esperar | Para ir ao próximo |
 |---|---|---|---|---|
-| 1. Preparar | Configuração assistida: `setup`, `npm test` | No primeiro dia e depois de mudar o código | App aberto e testes verdes | Testes, lint e build sem erro, e kit igual ao código |
-| 2. Entender | Regras do Power BI: `powerbi:mapa` | Antes de converter | Tabelas, ligações e a origem de cada uma | A pessoa confirma o arquivo que vale e o piloto |
-| 3. Converter | Kit: `powerbi:databricks`, `powerbi:extrair` | Com a origem conhecida | SQL, metric views, réplica, HTML e React | Cada medida convertida, ou fora do escopo com motivo |
-| 4. Provar | Kit, SQL e Genie: `powerbi:comparar`, `powerbi:conferir` | Depois de converter | Prova por visual e a lista do que falta | Números e tela iguais, visual por visual |
-| 5. Entregar | Aplicativo e pacote: `setup:apps`, `powerbi:alterar` | Com a prova completa | Pacote escolhido e Genie com selo | A pessoa responsável aceita por escrito |
+| 1. Preparar | [`preparar-ambiente`](.claude/skills/preparar-ambiente/SKILL.md): `setup`, `npm test` | No primeiro dia e depois de mudar o código | App aberto e testes verdes | Testes, lint e build sem erro, e kit igual ao código |
+| 2. Entender | [`entender-relatorio`](.claude/skills/entender-relatorio/SKILL.md): `powerbi:mapa` | Antes de converter | Tabelas, ligações e a origem de cada uma | A pessoa confirma o arquivo que vale e o piloto |
+| 3. Converter | [`converter-relatorio`](.claude/skills/converter-relatorio/SKILL.md): kit, `powerbi:databricks`, `powerbi:extrair` | Com a origem conhecida | SQL, metric views, réplica, HTML e React | Cada medida convertida, ou fora do escopo com motivo |
+| 4. Provar | [`provar-numeros`](.claude/skills/provar-numeros/SKILL.md): `powerbi:comparar`, `powerbi:conferir` | Depois de converter | Prova por visual e a lista do que falta | Números e tela iguais, visual por visual |
+| 5. Entregar | [`entregar-relatorio`](.claude/skills/entregar-relatorio/SKILL.md): `setup:apps`, `powerbi:alterar` | Com a prova completa | Pacote escolhido e Genie com selo | A pessoa responsável aceita por escrito |
 
-Em qualquer etapa, `npm run history:search -- "<sintoma>"` procura erros já resolvidos. O kit faz converter, recriar e comparar pelas telas, sem comandos. Habilidades, aqui, são comandos do repositório: skills empacotadas para agentes (`SKILL.md`) ainda não existem.
+Duas skills servem a todos os gates: [`conduzir-entrega`](.claude/skills/conduzir-entrega/SKILL.md) descobre a etapa atual e chama a skill certa, e [`corrigir-erro`](.claude/skills/corrigir-erro/SKILL.md) busca na memória de erros, corrige com teste e registra. O kit faz converter, recriar e comparar pelas telas, sem comandos.
+
+**Como usar as skills:** abra o Copilot CLI ou o Claude Code na pasta do repositório e peça `Use a skill /conduzir-entrega`, ou descreva o que precisa. Os dois leem `.claude/skills`, sem instalar nada; no Copilot, `/skills list` mostra a lista. Nenhuma skill libera permissões sozinha. As duas ferramentas encontraram as sete skills em teste; falta usá-las com um relatório real.
 
 | Time | Papel | Comece por | Gate |
 |---|---|---|---|
 | Engenheiro de dados | Confere a origem, revisa SQL e metric views, define o acesso | [Linhagem, SQL e Genie](docs/POWERBI-LINHAGEM-SQL-E-GENIE.md) | 2 e 3 |
 | Analista de dados | Roda o kit e confere números e tela | [Guia do kit](kit-databricks/LEIA-ME.md) | 4 |
-| Engenheiro de IA | Ensina a Genie, acompanha o selo, mantém regras e memória dos agentes | [AGENTS.md](AGENTS.md) e [memória de erros](melhoria-continua/README.md) | 4, na Genie |
+| Engenheiro de IA | Ensina a Genie, acompanha o selo, mantém skills, regras e memória dos agentes | [AGENTS.md](AGENTS.md) e [memória de erros](melhoria-continua/README.md) | 4, na Genie |
 | FDE, que implanta junto com a área | Escolhe o piloto, resolve acesso e TI, conduz ao aceite | [Roteiro de entrega](docs/ROTEIRO-COPILOT-ENTREGA.md) | 1 e 5 |
 
 ## Apresentação
@@ -156,6 +158,7 @@ npm run setup:auto -- --demo
 
 | Pasta | Conteúdo |
 |---|---|
+| `.claude/skills/` | Skills para o Copilot e o Claude |
 | `app/` | Aplicativo React, servidor e comandos `powerbi:*` |
 | `kit-databricks/` | Kit para o Windows do trabalho |
 | `apresentacoes/` | Apresentação única e versões separadas |
