@@ -38,6 +38,7 @@ pages:
   - pages/6_prova_em_duas_partes.page
   - pages/7_kit.page
   - pages/8_prova.page
-  - pages/9_evidencias.page
-  - pages/10_limites.page
-  - pages/11_proximo_passo.page
+  - pages/9_catalogo.page
+  - pages/10_evidencias.page
+  - pages/11_limites.page
+  - pages/12_proximo_passo.page

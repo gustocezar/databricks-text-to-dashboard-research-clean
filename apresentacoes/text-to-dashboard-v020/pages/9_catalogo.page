@@ -1,0 +1,68 @@
+pageType: content
+background: {type: solid, color: $paper}
+notes: "Opção nova do kit, de 01/01/2027. São oito modelos: Resumo da diretoria, Resultado em telas, Agente de plantão, Ponte do resultado, Caminho do dinheiro, E se…, Risco em movimento e Explorador completo. Os filtros gravados no relatório não valem no catálogo."
+elements:
+- elementId: header
+  elementType: text
+  bounds: [52, 28, 700, 16]
+  content:
+    fontFamily: Arial
+    fontSize: 10
+    color: $muted
+    lineHeight: 1.2
+    bold: true
+    letterSpacing: 1.1
+    text: <p>CATÁLOGO DE RELATÓRIOS</p>
+- elementId: title
+  elementType: text
+  bounds: [52, 52, 856, 44]
+  content:
+    fontFamily: Arial
+    fontSize: 27
+    color: $ink
+    lineHeight: 1.2
+    text: <p>O kit cria um catálogo de relatórios modernos</p>
+- elementId: catalogo
+  elementType: image
+  bounds: [52, 116, 560, 315]
+  src: media/kit-catalogo.png
+  alt: "Catálogo de relatórios com uma busca e o modelo Risco em movimento, um gráfico de bolhas por categoria e região"
+  fit: {mode: cover}
+  border: {width: 1, color: $line}
+- elementId: destaque
+  elementType: text
+  bounds: [640, 112, 268, 260]
+  content:
+    fontFamily: Arial
+    fontSize: 14
+    color: $ink
+    lineHeight: 1.2
+    text: <p><span style="font-size:24px;color:$green"><strong>8 modelos prontos</strong></span></p><p style="margin-top:5px"><span style="font-size:14px">Do resumo da diretoria à simulação, com animação e filtros, sem internet.</span></p><p style="margin-top:5px"><span style="font-size:14px">Os totais batem com os do Power BI. Medida que não soma é recusada.</span></p><p style="margin-top:5px"><span style="font-size:14px">Não substitui a versão fiel nem entra na homologação.</span></p>
+- elementId: caption
+  elementType: text
+  bounds: [52, 442, 856, 20]
+  content:
+    fontFamily: Arial
+    fontSize: 12
+    color: $muted
+    lineHeight: 1.2
+    text: <p>Catálogo criado pelo kit com dados fictícios e Power BI simulado.</p>
+- elementId: footer
+  elementType: text
+  bounds: [52, 506, 780, 16]
+  content:
+    fontFamily: Arial
+    fontSize: 10
+    color: $muted
+    lineHeight: 1.2
+    text: '<p>Arquivos entregues: catalogo-de-relatorios.html e catalogo-react.zip.</p>'
+- elementId: page
+  elementType: text
+  bounds: [848, 506, 60, 16]
+  content:
+    fontFamily: Arial
+    fontSize: 10
+    color: $muted
+    lineHeight: 1.2
+    align: [right, top]
+    text: <p>09 / 12</p>

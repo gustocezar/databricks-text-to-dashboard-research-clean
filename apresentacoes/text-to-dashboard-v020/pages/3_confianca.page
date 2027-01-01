@@ -75,4 +75,4 @@ elements:
     color: $muted
     lineHeight: 1.2
     align: [right, top]
-    text: <p>03 / 11</p>
+    text: <p>03 / 12</p>

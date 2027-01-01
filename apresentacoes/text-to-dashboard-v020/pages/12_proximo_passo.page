@@ -42,7 +42,7 @@ elements:
     fontSize: 17
     color: $white
     lineHeight: 1.2
-    text: <p>Conversão com comparação de números</p><p style="margin-top:9px">Réplica, HTML e projeto React</p><p style="margin-top:9px">Resultado único por visual</p><p style="margin-top:9px">Guias para a pessoa e para a TI</p>
+    text: <p>Conversão com comparação de números</p><p style="margin-top:9px">Réplica, HTML, projeto React e catálogo</p><p style="margin-top:9px">Resultado único por visual</p><p style="margin-top:9px">Guias para a pessoa e para a TI</p>
 - elementId: next-label
   elementType: text
   bounds: [500, 212, 400, 18]
@@ -90,4 +90,4 @@ elements:
     color: $mint
     lineHeight: 1.2
     align: [right, top]
-    text: <p>11 / 11</p>
+    text: <p>12 / 12</p>

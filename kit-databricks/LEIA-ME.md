@@ -118,7 +118,7 @@ O projeto React foi compilado e mostra, em todas as páginas do relatório fict�
 
 O catálogo foi gerado com o relatório fictício, e os totais de cada mês bateram com os do Power BI simulado.
 
-A continuação depois de uma parada também foi testada assim: a segunda execução não repete nenhuma consulta ao Power BI. O cancelamento de consulta demorada não foi testado.
+A continuação depois de uma parada também foi testada assim: a segunda execução não repete nenhuma consulta ao Power BI. O cancelamento de uma consulta com mais de 10 minutos foi testado só com o serviço simulado.
 
 Ainda falta rodar com Power BI, Fabric, Databricks e Genie de verdade e com o script assinado por uma empresa.
 

@@ -40,6 +40,8 @@ Todas as mudanças relevantes deste projeto são registradas aqui. O versionamen
 
 - Roteiro para o Copilot CLI levar relatórios reais até a entrega (`docs/ROTEIRO-COPILOT-ENTREGA.md`) e comando `powerbi:conferir`, que lê os resultados do kit e diz o próximo passo de cada relatório, sem mostrar nomes nem valores. Testado com a Loja Fictícia e serviços simulados.
 
+- Apresentações e guias atualizados em 01/01/2027, com o catálogo de relatórios, o `powerbi:conferir` e os resultados dos PRs #36 a #41: estado do projeto (12 lâminas), módulos e comandos (21) e conceitos para executivos (22).
+
 - Licença MIT na raiz do repositório (`LICENSE`), com a lista das licenças de terceiros no README.
 
 ### Corrigido e limites
