@@ -6,7 +6,7 @@ Manter e executar o fluxo texto livre → escolha de layout → Databricks Genie
 
 Para continuar um trabalho existente, comece por `TODO.md` e `docs/PLANO-EVOLUCAO-VERSAO-MADURA.md`. Para Power BI as Code, leia também `docs/PLANO-POWERBI-AS-CODE-HANDOFF.md`; não use documentos históricos como estado do commit atual.
 
-Para levar um relatório real do Power BI até a entrega, siga `docs/ROTEIRO-COPILOT-ENTREGA.md`, passo a passo.
+Para levar um relatório real do Power BI até a entrega, siga `docs/ROTEIRO-COPILOT-ENTREGA.md`, passo a passo. As skills em `.claude/skills/` seguem o mesmo roteiro; comece por `conduzir-entrega`. Ao mudar um passo ou um comando, atualize também a skill que o cita.
 
 Antes de revisar o código, leia `docs/DECISOES-REVISOES-EXTERNAS.md`: ele lista apontamentos que já foram conferidos e decididos.
 

@@ -14,7 +14,7 @@ O endereço depois do `#` abre o HTML direto na parte. Para uma lâmina, acresce
 | Parte | Endereço | Lâminas | Versão separada |
 |---|---|---|---|
 | Índice central, macro fluxo e lista de lâminas | `#indice` | 3 | |
-| Entregas e agentes, para os times técnicos | `#framework` | 14 | |
+| Entregas e agentes, para os times técnicos | `#framework` | 15 | |
 | Conceitos, para quem decide | `#conceitos` | 22 | [HTML](conceitos-executivo/conceitos-executivo.html) |
 | Módulos e comandos, para quem usa ou mantém | `#modulos` | 21 | [PowerPoint](modulos-e-comandos/modulos-e-comandos.pptx) |
 | Estado e provas, para quem aprova | `#estado` | 12 | [PowerPoint](text-to-dashboard-v020/text-to-dashboard-v020.pptx) |

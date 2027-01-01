@@ -53,22 +53,37 @@
 <tr><th style="width:15%">Camada</th><th style="width:37%">O que faz</th><th style="width:24%">Quando entra</th><th style="width:24%">O que esperar</th></tr>
 <tr><td><b>Pessoas</b></td><td>Definem o escopo, entram com a própria conta e aceitam</td><td>No começo, nos gates 2 e 5</td><td>Decisão registrada</td></tr>
 <tr><td><b>Agentes</b></td><td>O de código segue o roteiro e corrige; a Genie escreve o SQL da resposta</td><td>Em toda etapa repetível</td><td>Trabalho feito, nunca aprovado por eles</td></tr>
-<tr><td><b>Habilidades</b></td><td>Comandos prontos: mapear, converter, comparar, conferir, buscar erros</td><td>Uma por etapa, na ordem do roteiro</td><td>Arquivo e próximo passo claros</td></tr>
+<tr><td><b>Habilidades</b></td><td>Sete skills que o agente carrega, e os comandos que elas usam</td><td>Uma por etapa, na ordem dos gates</td><td>Arquivo e próximo passo claros</td></tr>
 <tr><td><b>Módulos</b></td><td>App, regras do Power BI, kit, configuração, Teams, galeria e memória</td><td>Quando a habilidade chama</td><td>A mesma regra em todo lugar</td></tr>
 <tr><td><b>Dados</b></td><td>Unity Catalog, SQL warehouse, metric views e o modelo do Power BI</td><td>Ao consultar e ao provar</td><td>Só o que a pessoa pode ver</td></tr>
 </table>
-<p class="nota">Habilidades, aqui, são comandos do repositório. Skills empacotadas para agentes (SKILL.md) ainda não existem.</p>
+<p class="nota">As skills ficam em .claude/skills. O Copilot CLI e o Claude Code já as encontram; falta usá-las com um relatório real.</p>
 <aside>O agente de código pode ser o Copilot ou o Claude: os dois leem as regras do repositório. O “Agente de plantão” do catálogo não é IA; ele usa regras fixas.</aside>
 </section>
 <section class="escura" lang="pt-BR">
 <h2>O fluxo agêntico, de gate em gate</h2>
 <div class="macro">{{AGENTES}}</div>
-<aside>A pessoa pede, o agente de código executa e a memória evita repetir erro. Cada etapa tem um módulo, uma habilidade e um gate. Passou, segue. Não passou, o agente corrige e repete a etapa. O gate 5 é sempre de uma pessoa.</aside>
+<aside>A pessoa pede, o agente de código executa e a memória evita repetir erro. Cada etapa tem uma skill, os comandos dela e um gate. Passou, segue. Não passou, o agente corrige e repete a etapa. O gate 5 é sempre de uma pessoa.</aside>
+</section>
+<section class="tom" lang="pt-BR">
+<h2>As sete skills, e quando usar cada uma</h2>
+<table style="font-size:27px">
+<tr><th style="width:25%">Skill</th><th style="width:9%">Gate</th><th style="width:38%">O que o agente faz</th><th style="width:28%">Um pedido que a aciona</th></tr>
+<tr><td class=mono><b>conduzir-entrega</b></td><td>Todos</td><td>Descobre a etapa atual e chama a skill certa</td><td>“Continue a entrega”</td></tr>
+<tr><td class=mono><b>preparar-ambiente</b></td><td>1</td><td>Confere a cópia, roda os testes e abre o app</td><td>“Configure o projeto”</td></tr>
+<tr><td class=mono><b>entender-relatorio</b></td><td>2</td><td>Mostra a origem das tabelas e confirma o piloto</td><td>“De onde vêm os dados?”</td></tr>
+<tr><td class=mono><b>converter-relatorio</b></td><td>3</td><td>Orienta o kit ou converte por comando</td><td>“Converta as medidas”</td></tr>
+<tr><td class=mono><b>provar-numeros</b></td><td>4</td><td>Aponta o que falta e acha a causa da diferença</td><td>“Este número não bate”</td></tr>
+<tr><td class=mono><b>entregar-relatorio</b></td><td>5</td><td>Prepara o pacote e conduz o aceite</td><td>“Vamos entregar”</td></tr>
+<tr><td class=mono><b>corrigir-erro</b></td><td>Todos</td><td>Busca na memória, corrige com teste e registra</td><td>“Este teste falhou”</td></tr>
+</table>
+<p class="nota">O agente escolhe pelo pedido, ou a pessoa chama pelo nome, como /conduzir-entrega.</p>
+<aside>Cada skill diz quando usar, os passos, o gate e a próxima. Nenhuma libera permissões sozinha. Publicar, criar no Databricks e aceitar continuam com a pessoa.</aside>
 </section>
 <section class="" lang="pt-BR">
-<h2>Que habilidade usar, e quando</h2>
+<h2>Que comando usar, e quando</h2>
 <table style="font-size:26px">
-<tr><th style="width:27%">Habilidade</th><th style="width:26%">O que faz</th><th style="width:24%">Melhor momento</th><th style="width:23%">O que esperar</th></tr>
+<tr><th style="width:27%">Comando</th><th style="width:26%">O que faz</th><th style="width:24%">Melhor momento</th><th style="width:23%">O que esperar</th></tr>
 <tr><td class=mono><b>npm run setup</b></td><td>Recomenda como abrir o app</td><td>Primeiro dia</td><td>Modo escolhido e app aberto</td></tr>
 <tr><td class=mono><b>powerbi:mapa</b></td><td>Mostra tabelas, ligações e origem</td><td>Antes de converter</td><td>mapa.html</td></tr>
 <tr><td class=mono><b>powerbi:extrair</b></td><td>Cria a réplica editável</td><td>Ao recriar o relatório</td><td>Projeto do Power BI</td></tr>
@@ -113,10 +128,10 @@
 <section class="" lang="pt-BR">
 <h2>Para o engenheiro de IA</h2>
 <p class="lead">Cuida das respostas da Genie e dos agentes que mantêm o framework.</p>
-<div class="cards" style="flex:none; height:400px"><div class="card" style="flex:1; padding:36px"><h3>O que faz</h3><p class="" style="font-size:28px">Ensina a Genie com perguntas conferidas</p><p class="" style="font-size:28px">Acompanha o selo de cada resposta</p><p class="" style="font-size:28px">Mantém as regras e a memória dos agentes</p></div><div class="card" style="flex:1; padding:36px"><h3>O que usa</h3><p class="cmdo" style="font-size:26px">powerbi:comparar</p><p class="" style="font-size:26px">Gera o espaço e o selo da Genie</p><p class="cmdo" style="font-size:26px">history:search</p><p class="" style="font-size:26px">Erros, causas e prevenção</p></div><div class="card" style="flex:1; padding:36px"><h3>O que recebe</h3><p class="" style="font-size:28px">genie-espaco.json e genie-selo.json</p><p class="" style="font-size:28px">Três níveis de selo nas respostas</p><p class="" style="font-size:28px">Regras em AGENTS.md e no roteiro</p></div></div>
+<div class="cards" style="flex:none; height:400px"><div class="card" style="flex:1; padding:36px"><h3>O que faz</h3><p class="" style="font-size:28px">Ensina a Genie com perguntas conferidas</p><p class="" style="font-size:28px">Acompanha o selo de cada resposta</p><p class="" style="font-size:28px">Mantém as skills, as regras e a memória</p></div><div class="card" style="flex:1; padding:36px"><h3>O que usa</h3><p class="cmdo" style="font-size:26px">powerbi:comparar</p><p class="" style="font-size:26px">Gera o espaço e o selo da Genie</p><p class="cmdo" style="font-size:26px">history:search</p><p class="" style="font-size:26px">Erros, causas e prevenção</p></div><div class="card" style="flex:1; padding:36px"><h3>O que recebe</h3><p class="" style="font-size:28px">genie-espaco.json e genie-selo.json</p><p class="" style="font-size:28px">Três níveis de selo nas respostas</p><p class="" style="font-size:28px">Regras em AGENTS.md e no roteiro</p></div></div>
 <div class="cx l" style="position:relative; padding:20px 32px"><p style="font-size:28px"><b style="color:var(--laranja)">Seu gate:</b> o 4, na parte da Genie. Resposta diferente impede liberar a Genie.</p></div>
 <p class="nota">Na Genie real, com dados fictícios: 21 de 22 certas; depois de ajustar a instrução, 24 de 24.</p>
-<aside>A única IA que responde perguntas no app é a Genie. A escolha de modelo visual e as narrativas usam regras fixas. Empacotar as habilidades como skills é uma evolução possível.</aside>
+<aside>A única IA que responde perguntas no app é a Genie. A escolha de modelo visual e as narrativas usam regras fixas. O engenheiro de IA também mantém as sete skills.</aside>
 </section>
 <section class="tom" lang="pt-BR">
 <h2>Para o FDE</h2>
