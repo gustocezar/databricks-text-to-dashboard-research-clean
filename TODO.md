@@ -1,8 +1,8 @@
 # TODO — continuação por outra LLM
 
-**Atualizado em:** 31 de dezembro de 2026
+**Atualizado em:** 1º de janeiro de 2027
 
-**Base de referência:** `main` em `bdcc95e`, com os PRs #1 a #39 mesclados. O que veio depois do #28 está no `CHANGELOG.md`.
+**Base de referência:** `main` em `ba6f715`, com os PRs #1 a #41 mesclados. O que veio depois do #28 está no `CHANGELOG.md`.
 
 **Decisão do proprietário (25/12/2026):** a versão madura termina com **um relatório piloto aprovado**, no gate da seção 4. Os outros três relatórios, o uso por várias pessoas (GOV-001) e a campanha Graphify/Whyloom são etapas seguintes e não bloqueiam esse encerramento.
 
@@ -19,8 +19,9 @@ O código é a fonte definitiva. Documentos antigos preservam histórico; não r
 
 ## 2. Baseline confirmada
 
-- `main` em `fa31f89`: verificações do PR **#28** aprovadas, inclusive no Windows, com 301 testes aprovados e 1 pulado, lint e build sem erro.
+- `main` em `ba6f715`: verificações do PR **#41** aprovadas, inclusive no Windows, com 347 testes aprovados e 1 pulado fora do Windows, 44 de 44 situações do kit, lint e build sem erro.
 - Entregue desde o PR #11: Dockerfile (#12), achados AUD-05/10/11/12 (#13), gerador Power BI ampliado (#14), recriação a partir do PBIX e conversão para o Databricks (#15 e #16), kit para o computador do trabalho (#17 a #19) e correções dos pareceres externos (#20, #21 e #23), critério de encerramento (#22) prova no Databricks de teste com ajustes da Genie (#24), documentos (#25) e correções das revisões seguintes, com prova por visual e projeto React (#26 a #28).
+- Entregue depois: Total das tabelas conferido (#29), apresentações (#30 a #32 e #34), mapa de tabelas ligado ao Unity Catalog (#33), licença MIT (#35), conversão de DAX ampliada e comparada com o Power BI Desktop, com retomada do kit e PBIX grande (#36, #37, #39 e #40), roteiro do Copilot e `powerbi:conferir` (#38) e catálogo de relatórios modernos no kit (#41).
 - Tudo isso foi provado com dados fictícios. Em 26/12/2026 o SQL, a metric view e a Genie também passaram em um Databricks real de teste (Free Edition). Power BI publicado e dados reais continuam `not-run`.
 
 **Histórico dos primeiros PRs:**
@@ -114,6 +115,7 @@ Os itens marcados **depois da versão** não bloqueiam o encerramento.
 | Expansão de modelo/dados/visuais | `validated-local` estrutural | Barras, colunas, linhas, tabela, matriz, segmentação, tabela nova, coluna calculada e relacionamento; aprovado também no Desktop com dados sintéticos |
 | Recriar a partir só do PBIX | `validated-local` | Projeto PBIP com modelo, layout, filtros, tema e interações do original; réplica fictícia idêntica ao original no Desktop 2.161.851.0. Falta repetir com relatório real autorizado |
 | Homologar valores por código no Windows | `passed` sintético | 11 visuais iguais no Desktop 2.161.851.0; diferença proposital só foi testada fora do Windows. Falta relatório real autorizado |
+| Catálogo de relatórios modernos no kit | `validated-local` | Oito modelos em HTML e React, com totais iguais aos do Power BI simulado. Não substitui a versão fiel nem entra na homologação. Falta relatório real |
 | Criar filtros, temas e interações novos por código | `not-run` | A réplica copia os existentes; o escritor ainda não cria novos |
 | Fluxo guiado e retomada por JSON | `validated-local` | Gates, rascunho e responsividade aprovados; teste com pessoas não técnicas e persistência governada continuam `not-run` |
 | Piloto origem × Power BI × React/HTML | `not-run` | Escopo da seção 4 com dados reais governados e reconciliação independente |
@@ -135,4 +137,4 @@ Os itens marcados **depois da versão** não bloqueiam o encerramento.
 
 ## 7. Prompt curto para a próxima LLM
 
-> Leia `AGENTS.md`, `TODO.md` e `docs/ROTEIRO-VALIDACAO-EXTERNA.md`. A `main` está em `55161eb` ou mais nova, com os PRs #1 a #37 mesclados; não refaça o que eles entregaram. A versão madura termina com um relatório piloto em `approved-scope`, conforme a seção 4: original, novo Power BI e React/HTML reconciliados com a origem. Outros relatórios, GOV-001 e a campanha Whyloom ficam para depois. A prova em um Databricks de teste com dados fictícios já passou. O próximo passo é o responsável rodar o kit no computador do trabalho, com um relatório só, seguindo `docs/ROTEIRO-COPILOT-ENTREGA.md`. Não use relatórios reais, MCP, nuvem ou deploy sem autorização específica, e nunca leve dados ou nomes dos relatórios reais ao Git.
+> Leia `AGENTS.md`, `TODO.md` e `docs/ROTEIRO-VALIDACAO-EXTERNA.md`. A `main` está em `ba6f715` ou mais nova, com os PRs #1 a #41 mesclados; não refaça o que eles entregaram. A versão madura termina com um relatório piloto em `approved-scope`, conforme a seção 4: original, novo Power BI e React/HTML reconciliados com a origem. Outros relatórios, GOV-001 e a campanha Whyloom ficam para depois. A prova em um Databricks de teste com dados fictícios já passou. O próximo passo é o responsável rodar o kit no computador do trabalho, com um relatório só, seguindo `docs/ROTEIRO-COPILOT-ENTREGA.md`. Não use relatórios reais, MCP, nuvem ou deploy sem autorização específica, e nunca leve dados ou nomes dos relatórios reais ao Git.

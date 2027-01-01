@@ -102,7 +102,7 @@ Peça ao responsável, logo depois de uma atualização dos dados do modelo:
 
 1. Abrir `kit-databricks\INICIAR.cmd` e entrar com a conta de trabalho.
 2. Escolher **só o piloto** e o arquivo confirmado no passo 3.
-3. Marcar **as duas coisas**: converter para o Databricks e recriar o relatório.
+3. Marcar **as duas primeiras opções**: converter para o Databricks e recriar o relatório. O catálogo de relatórios modernos é opcional e não conta para a homologação.
 4. Comparar a tela com o original publicado e comparar com o Databricks.
 5. Deixar desligado criar visões e criar Genie na primeira vez.
 6. Não fechar as duas janelas até o fim.

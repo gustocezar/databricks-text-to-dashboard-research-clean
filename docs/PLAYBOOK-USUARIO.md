@@ -606,6 +606,8 @@ A aba **Importar Power BI** serve para entender e planejar. Para converter um re
 2. Entre com a sua conta de trabalho e responda às telas: qual relatório, o que fazer e onde comparar. Você não edita nenhum arquivo.
 3. Deixe as janelas abertas até o fim. O resultado abre sozinho.
 
+Na tela **O que você quer fazer?**, marque uma ou mais opções: converter para o Databricks, recriar o relatório ou criar o catálogo de relatórios modernos. Para homologar, marque as duas primeiras. O catálogo é uma página à parte, com oito modelos animados: você indica qual campo é a data, a receita e o produto, e o kit recusa a medida cuja soma não bate com o total do Power BI.
+
 Comece com **um relatório só**. As consultas ligam o SQL warehouse escolhido, o que tem custo. O kit só grava no Databricks se você marcar isso na tela, e nunca publica nada no Power BI.
 
 ### O que abrir primeiro

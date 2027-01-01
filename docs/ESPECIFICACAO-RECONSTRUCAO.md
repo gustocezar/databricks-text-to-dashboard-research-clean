@@ -173,9 +173,9 @@ A cobertura real continua limitada a um workspace e uma identidade: quatro pergu
 | Guia do MVP | `app/README.md` | Execução, configuração, segurança e limitações. |
 | Playbook | `docs/PLAYBOOK-USUARIO.md` | Uso por pessoas com pouca experiência técnica. |
 | Aceite real e local | `docs/ACEITE-FUNCIONAL-GOVERNANCA.md` | Evidências das duas rodadas das quatro perguntas Bakehouse, restrições originais, correções locais e nova validação real v0.2.0, além da governança pendente. |
-| Apresentação do projeto | `apresentacoes/text-to-dashboard-v020/` | Fluxo, confiança nos números, kit, prova por visual, evidências, limites e próximo passo; revista em 28/12/2026. |
-| Módulos e comandos | `apresentacoes/modulos-e-comandos/` | Os oito módulos, o que cada um entrega ao outro, por que cada um existe, os comandos e o resultado esperado de cada um; 20 lâminas de 28/12/2026. |
-| Conceitos para executivos | `apresentacoes/conceitos-executivo/` | Objetivo, intenção e ganho de cada módulo e de cada passo, a origem dos dados, a regra da prova, os ganhos por área e o próximo passo, sem código; 21 lâminas animadas em um HTML que abre sem internet, de 28/12/2026. |
+| Apresentação do projeto | `apresentacoes/text-to-dashboard-v020/` | Fluxo, confiança nos números, kit, prova por visual, catálogo, evidências, limites e próximo passo; 12 lâminas, revista em 01/01/2027. |
+| Módulos e comandos | `apresentacoes/modulos-e-comandos/` | Os oito módulos, o que cada um entrega ao outro, por que cada um existe, os comandos e o resultado esperado de cada um; 21 lâminas, revista em 01/01/2027. |
+| Conceitos para executivos | `apresentacoes/conceitos-executivo/` | Objetivo, intenção e ganho de cada módulo e de cada passo, a origem dos dados, a regra da prova, os ganhos por área e o próximo passo, sem código; 22 lâminas animadas em um HTML que abre sem internet, revista em 01/01/2027. |
 | Notas da versão | `CHANGELOG.md` | Mudanças, validações e pendências da v0.2.0 e baseline v0.1.0. |
 | Configuração assistida | `docs/CONFIGURACAO-ASSISTIDA.md`, `app/scripts/setup-databricks.mjs` | Setup local ou Apps via CLI/agentes, login no navegador, Genie e confirmação de recursos. |
 | Simulação Free Edition | `docs/SIMULACAO-FREE-EDITION.md`, `app/databricks.yml` | Deploy no Databricks Apps com autorização de usuário `genie`, sem account console ou OAuth App próprio. |
@@ -930,7 +930,7 @@ No modo local, o botão de login só é habilitado quando host, client ID, clien
 
 ### Testes automatizados atuais
 
-Em 28/12/2026 a suíte tem **314 testes**: 313 aprovados e 1 que só roda no Windows. Em 20/12 eram 131, e na baseline v0.2.0, 56. Os testes da conversão e do kit estão na seção 28.6; os abaixo são os do fluxo original. Onze regressões em `server/dashboard-presentation.test.ts` cobrem as cinco narrativas, outliers, metas, defesa de indicador, HTML e nomes de arquivo. Cinco regressões em `server/genie-presentation.test.ts` verificam especificamente:
+Em 01/01/2027 a suíte tem **348 testes**: 347 aprovados e 1 que só roda no Windows. Em 20/12 eram 131, e na baseline v0.2.0, 56. Os testes da conversão e do kit estão na seção 28.6; os abaixo são os do fluxo original. Onze regressões em `server/dashboard-presentation.test.ts` cobrem as cinco narrativas, outliers, metas, defesa de indicador, HTML e nomes de arquivo. Cinco regressões em `server/genie-presentation.test.ts` verificam especificamente:
 
 - IDs fora de medidas/KPIs, nome composto e ranking ordenado pela receita;
 - medida não aditiva rotulada como primeira linha, sem falso total;
@@ -1547,8 +1547,9 @@ Um visual é **aprovado** em `prova-por-visual.html` quando o SQL no Databricks 
 
 | Prova | Resultado |
 |---|---|
-| Suíte do app, 28/12/2026 | 314 testes: 313 aprovados e 1 que só roda no Windows |
-| Kit com serviços simulados, no Linux | 40 de 40 situações, com erros plantados que precisam ser achados |
+| Suíte do app, 01/01/2027 | 348 testes: 347 aprovados e 1 que só roda no Windows |
+| Kit com serviços simulados, no Linux e no Windows | 44 de 44 situações, com erros plantados que precisam ser achados |
+| DAX ampliado, Power BI Desktop contra Spark local, 31/12/2026 | 4.053 de 4.057 consultas iguais, nenhuma diferente e 4 recusadas com motivo |
 | Power BI Desktop 2.161.851.0, 24/12/2026 | Réplica fictícia com os 11 visuais iguais |
 | Databricks Free Edition, 26/12/2026 | 68 de 68 consultas SQL e 22 de 22 da metric view iguais ao Power BI |
 | Genie real, 26/12/2026 | 24 de 24 respostas certas depois do ajuste da instrução |

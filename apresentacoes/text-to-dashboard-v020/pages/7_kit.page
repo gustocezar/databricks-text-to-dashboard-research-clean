@@ -78,7 +78,7 @@ elements:
     fontSize: 14
     color: $ink
     lineHeight: 1.2
-    text: <p><span style="font-size:16px;color:$green"><strong>Receber os arquivos</strong></span></p><p style="margin-top:3px"><span style="font-size:14px">Réplica do Power BI, HTML, projeto React, SQL, metric views e mapa de tabelas.</span></p>
+    text: <p><span style="font-size:16px;color:$green"><strong>Receber os arquivos</strong></span></p><p style="margin-top:3px"><span style="font-size:14px">Réplica, HTML, projeto React, catálogo, SQL, metric views e mapa de tabelas.</span></p>
 - elementId: num4
   elementType: text
   bounds: [52, 378, 30, 34]
@@ -142,4 +142,4 @@ elements:
     color: $muted
     lineHeight: 1.2
     align: [right, top]
-    text: <p>07 / 11</p>
+    text: <p>07 / 12</p>
