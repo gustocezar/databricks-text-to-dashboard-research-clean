@@ -26127,9 +26127,17 @@ $$`;
     this.scope = new Set(keys.map(key));
     this.screen = context;
     const blocks = /* @__PURE__ */ new Map(), types = [], precisions = [];
+    const every = (bases) => {
+      if (context.some((filter) => filter.columns.some((column3) => !same(column3.table, filter.columns[0].table)))) throw new NotConverted("o visual mostraria também combinações sem registros, escolhidas por uma lista que combina tabelas");
+      blocks.set("grade", this.grid(keys, context, bases));
+    };
+    let listed = false;
     const rendered = values.map(({ node: node2 }) => {
       const { scalar, leaves } = this.scalar(node2);
-      if (!leaves.length) throw new NotConverted("o visual tem um valor fixo");
+      if (!leaves.length) {
+        if (!keys.length) throw new NotConverted("o visual tem um valor fixo");
+        listed ||= !this.isBlank(scalar, () => true);
+      }
       types.push(scalar.type);
       const used = /* @__PURE__ */ new Set();
       const reachLeaves = (item) => {
@@ -26152,9 +26160,8 @@ $$`;
         const gone = new Set([...leaf.removed, ...leaf.filters.filter((filter) => !filter.keep).flatMap((filter) => filter.columns)].map(key));
         return keys.some((item) => !gone.has(key(item)) && context.some((filter) => filter.columns.some((column3) => same(column3.table, item.table) && gone.has(key(column3)))));
       });
-      if (keys.length && (limited || !this.isBlank(scalar, (index) => names[index].complete))) {
-        if (context.some((filter) => filter.columns.some((column3) => !same(column3.table, filter.columns[0].table)))) throw new NotConverted("o visual mostraria também combinações sem registros, escolhidas por uma lista que combina tabelas");
-        blocks.set("grade", this.grid(keys, context, leaves.filter((_leaf, index) => used.has(index)).map((leaf) => leaf.base)));
+      if (keys.length && leaves.length && (limited || !this.isBlank(scalar, (index) => names[index].complete))) {
+        every(leaves.filter((_leaf, index) => used.has(index)).map((leaf) => leaf.base));
       }
       const text3 = this.render(scalar, (index) => {
         const place = names[index];
@@ -26163,9 +26170,10 @@ $$`;
       precisions.push(scalar.precision === "fixed" && !/ AS DOUBLE\)/.test(text3) ? "int" : scalar.precision ?? "real");
       return text3;
     });
+    if (!blocks.has("grade") && (listed || !blocks.size)) every([...new Set(keys.flatMap((item) => [item.table, ...this.model.relationships.filter((link2) => same(link2.toTable, item.table)).map((link2) => link2.fromTable)]))]);
     const list3 = [...blocks.values()];
     const ids = keys.map((item) => sqlName(this.columnId(item)));
-    const every = blocks.get("grade"), complete = list3.map((block, index) => ({ block, alias: `${prefix}b${index + 1}` })).sort((a, b) => Number(b.block === every) - Number(a.block === every) || b.block.keys.length - a.block.keys.length);
+    const grade = blocks.get("grade"), complete = list3.map((block, index) => ({ block, alias: `${prefix}b${index + 1}` })).sort((a, b) => Number(b.block === grade) - Number(a.block === grade) || b.block.keys.length - a.block.keys.length);
     const ctes = list3.map((block, index) => {
       return `${prefix}b${index + 1} AS (
   ${block.body(block.select).replaceAll("\n", "\n  ")}
@@ -26178,8 +26186,8 @@ $$`;
         const id2 = sqlName(this.columnId(item));
         return `${seen.length > 1 ? `COALESCE(${seen.map((name) => `${name}.${id2}`).join(", ")})` : `${seen[0]}.${id2}`} <=> ${alias}.${id2}`;
       });
-      const text3 = index === 0 ? `FROM ${alias}` : on.length ? `${full && !every ? "FULL OUTER" : "LEFT"} JOIN ${alias} ON ${on.join(" AND ")}` : `CROSS JOIN ${alias}`;
-      if (full && (!every || !index)) seen.push(alias);
+      const text3 = index === 0 ? `FROM ${alias}` : on.length ? `${full && !grade ? "FULL OUTER" : "LEFT"} JOIN ${alias} ON ${on.join(" AND ")}` : `CROSS JOIN ${alias}`;
+      if (full && (!grade || !index)) seen.push(alias);
       return text3;
     });
     const keySql = ids.map((id2) => `${seen.length > 1 ? `COALESCE(${seen.map((name) => `${name}.${id2}`).join(", ")})` : `${seen[0]}.${id2}`} AS ${id2}`);
@@ -26556,7 +26564,12 @@ function querySources(from) {
     return entity ? [[text(item.Name), entity]] : [];
   }));
 }
+var serviceDay;
+var useServiceDay = (now = /* @__PURE__ */ new Date()) => {
+  serviceDay = now?.toISOString().slice(0, 10);
+};
 var TODAY2 = () => {
+  if (serviceDay) return /* @__PURE__ */ new Date(`${serviceDay}T00:00:00Z`);
   const now = /* @__PURE__ */ new Date();
   return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
 };
@@ -26594,7 +26607,7 @@ var showDate = (date5) => date5.toISOString().slice(0, 10).split("-").reverse().
 function relative(target, from, until) {
   const last = new Date(until);
   last.setUTCDate(last.getUTCDate() - 1);
-  return { dax: `(${target.dax} >= ${daxDate(from)} && ${target.dax} < ${daxDate(until)})`, label: `${target.label} de ${showDate(from)} a ${showDate(last)} (período relativo, calculado em ${showDate(TODAY2())})` };
+  return { dax: `(${target.dax} >= ${daxDate(from)} && ${target.dax} < ${daxDate(until)})`, label: `${target.label} de ${showDate(from)} a ${showDate(last)} (período relativo, calculado em ${showDate(TODAY2())}${serviceDay ? ", dia em UTC, como no serviço do Power BI" : ""})` };
 }
 function literal2(value) {
   const raw = asRecord(asRecord(value).Literal).Value;
@@ -30052,9 +30065,12 @@ function xmlRange(xml, offsetTag, sizeTag, limit) {
   return { offset, size };
 }
 var xmlItems = (xml) => [...xml.matchAll(/<BackupFile>([\s\S]*?)<\/BackupFile>/g)].map((match) => match[1]);
+var UNREAD_MODEL = "modelo não lido: ";
 var isCatalog = (start) => new TextDecoder("latin1").decode(start) === "SQLite format 3";
 function readMetadataDatabase(dataModel) {
   if (isCatalog(dataModel.subarray(0, Math.min(15, dataModel.byteLength)))) return dataModel.subarray(0, dataModel.byteLength);
+  const note = new TextDecoder().decode(dataModel.subarray(0, Math.min(1e3, dataModel.byteLength)));
+  if (note.startsWith(UNREAD_MODEL)) throw new PowerBIDataModelError(note.slice(UNREAD_MODEL.length));
   const [page] = readRanges(dataModel, [{ offset: 0, size: HEADER_PAGE }]);
   const start = page[0] === 255 && page[1] === 254 ? 2 : 0;
   if (!utf16(page.subarray(start, 72)).startsWith(STREAM_STORAGE)) throw new PowerBIDataModelError("O modelo do PBIX não tem o cabeçalho esperado.");
@@ -32101,6 +32117,8 @@ function camposDisponiveis(relatorio, tabelas = []) {
   }
   return [...saida.values()].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR") || a.tabela.localeCompare(b.tabela, "pt-BR"));
 }
+var filtrosGravados = (contexto = []) => [...new Set(contexto.filter((f) => f.scope !== "visual").map((f) => f.description))];
+var avisoDeFiltros = (filtros) => `Os números são do modelo, sem os filtros gravados no relatório, e podem ser diferentes dos que aparecem nele. ${filtros.length === 1 ? "Filtro" : "Filtros"} que não ${filtros.length === 1 ? "vale" : "valem"} aqui: ${filtros.slice(0, 6).join("; ")}${filtros.length > 6 ? `; e mais ${filtros.length - 6}` : ""}.`;
 function sugerir(campos) {
   const mapa = {}, usados = /* @__PURE__ */ new Set();
   for (const [papel] of PAPEIS) {
@@ -32186,9 +32204,9 @@ SUMMARIZECOLUMNS(
   if (+ate.slice(8, 10) < ultimo) avisos.push(`O último mês vai só até ${ate.slice(8, 10)}/${ate.slice(5, 7)}/${ate.slice(0, 4)}: a comparação com o período anterior fica menor do que seria com o mês completo.`);
   const agrupado = agrupar(linhas);
   if (agrupado.juntados.length) avisos.push(`Em ${agrupado.juntados.map((g) => nomes[g]).join(" e ")}, aparecem os quatro maiores, e os outros estão somados em "Outros".`);
-  return { nome, lidoEm: (/* @__PURE__ */ new Date()).toISOString(), nomes, meses: Array.from({ length: fim - inicio + 1 }, (_, i) => texto3(inicio + i)), linhas: agrupado.linhas, avisos };
+  return { nome, lidoEm: (/* @__PURE__ */ new Date()).toISOString(), nomes, meses: Array.from({ length: fim - inicio + 1 }, (_, i) => texto3(inicio + i)), linhas: agrupado.linhas, avisos, filtros: [] };
 }
-async function telaCatalogo(nome, campos, antes, lembrar, ler) {
+async function telaCatalogo(nome, campos, filtros, antes, lembrar, ler) {
   const padrao = { ...sugerir(campos), ...antes };
   const item = (c) => ({ id: c.id, nome: c.nome, detalhe: c.tabela });
   const entradas = PAPEIS.map(([papel, rotulo, obrigatorio, ajuda]) => {
@@ -32197,6 +32215,7 @@ async function telaCatalogo(nome, campos, antes, lembrar, ler) {
   });
   return tela(`Catálogo de ${nome}: o que é cada campo?`, [
     el("p", {}, 'O catálogo abre modelos de relatório prontos com os números deste. Confira o que o kit sugeriu. O que não tiver pode ficar em "Não tem": os modelos que dependem disso ficam indisponíveis.'),
+    ...filtros.length ? [el("p", {}, avisoDeFiltros(filtros))] : [],
     ...entradas.map(([, , , c]) => c.no)
   ], [
     { nome: "Criar o catálogo", enquanto: "Lendo os números no Power BI. Leva até um minuto.", fazer: async () => {
@@ -32208,7 +32227,7 @@ async function telaCatalogo(nome, campos, antes, lembrar, ler) {
       }
       const repetido = Object.entries(mapa).find(([k, v]) => Object.entries(mapa).some(([x, y]) => x !== k && y === v));
       if (repetido) throw new Error(`${nomeDe(repetido[1])} foi escolhido em dois lugares.`);
-      const dados = await ler(mapa);
+      const dados = { ...await ler(mapa), filtros };
       await lembrar(Object.fromEntries(PAPEIS.map(([papel]) => [papel, mapa[papel] ?? ""])));
       return dados;
     } },
@@ -34264,9 +34283,10 @@ async function prepararCatalogo({ r, entrada, modelo }, antes) {
   if (r.semEndereco) throw new Parada(`O catálogo não foi criado, porque depende dos números do modelo publicado. ${r.semEndereco}`);
   const partes = partesDoRelatorio(entrada.original);
   const relatorio = "Report/definition/report.json" in partes ? converterRelatorio(partes, r.id, r.nome).relatorio : void 0;
-  const campos = camposDisponiveis(relatorio, modelo ? abrirModelo(r, entrada, modelo.principal).spec.model.tables : []);
+  const { spec } = abrirModelo(r, entrada, modelo?.principal ?? {});
+  const campos = camposDisponiveis(relatorio, modelo ? spec.model.tables : []);
   passo("Responda à tela abaixo");
-  return telaCatalogo(r.nome, campos, antes, (mapa) => api("catalogo/lembrar", { id: r.id, mapa }), (mapa) => lerDados(r.nome, mapa, async (dax) => (await api("consulta", { area: r.area, modelo: r.modelo, dax })).json, passo));
+  return telaCatalogo(r.nome, campos, filtrosGravados(spec.filterContext), antes, (mapa) => api("catalogo/lembrar", { id: r.id, mapa }), (mapa) => lerDados(r.nome, mapa, async (dax) => (await api("consulta", { area: r.area, modelo: r.modelo, dax })).json, passo));
 }
 async function compararTelas(trabalhos) {
   passo("Comparando a tela dos relatórios na outra janela. Deixe as duas abertas.");
@@ -34290,6 +34310,7 @@ function resumirCopia(r, c, tela2) {
   ] };
 }
 async function principal() {
+  useServiceDay();
   const { json: json4 } = await api("config");
   const { relatorios: enderecos = {}, databricks = {}, catalogos: mapas = {}, fazer: antes } = json4.escolhas;
   const padrao = { endereco: "", warehouse: "", catalogo: "", esquema: "", gruposPorPapel: {}, grupoAcessoTotal: "", genies: {}, criarVisoes: false, continuar: false, maximoDeConsultas: 400, maximoDePerguntas: 20 };
@@ -34344,7 +34365,7 @@ async function principal() {
     const { html: pagina2, projeto } = await montarCatalogo(dados);
     await salvar(`${r.id}/catalogo-de-relatorios.html`, pagina2);
     await gravar(`${r.id}/catalogo-react.zip`, projeto);
-    resumos.push({ id: r.id, nome: r.nome, estado: "Catálogo criado", detalhe: `Os totais de cada mês e do período são iguais aos do Power BI. ${dados.avisos.join(" ")}`, paginas: [["catalogo-de-relatorios.html", "Abrir o catálogo de relatórios"], ["catalogo-react.zip", "Projeto React do catálogo"]] });
+    resumos.push({ id: r.id, nome: r.nome, estado: "Catálogo criado", detalhe: `Os totais de cada mês e do período são iguais aos do modelo no Power BI. ${[...dados.filtros.length ? [avisoDeFiltros(dados.filtros)] : [], ...dados.avisos].join(" ")}`, paginas: [["catalogo-de-relatorios.html", "Abrir o catálogo de relatórios"], ["catalogo-react.zip", "Projeto React do catálogo"]] });
   });
   const trabalhos = copias.flatMap(([, x]) => x.trabalho ?? []);
   const telas = trabalhos.length ? await compararTelas(trabalhos).catch((e) => trabalhos.map((t) => ({ id: t.id, erro: mensagem(e) }))) : [];

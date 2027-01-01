@@ -1236,9 +1236,16 @@ export class DatabricksConverter {
     this.scope = new Set(keys.map(key))
     this.screen = context
     const blocks = new Map<string, Block>(), types: SqlType[] = [], precisions: Precision[] = []
+    // Todas as combinações do visual, com ou sem registros.
+    const every = (bases: string[]) => {
+      if (context.some((filter) => filter.columns.some((column) => !same(column.table, filter.columns[0]!.table)))) throw new NotConverted('o visual mostraria também combinações sem registros, escolhidas por uma lista que combina tabelas')
+      blocks.set('grade', this.grid(keys, context, bases))
+    }
+    let listed = false
     const rendered = values.map(({ node }) => {
       const { scalar, leaves } = this.scalar(node)
-      if (!leaves.length) throw new NotConverted('o visual tem um valor fixo')
+      // Sem agregação, só há o que mostrar quando o visual separa por uma coluna, como em SELECTEDVALUE da própria linha.
+      if (!leaves.length) { if (!keys.length) throw new NotConverted('o visual tem um valor fixo'); listed ||= !this.isBlank(scalar, () => true) }
       types.push(scalar.type)
       const used = new Set<number>()
       const reachLeaves = (item: Scalar) => { if (item.kind === 'leaf') used.add(item.leaf); else if (item.kind === 'op') item.parts.forEach(reachLeaves) }
@@ -1260,18 +1267,19 @@ export class DatabricksConverter {
         const gone = new Set([...leaf.removed, ...leaf.filters.filter((filter) => !filter.keep).flatMap((filter) => filter.columns)].map(key))
         return keys.some((item) => !gone.has(key(item)) && context.some((filter) => filter.columns.some((column) => same(column.table, item.table) && gone.has(key(column)))))
       })
-      if (keys.length && (limited || !this.isBlank(scalar, (index) => names[index]!.complete))) {
-        if (context.some((filter) => filter.columns.some((column) => !same(column.table, filter.columns[0]!.table)))) throw new NotConverted('o visual mostraria também combinações sem registros, escolhidas por uma lista que combina tabelas')
-        blocks.set('grade', this.grid(keys, context, leaves.filter((_leaf, index) => used.has(index)).map((leaf) => leaf.base)))
+      if (keys.length && leaves.length && (limited || !this.isBlank(scalar, (index) => names[index]!.complete))) {
+        every(leaves.filter((_leaf, index) => used.has(index)).map((leaf) => leaf.base))
       }
       const text = this.render(scalar, (index) => { const place = names[index]!; return `${prefix}b${[...blocks.keys()].indexOf(place.id) + 1}.a${place.column + 1}` })
       // Decimal fixo só é exato enquanto não passa por uma divisão.
       precisions.push(scalar.precision === 'fixed' && !/ AS DOUBLE\)/.test(text) ? 'int' : scalar.precision ?? 'real')
       return text
     })
+    // O valor fixo não vem de nenhuma tabela de fatos: a lista olha todas as que usam o cadastro.
+    if (!blocks.has('grade') && (listed || !blocks.size)) every([...new Set(keys.flatMap((item) => [item.table, ...this.model.relationships.filter((link) => same(link.toTable, item.table)).map((link) => link.fromTable)]))])
     const list = [...blocks.values()]
     const ids = keys.map((item) => sqlName(this.columnId(item)))
-    const every = blocks.get('grade'), complete = list.map((block, index) => ({ block, alias: `${prefix}b${index + 1}` })).sort((a, b) => Number(b.block === every) - Number(a.block === every) || b.block.keys.length - a.block.keys.length)
+    const grade = blocks.get('grade'), complete = list.map((block, index) => ({ block, alias: `${prefix}b${index + 1}` })).sort((a, b) => Number(b.block === grade) - Number(a.block === grade) || b.block.keys.length - a.block.keys.length)
     const ctes = list.map((block, index) => {
       return `${prefix}b${index + 1} AS (\n  ${block.body(block.select).replaceAll('\n', '\n  ')}\n)`
     })
@@ -1279,8 +1287,8 @@ export class DatabricksConverter {
     const from = complete.map(({ block, alias }, index) => {
       const full = block.keys.length === keys.length
       const on = block.keys.map((item) => { const id = sqlName(this.columnId(item)); return `${seen.length > 1 ? `COALESCE(${seen.map((name) => `${name}.${id}`).join(', ')})` : `${seen[0]}.${id}`} <=> ${alias}.${id}` })
-      const text = index === 0 ? `FROM ${alias}` : on.length ? `${full && !every ? 'FULL OUTER' : 'LEFT'} JOIN ${alias} ON ${on.join(' AND ')}` : `CROSS JOIN ${alias}`
-      if (full && (!every || !index)) seen.push(alias)
+      const text = index === 0 ? `FROM ${alias}` : on.length ? `${full && !grade ? 'FULL OUTER' : 'LEFT'} JOIN ${alias} ON ${on.join(' AND ')}` : `CROSS JOIN ${alias}`
+      if (full && (!grade || !index)) seen.push(alias)
       return text
     })
     const keySql = ids.map((id) => `${seen.length > 1 ? `COALESCE(${seen.map((name) => `${name}.${id}`).join(', ')})` : `${seen[0]}.${id}`} AS ${id}`)

@@ -1,6 +1,24 @@
 name: Validar Power BI as Code no Windows
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/powerbi-windows.yml"
+      - ".claude/**"
+      - "app/scripts/agentes*"
+      - "app/package.json"
+      - "app/package-lock.json"
+      - "app/scripts/ci-workflows.test.mjs"
+      - "app/scripts/powerbi-as-code*"
+      - "app/scripts/powerbi-expansion*"
+      - "app/scripts/powerbi-pbix.mjs"
+      - "app/scripts/powerbi-desktop.ps1"
+      - "app/scripts/powershell-policy*"
+      - "app/scripts/validate-powerbi-as-code.mjs"
+      - "app/server/powerbi*"
+      - "app/shared/powerbi*"
+      - "app/fixtures/powerbi-as-code/**"
   pull_request:
     paths:
       - ".github/workflows/powerbi-windows.yml"

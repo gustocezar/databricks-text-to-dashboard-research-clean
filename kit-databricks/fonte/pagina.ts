@@ -11,7 +11,8 @@ import { applyUnityCatalog, buildEntityMap, summarizeEntityMap, unityQueries, ty
 import { renderEntityMap } from '@app/server/powerbi-entity-map-html'
 import { loadPowerBISource, planPowerBIChecks } from '@app/server/powerbi-homologation'
 import { PowerBIImportError } from '@app/server/powerbi'
-import { camposDisponiveis, lerDados, montarCatalogo, telaCatalogo, type DadosDoCatalogo, type Mapa } from './catalogo'
+import { useServiceDay } from '@app/server/powerbi-filters'
+import { avisoDeFiltros, camposDisponiveis, filtrosGravados, lerDados, montarCatalogo, telaCatalogo, type DadosDoCatalogo, type Mapa } from './catalogo'
 import { copiar, type Comparacao, type Copia, type Publicado } from './copia'
 import { arquivos, el, lista, marcar, numero, tela, texto, type Campo, type Item } from './telas'
 import { converterRelatorio } from './visual/converter.js'
@@ -802,9 +803,10 @@ async function prepararCatalogo({ r, entrada, modelo }: Preparado, antes: Mapa):
   const partes = partesDoRelatorio(entrada.original)
   // No formato antigo não há páginas para ler: os campos vêm do modelo ou são digitados.
   const relatorio = 'Report/definition/report.json' in partes ? (converterRelatorio(partes, r.id, r.nome) as { relatorio: Json }).relatorio : undefined
-  const campos = camposDisponiveis(relatorio, modelo ? abrirModelo(r, entrada, modelo.principal).spec.model.tables : [])
+  const { spec } = abrirModelo(r, entrada, modelo?.principal ?? {})
+  const campos = camposDisponiveis(relatorio, modelo ? spec.model.tables : [])
   passo('Responda à tela abaixo')
-  return telaCatalogo(r.nome, campos, antes, (mapa) => api('catalogo/lembrar', { id: r.id, mapa }), (mapa) => lerDados(r.nome, mapa, async (dax) => (await api('consulta', { area: r.area, modelo: r.modelo, dax })).json, passo))
+  return telaCatalogo(r.nome, campos, filtrosGravados(spec.filterContext), antes, (mapa) => api('catalogo/lembrar', { id: r.id, mapa }), (mapa) => lerDados(r.nome, mapa, async (dax) => (await api('consulta', { area: r.area, modelo: r.modelo, dax })).json, passo))
 }
 
 /** Abre a segunda janela e espera o resultado. */
@@ -830,6 +832,7 @@ function resumirCopia(r: Relatorio, c: Copia, tela?: Json): Resumo {
 }
 
 async function principal() {
+  useServiceDay()
   const { json } = await api('config')
   const { relatorios: enderecos = {}, databricks = {}, catalogos: mapas = {}, fazer: antes } = json.escolhas as Json
   const padrao: Config = { endereco: '', warehouse: '', catalogo: '', esquema: '', gruposPorPapel: {}, grupoAcessoTotal: '', genies: {}, criarVisoes: false, continuar: false, maximoDeConsultas: 400, maximoDePerguntas: 20 }
@@ -874,7 +877,7 @@ async function principal() {
     const { html: pagina, projeto } = await montarCatalogo(dados)
     await salvar(`${r.id}/catalogo-de-relatorios.html`, pagina)
     await gravar(`${r.id}/catalogo-react.zip`, projeto)
-    resumos.push({ id: r.id, nome: r.nome, estado: 'Catálogo criado', detalhe: `Os totais de cada mês e do período são iguais aos do Power BI. ${dados.avisos.join(' ')}`, paginas: [['catalogo-de-relatorios.html', 'Abrir o catálogo de relatórios'], ['catalogo-react.zip', 'Projeto React do catálogo']] })
+    resumos.push({ id: r.id, nome: r.nome, estado: 'Catálogo criado', detalhe: `Os totais de cada mês e do período são iguais aos do modelo no Power BI. ${[...(dados.filtros.length ? [avisoDeFiltros(dados.filtros)] : []), ...dados.avisos].join(' ')}`, paginas: [['catalogo-de-relatorios.html', 'Abrir o catálogo de relatórios'], ['catalogo-react.zip', 'Projeto React do catálogo']] })
   })
   const trabalhos = copias.flatMap(([, x]) => x.trabalho ?? [])
   const telas = trabalhos.length ? await compararTelas(trabalhos).catch((e) => trabalhos.map((t) => ({ id: t.id, erro: mensagem(e) }))) : []

@@ -11,7 +11,7 @@ type Tabelas = PowerBIReportSpec['model']['tables']
 /** `id` é o campo escrito em DAX: 'Tabela'[Coluna], [Medida] ou SUM('Tabela'[Coluna]). */
 export interface CampoDoModelo { id: string; nome: string; tabela: string; medida: boolean; data?: boolean }
 export type Mapa = Record<string, string>
-export interface DadosDoCatalogo { nome: string; lidoEm: string; nomes: Record<string, string>; meses: string[]; linhas: Json[]; avisos: string[] }
+export interface DadosDoCatalogo { nome: string; lidoEm: string; nomes: Record<string, string>; meses: string[]; linhas: Json[]; avisos: string[]; /** Filtros gravados no relatório, que o catálogo não aplica. */ filtros: string[] }
 
 const MESES = 24
 const GRUPOS = ['produto', 'regiao', 'canal'], VALORES = ['rec', 'per', 'com', 'des', 'meta']
@@ -47,6 +47,10 @@ export function camposDisponiveis(relatorio: Json | undefined, tabelas: Tabelas 
   }
   return [...saida.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR') || a.tabela.localeCompare(b.tabela, 'pt-BR'))
 }
+
+/** Filtros do relatório, das páginas e das segmentações. Os números do catálogo vêm do modelo, sem eles, e podem não bater com o que a pessoa vê no Power BI. */
+export const filtrosGravados = (contexto: PowerBIReportSpec['filterContext'] = []) => [...new Set(contexto.filter((f) => f.scope !== 'visual').map((f) => f.description))]
+export const avisoDeFiltros = (filtros: string[]) => `Os números são do modelo, sem os filtros gravados no relatório, e podem ser diferentes dos que aparecem nele. ${filtros.length === 1 ? 'Filtro' : 'Filtros'} que não ${filtros.length === 1 ? 'vale' : 'valem'} aqui: ${filtros.slice(0, 6).join('; ')}${filtros.length > 6 ? `; e mais ${filtros.length - 6}` : ''}.`
 
 export function sugerir(campos: CampoDoModelo[]): Mapa {
   const mapa: Mapa = {}, usados = new Set<string>()
@@ -114,11 +118,11 @@ export async function lerDados(nome: string, mapa: Mapa, consultar: (dax: string
   if (+ate.slice(8, 10) < ultimo) avisos.push(`O último mês vai só até ${ate.slice(8, 10)}/${ate.slice(5, 7)}/${ate.slice(0, 4)}: a comparação com o período anterior fica menor do que seria com o mês completo.`)
   const agrupado = agrupar(linhas) as { linhas: Json[]; juntados: string[] }
   if (agrupado.juntados.length) avisos.push(`Em ${agrupado.juntados.map((g) => nomes[g]).join(' e ')}, aparecem os quatro maiores, e os outros estão somados em "Outros".`)
-  return { nome, lidoEm: new Date().toISOString(), nomes, meses: Array.from({ length: fim - inicio + 1 }, (_, i) => texto(inicio + i)), linhas: agrupado.linhas, avisos }
+  return { nome, lidoEm: new Date().toISOString(), nomes, meses: Array.from({ length: fim - inicio + 1 }, (_, i) => texto(inicio + i)), linhas: agrupado.linhas, avisos, filtros: [] }
 }
 
 /** Pergunta os campos e já lê os números: uma medida que não serve é recusada aqui, com a tela ainda aberta. */
-export async function telaCatalogo(nome: string, campos: CampoDoModelo[], antes: Mapa, lembrar: (m: Mapa) => Promise<unknown>, ler: (m: Mapa) => Promise<DadosDoCatalogo>): Promise<DadosDoCatalogo | undefined> {
+export async function telaCatalogo(nome: string, campos: CampoDoModelo[], filtros: string[], antes: Mapa, lembrar: (m: Mapa) => Promise<unknown>, ler: (m: Mapa) => Promise<DadosDoCatalogo>): Promise<DadosDoCatalogo | undefined> {
   const padrao = { ...sugerir(campos), ...antes }
   const item = (c: CampoDoModelo): Item => ({ id: c.id, nome: c.nome, detalhe: c.tabela })
   const entradas = PAPEIS.map(([papel, rotulo, obrigatorio, ajuda]) => {
@@ -126,7 +130,7 @@ export async function telaCatalogo(nome: string, campos: CampoDoModelo[], antes:
     return [papel, rotulo, obrigatorio, lista(rotulo, itens.map(item), padrao[papel] ?? '', { fixos: [{ id: '', nome: obrigatorio ? 'Escolha' : 'Não tem' }], digitar: `${rotulo}: ${medida ? '[Medida]' : 'Tabela[Coluna]'}`, ajuda })] as const
   }) as (readonly [string, string, boolean, Campo<string>])[]
   return tela<DadosDoCatalogo | undefined>(`Catálogo de ${nome}: o que é cada campo?`, [
-    el('p', {}, 'O catálogo abre modelos de relatório prontos com os números deste. Confira o que o kit sugeriu. O que não tiver pode ficar em "Não tem": os modelos que dependem disso ficam indisponíveis.'), ...entradas.map(([, , , c]) => c.no),
+    el('p', {}, 'O catálogo abre modelos de relatório prontos com os números deste. Confira o que o kit sugeriu. O que não tiver pode ficar em "Não tem": os modelos que dependem disso ficam indisponíveis.'), ...(filtros.length ? [el('p', {}, avisoDeFiltros(filtros))] : []), ...entradas.map(([, , , c]) => c.no),
   ], [
     { nome: 'Criar o catálogo', enquanto: 'Lendo os números no Power BI. Leva até um minuto.', fazer: async () => {
       const mapa: Mapa = {}
@@ -137,7 +141,7 @@ export async function telaCatalogo(nome: string, campos: CampoDoModelo[], antes:
       }
       const repetido = Object.entries(mapa).find(([k, v]) => Object.entries(mapa).some(([x, y]) => x !== k && y === v))
       if (repetido) throw new Error(`${nomeDe(repetido[1])} foi escolhido em dois lugares.`)
-      const dados = await ler(mapa)
+      const dados = { ...await ler(mapa), filtros }
       // O "Não tem" também é resposta: sem ele, a sugestão voltaria na próxima vez.
       await lembrar(Object.fromEntries(PAPEIS.map(([papel]) => [papel, mapa[papel] ?? ''])))
       return dados

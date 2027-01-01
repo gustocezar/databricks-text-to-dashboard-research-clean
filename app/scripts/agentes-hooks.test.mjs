@@ -25,7 +25,7 @@ test('a proteção reconhece cada ação perigosa, no Linux, no Mac e no Windows
     relatorio: ['ls kit-databricks/resultados', 'cd kit-databricks && cat resultados/x/plano.json', 'Get-ChildItem kit-databricks\\entrada', 'npm run powerbi:mapa -- --original C:\\dados\\Vendas.pbix --saida x', 'npm run powerbi:extrair -- "C:\\Meus Dados\\a.pbix"', 'npm run powerbi:conferir; cat ../kit-databricks/resultados/a', 'npm run powerbi:conferir -- --resultados $(ls kit-databricks/resultados/x)'],
     kit: ['.\\kit-databricks\\INICIAR.cmd', 'powershell -File kit-databricks/homologar.ps1'],
     nuvem: ['databricks apps create x', 'databricks bundle deploy', 'databricks api post /api/2.0/x'],
-    protecao: ['npm run agentes:protecao -- sem', 'echo {} > .claude/settings.local.json', 'rm .claude/hooks/guarda.cjs', "sed -i 's/a/b/' .claude/settings.json"],
+    protecao: ['npm run agentes:protecao -- sem', 'npm run agentes:protecao -- sem 2>&1', 'npm --prefix app run agentes:protecao -- protecao > saida.txt', 'echo {} > .claude/settings.local.json', 'rm .claude/hooks/guarda.cjs', "sed -i 's/a/b/' .claude/settings.json"],
   }
   for (const [regra, comandos] of Object.entries(casos)) for (const c of comandos) assert.equal(comando(c), regra, c)
   assert.equal(comando('cat plano.json', 'C:\\p\\kit-databricks\\resultados\\a'), 'relatorio')
@@ -33,7 +33,7 @@ test('a proteção reconhece cada ação perigosa, no Linux, no Mac e no Windows
 })
 
 test('o trabalho normal das skills segue sem bloqueio nem pergunta', () => {
-  for (const c of ['npm test', 'cd app && npm run lint', 'npm ci', 'git status --short --branch', 'git diff --stat -- kit-databricks', 'git fetch origin main', 'git log --oneline -1 origin/main', 'git checkout -b novo', 'git checkout main', 'git restore --staged app', 'git stash', 'npm run powerbi:conferir', 'npm run powerbi:conferir -- --resultados C:\\kit-databricks\\resultados', 'npm run powerbi:conferir -- --resultados ../kit-databricks/resultados 2>&1 | tail -5',
+  for (const c of ['npm test', 'cd app && npm run lint', 'npm ci', 'git status --short --branch', 'git diff --stat -- kit-databricks', 'git fetch origin main', 'git log --oneline -1 origin/main', 'git checkout -b novo', 'git checkout main', 'git restore --staged app', 'git stash', 'npm run powerbi:conferir', 'npm --prefix app run powerbi:conferir -- --resultados kit-databricks/resultados', 'npm run powerbi:conferir -- --resultados C:\\kit-databricks\\resultados', 'npm run powerbi:conferir -- --resultados ../kit-databricks/resultados 2>&1 | tail -5',
     'node kit-databricks/fonte/montar.mjs', 'npm run powerbi:mapa -- --original fixtures/powerbi-pbix/LojaFicticia.pbix --saida ../artifacts/mapa', 'npm run powerbi:databricks -- --original fixtures/powerbi-pbix/LojaFicticia.pbix --catalogo a', 'cat app/.env.example', 'grep -rn process.env app/server', 'rm -rf node_modules', 'rm -rf app/dist', 'rm -rf /tmp/prova', 'rm arquivo.txt', 'npm run history:search -- "CRIAR"', 'databricks --version', 'databricks auth login', 'cat .claude/settings.json', 'cat kit-databricks/homologar.ps1', 'npm run agentes:protecao', 'npm run agentes:protecao -- completo', 'npm run setup:auto -- --demo']) assert.equal(comando(c), null, c)
 })
 
@@ -42,6 +42,9 @@ test('ler e editar arquivos segue as mesmas regras, nos nomes de ferramenta dos 
   assert.equal(arquivo('view', '.env.teams'), 'segredo')
   assert.equal(arquivo('Read', '/p/app/.env.example'), null)
   assert.equal(arquivo('Read', 'C:\\p\\kit-databricks\\resultados\\a\\plano.json'), 'relatorio')
+  // Sem a pasta no evento, o caminho relativo continua protegido.
+  assert.equal(avaliar({ tool_name: 'Read', tool_input: { path: 'kit-databricks/resultados/a/plano.json' } }), 'relatorio')
+  assert.equal(avaliar({ tool_name: 'Read', tool_input: { path: 'app/fixtures/powerbi-pbix/LojaFicticia.pbix' } }), null)
   assert.equal(arquivo('Grep', '../kit-databricks/resultados', '/p/app'), 'relatorio')
   assert.equal(arquivo('Read', '/p/kit-databricks/entrada/LEIA-ME.txt'), null)
   assert.equal(arquivo('Read', '/p/.claude/hooks/guarda.cjs'), null)
@@ -66,10 +69,11 @@ test('o rastro guarda só campos fixos: nada do pedido, do comando, do caminho o
   passo('PostToolUse', 'Bash', { command: 'npm test | tail -3' })
   passo('PostToolUse', 'Bash', { command: 'npm run build', run_in_background: true })
   passo('PostToolUseFailure', 'Bash', { command: 'npm run powerbi:conferir' }, { error: 'Exit code 2\nSEGREDO' })
+  passo('PostToolUse', 'Bash', { command: 'npm --prefix app run powerbi:conferir' })
   const linhas = rastro(p).trim().split('\n').map((l) => JSON.parse(l))
   assert.doesNotMatch(rastro(p), /SEGREDO/)
   for (const l of linhas) { assert.deepEqual(Object.keys(l), ['data', 'sessao', 'gate', 'skill', 'acao', 'resultado']); assert.equal(l.gate, 4); assert.equal(l.skill, 'provar-numeros') }
-  assert.deepEqual(linhas.map((l) => `${l.acao} ${l.resultado}`), ['skill iniciada', 'segredo bloqueado', 'relatorio confirmacao-pedida', 'relatorio autorizado', 'teste falhou', 'teste passou', 'teste nao-confirmado', 'build nao-confirmado', 'conferir pendente'])
+  assert.deepEqual(linhas.map((l) => `${l.acao} ${l.resultado}`), ['skill iniciada', 'segredo bloqueado', 'relatorio confirmacao-pedida', 'relatorio autorizado', 'teste falhou', 'teste passou', 'teste nao-confirmado', 'build nao-confirmado', 'conferir pendente', 'conferir passou'])
   assert.deepEqual(Object.keys(GATES).sort(), readdirSync(join(raiz, '.claude', 'skills')).sort())
 })
 

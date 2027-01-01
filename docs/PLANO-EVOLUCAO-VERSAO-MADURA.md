@@ -55,7 +55,7 @@ Nenhum desses itens deve ser apresentado como cobertura universal de Genie, DAX,
 | Depois da versão | Outros três relatórios | Repetir o ciclo do piloto em cada um | `pending` | Escopos homologados ou exclusões formais; originais preservados |
 | Depois da versão | Harness Whyloom | G04–G06 reais, revisão e campanha autorizada | `blocked`/`not-run` | Nove smokes, limpeza, readiness, campanha e decisão C6 registrada |
 | Depois da versão | Qualidade Genie | Ampliar eval semântico, segunda identidade, negação upstream e calendário fiscal | `partial`/`blocked` | Casos reais aplicáveis, reconciliação independente e responsável de dados |
-| Depois da versão | Arquivos grandes | Processar PBIX/PBIT acima de 100 MB sem elevar limites cegamente | `not-run` | Spike local/streaming com memória, disco, segurança e cobertura medidos |
+| Depois da versão | Arquivos grandes | Processar PBIX/PBIT acima de 100 MB também na tela do app | `validated-local` nos comandos (PBI-043) e no kit (KIT-012) | Leitura de um relatório real grande; limite do app revisto com memória e segurança medidas |
 | P2 | Operação/release | Publicar somente o candidato aprovado, com rollback, observabilidade e runbooks | `pending` | Deploy separadamente autorizado e smoke real do mesmo commit |
 | P2 | Hardening Git | Proteção da `main`, checks obrigatórios e convenção de release/tag | `proposed` | Revisão de configuração e aceite do proprietário, sem bloquear trabalho legítimo |
 

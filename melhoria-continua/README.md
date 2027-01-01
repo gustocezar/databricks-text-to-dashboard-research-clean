@@ -74,7 +74,7 @@ O arquivo `registros.json` é a fonte de verdade legível por pessoas e agentes.
 
 `npm test` e `npm run build` validam automaticamente o esquema, IDs duplicados, estados, fases e histórico. Ao adicionar um registro, execute também uma busca para confirmar que ele pode ser encontrado pelos sintomas prováveis.
 
-## Índice — 87 registros
+## Índice — 93 registros
 
 | ID | Problema | Estado |
 |---|---|---|
@@ -165,3 +165,9 @@ O arquivo `registros.json` é a fonte de verdade legível por pessoas e agentes.
 | KIT-011 | Cancelamento de consulta longa não era testado | validated-local |
 | KIT-012 | Kit recusava PBIX acima de 300 MB | validated-local |
 | KIT-010 | Parada no meio perdia as consultas já feitas | validated-local |
+| PBI-045 | Medida que repete a linha do visual derrubava o visual inteiro | validated-local |
+| PBI-046 | Data relativa usava o fuso do computador contra relatório publicado | validated-local |
+| PBI-047 | Motivo da falha ao ler o modelo de PBIX grande se perdia | validated-local |
+| KIT-013 | Catálogo não destacava os filtros gravados no relatório | validated-local |
+| CI-003 | Testes do Windows e do kit não rodavam na main | validated-local |
+| AGT-001 | Proteção dos agentes deixava passar duas formas de comando | validated-local |

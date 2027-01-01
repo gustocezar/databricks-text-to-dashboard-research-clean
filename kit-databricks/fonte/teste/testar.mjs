@@ -138,6 +138,7 @@ function respostas(situacao, porta, pasta) {
     },
     'Catálogo de': async (r, vez, e) => {
       if (situacao === 'catalogo-simples') conferir(await r.valor('Canal') === '', 'a resposta guardada não veio preenchida')
+      conferir(e.texto.includes('Vendas[Canal] não é Teste') && e.texto.includes('Lojas[Região] é Sul'), 'a tela não avisou dos filtros gravados no relatório')
       if (!vez) conferir(await r.valor('Data') === "'Calendario'[Data]" && await r.valor('Receita ou prêmio') === '[Receita]' && await r.valor('Produto ou ramo') === "'Produtos'[Categoria]", 'os campos não vieram sugeridos')
       if (situacao === 'catalogo') {
         if (!vez) { await r.escolher('Meta', 'Ticket Médio'); await r.clicar('Criar o catálogo'); return }
@@ -316,6 +317,7 @@ for (const nome of partes ? Object.keys(situacoes).filter((_, i) => i % partes =
     for (const v of espera.catalogo) for (const mes of meses) { const certo = chaves.reduce((t, k) => t + celula(`[${dados.nomes[v]}]`, mes, k), 0), veio = dados.linhas.filter((l) => l.mes === mes).reduce((t, l) => t + l[v], 0); if (Math.abs(certo - veio) > 0.01) { falhas.push(`catálogo: ${v} em ${mes} devia ser ${certo}, veio ${veio}`); break } }
     const guardado = JSON.parse(readFileSync(join(kit, 'escolhas.json'), 'utf8').replace(/^\uFEFF/, '')).catalogos?.loja
     if (guardado?.rec !== '[Receita]' || guardado?.meta !== '') falhas.push(`as respostas do catálogo não foram guardadas: ${JSON.stringify(guardado)}`)
+    if (!dados.filtros?.includes('Vendas[Canal] não é Teste') || dados.filtros.some((f) => f.includes('Porte'))) falhas.push(`catálogo com outros filtros: ${dados.filtros}`)
     // Seis categorias: as quatro maiores e "Outros".
     if (new Set(dados.linhas.map((l) => l.produto)).size !== 5) falhas.push('as categorias menores não foram juntadas em "Outros"')
     const partes = existsSync(zip) ? unzipSync(new Uint8Array(readFileSync(zip))) : {}

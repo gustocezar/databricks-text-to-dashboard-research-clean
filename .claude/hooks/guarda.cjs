@@ -33,7 +33,7 @@ const DESCARTA = new RegExp(`${GIT}(?:reset\\s.*--(?:hard|merge)\\b|clean\\s+.*(
 const APAGA = /(?:^|[\s(`"'/])(?:rm\s+(?:.*\s)?-(?:\w*r|-recursive)|(?:remove-item|ri|rm|del|erase)\s.*-r(?:e\w*)?\b|(?:rmdir|rd|del)\s.*\/s\b)|\bfind\s.*-delete\b/i
 const APAGA_A_VONTADE = /^\s*rm\s+(?:-\w+\s+)+(?:["']?(?:(?:[\w.-]+\/)*(?:node_modules|dist)\/?|\/tmp\/(?!\S*\.\.)[\w.-][\w./-]*)["']?\s*)+$/
 const NUVEM = /(?:^|[\s/"'(`])databricks(?:\.exe)?\s+(?!auth\b|help\b|version\b|-v\b|--version\b).*?\b(?:create|delete|deploy|destroy|update|remove|put|post|patch|import|sync|run|start|stop|execute|set|upload|cp|rm|mkdir)\b/i
-const CONFERIR = /^\s*(?:npm(?:\.cmd)?\s+run\s+powerbi:conferir|node\s+(?:\.\/)?(?:app\/)?scripts\/conferir-entrega\.mjs)(?:\s+--)?(?:\s+--resultados[\s=](?:"[^"$`]+"|'[^']+'|[^\s"'$`()<>]+))?\s*(?:2>&1)?\s*$/i
+const CONFERIR = /^\s*(?:npm(?:\.cmd)?\s+(?:--prefix\s+[\w./-]+\s+)?run\s+powerbi:conferir|node\s+(?:\.\/)?(?:app\/)?scripts\/conferir-entrega\.mjs)(?:\s+--)?(?:\s+--resultados[\s=](?:"[^"$`]+"|'[^']+'|[^\s"'$`()<>]+))?\s*(?:2>&1)?\s*$/i
 const PROTECAO = /\.claude\/(?:hooks|settings)|\.github\/(?:hooks|copilot)|artifacts\/agentes\/modo|disableAllHooks|agentes-protecao\.mjs/i
 const PBI = /\.(?:pbix|pbit)\b/i
 
@@ -42,8 +42,8 @@ function regraDoCaminho(caminho, pasta, escreve) {
   const bruto = barra(caminho), absoluto = /^(?:\/|[a-z]:)/i.test(bruto)
   const alvo = posix.normalize(absoluto ? bruto : `${barra(pasta)}/${bruto}`), nome = posix.basename(alvo)
   if (/^\.env(?!\.example$)(?:\.|\*|$)/i.test(nome)) return 'segredo'
-  if (/\/kit-databricks\/(?:entrada|resultados)(?:\/|$)/i.test(alvo) && !/\/entrada\/LEIA-ME\.txt$/i.test(alvo)) return 'relatorio'
-  if (PBI.test(nome) && !/\/app\/fixtures\//i.test(alvo)) return 'relatorio'
+  if (/(?:^|\/)kit-databricks\/(?:entrada|resultados)(?:\/|$)/i.test(alvo) && !/\/entrada\/LEIA-ME\.txt$/i.test(alvo)) return 'relatorio'
+  if (PBI.test(nome) && !/(?:^|\/)app\/fixtures\//i.test(alvo)) return 'relatorio'
   if (escreve && PROTECAO.test(alvo)) return 'protecao'
   return null
 }
@@ -62,7 +62,7 @@ function regrasDoComando(comando, pasta) {
     if (APAGA.test(parte) && !APAGA_A_VONTADE.test(parte)) achadas.push('apagar')
     if (NUVEM.test(parte)) achadas.push('nuvem')
     if (/INICIAR\.cmd|homologar\.ps1/i.test(parte) && !SO_LEITURA.test(parte)) achadas.push('kit')
-    if (/\bagentes:protecao\b.*\b(?:sem|protecao)\s*$/i.test(parte) || (PROTECAO.test(parte) && !SO_LEITURA.test(parte))) achadas.push('protecao')
+    if (/\bagentes:protecao\b.*\s["']?(?:sem|protecao)\b/i.test(parte) || (PROTECAO.test(parte) && !SO_LEITURA.test(parte))) achadas.push('protecao')
     if (CONFERIR.test(parte)) continue
     if (/\/kit-databricks\/(?:entrada|resultados)(?:\/|$)/i.test(onde) || (noKit && /(?:^|[\s"'`/=(])(?:entrada|resultados)(?=[\s"'`/)*]|$)/i.test(parte))) achadas.push('relatorio')
     for (const palavra of parte.match(/"[^"]*"|'[^']*'|\S+/g) ?? []) if (PBI.test(palavra) && !/(?:^|[/"'])fixtures\/(?!.*\.\.)/i.test(palavra)) achadas.push('relatorio')
@@ -92,7 +92,7 @@ function avaliar(entrada) {
 function comandoConhecido(entrada) {
   const dados = objeto(entrada.tool_input)
   if (typeof dados.command !== 'string') return null
-  const nomes = [...dados.command.matchAll(/\bnpm(?:\.cmd)?\s+(?:run\s+)?([\w:-]+)/g)].map((m) => m[1]).filter((nome) => Object.hasOwn(COMANDOS, nome))
+  const nomes = [...dados.command.matchAll(/\bnpm(?:\.cmd)?\s+(?:(?:--prefix|-C)[\s=](?:"[^"]*"|'[^']*'|\S+)\s+)?(?:run\s+)?([\w:-]+)/g)].map((m) => m[1]).filter((nome) => Object.hasOwn(COMANDOS, nome))
   if (!nomes.length) return null
   const acao = nomes.length === 1 ? COMANDOS[nomes[0]] : 'varios-comandos'
   const resposta = entrada.tool_result?.text_result_for_llm

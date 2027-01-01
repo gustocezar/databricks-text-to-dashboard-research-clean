@@ -8,6 +8,7 @@ import { compareWithPowerBI, DatabricksPlanError, planDatabricks } from './datab
 import { renderDatabricksReport } from './databricks-report'
 import { DatabricksConverter, NotConverted } from './databricks-sql'
 import { translateM } from './power-query-expression'
+import { useServiceDay } from './powerbi-filters'
 import { loadPowerBISource, planPowerBIChecks } from './powerbi-homologation'
 
 // Formas de DAX e de Power Query traduzidas pela documentação. Modelo e dados são inventados.
@@ -237,6 +238,22 @@ test('SELECTEDVALUE e HASONEVALUE seguem a linha do visual ou a escolha da tela'
   assert.equal(converter('CALCULATE(IF(HASONEVALUE(D[r]), [S]), D[r] = "a")').measures[0]!.status, 'not-converted')
 })
 
+test('medida que só repete a linha do visual não derruba as outras: lista todos os itens, como no Power BI', () => {
+  const visual = (from: DatabricksConverter, keys: string) => from.query(`EVALUATE\nSUMMARIZECOLUMNS(${keys}, "v1", 'F'[M], "v2", 'F'[S])`)
+  for (const measure of ['SELECTEDVALUE(D[r], "nada")', 'HASONEVALUE(D[r])', '"Ano: " & SELECTEDVALUE(D[r])']) {
+    const { sql, everyItem } = visual(converter(measure), "'D'[r]")
+    assert.match(sql, /SELECT `d_r` FROM `c`\.`s`\.`base_d` UNION SELECT `d_r` FROM `c`\.`s`\.`base_f`/, measure)
+    assert.match(sql, /LEFT JOIN b1 ON b2\.`d_r` <=> b1\.`d_r`/, measure)
+    assert.equal(everyItem, true); assert.ok(!sql.includes('\uE000'))
+  }
+  assert.match(sqlOf(converter('SELECTEDVALUE(D[r])'), "'D'[r]"), /b1\.`d_r` AS `v1`/)
+  assert.match(sqlOf(converter('SELECTEDVALUE(X[z])'), "'X'[z]"), /SELECT DISTINCT `x_z` FROM `c`\.`s`\.`base_x`/)
+  // Com dois fatos no mesmo cadastro, o código sem par de qualquer um cria a linha vazia.
+  assert.match(sqlOf(converter('HASONEVALUE(D[r])', [link('F.k', 'D.k'), link('X.k', 'D.k')]), "'D'[r]"), /base_d` UNION SELECT `d_r` FROM `c`\.`s`\.`base_f` UNION SELECT `d_r` FROM `c`\.`s`\.`base_x`/)
+  // Sem coluna no visual não há linhas a listar.
+  assert.throws(() => sqlOf(converter('1')), /valor fixo/)
+})
+
 // Conversões comparadas com o Power BI Desktop em dados fictícios (PBI-039 a PBI-042).
 const comCalendario = (expression: string) => new DatabricksConverter({ ...model(expression, [link('F.k', 'D.k'), link('F.d', 'C.dia')]), culture: 'pt-BR' }, target)
 const mes = "FILTER(KEEPFILTERS(VALUES('C'[ano])), 'C'[ano] = 2026)"
@@ -333,5 +350,10 @@ test('data relativa é fixada no dia da leitura', () => {
     const { check } = lido(filtrar('lojas', [filtro(dia(soma(soma({ Now: {} }, 1, 0), -3, 2)))]), 'regional/lojas')
     // Últimos três meses em 31/12/2026: soma um dia, recua três meses.
     assert.match(check!.dax, />= DATE\(2026, 10, 1\) && 'Calendario'\[Data\] < DATE\(2027, 1, 1\)/)
-  } finally { globalThis.Date = now }
+    // Relatório publicado: às 22h de Brasília, o serviço já está no dia seguinte. O dia não muda no meio da execução.
+    useServiceDay(new now('2027-01-01T01:00:00Z'))
+    const servico = lido(filtrar('lojas', [filtro(dia(soma(soma({ Now: {} }, 1, 0), -3, 2)))]), 'regional/lojas').check!
+    assert.match(servico.dax, />= DATE\(2026, 10, 2\) && 'Calendario'\[Data\] < DATE\(2027, 1, 2\)/)
+    assert.match(JSON.stringify(servico), /calculado em 01\/01\/2027, dia em UTC/)
+  } finally { useServiceDay(null); globalThis.Date = now }
 })
