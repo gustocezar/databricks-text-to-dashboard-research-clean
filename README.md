@@ -21,6 +21,24 @@ O projeto resolve duas situações:
 
 **O que falta:** rodar o kit com um relatório real da empresa. É um MVP controlado, ainda não aprovado para produção nem para uso por várias pessoas.
 
+## O que o framework entrega
+
+São nove entregas, e a pessoa escolhe quais quer.
+
+| | Entrega | O que é |
+|---|---|---|
+| **Para usar** | App | Pergunta em texto vira painel, com o login da pessoa |
+| | Power BI | Cópia editável do relatório |
+| | HTML | Painel, relatório ou catálogo em um arquivo, sem internet |
+| | React | O mesmo relatório ou catálogo como projeto, para a equipe continuar |
+| | Apresentação | Cinco narrativas do mesmo resultado, em HTML ou PDF |
+| **Para sustentar** | Camada de dados | Visões SQL, metric views, acesso por linha e mapa de tabelas |
+| | Genie | Espaço com perguntas já conferidas e selo nas respostas |
+| **Para confiar** | Prova por visual | Mostra, gráfico por gráfico, se o número bate com o Power BI |
+| | Método com agentes | Roteiro, gates, comandos e memória de erros |
+
+**Ainda não entrega:** pipeline de dados (ingestão, agenda e camadas bronze, prata e ouro), que é a próxima evolução sugerida; painel nativo AI/BI, que sai só como plano; e dados vivos no HTML e no React que vêm do Power BI. O cartão para o Teams está pronto, mas nunca rodou em um Teams real.
+
 ## Macro fluxo
 
 <picture>
@@ -30,21 +48,48 @@ O projeto resolve duas situações:
 
 O caminho verde parte de uma pergunta; o laranja, de um relatório. A animação para quando o sistema pede movimento reduzido. Há também um [fluxograma técnico detalhado](docs/DETALHES-DO-PROJETO.md#fluxograma-técnico).
 
+## Fluxo agêntico
+
+A pessoa pede e aceita. O agente de código, como o Copilot ou o Claude, segue o [roteiro](docs/ROTEIRO-COPILOT-ENTREGA.md) e roda os comandos. Cada etapa termina em um gate: passou, segue; não passou, corrige e repete.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/fluxo-agentico-escuro.svg">
+  <img src="docs/assets/fluxo-agentico-claro.svg" width="100%" alt="Fluxo agêntico animado. A pessoa responsável pede ao agente de código, que usa a memória de erros e aciona cinco etapas: preparar, entender, converter, provar e entregar. Cada etapa tem módulo, comandos, saída e um gate. Quando o gate não passa, o agente consulta a memória, corrige e repete a etapa.">
+</picture>
+
+| Gate | Módulo e habilidade | Quando usar | O que esperar | Para ir ao próximo |
+|---|---|---|---|---|
+| 1. Preparar | Configuração assistida: `setup`, `npm test` | No primeiro dia e depois de mudar o código | App aberto e testes verdes | Testes, lint e build sem erro, e kit igual ao código |
+| 2. Entender | Regras do Power BI: `powerbi:mapa` | Antes de converter | Tabelas, ligações e a origem de cada uma | A pessoa confirma o arquivo que vale e o piloto |
+| 3. Converter | Kit: `powerbi:databricks`, `powerbi:extrair` | Com a origem conhecida | SQL, metric views, réplica, HTML e React | Cada medida convertida, ou fora do escopo com motivo |
+| 4. Provar | Kit, SQL e Genie: `powerbi:comparar`, `powerbi:conferir` | Depois de converter | Prova por visual e a lista do que falta | Números e tela iguais, visual por visual |
+| 5. Entregar | Aplicativo e pacote: `setup:apps`, `powerbi:alterar` | Com a prova completa | Pacote escolhido e Genie com selo | A pessoa responsável aceita por escrito |
+
+Em qualquer etapa, `npm run history:search -- "<sintoma>"` procura erros já resolvidos. O kit faz converter, recriar e comparar pelas telas, sem comandos. Habilidades, aqui, são comandos do repositório: skills empacotadas para agentes (`SKILL.md`) ainda não existem.
+
+| Time | Papel | Comece por | Gate |
+|---|---|---|---|
+| Engenheiro de dados | Confere a origem, revisa SQL e metric views, define o acesso | [Linhagem, SQL e Genie](docs/POWERBI-LINHAGEM-SQL-E-GENIE.md) | 2 e 3 |
+| Analista de dados | Roda o kit e confere números e tela | [Guia do kit](kit-databricks/LEIA-ME.md) | 4 |
+| Engenheiro de IA | Ensina a Genie, acompanha o selo, mantém regras e memória dos agentes | [AGENTS.md](AGENTS.md) e [memória de erros](melhoria-continua/README.md) | 4, na Genie |
+| FDE, que implanta junto com a área | Escolhe o piloto, resolve acesso e TI, conduz ao aceite | [Roteiro de entrega](docs/ROTEIRO-COPILOT-ENTREGA.md) | 1 e 5 |
+
 ## Apresentação
 
-As quatro apresentações do projeto agora estão em uma só, com um índice central que leva a cada parte.
+Todo o projeto está em uma apresentação só, com um índice central que leva a cada parte.
 
 | Abrir | Como funciona |
 |---|---|
 | [PDF](apresentacoes/apresentacao-unica/apresentacao-unica.pdf) | Abre aqui mesmo, no GitHub. No leitor de PDF, os links do índice funcionam. |
-| [HTML animado](apresentacoes/apresentacao-unica/apresentacao-unica.html) | Baixe o arquivo e abra no navegador. Não precisa de internet. Setas avançam, `I` volta ao índice e `1` a `4` abrem as partes. |
+| [HTML animado](apresentacoes/apresentacao-unica/apresentacao-unica.html) | Baixe o arquivo e abra no navegador. Não precisa de internet. Setas avançam, `I` volta ao índice e `1` a `5` abrem as partes. |
 
 | Parte | Para quem | O que mostra | Versão separada |
 |---|---|---|---|
-| 1. Conceitos | Quem decide | O valor do projeto, sem termos técnicos | [HTML](apresentacoes/conceitos-executivo/conceitos-executivo.html) |
-| 2. Módulos e comandos | Quem usa ou mantém | O que cada parte faz e o que esperar de cada comando | [PowerPoint](apresentacoes/modulos-e-comandos/modulos-e-comandos.pptx) |
-| 3. Estado e provas | Quem aprova | O que foi provado e o que falta | [PowerPoint](apresentacoes/text-to-dashboard-v020/text-to-dashboard-v020.pptx) |
-| 4. Tempo e commits | Quem acompanha | Horas e entregas de 15 a 27/12/2026 | [PowerPoint](apresentacoes/esforco-tempo-e-commits/esforco-tempo-e-commits.pptx) |
+| 1. Entregas e agentes | Times de dados, análise, IA e FDE | O que o framework entrega, os módulos, o fluxo agêntico e os gates | Só na apresentação única |
+| 2. Conceitos | Quem decide | O valor do projeto, sem termos técnicos | [HTML](apresentacoes/conceitos-executivo/conceitos-executivo.html) |
+| 3. Módulos e comandos | Quem usa ou mantém | O que cada parte faz e o que esperar de cada comando | [PowerPoint](apresentacoes/modulos-e-comandos/modulos-e-comandos.pptx) |
+| 4. Estado e provas | Quem aprova | O que foi provado e o que falta | [PowerPoint](apresentacoes/text-to-dashboard-v020/text-to-dashboard-v020.pptx) |
+| 5. Tempo e commits | Quem acompanha | Horas e entregas de 15 a 27/12/2026 | [PowerPoint](apresentacoes/esforco-tempo-e-commits/esforco-tempo-e-commits.pptx) |
 
 ## Começar
 
