@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -102,7 +102,9 @@ test('o comando de settings.json roda no terminal de cada sistema e de qualquer 
   assert.deepEqual(Object.keys(ajustes.hooks), ['PreToolUse', 'PostToolUse', 'PostToolUseFailure'])
   assert.equal(new Set(comandos).size, 1)
   // Cópia à parte: o teste não escreve no rastro de quem o roda. O espaço no nome é de propósito.
-  const p = join(pastaNova(), 'com espaço'); cpSync(join(raiz, '.claude', 'hooks'), join(p, '.claude', 'hooks'), { recursive: true })
+  const p = join(pastaNova(), 'com espaço'); mkdirSync(join(p, '.claude', 'hooks'), { recursive: true })
+  // `cpSync` recursivo do Node 22 no Windows erra pastas com acento; `copyFileSync` não.
+  const copia = join(p, '.claude', 'hooks', 'guarda.cjs'); copyFileSync(join(raiz, '.claude', 'hooks', 'guarda.cjs'), copia); assert.ok(existsSync(copia), 'a cópia do hook não foi criada')
   const env = { ...process.env, CLAUDE_PROJECT_DIR: p }; delete env.CLAUDE_CODE_REMOTE
   const terminais = process.platform === 'win32' ? [['powershell', ['-NoProfile', '-Command']], ['pwsh', ['-NoProfile', '-Command']]] : [['bash', ['-c']], ['sh', ['-c']]]
   for (const [programa, args] of terminais) {
