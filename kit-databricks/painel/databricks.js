@@ -31808,6 +31808,142 @@ ${table2(["De", "Para"], map2.onlyInUnity.map((item) => row([code2(`${item.from}
 `;
 }
 
+// kit-databricks/fonte/telas.ts
+var lugar = () => document.getElementById("tela");
+var conta = 0;
+function el(tipo, atributos = {}, ...filhos) {
+  const e = document.createElement(tipo);
+  for (const [k, v] of Object.entries(atributos)) e.setAttribute(k, v);
+  e.append(...filhos.filter((f) => !!f));
+  return e;
+}
+function comRotulo(rotulo, ajuda, entrada, ...mais2) {
+  const id2 = `campo${++conta}`;
+  entrada.id = id2;
+  if (ajuda) entrada.setAttribute("aria-describedby", `${id2}-ajuda`);
+  return el("div", { class: "campo" }, el("label", { for: id2 }, rotulo), entrada, ...mais2, ajuda && el("small", { id: `${id2}-ajuda` }, ajuda));
+}
+function texto(rotulo, valor = "", ajuda = "", sugestoes = []) {
+  const entrada = el("input", { type: "text", autocomplete: "off", spellcheck: "false" });
+  entrada.value = valor;
+  const lista2 = sugestoes.length ? el("datalist", { id: `lista${++conta}` }, ...sugestoes.map((s) => el("option", { value: s }))) : void 0;
+  if (lista2) entrada.setAttribute("list", lista2.id);
+  return { no: comRotulo(rotulo, ajuda, entrada, lista2), valor: () => entrada.value.trim() };
+}
+function numero(rotulo, valor, maximo) {
+  const entrada = el("input", { type: "number", min: "1", max: String(maximo), value: String(valor) });
+  return { no: comRotulo(rotulo, "", entrada), valor: () => Number(entrada.value) };
+}
+function marcar(rotulo, ligado, ajuda = "") {
+  const entrada = el("input", { type: "checkbox" });
+  entrada.checked = ligado;
+  return { no: el("div", { class: "campo" }, el("label", { class: "marcar" }, entrada, el("span", {}, rotulo)), ajuda && el("small", {}, ajuda)), valor: () => entrada.checked };
+}
+var OUTRO = "\0outro";
+function lista(rotulo, itens, valor, o) {
+  const conhecido = !valor || [...o.fixos, ...itens].some((i) => i.id === valor);
+  const opcao = (i) => el("option", { value: i.id }, i.detalhe ? `${i.nome} (${i.detalhe})` : i.nome);
+  const selecao = el("select", {}, ...[...o.fixos, ...itens, { id: OUTRO, nome: "Outro: digitar" }].map(opcao));
+  const outro = texto(o.digitar, conhecido ? "" : valor);
+  selecao.value = conhecido ? valor : OUTRO;
+  const atual = () => selecao.value === OUTRO ? outro.valor() : selecao.value;
+  const ajustar = () => {
+    outro.no.hidden = selecao.value !== OUTRO;
+  };
+  ajustar();
+  const no = el("div", {}, comRotulo(rotulo, o.ajuda ?? "", selecao), outro.no);
+  no.addEventListener("change", () => {
+    ajustar();
+    o.mudou?.(atual());
+  });
+  return { no, valor: atual };
+}
+function arquivos(rotulo, aceita, varios, receber) {
+  const entrada = el("input", { type: "file", accept: aceita, ...varios ? { multiple: "" } : {} });
+  const no = comRotulo(rotulo, "", entrada);
+  entrada.addEventListener("change", () => {
+    void ocupado(async () => {
+      try {
+        await receber([...entrada.files ?? []]);
+      } finally {
+        entrada.value = "";
+      }
+    });
+  });
+  return no;
+}
+function avisar(mensagem2) {
+  const a = lugar().querySelector("[role=alert]");
+  if (a) {
+    a.textContent = mensagem2;
+    a.scrollIntoView({ block: "nearest" });
+  }
+}
+async function ocupado(fazer) {
+  const f = lugar().querySelector("fieldset");
+  if (!f || f.disabled) return;
+  avisar("");
+  f.disabled = true;
+  try {
+    await fazer();
+  } catch (e) {
+    avisar(e instanceof Error ? e.message : String(e));
+  } finally {
+    f.disabled = false;
+  }
+}
+function tela(titulo, corpo, botoes) {
+  return new Promise((pronto) => {
+    const espera = el("p", { role: "status" });
+    const nos = botoes.map((b, i) => {
+      const n = el("button", { type: i ? "button" : "submit", class: i ? "segundo" : "primeiro" }, b.nome);
+      const agir = () => ocupado(async () => {
+        espera.textContent = b.enquanto ?? "";
+        try {
+          const r = await b.fazer();
+          lugar().replaceChildren();
+          pronto(r);
+        } finally {
+          espera.textContent = "";
+        }
+      });
+      if (i) n.addEventListener("click", () => {
+        void agir();
+      });
+      return { n, agir };
+    });
+    const h = el("h2", { tabindex: "-1" }, titulo);
+    const form = el("form", { novalidate: "" }, el("fieldset", {}, h, ...corpo, el("p", { role: "alert" }), el("div", { class: "botoes" }, ...nos.map((x) => x.n))), espera);
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      void nos[0].agir();
+    });
+    lugar().replaceChildren(form);
+    h.focus();
+  });
+}
+
+// kit-databricks/fonte/visual/catalogo/base.js
+var VALORES = ["rec", "per", "com", "des", "meta"];
+function agrupar(linhas) {
+  const saida = linhas.map((l) => ({ ...l })), juntados = [];
+  for (const campo of ["produto", "regiao", "canal"]) {
+    const t = /* @__PURE__ */ new Map();
+    for (const l of saida) t.set(l[campo], (t.get(l[campo]) ?? 0) + l.rec);
+    if (t.size <= 5) continue;
+    const maiores = new Set([...t].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k]) => k));
+    for (const l of saida) if (!maiores.has(l[campo])) l[campo] = "Outros";
+    juntados.push(campo);
+  }
+  const somadas = /* @__PURE__ */ new Map();
+  for (const l of saida) {
+    const k = JSON.stringify([l.mes, l.produto, l.regiao, l.canal]), x = somadas.get(k);
+    if (x) for (const c of VALORES) x[c] += l[c];
+    else somadas.set(k, l);
+  }
+  return { linhas: [...somadas.values()], juntados };
+}
+
 // kit-databricks/fonte/visual/dax-canonico.js
 function dividir(texto3) {
   const partes = [];
@@ -31911,6 +32047,181 @@ function lerResposta(r) {
   const erro = r?.results?.[0]?.error || tabela?.error || r?.error;
   if (tabela && !erro) return { linhas: tabela.rows || [] };
   return { erro: erro?.message || erro?.["pbi.error"]?.details?.[0]?.detail?.value || erro?.code || "a consulta falhou" };
+}
+var colunaResposta = (dax) => {
+  const m = dax.match(/^'((?:[^']|'')+)'\[((?:[^\]]|\]\])+)\]$/);
+  return m ? `${m[1].replaceAll("''", "'")}[${m[2].replaceAll("]]", "]")}]` : dax;
+};
+
+// kit-databricks/fonte/catalogo.ts
+var MESES = 24;
+var GRUPOS = ["produto", "regiao", "canal"];
+var VALORES2 = ["rec", "per", "com", "des", "meta"];
+var PAPEIS = [
+  ["mes", "Data", true, "Uma coluna do tipo data, de preferência a da tabela de calendário."],
+  ["rec", "Receita ou prêmio", true, "O valor principal dos relatórios."],
+  ["produto", "Produto ou ramo", true, ""],
+  ["regiao", "Região", false, ""],
+  ["canal", "Canal", false, ""],
+  ["per", "Perdas ou sinistros", false, "Abre o modelo de risco."],
+  ["com", "Comissões", false, ""],
+  ["des", "Despesas", false, "Com perdas, comissões e despesas, abrem também a ponte do resultado, o caminho do dinheiro e a simulação."],
+  ["meta", "Meta", false, "Em valor, não em percentual."]
+];
+var PISTAS = {
+  mes: [/^data$/, /^(dt|data)\b/, /\bdata\b/],
+  rec: [/premio ganho/, /premio|receita|faturamento/, /vendas|valor/],
+  produto: [/\bramo\b/, /categoria/, /produto/, /linha|carteira/],
+  regiao: [/regiao/, /\buf\b|estado|filial|sucursal/],
+  canal: [/canal/, /corretor|origem/],
+  per: [/sinistro/, /perda|inadimpl/],
+  com: [/comiss|comercializ/],
+  des: [/despesa/, /custo/],
+  meta: [/\bmeta\b/, /orcad|orcamento/]
+};
+var NAO_SOMA = /%|\b(taxa|indice|media|medio|ticket|percentual|participacao|variacao|qtd|quantidade|numero|ranking|acumulado|anterior|ly|ytd)\b/;
+var limpa = (t) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+var coluna = (tabela, campo) => `'${tabela.replaceAll("'", "''")}'[${campo.replaceAll("]", "]]")}]`;
+var nomeDe = (id2) => id2.match(/\[((?:[^\]]|\]\])+)\]\)?$/)?.[1]?.replaceAll("]]", "]") ?? id2;
+function camposDisponiveis(relatorio, tabelas = []) {
+  const saida = /* @__PURE__ */ new Map(), juntar = (c) => {
+    const x = saida.get(c.id);
+    saida.set(c.id, { ...c, data: c.data || x?.data });
+  };
+  const parametros = relatorio?.opcoesParametro ?? {};
+  for (const g of relatorio?.paginas ?? []) for (const v of g.visuais) for (const c of Object.values(v.papeis ?? {}).flat()) {
+    if (!c?.campo || c.tabela && c.tabela in parametros) continue;
+    if (c.tipo === "coluna") juntar({ id: coluna(c.tabela, c.campo), nome: c.campo, tabela: c.tabela, medida: false, data: v.tipo === "slicer" && v.definidos?.data?.mode === "Between" });
+    else if (c.tipo === "medida") juntar({ id: `[${c.campo.replaceAll("]", "]]")}]`, nome: c.campo, tabela: c.tabela ?? "", medida: true });
+    else if (c.funcao === "SUM") juntar({ id: `SUM(${coluna(c.tabela, c.campo)})`, nome: `Soma de ${c.campo}`, tabela: c.tabela, medida: true });
+  }
+  for (const t of tabelas) {
+    for (const m of t.measures) juntar({ id: `[${m.name.replaceAll("]", "]]")}]`, nome: m.name, tabela: t.name, medida: true });
+    for (const c of t.columns) juntar({ id: coluna(t.name, c.name), nome: c.name, tabela: t.name, medida: false, data: /date/i.test(c.dataType) });
+  }
+  return [...saida.values()].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR") || a.tabela.localeCompare(b.tabela, "pt-BR"));
+}
+function sugerir(campos) {
+  const mapa = {}, usados = /* @__PURE__ */ new Set();
+  for (const [papel] of PAPEIS) {
+    const servem = campos.filter((c) => c.medida === VALORES2.includes(papel) && !usados.has(c.id) && (!c.medida || !NAO_SOMA.test(limpa(c.nome))) && (papel !== "mes" || c.data !== false)).sort((a, b) => papel === "mes" ? Number(/calend|date|tempo/.test(limpa(b.tabela))) - Number(/calend|date|tempo/.test(limpa(a.tabela))) : 0);
+    const achado = PISTAS[papel].map((p) => servem.find((c) => p.test(limpa(c.nome)))).find(Boolean);
+    if (achado) {
+      mapa[papel] = achado.id;
+      usados.add(achado.id);
+    }
+  }
+  return mapa;
+}
+function lerCampo(texto3, medida2) {
+  const t = texto3.trim(), c = t.match(/^'?((?:[^'[\]]|'')+?)'?\[((?:[^\]]|\]\])+)\]$/), soma = t.match(/^SUM\((.+)\)$/i);
+  if (medida2) {
+    if (/^\[(?:[^\]]|\]\])+\]$/.test(t)) return t;
+    const dentro2 = soma ? soma[1] : c ? t : "";
+    if (dentro2) return `SUM(${lerCampo(dentro2, false)})`;
+    throw new Error(`Não entendi "${t}". Escreva a medida entre colchetes, como [Receita].`);
+  }
+  if (!c) throw new Error(`Não entendi "${t}". Escreva a tabela e a coluna, como Calendario[Data].`);
+  return coluna(c[1].replaceAll("''", "'"), c[2].replaceAll("]]", "]"));
+}
+var dia = (ano, mes) => `DATE(${ano}, ${mes}, 1)`;
+var periodo = (c, [a, m], quantos) => {
+  const f = new Date(Date.UTC(a, m - 1 + quantos, 1));
+  return `FILTER(KEEPFILTERS(VALUES(${c})), ${c} >= ${dia(a, m)} && ${c} < ${dia(f.getUTCFullYear(), f.getUTCMonth() + 1)})`;
+};
+async function lerDados(nome, mapa, consultar, passo2) {
+  const pedir = async (dax) => {
+    const r = lerResposta(await consultar(dax));
+    if (r.erro) throw new Error(`O Power BI recusou a consulta: ${r.erro}`);
+    return r.linhas;
+  };
+  const data = mapa.mes, grupos = GRUPOS.filter((g) => mapa[g]), valores = VALORES2.filter((v) => mapa[v]), avisos = [];
+  const nomes = Object.fromEntries(Object.entries(mapa).filter(([, id2]) => id2).map(([k, id2]) => [k, nomeDe(id2)]));
+  passo2(`${nome}: procurando o período com dados`);
+  const comValor = `FILTER(VALUES(${data}), CALCULATE(${mapa.rec}) <> 0)`;
+  const [limites] = await pedir(`EVALUATE ROW("min", MINX(${comValor}, ${data}), "max", MAXX(${comValor}, ${data}))`);
+  const de = String(limites?.["[min]"] ?? ""), ate = String(limites?.["[max]"] ?? "");
+  if (!limites?.["[max]"]) throw new Error(`${nomes.rec} não tem nenhum valor por ${nomes.mes}. Confira os dois campos.`);
+  if (!/^\d{4}-\d\d-\d\d/.test(de) || !/^\d{4}-\d\d-\d\d/.test(ate)) throw new Error(`${nomes.mes} não é uma coluna de data. Escolha uma coluna do tipo data.`);
+  const conta2 = (d) => +d.slice(0, 4) * 12 + +d.slice(5, 7) - 1, fim = conta2(ate), inicio = Math.max(conta2(de), fim - MESES + 1);
+  const mesDe = (n) => [Math.floor(n / 12), n % 12 + 1], texto3 = (n) => mesDe(n).map((x) => String(x).padStart(2, "0")).join("-");
+  const medidas = valores.map((v, i) => `"m${i}", ${mapa[v]}`).join(", "), linhas = [], soma = valores.map(() => 0);
+  const ler = (l) => valores.map((_, i) => Number(l[`[m${i}]`] ?? 0));
+  const confere = (partes, total, onde) => valores.forEach((v, i) => {
+    if (Math.abs(partes[i] - total[i]) > Math.max(0.01, Math.abs(total[i]) * 1e-6)) throw new Error(`${nomes[v]} não pode ser somada: as partes dão ${partes[i].toLocaleString("pt-BR")} e o Power BI mostra ${total[i].toLocaleString("pt-BR")} ${onde}. Escolha uma medida que soma, e não média, taxa ou contagem de itens distintos.`);
+  });
+  for (let n = inicio; n <= fim; n++) {
+    passo2(`${nome}: lendo ${texto3(n)} (${n - inicio + 1} de ${fim - inicio + 1} meses)`);
+    const r = await pedir(`EVALUATE
+SUMMARIZECOLUMNS(
+  ROLLUPADDISSUBTOTAL(ROLLUPGROUP(${grupos.map((g) => mapa[g]).join(", ")}), "total"),
+  ${periodo(data, mesDe(n), 1)},
+  ${medidas}
+)`);
+    if (!r.length) continue;
+    const total = r.find((l) => l["[total]"] === true), partes = r.filter((l) => l["[total]"] !== true);
+    if (!total) throw new Error("O Power BI não devolveu o total do mês, então os números não podem ser conferidos.");
+    confere(valores.map((_, i) => partes.reduce((s, l) => s + ler(l)[i], 0)), ler(total), `em ${texto3(n)}`);
+    ler(total).forEach((x, i) => {
+      soma[i] += x;
+    });
+    for (const l of partes) {
+      const x = ler(l);
+      linhas.push({ mes: texto3(n), ...Object.fromEntries(GRUPOS.map((g) => [g, mapa[g] ? String(l[colunaResposta(mapa[g])] ?? "").trim() || "(Em branco)" : "Todos"])), ...Object.fromEntries(VALORES2.map((v) => [v, mapa[v] ? x[valores.indexOf(v)] : 0])) });
+    }
+  }
+  passo2(`${nome}: conferindo o total`);
+  const [geral] = await pedir(`EVALUATE
+SUMMARIZECOLUMNS(
+  ${periodo(data, mesDe(inicio), fim - inicio + 1)},
+  ${medidas}
+)`);
+  confere(soma, ler(geral ?? {}), "no período todo");
+  for (const v of ["per", "com", "des"]) if (mapa[v] && soma[valores.indexOf(v)] < 0) {
+    for (const l of linhas) l[v] = -l[v];
+    avisos.push(`${nomes[v]} vem negativo no Power BI e aparece aqui com o sinal trocado.`);
+  }
+  if (conta2(de) < inicio) avisos.push(`Só os últimos ${MESES} meses foram lidos.`);
+  const ultimo = new Date(Date.UTC(+ate.slice(0, 4), +ate.slice(5, 7), 0)).getUTCDate();
+  if (+ate.slice(8, 10) < ultimo) avisos.push(`O último mês vai só até ${ate.slice(8, 10)}/${ate.slice(5, 7)}/${ate.slice(0, 4)}: a comparação com o período anterior fica menor do que seria com o mês completo.`);
+  const agrupado = agrupar(linhas);
+  if (agrupado.juntados.length) avisos.push(`Em ${agrupado.juntados.map((g) => nomes[g]).join(" e ")}, aparecem os quatro maiores, e os outros estão somados em "Outros".`);
+  return { nome, lidoEm: (/* @__PURE__ */ new Date()).toISOString(), nomes, meses: Array.from({ length: fim - inicio + 1 }, (_, i) => texto3(inicio + i)), linhas: agrupado.linhas, avisos };
+}
+async function telaCatalogo(nome, campos, antes, lembrar, ler) {
+  const padrao = { ...sugerir(campos), ...antes };
+  const item = (c) => ({ id: c.id, nome: c.nome, detalhe: c.tabela });
+  const entradas = PAPEIS.map(([papel, rotulo, obrigatorio, ajuda]) => {
+    const medida2 = VALORES2.includes(papel), itens = campos.filter((c) => c.medida === medida2 && (papel !== "mes" || c.data || !campos.some((x) => x.data)));
+    return [papel, rotulo, obrigatorio, lista(rotulo, itens.map(item), padrao[papel] ?? "", { fixos: [{ id: "", nome: obrigatorio ? "Escolha" : "Não tem" }], digitar: `${rotulo}: ${medida2 ? "[Medida]" : "Tabela[Coluna]"}`, ajuda })];
+  });
+  return tela(`Catálogo de ${nome}: o que é cada campo?`, [
+    el("p", {}, 'O catálogo abre modelos de relatório prontos com os números deste. Confira o que o kit sugeriu. O que não tiver pode ficar em "Não tem": os modelos que dependem disso ficam indisponíveis.'),
+    ...entradas.map(([, , , c]) => c.no)
+  ], [
+    { nome: "Criar o catálogo", enquanto: "Lendo os números no Power BI. Leva até um minuto.", fazer: async () => {
+      const mapa = {};
+      for (const [papel, rotulo, obrigatorio, c] of entradas) {
+        const v = c.valor();
+        if (!v && obrigatorio) throw new Error(`Escolha o campo de ${rotulo.toLowerCase()}.`);
+        if (v) mapa[papel] = lerCampo(v, VALORES2.includes(papel));
+      }
+      const repetido = Object.entries(mapa).find(([k, v]) => Object.entries(mapa).some(([x, y]) => x !== k && y === v));
+      if (repetido) throw new Error(`${nomeDe(repetido[1])} foi escolhido em dois lugares.`);
+      const dados = await ler(mapa);
+      await lembrar(Object.fromEntries(PAPEIS.map(([papel]) => [papel, mapa[papel] ?? ""])));
+      return dados;
+    } },
+    { nome: "Seguir sem o catálogo", fazer: () => void 0 }
+  ]);
+}
+async function montarCatalogo(dados) {
+  const modelo = await (await fetch("catalogo-modelo.html")).text(), projeto = await (await fetch("projeto-catalogo.json")).json();
+  projeto["dados/catalogo.json"] = JSON.stringify(dados);
+  return {
+    html: modelo.replace("<!--dados-->", () => `<script type="application/json" id="catalogo">${JSON.stringify(dados).replaceAll("<", "\\u003c")}<\/script>`),
+    projeto: zipSync(Object.fromEntries(Object.entries(projeto).map(([n, t]) => [`catalogo-react/${n}`, strToU8(t)])))
+  };
 }
 
 // kit-databricks/fonte/visual/converter.js
@@ -32099,13 +32410,13 @@ function converterRelatorio(partes, id2, nome) {
     const papeis = {};
     const parametros = [];
     let impedido = "";
-    const lerCampo = (f) => {
+    const lerCampo2 = (f) => {
       const c = campo(f);
       if (!c?.tabela || !c.campo) impedido ||= f?.HierarchyLevel ? "usa a hierarquia automática de datas" : "usa um cálculo que só existe no visual";
       return c;
     };
     for (const [papel, q] of Object.entries(v.query?.queryState || {})) {
-      papeis[papel] = (q.projections || []).map((pr) => ({ ...lerCampo(pr.field), ref: pr.queryRef, nome: pr.displayName || pr.nativeQueryRef || pr.queryRef, ...pr.format ? { formato: pr.format } : {} }));
+      papeis[papel] = (q.projections || []).map((pr) => ({ ...lerCampo2(pr.field), ref: pr.queryRef, nome: pr.displayName || pr.nativeQueryRef || pr.queryRef, ...pr.format ? { formato: pr.format } : {} }));
       for (const fp of q.fieldParameters || []) {
         const tabela = fp.parameterExpr.Column.Expression.SourceRef.Entity;
         parametros.push({ papel, tabela, inicio: fp.index, quantos: fp.length });
@@ -32734,7 +33045,7 @@ function zipPowerBIProject(project) {
 // kit-databricks/fonte/visual/react/dax.js
 var nomeColuna = (c) => `'${c.tabela.replaceAll("'", "''")}'[${c.campo.replaceAll("]", "]]")}]`;
 var nomeMedida = (c) => c.tipo === "agregacao" ? `${c.funcao}(${nomeColuna(c)})` : `[${c.campo.replaceAll("]", "]]")}]`;
-var texto = (v) => typeof v === "string" && /^\d{4}-\d\d-\d\dT/.test(v) ? dataDax(v.slice(0, 10)) : v === null ? "BLANK()" : v?.data ? dataDax(v.data) : typeof v === "string" ? `"${v.replaceAll('"', '""')}"` : String(v);
+var texto2 = (v) => typeof v === "string" && /^\d{4}-\d\d-\d\dT/.test(v) ? dataDax(v.slice(0, 10)) : v === null ? "BLANK()" : v?.data ? dataDax(v.data) : typeof v === "string" ? `"${v.replaceAll('"', '""')}"` : String(v);
 var dataDax = (d) => `DATE(${d.split("-").map(Number).join(", ")})`;
 var chaveCampo = (c) => [c.tipo, c.funcao || "", c.tabela, c.campo].join("|");
 function idConsulta(dax) {
@@ -32781,7 +33092,7 @@ function filtroSelecao(v, s) {
     const partes = [s.de && `${col} >= ${dataDax(s.de)}`, s.ate && `${col} < ${dataDax(s.ate)} + 1`].filter(Boolean);
     return { campo: c, predicado: partes.join(" && ") };
   }
-  return s.valores?.length ? { campo: c, predicado: `${nomeColuna(c)} IN {${s.valores.map(texto).join(", ")}}` } : null;
+  return s.valores?.length ? { campo: c, predicado: `${nomeColuna(c)} IN {${s.valores.map(texto2).join(", ")}}` } : null;
 }
 function medidasDosEstilos(o) {
   const achadas = [];
@@ -32903,9 +33214,9 @@ function consultaOrdem(c, ordem) {
 
 // kit-databricks/fonte/visual/plano.ts
 var LIMITE = 1024 ** 3;
-var mais = (dia, n) => new Date(Date.parse(`${dia}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
-var fimDoMes = (dia) => new Date(Date.UTC(+dia.slice(0, 4), +dia.slice(5, 7), 0)).toISOString().slice(0, 10);
-var dataDax2 = (dia) => `DATE(${dia.split("-").map(Number).join(", ")})`;
+var mais = (dia2, n) => new Date(Date.parse(`${dia2}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
+var fimDoMes = (dia2) => new Date(Date.UTC(+dia2.slice(0, 4), +dia2.slice(5, 7), 0)).toISOString().slice(0, 10);
+var dataDax2 = (dia2) => `DATE(${dia2.split("-").map(Number).join(", ")})`;
 var resumo = (bytes2) => createHash("sha256").update(bytes2).digest("hex");
 function periodoDeTeste(s) {
   if (!s?.de) return null;
@@ -32956,8 +33267,8 @@ function montarPlano(rel, dados, arquivo) {
       const salvo = (original.spec.filterContext ?? []).find((f) => f.scope === "slicer" && f.page === pagina2.id && f.visual === s.id);
       if (!novo || !salvo?.dax?.length) continue;
       teste[chaveSelecao(s)] = novo;
-      const c = s.papeis.Values[0], coluna = `'${c.tabela.replaceAll("'", "''")}'[${c.campo.replaceAll("]", "]]")}]`;
-      for (const d of salvo.dax) trocas.push([d, `FILTER(KEEPFILTERS(VALUES(${coluna})), (${coluna} >= ${dataDax2(novo.de)} && ${coluna} < ${dataDax2(mais(novo.ate, 1))}))`]);
+      const c = s.papeis.Values[0], coluna2 = `'${c.tabela.replaceAll("'", "''")}'[${c.campo.replaceAll("]", "]]")}]`;
+      for (const d of salvo.dax) trocas.push([d, `FILTER(KEEPFILTERS(VALUES(${coluna2})), (${coluna2} >= ${dataDax2(novo.de)} && ${coluna2} < ${dataDax2(mais(novo.ate, 1))}))`]);
     }
     const cenarios = [{ id: "salvo", selecoes: inicial, trocas: [] }];
     if (trocas.length) cenarios.push({ id: "periodo", selecoes: { ...inicial, ...teste }, trocas });
@@ -33104,121 +33415,6 @@ async function copiar(p, a) {
   await a.salvar(`${p.id}/valores-visual.json`, JSON.stringify(brutas));
   saida.trabalho = { id: p.id, ...p.comparacao };
   return saida;
-}
-
-// kit-databricks/fonte/telas.ts
-var lugar = () => document.getElementById("tela");
-var conta = 0;
-function el(tipo, atributos = {}, ...filhos) {
-  const e = document.createElement(tipo);
-  for (const [k, v] of Object.entries(atributos)) e.setAttribute(k, v);
-  e.append(...filhos.filter((f) => !!f));
-  return e;
-}
-function comRotulo(rotulo, ajuda, entrada, ...mais2) {
-  const id2 = `campo${++conta}`;
-  entrada.id = id2;
-  if (ajuda) entrada.setAttribute("aria-describedby", `${id2}-ajuda`);
-  return el("div", { class: "campo" }, el("label", { for: id2 }, rotulo), entrada, ...mais2, ajuda && el("small", { id: `${id2}-ajuda` }, ajuda));
-}
-function texto2(rotulo, valor = "", ajuda = "", sugestoes = []) {
-  const entrada = el("input", { type: "text", autocomplete: "off", spellcheck: "false" });
-  entrada.value = valor;
-  const lista2 = sugestoes.length ? el("datalist", { id: `lista${++conta}` }, ...sugestoes.map((s) => el("option", { value: s }))) : void 0;
-  if (lista2) entrada.setAttribute("list", lista2.id);
-  return { no: comRotulo(rotulo, ajuda, entrada, lista2), valor: () => entrada.value.trim() };
-}
-function numero(rotulo, valor, maximo) {
-  const entrada = el("input", { type: "number", min: "1", max: String(maximo), value: String(valor) });
-  return { no: comRotulo(rotulo, "", entrada), valor: () => Number(entrada.value) };
-}
-function marcar(rotulo, ligado, ajuda = "") {
-  const entrada = el("input", { type: "checkbox" });
-  entrada.checked = ligado;
-  return { no: el("div", { class: "campo" }, el("label", { class: "marcar" }, entrada, el("span", {}, rotulo)), ajuda && el("small", {}, ajuda)), valor: () => entrada.checked };
-}
-var OUTRO = "\0outro";
-function lista(rotulo, itens, valor, o) {
-  const conhecido = !valor || [...o.fixos, ...itens].some((i) => i.id === valor);
-  const opcao = (i) => el("option", { value: i.id }, i.detalhe ? `${i.nome} (${i.detalhe})` : i.nome);
-  const selecao = el("select", {}, ...[...o.fixos, ...itens, { id: OUTRO, nome: "Outro: digitar" }].map(opcao));
-  const outro = texto2(o.digitar, conhecido ? "" : valor);
-  selecao.value = conhecido ? valor : OUTRO;
-  const atual = () => selecao.value === OUTRO ? outro.valor() : selecao.value;
-  const ajustar = () => {
-    outro.no.hidden = selecao.value !== OUTRO;
-  };
-  ajustar();
-  const no = el("div", {}, comRotulo(rotulo, o.ajuda ?? "", selecao), outro.no);
-  no.addEventListener("change", () => {
-    ajustar();
-    o.mudou?.(atual());
-  });
-  return { no, valor: atual };
-}
-function arquivos(rotulo, aceita, varios, receber) {
-  const entrada = el("input", { type: "file", accept: aceita, ...varios ? { multiple: "" } : {} });
-  const no = comRotulo(rotulo, "", entrada);
-  entrada.addEventListener("change", () => {
-    void ocupado(async () => {
-      try {
-        await receber([...entrada.files ?? []]);
-      } finally {
-        entrada.value = "";
-      }
-    });
-  });
-  return no;
-}
-function avisar(mensagem2) {
-  const a = lugar().querySelector("[role=alert]");
-  if (a) {
-    a.textContent = mensagem2;
-    a.scrollIntoView({ block: "nearest" });
-  }
-}
-async function ocupado(fazer) {
-  const f = lugar().querySelector("fieldset");
-  if (!f || f.disabled) return;
-  avisar("");
-  f.disabled = true;
-  try {
-    await fazer();
-  } catch (e) {
-    avisar(e instanceof Error ? e.message : String(e));
-  } finally {
-    f.disabled = false;
-  }
-}
-function tela(titulo, corpo, botoes) {
-  return new Promise((pronto) => {
-    const espera = el("p", { role: "status" });
-    const nos = botoes.map((b, i) => {
-      const n = el("button", { type: i ? "button" : "submit", class: i ? "segundo" : "primeiro" }, b.nome);
-      const agir = () => ocupado(async () => {
-        espera.textContent = b.enquanto ?? "";
-        try {
-          const r = await b.fazer();
-          lugar().replaceChildren();
-          pronto(r);
-        } finally {
-          espera.textContent = "";
-        }
-      });
-      if (i) n.addEventListener("click", () => {
-        void agir();
-      });
-      return { n, agir };
-    });
-    const h = el("h2", { tabindex: "-1" }, titulo);
-    const form = el("form", { novalidate: "" }, el("fieldset", {}, h, ...corpo, el("p", { role: "alert" }), el("div", { class: "botoes" }, ...nos.map((x) => x.n))), espera);
-    form.addEventListener("submit", (e) => {
-      e.preventDefault();
-      void nos[0].agir();
-    });
-    lugar().replaceChildren(form);
-    h.focus();
-  });
 }
 
 // kit-databricks/fonte/pagina.ts
@@ -33824,9 +34020,10 @@ async function adicionar(arquivo, relatorio = "") {
 async function telaFazer(antes) {
   const databricks = marcar("Converter para o Databricks e comparar os números", antes.databricks, "Precisa da definição do modelo. Compara SQL, metric views e Genie com o Power BI.");
   const copia = marcar("Recriar o relatório e comparar a tela com a do original", antes.copia, "Cria uma réplica para o Power BI Desktop e uma versão em HTML.");
-  return tela("O que você quer fazer?", [databricks.no, copia.no], [{ nome: "Continuar", fazer: async () => {
-    const x = { databricks: databricks.valor(), copia: copia.valor() };
-    if (!x.databricks && !x.copia) throw new Error("Marque pelo menos uma opção.");
+  const catalogo = marcar("Criar o catálogo de relatórios modernos", antes.catalogo, "Abre modelos prontos, do resumo da diretoria à simulação, com os números deste relatório. Não substitui a versão fiel.");
+  return tela("O que você quer fazer?", [databricks.no, copia.no, catalogo.no], [{ nome: "Continuar", fazer: async () => {
+    const x = { databricks: databricks.valor(), copia: copia.valor(), catalogo: catalogo.valor() };
+    if (!x.databricks && !x.copia && !x.catalogo) throw new Error("Marque pelo menos uma opção.");
     await api("fazer", x);
     return x;
   } }]);
@@ -33863,8 +34060,8 @@ async function preparar(pedido, enderecos, fazer) {
   let entrada = await lerEntrada(pedido);
   let achado = await localizar(pedido, entrada, enderecos[pedido.id] ?? "");
   if (achado.relatorio.semEndereco) {
-    const segue = fazer.copia || Object.keys(entrada.modelo).length > 0;
-    const campo = texto2("Endereço do relatório no Power BI", enderecos[pedido.id], "Abra o relatório no Power BI, no navegador, dentro da área de trabalho, e copie o endereço inteiro.");
+    const segue = fazer.copia || fazer.catalogo || Object.keys(entrada.modelo).length > 0;
+    const campo = texto("Endereço do relatório no Power BI", enderecos[pedido.id], "Abra o relatório no Power BI, no navegador, dentro da área de trabalho, e copie o endereço inteiro.");
     achado = await tela(`Onde está publicado ${pedido.nome}?`, [el("p", {}, achado.relatorio.semEndereco), campo.no], [
       { nome: "Continuar", enquanto: "Procurando no Power BI…", fazer: async () => {
         if (!campo.valor()) throw new Error("Cole o endereço do relatório.");
@@ -33879,7 +34076,7 @@ async function preparar(pedido, enderecos, fazer) {
   const r = achado.relatorio;
   if (!fazer.databricks) return { r, entrada, avisos: achado.avisos, papeis: [] };
   const semModelo = (e) => {
-    if (!fazer.copia || !(e instanceof Parada)) throw e;
+    if (!(fazer.copia || fazer.catalogo) || !(e instanceof Parada)) throw e;
     registrar(`${r.nome}: ${mensagem(e)}`);
     return { r, entrada, semModelo: mensagem(e), avisos: achado.avisos, papeis: [] };
   };
@@ -33900,7 +34097,7 @@ async function preparar(pedido, enderecos, fazer) {
           if (!Object.keys(entrada.modelo).length) throw new Error(`${f.name} não traz o modelo. Peça a definição em .bim, .pbit ou .zip.`);
           ok(true);
         })
-      ], [{ nome: fazer.copia ? "Seguir sem converter para o Databricks" : "Pular este relatório", fazer: () => {
+      ], [{ nome: fazer.copia || fazer.catalogo ? "Seguir sem converter para o Databricks" : "Pular este relatório", fazer: () => {
       } }]).then(() => ok(false));
     });
     if (!chegou) return semModelo(e);
@@ -33918,7 +34115,7 @@ var buscar = async (tipo, catalogo = "") => {
   }
 };
 async function telaEntrar(c) {
-  const campo = texto2("Endereço do Databricks", c.endereco, "Abra o Databricks no navegador e copie o endereço, como https://adb-123.4.azuredatabricks.net. Pode colar o endereço inteiro de qualquer página dele.");
+  const campo = texto("Endereço do Databricks", c.endereco, "Abra o Databricks no navegador e copie o endereço, como https://adb-123.4.azuredatabricks.net. Pode colar o endereço inteiro de qualquer página dele.");
   return tela("Comparar com o Databricks?", [el("p", {}, "O login abre no navegador, com a sua conta. O kit não pede nem guarda a senha."), campo.no], [
     { nome: "Entrar no Databricks", enquanto: "Termine o login na aba do navegador que abriu. O kit espera até 5 minutos.", fazer: async () => {
       if (!campo.valor()) throw new Error("Informe o endereço do Databricks.");
@@ -33960,8 +34157,8 @@ async function telaEscolhas(c, prontos) {
     ajuda: sem(genies, "Precisa das visões. As perguntas ficam no histórico da Genie, com o seu nome.")
   })]);
   const nomes = grupos.itens.map((g) => g.nome);
-  const porPapel = papeis.map((p) => [p, texto2(`Grupo do papel ${p}`, c.gruposPorPapel[p], "", nomes)]);
-  const total = texto2("Grupo que vê todas as linhas", c.grupoAcessoTotal, "Se ficar vazio, o SQL sai com um nome começado por pbi_, para trocar depois.", nomes);
+  const porPapel = papeis.map((p) => [p, texto(`Grupo do papel ${p}`, c.gruposPorPapel[p], "", nomes)]);
+  const total = texto("Grupo que vê todas as linhas", c.grupoAcessoTotal, "Se ficar vazio, o SQL sai com um nome começado por pbi_, para trocar depois.", nomes);
   const consultas = numero("Máximo de consultas por relatório", c.maximoDeConsultas, 5e3), perguntas = numero("Máximo de perguntas à Genie por relatório", c.maximoDePerguntas, 500);
   const guardar = async () => {
     const x = {
@@ -33995,15 +34192,15 @@ async function telaEscolhas(c, prontos) {
     consultas.no,
     perguntas.no
   ], [{ nome: "Continuar", fazer: guardar }]);
-  const nomeDe = (itens, id2) => itens.find((i) => i.id === id2)?.nome ?? id2;
+  const nomeDe2 = (itens, id2) => itens.find((i) => i.id === id2)?.nome ?? id2;
   const linhas = [
     ["Relatórios", prontos.map((p) => p.r.nome).join(", ")],
     ["Databricks", c.endereco],
-    ["SQL warehouse, com custo", nomeDe(warehouses.itens, c.warehouse)],
+    ["SQL warehouse, com custo", nomeDe2(warehouses.itens, c.warehouse)],
     ["O que será gravado no Databricks", [c.criarVisoes && `visões novas em ${c.catalogo}.${c.esquema}`, ...prontos.map((p) => c.genies[p.r.id] === CRIAR && `um espaço da Genie para ${p.r.nome}`)].filter(Boolean).join("; ") || "Nada. Só leitura."],
     ["Genie", prontos.map((p) => {
       const g = c.genies[p.r.id];
-      return `${p.r.nome}: ${!g ? "sem perguntas" : `até ${c.maximoDePerguntas} perguntas em ${g === CRIAR ? "um espaço novo" : nomeDe(genies.itens, g)}`}`;
+      return `${p.r.nome}: ${!g ? "sem perguntas" : `até ${c.maximoDePerguntas} perguntas em ${g === CRIAR ? "um espaço novo" : nomeDe2(genies.itens, g)}`}`;
     }).join("; ")]
   ];
   const comecar = await tela("Tudo certo?", [el("dl", {}, ...linhas.flatMap(([a, b]) => [el("dt", {}, a), el("dd", {}, b)]))], [{ nome: "Começar", fazer: () => true }, { nome: "Voltar", fazer: () => false }]);
@@ -34038,7 +34235,7 @@ async function telaComparar({ r }) {
     analisador = j;
     recebido.textContent = `Recebido: ${f.name}`;
   });
-  const periodo = marcar("Repetir com outro período", true, "Muda o filtro de data para o primeiro mês e compara de novo. Nada fica gravado no relatório.");
+  const periodo2 = marcar("Repetir com outro período", true, "Muda o filtro de data para o primeiro mês e compara de novo. Nada fica gravado no relatório.");
   const achar = async (valor) => {
     if (!valor || vistos.has(valor)) return vistos.get(valor);
     const { json: json4 } = await api("publicado", { endereco: valor });
@@ -34052,16 +34249,24 @@ async function telaComparar({ r }) {
     replica.no,
     gravacao,
     recebido,
-    periodo.no
+    periodo2.no
   ], [
     { nome: "Continuar", enquanto: "Procurando no Power BI…", fazer: async () => {
       const o = await achar(original.valor()), x = await achar(replica.valor());
       if (!o) throw new Error("Escolha o relatório original, ou siga sem comparar a tela.");
       if (o.id === x?.id) throw new Error("O original e a réplica não podem ser o mesmo relatório.");
-      return { original: o, replica: x, analisador, periodo: periodo.valor() };
+      return { original: o, replica: x, analisador, periodo: periodo2.valor() };
     } },
     { nome: "Só criar os arquivos", fazer: () => ({ periodo: false }) }
   ]);
+}
+async function prepararCatalogo({ r, entrada, modelo }, antes) {
+  if (r.semEndereco) throw new Parada(`O catálogo não foi criado, porque depende dos números do modelo publicado. ${r.semEndereco}`);
+  const partes = partesDoRelatorio(entrada.original);
+  const relatorio = "Report/definition/report.json" in partes ? converterRelatorio(partes, r.id, r.nome).relatorio : void 0;
+  const campos = camposDisponiveis(relatorio, modelo ? abrirModelo(r, entrada, modelo.principal).spec.model.tables : []);
+  passo("Responda à tela abaixo");
+  return telaCatalogo(r.nome, campos, antes, (mapa) => api("catalogo/lembrar", { id: r.id, mapa }), (mapa) => lerDados(r.nome, mapa, async (dax) => (await api("consulta", { area: r.area, modelo: r.modelo, dax })).json, passo));
 }
 async function compararTelas(trabalhos) {
   passo("Comparando a tela dos relatórios na outra janela. Deixe as duas abertas.");
@@ -34086,7 +34291,7 @@ function resumirCopia(r, c, tela2) {
 }
 async function principal() {
   const { json: json4 } = await api("config");
-  const { relatorios: enderecos = {}, databricks = {}, fazer: antes } = json4.escolhas;
+  const { relatorios: enderecos = {}, databricks = {}, catalogos: mapas = {}, fazer: antes } = json4.escolhas;
   const padrao = { endereco: "", warehouse: "", catalogo: "", esquema: "", gruposPorPapel: {}, grupoAcessoTotal: "", genies: {}, criarVisoes: false, continuar: false, maximoDeConsultas: 400, maximoDePerguntas: 20 };
   const c = { ...padrao, ...databricks, criarVisoes: false, continuar: false };
   passo("Responda às telas abaixo. As escolhas ficam guardadas para a próxima vez, só neste computador.");
@@ -34116,6 +34321,11 @@ async function principal() {
   if (fazer.copia) for (const p of prontos) await tentar(p.r, async () => {
     comparacoes.set(p, await telaComparar(p));
   });
+  const catalogos = [];
+  if (fazer.catalogo) for (const p of prontos) await tentar(p.r, async () => {
+    const d = await prepararCatalogo(p, mapas[p.r.id] ?? {});
+    if (d) catalogos.push([p, d]);
+  });
   const copias = [];
   for (const [i, p] of prontos.entries()) {
     passo("Começando…", i / prontos.length);
@@ -34129,6 +34339,13 @@ async function principal() {
       copias.push([p, await copiar({ id: r.id, nome: r.nome, area: r.area, modelo: r.modelo, semNumeros: Boolean(r.semEndereco), arquivo: { ...original, semDados: entrada.semDados, partes: partesDoRelatorio(original) }, comparacao, definicao: () => tabelasDoModelo(p) }, { api, salvar, gravar, passo })]);
     });
   }
+  for (const [{ r }, dados] of catalogos) await tentar(r, async () => {
+    passo(`${r.nome}: criando o catálogo`);
+    const { html: pagina2, projeto } = await montarCatalogo(dados);
+    await salvar(`${r.id}/catalogo-de-relatorios.html`, pagina2);
+    await gravar(`${r.id}/catalogo-react.zip`, projeto);
+    resumos.push({ id: r.id, nome: r.nome, estado: "Catálogo criado", detalhe: `Os totais de cada mês e do período são iguais aos do Power BI. ${dados.avisos.join(" ")}`, paginas: [["catalogo-de-relatorios.html", "Abrir o catálogo de relatórios"], ["catalogo-react.zip", "Projeto React do catálogo"]] });
+  });
   const trabalhos = copias.flatMap(([, x]) => x.trabalho ?? []);
   const telas = trabalhos.length ? await compararTelas(trabalhos).catch((e) => trabalhos.map((t) => ({ id: t.id, erro: mensagem(e) }))) : [];
   for (const [p, x] of copias) {

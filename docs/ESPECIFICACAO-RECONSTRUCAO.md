@@ -1516,6 +1516,7 @@ Roda em Windows PowerShell 5.1 com Microsoft Edge, sem Node nem administrador.
 | `painel/` | Páginas prontas: telas, conversão no navegador, comparação da tela e modelo do HTML |
 | `fonte/` | Código que gera o `painel`: `montar.mjs` empacota e `selar.mjs` grava os hashes |
 | `fonte/visual/react/` | Componentes React usados no HTML e no projeto React entregue |
+| `fonte/catalogo.ts`, `fonte/visual/catalogo/` | Catálogo de relatórios modernos: perguntas, leitura dos totais e oito modelos |
 | `fonte/teste/` | Situações com serviços simulados e o teste que compila o projeto React |
 
 - **Integridade:** o script guarda o SHA-256 de `INTEGRIDADE.json`, que lista o de cada arquivo da página. Uma assinatura protege o conjunto. O CI recusa um kit que não corresponde às fontes.
@@ -1523,6 +1524,7 @@ Roda em Windows PowerShell 5.1 com Microsoft Edge, sem Node nem administrador.
 - **Sigilo:** acesso e renovação ficam na memória. `entrada`, `resultados` e `escolhas.json` ficam fora do Git.
 - **Continuar depois de uma parada:** `parcial.json` guarda o que já foi lido. A próxima execução só o aproveita com o mesmo plano, modelo, atualização dos dados, endereço e texto SQL. Erros e faltas são refeitos.
 - **HTML e projeto React:** saem do mesmo código e dos mesmos números, lidos do Power BI. Mostram os filtros salvos no relatório; outras combinações não foram gravadas.
+- **Catálogo de relatórios:** separado da versão fiel. A pessoa indica os campos na tela, e o kit lê até 24 meses por produto, região e canal. A soma das partes precisa ser igual ao total do Power BI em cada mês e no período; senão, a medida é recusada. Os modelos ficam em `fonte/visual/catalogo/modelos/index.js`.
 
 Um visual é **aprovado** em `prova-por-visual.html` quando o SQL no Databricks é igual ao Power BI, o HTML é igual ao original e as duas comparações leram os mesmos números do Power BI. Totais e níveis passam pela mesma regra. Aceitar a prova em duas partes, em vez de um HTML ligado ao Databricks, foi decisão do proprietário em 26/12/2026.
 

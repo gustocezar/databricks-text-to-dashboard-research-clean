@@ -619,6 +619,8 @@ Comece com **um relatório só**. As consultas ligam o SQL warehouse escolhido, 
 | `nao-converte.md` | Saber o que não foi convertido e por quê. |
 | `relatorio-em-html.html` | Usar o relatório em um arquivo só, sem internet. |
 | `projeto-react.zip` | Entregar o mesmo painel à equipe técnica, para continuar o desenvolvimento. |
+| `catalogo-de-relatorios.html` | Escolher entre modelos modernos, do resumo da diretoria à simulação, com os totais do Power BI. Não serve para homologar. |
+| `catalogo-react.zip` | Entregar o catálogo à equipe técnica. |
 | `replica-power-bi.zip` | Abrir a cópia editável no Power BI Desktop. |
 
 ### Como ler o resultado

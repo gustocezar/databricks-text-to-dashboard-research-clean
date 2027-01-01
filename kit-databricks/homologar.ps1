@@ -27,7 +27,7 @@ $raiz = $PSScriptRoot
 
 # Resumo (SHA-256) de INTEGRIDADE.json, que lista o resumo de cada arquivo do kit. Como fica dentro deste script,
 # a assinatura do script protege o kit inteiro. Preenchido por fonte/selar.mjs.
-$selo = 'ade434044685360adbdbd796d1c91f3be036f685676402ffea9e04f78310c4dc'
+$selo = 'eab04083ffea88ad176dabaeb6eab6351db5d9abc6717c32f5dc5c04a8928c08'
 
 function Parar($texto) { Write-Host ''; Write-Host $texto -ForegroundColor Yellow; exit 1 }
 
@@ -72,7 +72,9 @@ $teste = $Api -like 'http://127.0.0.1:*'
 $arquivoEscolhas = Join-Path $raiz 'escolhas.json'
 $dbx = @{ endereco = ''; warehouse = ''; catalogo = ''; esquema = ''; gruposPorPapel = @{}; grupoAcessoTotal = ''; genies = @{}; maximoDeConsultas = 400; maximoDePerguntas = 20 }
 $enderecos = @{}
-$fazer = @{ databricks = $true; copia = $true }
+$fazer = @{ databricks = $true; copia = $true; catalogo = $true }
+# Qual campo do relatório é a receita, o produto e assim por diante, para o catálogo de relatórios.
+$catalogos = @{}
 # Permissão para gravar no Databricks: vale só para esta execução e nunca é guardada.
 $podeCriarVisoes = $false; $podeCriarGenie = $false
 
@@ -101,8 +103,8 @@ function Set-Escolhas($p) {
   foreach ($id in @($genies.Keys)) { if ($genies[$id] -eq 'criar') { $genies[$id] = '' } }
   $dbx.genies = $genies; $dbx.maximoDeConsultas = $consultas; $dbx.maximoDePerguntas = $perguntas
 }
-function Set-Fazer($p) { $fazer.databricks = $p.databricks -eq $true; $fazer.copia = $p.copia -eq $true }
-function Get-Escolhas { return (@{ fazer = $fazer; relatorios = $enderecos; databricks = $dbx } | ConvertTo-Json -Depth 5) }
+function Set-Fazer($p) { $fazer.databricks = $p.databricks -eq $true; $fazer.copia = $p.copia -eq $true; $fazer.catalogo = $p.catalogo -ne $false }
+function Get-Escolhas { return (@{ fazer = $fazer; relatorios = $enderecos; databricks = $dbx; catalogos = $catalogos } | ConvertTo-Json -Depth 5) }
 function Save-Escolhas { try { [IO.File]::WriteAllText($arquivoEscolhas, (Get-Escolhas), $utf8) } catch { Write-Host '  Não consegui guardar as escolhas para a próxima vez. Isso não atrapalha esta execução.' } }
 
 if (Test-Path -LiteralPath $arquivoEscolhas) {
@@ -110,6 +112,7 @@ if (Test-Path -LiteralPath $arquivoEscolhas) {
     $antes = [IO.File]::ReadAllText($arquivoEscolhas, $utf8) | ConvertFrom-Json
     $enderecos = ConvertTo-Tabela $antes.relatorios
     if ($antes.fazer) { Set-Fazer $antes.fazer }
+    if ($antes.catalogos) { foreach ($x in $antes.catalogos.PSObject.Properties) { $catalogos[$x.Name] = ConvertTo-Tabela $x.Value } }
     if ($antes.databricks.endereco) { $dbx.endereco = Get-EnderecoDatabricks $antes.databricks.endereco }
     if ($antes.databricks.warehouse) { Set-Escolhas $antes.databricks }
   } catch { Write-Host 'As escolhas da última vez não puderam ser lidas. Responda às telas de novo.' }
@@ -696,6 +699,7 @@ try {
           Send-Json $c (@{ id = Add-Arquivo $c.Request $q['nome'] $q['relatorio'] } | ConvertTo-Json -Compress); break
         }
         '^api/fazer$' { Set-Fazer $p; Save-Escolhas; Send-Json $c '{}'; break }
+        '^api/catalogo/lembrar$' { if ($entradas.Contains("$($p.id)")) { $catalogos["$($p.id)"] = ConvertTo-Tabela $p.mapa; Save-Escolhas }; Send-Json $c '{}'; break }
         '^api/escolhas$' { Set-Escolhas $p; Save-Escolhas; Send-Json $c '{"ok":true}'; break }
         '^api/databricks/entrar$' { Send-Json $c (@{ endereco = Enter-Databricks $p.endereco } | ConvertTo-Json -Compress); break }
         '^api/databricks/listar$' { Send-Json $c (Get-Lista $p.tipo $p.catalogo); break }

@@ -1,13 +1,13 @@
 # Para a TI: revisar, assinar ou liberar
 
-O kit lê a definição de um modelo publicado no Power BI, converte as medidas para o Databricks e compara os números. Se a pessoa pedir, também recria o relatório e compara a tela com a do original publicado. Roda no computador da pessoa, com a conta dela e só com as permissões que ela já tem. Não instala serviço, não pede administrador e não muda a configuração do Windows.
+O kit lê a definição de um modelo publicado no Power BI, converte as medidas para o Databricks e compara os números. Se a pessoa pedir, também recria o relatório e compara a tela com a do original publicado e cria um catálogo de relatórios com os totais do modelo. Roda no computador da pessoa, com a conta dela e só com as permissões que ela já tem. Não instala serviço, não pede administrador e não muda a configuração do Windows.
 
 ## As duas opções
 **Opção 1: a empresa aceita scripts sem assinatura.** Não há nada a fazer. `INICIAR.cmd` respeita a regra existente. Se nenhuma regra foi definida, usa `RemoteSigned` só naquela execução. Se não conseguir ler a regra, para sem executar nada. Se o Windows marcou o arquivo como baixado da internet, o `INICIAR.cmd` para e avisa; ele não remove essa marca sozinho.
 
 **Opção 2: a empresa exige assinatura (AllSigned) ou desliga scripts.** O `INICIAR.cmd` para sem executar nada. Para liberar:
 1. Revise `homologar.ps1` (o único script) e a pasta `painel` (a página local).
-   `databricks.js`, `comparar.js`, `textos.js`, `relatorio-modelo.html` e `projeto-react.json` são gerados por `fonte/montar.mjs` a partir de `fonte` e de `app/server`, neste mesmo repositório. `powerbi.min.js` é a biblioteca oficial da Microsoft (`powerbi-client`), sem alteração.
+   `databricks.js`, `comparar.js`, `textos.js`, `relatorio-modelo.html`, `projeto-react.json`, `catalogo-modelo.html` e `projeto-catalogo.json` são gerados por `fonte/montar.mjs` a partir de `fonte` e de `app/server`, neste mesmo repositório. `powerbi.min.js` é a biblioteca oficial da Microsoft (`powerbi-client`), sem alteração.
 2. Assine com o certificado de código da empresa:
    `Set-AuthenticodeSignature .\homologar.ps1 -Certificate <certificado> -TimestampServer <servidor da empresa>`
 3. Confira: `(Get-AuthenticodeSignature .\homologar.ps1).Status` deve responder `Valid`.
