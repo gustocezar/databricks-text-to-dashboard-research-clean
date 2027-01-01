@@ -4,13 +4,13 @@ on:
   push:
     paths:
       - "app/**"
-      - ".claude/skills/**"
+      - ".claude/**"
       - "melhoria-continua/registros.json"
       - ".github/workflows/app.yml"
   pull_request:
     paths:
       - "app/**"
-      - ".claude/skills/**"
+      - ".claude/**"
       - "melhoria-continua/registros.json"
       - ".github/workflows/app.yml"
   workflow_dispatch:

@@ -32,6 +32,7 @@
     "powerbi:consultar": "node --import tsx scripts/powerbi-pbix.mjs consultar",
     "powerbi:comparar": "node --import tsx scripts/powerbi-pbix.mjs comparar",
     "powerbi:conferir": "node scripts/conferir-entrega.mjs",
+    "agentes:protecao": "node scripts/agentes-protecao.mjs",
     "powerbi:exemplo": "node scripts/build-powerbi-replica-source.mjs",
     "reconcile:table": "node --import tsx scripts/reconcile-independent-table.mjs",
     "setup": "node scripts/setup-databricks.mjs",
