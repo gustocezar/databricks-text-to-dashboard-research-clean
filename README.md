@@ -2,7 +2,7 @@
 
 **Da pergunta ao painel, do Power BI ao Databricks, com cada número conferido.**
 
-Versão `0.2.0` · [Apresentação do projeto](apresentacoes/README.md) · [Notas da versão](CHANGELOG.md) · [O que falta](TODO.md) · [Licença MIT](LICENSE)
+Versão `0.2.0` · [Como instalar](#modelos-de-instalação) · [Apresentação do projeto](apresentacoes/README.md) · [Notas da versão](CHANGELOG.md) · [O que falta](TODO.md) · [Licença MIT](LICENSE)
 
 ## Resumo
 
@@ -93,19 +93,64 @@ Todo o projeto está em uma apresentação só, com um índice central que leva 
 | 4. Estado e provas | Quem aprova | O que foi provado e o que falta | [PowerPoint](apresentacoes/text-to-dashboard-v020/text-to-dashboard-v020.pptx) |
 | 5. Tempo e commits | Quem acompanha | Horas e entregas de 15 a 27/12/2026 | [PowerPoint](apresentacoes/esforco-tempo-e-commits/esforco-tempo-e-commits.pptx) |
 
-## Começar
+## Modelos de instalação
 
-**Ver a demonstração, com dados inventados e sem Databricks** (Node 22.12 ou mais novo):
+São seis formas de instalar. Escolha pelo que você precisa fazer; dá para usar mais de uma.
+
+| Modelo | Use quando | O que exige | O que já foi provado | O que falta |
+|---|---|---|---|---|
+| **1. Demonstração** | Quer conhecer o projeto | Node 22.12 ou mais novo | Abriu no Windows e no Linux | Nada: os dados são inventados |
+| **2. Kit no Windows** | Tem um relatório do Power BI para converter | Windows com Edge e acesso ao relatório. Não pede administrador nem Node | 44 de 44 situações de teste, com serviços simulados | Rodar com um relatório real |
+| **3. Databricks Apps** | A área vai perguntar em texto e receber painéis | Workspace com Apps, Databricks CLI e espaço da Genie | Publicado; 4 de 4 perguntas reais certas, com uma pessoa | Testar com várias pessoas |
+| **4. App no seu computador** | Vai desenvolver ou testar com o seu login | Node, espaço da Genie e um OAuth App, criado por administrador da conta | Testes automáticos | Um login real |
+| **5. Servidor próprio, com Docker** | A empresa não usa Databricks Apps | Docker, HTTPS, OAuth App e, para várias pessoas, Redis | A imagem abriu no Linux | Publicar em um servidor real |
+| **6. Agentes de código** | O Copilot ou o Claude vai conduzir a migração | Copilot CLI ou Claude Code e a cópia do repositório; Node para os comandos | As duas ferramentas encontraram as sete skills | Usar com um relatório real |
+
+**Por onde começar:** para conhecer, o modelo 1. Para o relatório da empresa, o 2, com o 6 se o Copilot for conduzir. Para levar o app à área, o 3: é o único já publicado e conferido no Databricks.
+
+### Como instalar cada um
+
+Baixe o repositório em ZIP ou com `git clone`. Os comandos rodam na pasta `app`.
+
+**1. Demonstração**
 
 ```bash
-cd app
 npm ci
 npm run setup:auto -- --demo
 ```
 
-**Converter um relatório do Power BI no trabalho:** baixe o repositório em ZIP, extraia e abra `kit-databricks/INICIAR.cmd`. O kit roda no Windows, sem instalar nada. Siga o [guia do kit](kit-databricks/LEIA-ME.md).
+**2. Kit no Windows:** extraia o ZIP e abra `kit-databricks/INICIAR.cmd`. Siga o [guia do kit](kit-databricks/LEIA-ME.md). Se a empresa só aceita scripts assinados, a TI segue o [guia para a TI](kit-databricks/PARA-A-TI.md).
 
-**Ligar ao Databricks:** rode `npm run setup`, na pasta `app`, e siga a [configuração assistida](docs/CONFIGURACAO-ASSISTIDA.md).
+**3. Databricks Apps**, também no Databricks gratuito:
+
+```bash
+npm ci
+npm run setup:apps
+```
+
+O login é no navegador, e nada é criado antes de a pessoa digitar `CRIAR`. Veja o [roteiro do Free Edition](docs/SIMULACAO-FREE-EDITION.md).
+
+**4. App no seu computador**
+
+```bash
+npm ci
+npm run setup:local
+npm run dev
+```
+
+**5. Servidor próprio, com Docker**
+
+```bash
+docker build -t text-to-dashboard .
+```
+
+Para executar a imagem com HTTPS, sessão e login, siga as [instruções do contêiner](app/README.md#executar-em-contêiner-docker). Para só ver a demonstração em Docker, use `--target local`.
+
+**6. Agentes de código:** abra o Copilot CLI ou o Claude Code na raiz do repositório e peça `Use a skill /conduzir-entrega`. Nada mais é instalado.
+
+**Não sabe qual modo do app usar?** Rode `npm run setup`: ele consulta o seu Databricks só para leitura e recomenda um. Se o app já estiver publicado, `npm run setup:no-cli` guarda o endereço e não instala nada no Databricks. Os detalhes estão na [configuração assistida](docs/CONFIGURACAO-ASSISTIDA.md).
+
+O Teams não é uma instalação separada: é um cartão com link que se soma ao modelo 5 e ainda não rodou em um Teams real. Veja [Entrega e Teams](docs/ENTREGA-E-TEAMS.md).
 
 ## Índice
 
@@ -113,6 +158,7 @@ npm run setup:auto -- --demo
 
 | Quero | Abrir |
 |---|---|
+| Escolher como instalar | [Modelos de instalação](#modelos-de-instalação) |
 | Perguntar, escolher um modelo e exportar | [Playbook do usuário](docs/PLAYBOOK-USUARIO.md) |
 | Levar um relatório do Power BI para o Databricks | [Kit do trabalho](kit-databricks/LEIA-ME.md) |
 | Revisar e assinar o kit, na TI | [Guia para a TI](kit-databricks/PARA-A-TI.md) |

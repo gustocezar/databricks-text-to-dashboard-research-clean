@@ -2,7 +2,7 @@
 
 Este roteiro usa **Databricks Apps com autorização do usuário**. Você faz login pelo navegador; o assistente cuida do CLI, do manifesto e do deploy depois de mostrar um resumo e receber sua confirmação.
 
-> **Estado:** o modo Apps, o manifesto e os testes mockados estão implementados. O bundle foi aceito pelo validador do Databricks CLI, mas o deploy e a consulta real ainda precisam ser feitos na sua conta. Não considere a simulação concluída antes de ver um dashboard com dados conhecidos.
+> **Estado:** o modo Apps foi publicado e conferido em 17/12/2026 com quatro perguntas reais e uma identidade, conforme o [aceite](ACEITE-FUNCIONAL-GOVERNANCA.md). Cada conta nova precisa do próprio teste: não considere a sua instalação concluída antes de ver um dashboard com dados conhecidos.
 
 ## Por que este caminho é diferente
 
