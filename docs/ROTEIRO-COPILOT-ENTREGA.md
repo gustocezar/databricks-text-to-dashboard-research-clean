@@ -10,6 +10,7 @@ O que falta em cada relatório vem de um comando, `npm run powerbi:conferir`, e 
 
 1. Baixe a `main` atual em uma pasta nova, como `C:\projetos\text-to-dashboard`. Não aproveite cópias antigas.
 2. Abra o PowerShell nessa pasta e inicie o Copilot sem permissão de enviar código: `copilot --deny-tool='shell(git push)'`.
+   O projeto traz uma proteção ligada, que roda um script local antes de cada ação do agente. Se a empresa não permite hooks, desligue antes: [Proteção dos agentes](PROTECAO-DOS-AGENTES.md).
 3. Cole:
 
 > Leia `AGENTS.md`, `TODO.md` e `docs/ROTEIRO-COPILOT-ENTREGA.md`. Siga o roteiro a partir do passo 0, na ordem, e continue até um ponto que dependa de mim. Use `npm run powerbi:conferir` para decidir o próximo passo de cada relatório. Não abra `kit-databricks/entrada` nem `kit-databricks/resultados`. Não publique nem altere nada no Power BI, não crie nada no Databricks e não faça commit nem push. Ao parar, diga o passo, o que foi provado, o que falta e o que você precisa de mim.

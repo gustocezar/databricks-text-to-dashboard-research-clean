@@ -67,7 +67,7 @@ A pessoa pede e aceita. O agente de código, como o Copilot ou o Claude, carrega
 
 Duas skills servem a todos os gates: [`conduzir-entrega`](.claude/skills/conduzir-entrega/SKILL.md) descobre a etapa atual e chama a skill certa, e [`corrigir-erro`](.claude/skills/corrigir-erro/SKILL.md) busca na memória de erros, corrige com teste e registra. O kit faz converter, recriar e comparar pelas telas, sem comandos.
 
-**Como usar as skills:** abra o Copilot CLI ou o Claude Code na pasta do repositório e peça `Use a skill /conduzir-entrega`, ou descreva o que precisa. Os dois leem `.claude/skills`, sem instalar nada; no Copilot, `/skills list` mostra a lista. Nenhuma skill libera permissões sozinha. As duas ferramentas encontraram as sete skills em teste; falta usá-las com um relatório real.
+**Como usar as skills:** abra o Copilot CLI ou o Claude Code na pasta do repositório e peça `Use a skill /conduzir-entrega`, ou descreva o que precisa. Os dois leem `.claude/skills`, sem instalar nada; no Copilot, `/skills list` mostra a lista. Nenhuma skill libera permissões sozinha. Uma [proteção](docs/PROTECAO-DOS-AGENTES.md) bloqueia ou pergunta antes de ações perigosas e anota um rastro local, sem nomes nem valores; `npm run agentes:protecao`, na pasta `app`, troca ou desliga. As duas ferramentas encontraram as sete skills em teste; falta usá-las com um relatório real.
 
 | Time | Papel | Comece por | Gate |
 |---|---|---|---|
@@ -159,6 +159,7 @@ npm run setup:auto -- --demo
 | Pasta | Conteúdo |
 |---|---|
 | `.claude/skills/` | Skills para o Copilot e o Claude |
+| `.claude/hooks/` | Proteção e rastro dos agentes |
 | `app/` | Aplicativo React, servidor e comandos `powerbi:*` |
 | `kit-databricks/` | Kit para o Windows do trabalho |
 | `apresentacoes/` | Apresentação única e versões separadas |

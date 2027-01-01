@@ -17,3 +17,6 @@ __pycache__/
 *.pbip
 !app/fixtures/powerbi-as-code/*.pbip
 *.zip
+
+# Escolhas locais dos agentes: cada pessoa liga ou desliga a proteção no próprio computador.
+.claude/settings.local.json

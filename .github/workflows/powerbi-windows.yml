@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - ".github/workflows/powerbi-windows.yml"
+      - ".claude/**"
+      - "app/scripts/agentes*"
       - "app/package.json"
       - "app/package-lock.json"
       - "app/scripts/ci-workflows.test.mjs"

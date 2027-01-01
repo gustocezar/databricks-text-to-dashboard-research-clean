@@ -49,6 +49,7 @@ Não declare conexão real validada apenas porque o `.env` foi criado. Exija log
 - Não contornar erros de permissão; identificar o administrador/permissão necessária.
 - Não executar SQL arbitrário fora do fluxo Genie governado.
 - Preservar a confirmação `CRIAR` antes de cada criação de recurso.
+- A proteção em `.claude/hooks` bloqueia ou pergunta antes de ações perigosas (`docs/PROTECAO-DOS-AGENTES.md`). Se ela recusar algo, diga à pessoa; não procure outro caminho, e só a desligue a pedido dela.
 
 ## Desenvolvimento
 

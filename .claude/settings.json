@@ -1,0 +1,28 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          { "type": "command", "command": "node -e \"require((process.env.CLAUDE_PROJECT_DIR||'.')+'/.claude/hooks/guarda.cjs').iniciar()\"", "timeout": 30 }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          { "type": "command", "command": "node -e \"require((process.env.CLAUDE_PROJECT_DIR||'.')+'/.claude/hooks/guarda.cjs').iniciar()\"", "timeout": 30 }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "*",
+        "hooks": [
+          { "type": "command", "command": "node -e \"require((process.env.CLAUDE_PROJECT_DIR||'.')+'/.claude/hooks/guarda.cjs').iniciar()\"", "timeout": 30 }
+        ]
+      }
+    ]
+  }
+}
