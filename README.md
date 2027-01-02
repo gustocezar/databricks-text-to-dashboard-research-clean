@@ -59,7 +59,7 @@ A pessoa pede e aceita. O agente de código, como o Copilot ou o Claude, carrega
 
 | Gate | Skill e comandos | Quando usar | O que esperar | Para ir ao próximo |
 |---|---|---|---|---|
-| 1. Preparar | [`preparar-ambiente`](.claude/skills/preparar-ambiente/SKILL.md): `setup`, `npm test` | No primeiro dia e depois de mudar o código | App aberto e testes verdes | Testes, lint e build sem erro, e kit igual ao código |
+| 1. Preparar | [`preparar-ambiente`](.claude/skills/preparar-ambiente/SKILL.md): `setup`, `npm test` | No primeiro dia e depois de mudar o código | App aberto e testes verdes | Para só converter, cópia na `main` sem mudanças; para mudar código, testes, lint e build sem erro |
 | 2. Entender | [`entender-relatorio`](.claude/skills/entender-relatorio/SKILL.md): `powerbi:mapa` | Antes de converter | Tabelas, ligações e a origem de cada uma | A pessoa confirma o arquivo que vale e o piloto |
 | 3. Converter | [`converter-relatorio`](.claude/skills/converter-relatorio/SKILL.md): kit, `powerbi:databricks`, `powerbi:extrair` | Com a origem conhecida | SQL, metric views, réplica, HTML e React | Cada medida convertida, ou fora do escopo com motivo |
 | 4. Provar | [`provar-numeros`](.claude/skills/provar-numeros/SKILL.md): `powerbi:comparar`, `powerbi:conferir` | Depois de converter | Prova por visual e a lista do que falta | Números e tela iguais, visual por visual |

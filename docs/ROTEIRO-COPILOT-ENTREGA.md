@@ -63,6 +63,10 @@ node --version
 
 ## Passo 1. O repositório está íntegro?
 
+**Só vai converter pelo kit, sem mudar código?** Pule os comandos abaixo. Basta a cópia do passo 0, na `main` atual e sem mudança local: essa versão já passou pelos testes do GitHub. O kit usa o Windows PowerShell 5.1 e o Edge, e não precisa de Node nem do PowerShell 7 (`pwsh`). Um teste que falhe aqui não impede o kit; anote qual foi.
+
+**Vai mudar código?** Rode tudo:
+
 ```powershell
 cd app
 npm ci
@@ -74,9 +78,9 @@ node kit-databricks/fonte/montar.mjs
 git diff --stat -- kit-databricks
 ```
 
-O último comando não pode listar nada: se listar, o kit não corresponde ao código. Se um teste falhar, rode só ele, consulte `npm run history:search -- "<sintoma>"` e resolva antes de seguir. Se `npm ci` for bloqueado pela rede, registre e siga: o kit e `powerbi:conferir` não precisam dele, mas nenhuma correção de código pode ser dada como pronta.
+O último comando não pode listar nada: se listar, o kit não corresponde ao código. Se um teste falhar, rode só ele, consulte `npm run history:search -- "<sintoma>"` e resolva antes de seguir. Sem o PowerShell 7, o teste dele aparece como pulado, e isso não é falha. Se `npm ci` for bloqueado pela rede, registre: nenhuma correção de código pode ser dada como pronta.
 
-**Saída:** testes, lint e build sem erro, e kit igual ao código.
+**Saída:** para converter, cópia conferida. Para mudar código, testes, lint e build sem erro, e kit igual ao código.
 
 ## Passo 2. O que ficou em outras cópias?
 

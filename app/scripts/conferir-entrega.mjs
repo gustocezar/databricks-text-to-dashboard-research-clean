@@ -71,7 +71,7 @@ export function conferirRelatorio(pasta) {
 /** A execução mais recente de cada relatório. As anteriores não completam a última. */
 export function conferirEntrega(resultados) {
   const raiz = resolve(resultados)
-  if (!existsSync(raiz)) throw new Error('A pasta de resultados não existe. Rode o kit primeiro ou informe --resultados.')
+  if (!existsSync(raiz)) throw new Error('Ainda não há pasta de resultados. Antes da primeira execução do kit, isso é esperado e não é falha de instalação. Siga o roteiro até rodar o kit, ou informe --resultados se ela estiver em outro lugar.')
   const ultimas = new Map()
   for (const execucao of readdirSync(raiz).filter((n) => EXECUCAO.test(n)).sort()) for (const nome of readdirSync(join(raiz, execucao))) if (statSync(join(raiz, execucao, nome)).isDirectory()) ultimas.set(nome, execucao)
   if (!ultimas.size) throw new Error('Nenhum relatório nos resultados. Rode o kit primeiro.')

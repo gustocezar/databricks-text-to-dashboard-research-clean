@@ -57,6 +57,7 @@ Todas as mudanças relevantes deste projeto são registradas aqui. O versionamen
 - PBI-047: o motivo de um modelo não lido em PBIX grande, como criptografia, aparece na análise.
 - KIT-013: o catálogo mostra, na tela de escolha, no resumo e no topo, os filtros gravados no relatório que não valem nele.
 - AGT-001: a proteção dos agentes reconhece caminho relativo sem a pasta e `agentes:protecao -- sem` seguido de redirecionamento; o rastro anota `npm --prefix`.
+- AGT-002: `npm test` não falha mais no Windows sem o PowerShell 7; esse teste aparece como pulado. Quem só vai converter pelo kit não precisa rodar a suíte, e `powerbi:conferir` explica que a falta de resultados é esperada antes da primeira execução.
 - CI-003: os testes do Windows e do kit rodam também quando algo chega à `main`.
 - PBI-039: mais formas de DAX convertidas: `DATEADD` em dias, meses, trimestres e anos, `PARALLELPERIOD`, `PREVIOUSMONTH` e parecidas, `DATESINPERIOD`, `ALLEXCEPT`, `TREATAS` com valores de outra tabela, `SUMX` e `AVERAGEX` sobre uma lista, `FORMAT` de números e junção de textos. De 3.073 consultas feitas no Power BI Desktop com dados fictícios, 3.069 deram igual ao SQL convertido em Spark local, nenhuma deu diferente e 4 foram recusadas. As formas comprovadas perderam a marca de tradução sem prova.
 - PBI-040: medida que ignora uma coluna somava itens que outro filtro da mesma tabela já tinha retirado. Agora vale a combinação que a tela deixou, como no Power BI.

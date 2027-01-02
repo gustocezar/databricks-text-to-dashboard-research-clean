@@ -2864,5 +2864,45 @@
         "event": "Apontado na oitava revisão externa, reproduzido e corrigido com dados fictícios."
       }
     ]
+  },
+  {
+    "id": "AGT-002",
+    "title": "Teste exigia o PowerShell 7 e prendia o gate 1",
+    "status": "validated-local",
+    "areas": [
+      "agentes",
+      "windows",
+      "testes"
+    ],
+    "symptoms": [
+      "npm test falha no Windows sem pwsh",
+      "spawnSync pwsh ENOENT"
+    ],
+    "root_cause": "O teste do comando de hooks chamava pwsh sempre no Windows, e o gate 1 pedia a suíte inteira até de quem só ia usar o kit.",
+    "double_diamond": {
+      "discover": "O pwsh faltava no computador do trabalho, e o agente parou no gate 1.",
+      "define": "Só o teste usa pwsh; o kit usa o Windows PowerShell 5.1. Há outras falhas citadas, ainda sem lista.",
+      "develop": "Um iniciador que atualizava o Copilot CLI foi descartado: partia da hipótese errada de que o erro vinha dele.",
+      "deliver": "O pwsh é pulado de forma visível quando falta, e o gate 1 separa converter de mudar código."
+    },
+    "solution": "Exigir sempre powershell, pular pwsh só quando ele não existe fora da CI e não pedir a suíte para usar o kit.",
+    "prevention": [
+      "Pedir a mensagem de erro antes de criar a correção",
+      "Não exigir programa opcional em teste que roda no computador da pessoa"
+    ],
+    "evidence": [
+      "app/scripts/agentes-hooks.test.mjs",
+      ".claude/skills/preparar-ambiente/SKILL.md"
+    ],
+    "regression": [
+      "app/scripts/agentes-hooks.test.mjs"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2027-01-02",
+        "event": "Relatado no computador do trabalho e corrigido. Falta confirmar lá e receber a lista das outras falhas."
+      }
+    ]
   }
 ]
