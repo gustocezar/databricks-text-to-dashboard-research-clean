@@ -101,7 +101,7 @@ test('na nuvem do Claude ficam só os bloqueios', () => {
   assert.equal(JSON.parse(pedir('cat .env')).permissionDecision, 'deny')
 })
 
-test('o comando de settings.json roda no terminal de cada sistema e de qualquer pasta', () => {
+test('o comando de settings.json roda no terminal de cada sistema e de qualquer pasta', async (t) => {
   const ajustes = JSON.parse(readFileSync(join(raiz, '.claude', 'settings.json'), 'utf8')), comandos = Object.values(ajustes.hooks).flat().flatMap((g) => g.hooks.map((h) => h.command))
   assert.deepEqual(Object.keys(ajustes.hooks), ['PreToolUse', 'PostToolUse', 'PostToolUseFailure'])
   assert.equal(new Set(comandos).size, 1)
@@ -111,13 +111,15 @@ test('o comando de settings.json roda no terminal de cada sistema e de qualquer 
   const copia = join(p, '.claude', 'hooks', 'guarda.cjs'); copyFileSync(join(raiz, '.claude', 'hooks', 'guarda.cjs'), copia); assert.ok(existsSync(copia), 'a cópia do hook não foi criada')
   const env = { ...process.env, CLAUDE_PROJECT_DIR: p }; delete env.CLAUDE_CODE_REMOTE
   const terminais = process.platform === 'win32' ? [['powershell', ['-NoProfile', '-Command']], ['pwsh', ['-NoProfile', '-Command']]] : [['bash', ['-c']], ['sh', ['-c']]]
-  for (const [programa, args] of terminais) {
+  // O PowerShell 7 é opcional no computador da pessoa; na CI ele tem que existir. O Windows PowerShell é sempre exigido.
+  const semPwsh = process.platform === 'win32' && !process.env.CI && spawnSync('pwsh', ['-NoProfile', '-Command', 'exit 0']).error?.code === 'ENOENT'
+  for (const [programa, args] of terminais) await t.test(programa, { skip: programa === 'pwsh' && semPwsh && 'PowerShell 7 não instalado; o projeto não precisa dele' }, () => {
     const rodar = (input) => { const r = spawnSync(programa, [...args, comandos[0]], { cwd: tmpdir(), env, input, encoding: 'utf8' }); assert.equal(r.status, 0, `${programa}: ${r.stderr}`); return r.stdout }
     const resposta = JSON.parse(rodar(JSON.stringify({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: 'git push' }, cwd: p })))
     assert.equal(resposta.permissionDecision, 'ask')
     assert.equal(resposta.hookSpecificOutput.permissionDecision, 'ask')
     assert.equal(rodar(JSON.stringify({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: 'npm test' }, cwd: p })), '')
     assert.equal(JSON.parse(rodar('quebrado')).permissionDecision, 'ask')
-  }
+  })
   assert.ok(existsSync(join(p, 'artifacts', 'agentes')))
 })

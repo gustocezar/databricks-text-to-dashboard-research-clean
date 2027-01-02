@@ -11,12 +11,12 @@ Descobre em que gate o trabalho está e chama a skill certa. Não converte nem a
 
 1. Leia `AGENTS.md` e `docs/ROTEIRO-COPILOT-ENTREGA.md`. O roteiro é a fonte: se ele e esta skill divergirem, vale o roteiro.
 2. Leia `artifacts/entrega/estado.md`, se existir.
-3. Na pasta `app`, rode `npm run powerbi:conferir`. Ele só precisa do Node e não mostra nomes nem valores. Saída 2 quer dizer que há pendência. Sem pasta de resultados, o kit ainda não rodou.
+3. Na pasta `app`, rode `npm run powerbi:conferir`. Ele só precisa do Node e não mostra nomes nem valores. Saída 2 quer dizer que há pendência. Sem pasta de resultados, o kit ainda não rodou: antes do gate 3, isso é esperado.
 4. Escolha a primeira linha que se aplica:
 
 | Situação | Gate | Skill |
 |---|---|---|
-| Cópia nova, código alterado ou testes ainda não rodados | 1. Preparar | `preparar-ambiente` |
+| Cópia nova ainda não conferida, ou código alterado sem testes | 1. Preparar | `preparar-ambiente` |
 | Sem arquivo confirmado pela pessoa, ou sem piloto | 2. Entender | `entender-relatorio` |
 | Sem resultado do kit, ou pendência em "Modelo lido" ou "Tudo convertido" | 3. Converter | `converter-relatorio` |
 | Pendência em versão, números, metric view, tela ou prova | 4. Provar | `provar-numeros` |

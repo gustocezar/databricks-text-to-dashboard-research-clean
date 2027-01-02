@@ -9,7 +9,7 @@ O que falta em cada relatório vem de um comando, `npm run powerbi:conferir`, e 
 ## Para o responsável: como começar
 
 1. Baixe a `main` atual em uma pasta nova, como `C:\projetos\text-to-dashboard`. Não aproveite cópias antigas.
-2. Abra `ABRIR-COPILOT.cmd`, na raiz, com dois cliques. Ele resolve a falta do `pwsh`, pergunta antes de instalar ou atualizar e inicia o Copilot sem permissão de enviar código. Para abrir à mão: `copilot --deny-tool='shell(git push)'`.
+2. Abra o PowerShell nessa pasta e inicie o Copilot sem permissão de enviar código: `copilot --deny-tool='shell(git push)'`.
    O projeto traz uma proteção ligada, que roda um script local antes de cada ação do agente. Se a empresa não permite hooks, desligue antes: [Proteção dos agentes](PROTECAO-DOS-AGENTES.md).
 3. Cole:
 
@@ -52,7 +52,6 @@ git merge-base --is-ancestor 634f547 HEAD; $LASTEXITCODE
 node --version
 ```
 
-- **`PowerShell 6+ (pwsh) is not available`:** o Copilot é anterior à 1.0.45 e só roda comandos pelo PowerShell 7. Feche o Copilot e abra `ABRIR-COPILOT.cmd`. Nenhum comando deste roteiro precisa do `pwsh`.
 - **Todos os comandos são recusados:** rode `/sandbox status` no Copilot. No Windows, o isolamento de comandos exige [Windows 11 25H2 com KB5124010 ou 26H1 com KB5124006](https://docs.github.com/en/copilot/how-tos/cloud-and-local-sandboxes/using-local-sandboxing), ou mais novo. Atualizar o Windows, ou desligar o isolamento, é decisão do responsável e da TI. Não contorne uma regra da empresa.
 - **A raiz não é a pasta deste repositório** (por exemplo, é a pasta do usuário): pare. Trabalhe em um clone próprio e nunca use `git add .` naquela raiz.
 - **O teste do commit `634f547` não deu 0:** a cópia é anterior à limpeza do histórico, ou não tem o histórico completo. Não envie nada a partir dela. Clone de novo.
@@ -63,6 +62,10 @@ node --version
 **Saída:** clone próprio, na `main` atual, limpo.
 
 ## Passo 1. O repositório está íntegro?
+
+**Só vai converter pelo kit, sem mudar código?** Pule os comandos abaixo. Basta a cópia do passo 0, na `main` atual e sem mudança local: essa versão já passou pelos testes do GitHub. O kit usa o Windows PowerShell 5.1 e o Edge, e não precisa de Node nem do PowerShell 7 (`pwsh`). Um teste que falhe aqui não impede o kit; anote qual foi.
+
+**Vai mudar código?** Rode tudo:
 
 ```powershell
 cd app
@@ -75,9 +78,9 @@ node kit-databricks/fonte/montar.mjs
 git diff --stat -- kit-databricks
 ```
 
-O último comando não pode listar nada: se listar, o kit não corresponde ao código. Se um teste falhar, rode só ele, consulte `npm run history:search -- "<sintoma>"` e resolva antes de seguir. Se `npm ci` for bloqueado pela rede, registre e siga: o kit e `powerbi:conferir` não precisam dele, mas nenhuma correção de código pode ser dada como pronta.
+O último comando não pode listar nada: se listar, o kit não corresponde ao código. Se um teste falhar, rode só ele, consulte `npm run history:search -- "<sintoma>"` e resolva antes de seguir. Sem o PowerShell 7, o teste dele aparece como pulado, e isso não é falha. Se `npm ci` for bloqueado pela rede, registre: nenhuma correção de código pode ser dada como pronta.
 
-**Saída:** testes, lint e build sem erro, e kit igual ao código.
+**Saída:** para converter, cópia conferida. Para mudar código, testes, lint e build sem erro, e kit igual ao código.
 
 ## Passo 2. O que ficou em outras cópias?
 

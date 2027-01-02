@@ -6,8 +6,6 @@ on:
     paths:
       - ".github/workflows/powerbi-windows.yml"
       - ".claude/**"
-      - "ABRIR-COPILOT.cmd"
-      - "app/scripts/abrir-copilot.test.mjs"
       - "app/scripts/agentes*"
       - "app/package.json"
       - "app/package-lock.json"
@@ -25,8 +23,6 @@ on:
     paths:
       - ".github/workflows/powerbi-windows.yml"
       - ".claude/**"
-      - "ABRIR-COPILOT.cmd"
-      - "app/scripts/abrir-copilot.test.mjs"
       - "app/scripts/agentes*"
       - "app/package.json"
       - "app/package-lock.json"

@@ -59,7 +59,7 @@ A pessoa pede e aceita. O agente de código, como o Copilot ou o Claude, carrega
 
 | Gate | Skill e comandos | Quando usar | O que esperar | Para ir ao próximo |
 |---|---|---|---|---|
-| 1. Preparar | [`preparar-ambiente`](.claude/skills/preparar-ambiente/SKILL.md): `setup`, `npm test` | No primeiro dia e depois de mudar o código | App aberto e testes verdes | Testes, lint e build sem erro, e kit igual ao código |
+| 1. Preparar | [`preparar-ambiente`](.claude/skills/preparar-ambiente/SKILL.md): `setup`, `npm test` | No primeiro dia e depois de mudar o código | App aberto e testes verdes | Para só converter, cópia na `main` sem mudanças; para mudar código, testes, lint e build sem erro |
 | 2. Entender | [`entender-relatorio`](.claude/skills/entender-relatorio/SKILL.md): `powerbi:mapa` | Antes de converter | Tabelas, ligações e a origem de cada uma | A pessoa confirma o arquivo que vale e o piloto |
 | 3. Converter | [`converter-relatorio`](.claude/skills/converter-relatorio/SKILL.md): kit, `powerbi:databricks`, `powerbi:extrair` | Com a origem conhecida | SQL, metric views, réplica, HTML e React | Cada medida convertida, ou fora do escopo com motivo |
 | 4. Provar | [`provar-numeros`](.claude/skills/provar-numeros/SKILL.md): `powerbi:comparar`, `powerbi:conferir` | Depois de converter | Prova por visual e a lista do que falta | Números e tela iguais, visual por visual |
@@ -146,7 +146,7 @@ docker build -t text-to-dashboard .
 
 Para executar a imagem com HTTPS, sessão e login, siga as [instruções do contêiner](app/README.md#executar-em-contêiner-docker). Para só ver a demonstração em Docker, use `--target local`.
 
-**6. Agentes de código:** no Windows, abra `ABRIR-COPILOT.cmd` com dois cliques: ele resolve a falta do `pwsh` e abre o Copilot CLI. Nada é instalado sem um `S` seu. Nos outros casos, abra o Copilot CLI ou o Claude Code na raiz do repositório. Depois, peça `Use a skill /conduzir-entrega`.
+**6. Agentes de código:** abra o Copilot CLI ou o Claude Code na raiz do repositório e peça `Use a skill /conduzir-entrega`. Nada mais é instalado.
 
 **Não sabe qual modo do app usar?** Rode `npm run setup`: ele consulta o seu Databricks só para leitura e recomenda um. Se o app já estiver publicado, `npm run setup:no-cli` guarda o endereço e não instala nada no Databricks. Os detalhes estão na [configuração assistida](docs/CONFIGURACAO-ASSISTIDA.md).
 
@@ -207,7 +207,6 @@ O Teams não é uma instalação separada: é um cartão com link que se soma ao
 | `.claude/skills/` | Skills para o Copilot e o Claude |
 | `.claude/hooks/` | Proteção e rastro dos agentes |
 | `app/` | Aplicativo React, servidor e comandos `powerbi:*` |
-| `ABRIR-COPILOT.cmd` | Abre o Copilot CLI no Windows e resolve a falta do `pwsh` |
 | `kit-databricks/` | Kit para o Windows do trabalho |
 | `apresentacoes/` | Apresentação única e versões separadas |
 | `docs/` | Guias, especificação, decisões e provas |

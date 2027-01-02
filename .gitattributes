@@ -1,7 +1,5 @@
 # O kit confere o SHA-256 dos próprios arquivos: eles precisam chegar iguais, byte a byte, em qualquer computador.
 kit-databricks/** -text
-# O cmd.exe precisa de CRLF, também no ZIP do GitHub.
-ABRIR-COPILOT.cmd -text
 kit-databricks/painel/databricks.js linguist-generated -diff
 kit-databricks/painel/comparar.js linguist-generated -diff
 kit-databricks/painel/textos.js linguist-generated -diff
