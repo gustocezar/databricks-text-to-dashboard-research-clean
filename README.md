@@ -146,7 +146,7 @@ docker build -t text-to-dashboard .
 
 Para executar a imagem com HTTPS, sessão e login, siga as [instruções do contêiner](app/README.md#executar-em-contêiner-docker). Para só ver a demonstração em Docker, use `--target local`.
 
-**6. Agentes de código:** abra o Copilot CLI ou o Claude Code na raiz do repositório e peça `Use a skill /conduzir-entrega`. Nada mais é instalado.
+**6. Agentes de código:** no Windows, abra `ABRIR-COPILOT.cmd` com dois cliques: ele resolve a falta do `pwsh` e abre o Copilot CLI. Nada é instalado sem um `S` seu. Nos outros casos, abra o Copilot CLI ou o Claude Code na raiz do repositório. Depois, peça `Use a skill /conduzir-entrega`.
 
 **Não sabe qual modo do app usar?** Rode `npm run setup`: ele consulta o seu Databricks só para leitura e recomenda um. Se o app já estiver publicado, `npm run setup:no-cli` guarda o endereço e não instala nada no Databricks. Os detalhes estão na [configuração assistida](docs/CONFIGURACAO-ASSISTIDA.md).
 
@@ -207,6 +207,7 @@ O Teams não é uma instalação separada: é um cartão com link que se soma ao
 | `.claude/skills/` | Skills para o Copilot e o Claude |
 | `.claude/hooks/` | Proteção e rastro dos agentes |
 | `app/` | Aplicativo React, servidor e comandos `powerbi:*` |
+| `ABRIR-COPILOT.cmd` | Abre o Copilot CLI no Windows e resolve a falta do `pwsh` |
 | `kit-databricks/` | Kit para o Windows do trabalho |
 | `apresentacoes/` | Apresentação única e versões separadas |
 | `docs/` | Guias, especificação, decisões e provas |

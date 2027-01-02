@@ -5,12 +5,14 @@ on:
     paths:
       - "app/**"
       - ".claude/**"
+      - "ABRIR-COPILOT.cmd"
       - "melhoria-continua/registros.json"
       - ".github/workflows/app.yml"
   pull_request:
     paths:
       - "app/**"
       - ".claude/**"
+      - "ABRIR-COPILOT.cmd"
       - "melhoria-continua/registros.json"
       - ".github/workflows/app.yml"
   workflow_dispatch:
