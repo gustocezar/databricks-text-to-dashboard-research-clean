@@ -20,7 +20,9 @@ function run(): PowerBIWorkerResult {
   }
 }
 
-// A thread já carregou os módulos: daqui em diante o tempo é da análise. Ela roda depois de o módulo terminar de carregar,
-// porque interromper a thread durante a carga derruba o processo inteiro do Node.
-parentPort!.postMessage('pronta')
-setImmediate(() => parentPort!.postMessage(run()))
+// Interromper a thread enquanto um módulo carrega derruba o processo inteiro do Node. Por isso o aviso que inicia o prazo,
+// e a análise, só vêm no ciclo seguinte, com a carga terminada.
+setImmediate(() => {
+  parentPort!.postMessage('pronta')
+  parentPort!.postMessage(run())
+})
