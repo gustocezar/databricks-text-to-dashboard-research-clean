@@ -8,10 +8,11 @@ const { join, posix } = require('node:path')
 
 const RAIZ = join(__dirname, '..', '..')
 const GATES = { 'conduzir-entrega': 0, 'preparar-ambiente': 1, 'entender-relatorio': 2, 'converter-relatorio': 3, 'provar-numeros': 4, 'entregar-relatorio': 5, 'corrigir-erro': 0 }
-const COMANDOS = { test: 'teste', lint: 'lint', build: 'build', 'powerbi:conferir': 'conferir', 'powerbi:mapa': 'mapa', 'powerbi:databricks': 'converter', 'powerbi:extrair': 'extrair', 'powerbi:comparar': 'comparar', 'powerbi:alterar': 'alterar' }
+const COMANDOS = { test: 'teste', lint: 'lint', build: 'build', 'powerbi:conferir': 'conferir', 'powerbi:mapa': 'mapa', 'powerbi:databricks': 'converter', 'powerbi:extrair': 'extrair', 'powerbi:comparar': 'comparar', 'powerbi:alterar': 'alterar', 'entrega:ciclo': 'ciclo' }
 
 const REGRAS = {
   segredo: ['deny', 'mostra senha, token ou o conteúdo de um .env'],
+  mandato: ['deny', 'dá ou muda a autorização do ciclo no lugar da pessoa'],
   criar: ['deny', 'digita CRIAR no lugar da pessoa'],
   publicar: ['ask', 'faz commit, envia ou publica código'],
   descartar: ['ask', 'descarta mudanças que ainda não foram salvas no Git'],
@@ -34,7 +35,8 @@ const APAGA = /(?:^|[\s(`"'/])(?:rm\s+(?:.*\s)?-(?:\w*r|-recursive)|(?:remove-it
 const APAGA_A_VONTADE = /^\s*rm\s+(?:-\w+\s+)+(?:["']?(?:(?:[\w.-]+\/)*(?:node_modules|dist)\/?|\/tmp\/(?!\S*\.\.)[\w.-][\w./-]*)["']?\s*)+$/
 const NUVEM = /(?:^|[\s/"'(`])databricks(?:\.exe)?\s+(?!auth\b|help\b|version\b|-v\b|--version\b).*?\b(?:create|delete|deploy|destroy|update|remove|put|post|patch|import|sync|run|start|stop|execute|set|upload|cp|rm|mkdir)\b/i
 const CONFERIR = /^\s*(?:npm(?:\.cmd)?\s+(?:--prefix\s+[\w./-]+\s+)?run\s+powerbi:conferir|node\s+(?:\.\/)?(?:app\/)?scripts\/conferir-entrega\.mjs)(?:\s+--)?(?:\s+--resultados[\s=](?:"[^"$`]+"|'[^']+'|[^\s"'$`()<>]+))?\s*(?:2>&1)?\s*$/i
-const PROTECAO = /\.claude\/(?:hooks|settings)|\.github\/(?:hooks|copilot)|artifacts\/agentes\/modo|disableAllHooks|agentes-protecao\.mjs/i
+const PROTECAO = /\.claude\/(?:hooks|settings)|\.github\/(?:hooks|copilot)|artifacts\/agentes\/modo|disableAllHooks|(?:agentes-protecao|autorizar-entrega|ciclo-entrega)\.mjs/i
+const MANDATO = /\bentrega:autorizar\b|autorizar-entrega\.mjs|artifacts\/entrega\/(?:mandato|ciclo)\.json/i
 const PBI = /\.(?:pbix|pbit)\b/i
 
 /** Regra que um caminho de arquivo aciona, ou null. */
@@ -44,6 +46,7 @@ function regraDoCaminho(caminho, pasta, escreve) {
   if (/^\.env(?!\.example$)(?:\.|\*|$)/i.test(nome)) return 'segredo'
   if (/(?:^|\/)kit-databricks\/(?:entrada|resultados)(?:\/|$)/i.test(alvo) && !/\/entrada\/LEIA-ME\.txt$/i.test(alvo)) return 'relatorio'
   if (PBI.test(nome) && !/(?:^|\/)app\/fixtures\//i.test(alvo)) return 'relatorio'
+  if (escreve && MANDATO.test(alvo) && /\.json$/i.test(nome)) return 'mandato'
   if (escreve && PROTECAO.test(alvo)) return 'protecao'
   return null
 }
@@ -57,6 +60,7 @@ function regrasDoComando(comando, pasta) {
     if (/\b(?:databricks|gh)(?:\.exe)?\s+auth\s+token\b/i.test(parte)) achadas.push('segredo')
     // Citar um .env com comando que lê é bloqueio; com outro comando, a pessoa decide.
     if (ENV.test(parte)) achadas.push(LEITORES.test(parte) ? 'segredo' : 'falha')
+    if (MANDATO.test(parte) && !SO_LEITURA.test(parte)) achadas.push('mandato')
     if (PUBLICA.test(parte)) achadas.push('publicar')
     if (DESCARTA.test(parte)) achadas.push('descartar')
     if (APAGA.test(parte) && !APAGA_A_VONTADE.test(parte)) achadas.push('apagar')
@@ -103,7 +107,7 @@ function comandoConhecido(entrada) {
   const simples = !/[;|\n]|(?<![>&])&(?![>&])/.test(dados.command.trim())
   if (!simples || codigo === null) return [acao, 'nao-confirmado']
   if (codigo === '0') return [acao, 'passou']
-  return [acao, acao === 'conferir' && codigo === '2' ? 'pendente' : 'falhou']
+  return [acao, (acao === 'conferir' && codigo === '2') || (acao === 'ciclo' && /^[23]$/.test(codigo)) ? 'pendente' : 'falhou']
 }
 
 function lerModo(raiz) {

@@ -1,6 +1,10 @@
 @echo off
 setlocal
 set "PASTA=%~dp0"
+set SAIDA=3
+set "ESPERAR=pause"
+rem Na execucao automatica ninguem aperta uma tecla no fim. Saida 3 quer dizer que falta algo da pessoa ou da TI.
+if /i "%~1"=="-Automatico" set "ESPERAR="
 if "%PASTA:~0,2%"=="\\" goto rede
 cd /d "%~dp0"
 if not exist "%~dp0homologar.ps1" goto incompleto
@@ -21,10 +25,12 @@ echo Nao consegui ler a regra de scripts deste computador. Nada foi executado. E
 goto fim
 :direto
 powershell.exe -NoProfile -File "%~dp0homologar.ps1" %*
+set SAIDA=%errorlevel%
 goto fim
 :padrao
 rem Nenhuma regra definida: permite scripts locais so nesta execucao.
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File "%~dp0homologar.ps1" %*
+set SAIDA=%errorlevel%
 goto fim
 :rede
 echo O kit esta em uma pasta de rede, e o Windows nao roda este arquivo de la. Nada foi executado.
@@ -47,5 +53,5 @@ echo O Windows marcou este script como baixado da internet e nao vai executa-lo 
 echo Se a empresa permitir: botao direito no arquivo .zip, Propriedades, Desbloquear, OK, e extraia de novo.
 echo Se a opcao nao aparecer ou voce tiver duvida, envie a pasta para a TI com o arquivo PARA-A-TI.md.
 :fim
-pause
-exit /b
+%ESPERAR%
+exit /b %SAIDA%

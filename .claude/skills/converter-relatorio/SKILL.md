@@ -13,7 +13,7 @@ O kit é o caminho que converte e já compara. Peça que ela siga `kit-databrick
 2. Escolher só o piloto e marcar converter e recriar.
 3. Na primeira vez, deixar desligado criar visões e criar Genie.
 
-Você não abre o kit, não digita na tela de login e não muda a política de scripts do Windows. Se só scripts assinados forem aceitos, o caminho é `kit-databricks/PARA-A-TI.md`.
+No modo autônomo, `npm run entrega:ciclo` repete essas respostas e abre o kit. Fora dele, você não abre o kit. Em nenhum caso você digita na tela de login ou muda a política de scripts do Windows. Se só scripts assinados forem aceitos, o caminho é `kit-databricks/PARA-A-TI.md`.
 
 ## Relatório fictício ou autorizado: comandos
 
@@ -30,7 +30,7 @@ O primeiro gera cinco arquivos SQL, o plano e o relatório. Nada é enviado ao D
 
 1. Rode `npm run powerbi:conferir` e veja as funções citadas.
 2. Confira em `docs/POWERBI-LINHAGEM-SQL-E-GENIE.md` se a recusa é proposital.
-3. Para corrigir, use a skill `corrigir-erro`. Depois, a pessoa roda o kit de novo.
+3. Para corrigir, use a skill `corrigir-erro`. Depois, a pessoa roda o kit de novo, ou o ciclo autônomo roda.
 4. Sem tradução segura, a pessoa decide se a medida sai do escopo, por escrito.
 
 Não simplifique a medida, não crie relacionamento e não troque um campo por outro de nome parecido.

@@ -22,6 +22,7 @@ O comando mostra o estado e pergunta. Para trocar direto, acrescente `-- sem`, `
 |---|---|
 | Mostrar `.env`, senha ou token | Bloqueia |
 | Digitar `CRIAR` no lugar da pessoa | Bloqueia |
+| Dar ou mudar a autorização do ciclo autônomo | Bloqueia |
 | `git commit`, `git push`, abrir ou mesclar PR | Pergunta |
 | Descartar mudanças do Git ou apagar uma pasta | Pergunta |
 | Ler PBIX real, `kit-databricks/entrada` ou `resultados` | Pergunta |
@@ -29,7 +30,7 @@ O comando mostra o estado e pergunta. Para trocar direto, acrescente `-- sem`, `
 | Criar, mudar ou apagar algo com a Databricks CLI | Pergunta |
 | Mudar ou desligar a própria proteção | Pergunta |
 
-`npm run powerbi:conferir` segue livre, porque não mostra nomes nem valores. Quando não há ninguém para responder, como no modo `-p`, a pergunta vira recusa. Nas sessões do Claude na nuvem ficam só os bloqueios, porque lá as aprovações são feitas na conversa.
+`npm run powerbi:conferir` segue livre, porque não mostra nomes nem valores. `npm run entrega:ciclo` também: ele só abre o kit se a pessoa autorizou com `npm run entrega:autorizar`. Quando não há ninguém para responder, como no modo `-p`, a pergunta vira recusa. Nas sessões do Claude na nuvem ficam só os bloqueios, porque lá as aprovações são feitas na conversa.
 
 ## O que o rastro guarda
 

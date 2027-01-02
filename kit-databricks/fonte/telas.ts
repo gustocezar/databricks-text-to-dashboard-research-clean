@@ -78,9 +78,15 @@ async function ocupado(fazer: () => Promise<void>) {
 
 export interface Botao<T> { nome: string; fazer: () => T | Promise<T>; enquanto?: string }
 
+/** Na execução automática, ninguém está na tela e a última resposta não serve: só a pessoa pode resolver. */
+export class FaltaResposta extends Error {}
+let automatico = false
+/** Daqui em diante, cada tela repete a resposta que já vem preenchida, com as mesmas conferências do botão. */
+export const responderSozinho = () => { automatico = true }
+
 /** Mostra uma tela e espera um botão terminar bem. Se a ação falhar, a pessoa corrige e tenta de novo. */
 export function tela<T>(titulo: string, corpo: Filho[], botoes: Botao<T>[]): Promise<T> {
-  return new Promise((pronto) => {
+  return new Promise((pronto, recusar) => {
     const espera = el('p', { role: 'status' })
     const nos = botoes.map((b, i) => {
       const n = el('button', { type: i ? 'button' : 'submit', class: i ? 'segundo' : 'primeiro' }, b.nome)
@@ -95,6 +101,12 @@ export function tela<T>(titulo: string, corpo: Filho[], botoes: Botao<T>[]): Pro
     const form = el('form', { novalidate: '' }, el('fieldset', {}, h, ...corpo, el('p', { role: 'alert' }), el('div', { class: 'botoes' }, ...nos.map((x) => x.n))), espera)
     form.addEventListener('submit', (e) => { e.preventDefault(); void nos[0]!.agir() })
     lugar().replaceChildren(form)
+    if (automatico) {
+      form.querySelector('fieldset')!.disabled = true
+      espera.textContent = botoes[0]!.enquanto ?? ''
+      void Promise.resolve().then(() => botoes[0]!.fazer()).then((r) => { lugar().replaceChildren(); pronto(r) }, (e) => { recusar(new FaltaResposta(`${titulo} ${e instanceof Error ? e.message : e}`)) })
+      return
+    }
     h.focus()
   })
 }

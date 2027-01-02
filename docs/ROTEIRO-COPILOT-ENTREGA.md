@@ -15,6 +15,34 @@ O que falta em cada relatório vem de um comando, `npm run powerbi:conferir`, e 
 
 > Leia `AGENTS.md`, `TODO.md` e `docs/ROTEIRO-COPILOT-ENTREGA.md`. Siga o roteiro a partir do passo 0, na ordem, e continue até um ponto que dependa de mim. Use `npm run powerbi:conferir` para decidir o próximo passo de cada relatório. Não abra `kit-databricks/entrada` nem `kit-databricks/resultados`. Não publique nem altere nada no Power BI, não crie nada no Databricks e não faça commit nem push. Ao parar, diga o passo, o que foi provado, o que falta e o que você precisa de mim.
 
+### Modo autônomo: você autoriza uma vez
+
+Para não aprovar cada passo, depois da primeira execução do kit (passo 4), rode no seu terminal, na pasta `app`:
+
+```powershell
+npm ci
+npm run entrega:autorizar
+```
+
+O comando pergunta qual relatório vale, quantas vezes o kit pode rodar e se a empresa permite mostrar ao agente as fórmulas com nomes, textos e números trocados por apelidos. Vale por 7 dias, só para aqueles arquivos. Para cancelar, apague `artifacts/entrega/mandato.json`.
+
+Depois abra o agente na raiz do projeto, já com permissão para editar arquivos e rodar os comandos do projeto:
+
+```powershell
+copilot --autopilot --max-autopilot-continues=50 --allow-tool='write' --allow-tool='shell(npm:*)' --allow-tool='shell(node:*)' --deny-tool='shell(git push)' --deny-tool='shell(git commit)'
+```
+
+No Claude Code: `claude --permission-mode acceptEdits --allowedTools "Bash(npm *)" "Bash(node *)"`. Liberar `npm` e `node` deixa o agente rodar código deste projeto sem perguntar: use só nesta pasta. Peça:
+
+> Use a skill /conduzir-entrega no modo autônomo. Só pare quando `npm run entrega:ciclo` disser que está pronto para o aceite ou que depende de mim.
+
+| Sem perguntar | Ainda é com você |
+|---|---|
+| Converter, comparar e repetir, até o limite de rodadas | Entrar com a conta quando a janela de login aparecer, a cada rodada do kit |
+| Corrigir o conversor e o kit, com dados fictícios, até 3 tentativas por caso | Criar visões ou Genie no Databricks e publicar a réplica |
+| Retomar uma leitura interrompida | Assinatura da TI, se a empresa exigir: cada correção muda o kit, e ele precisa ser assinado de novo |
+| Juntar em uma lista só o que depende de você | Commit, push, tirar algo do escopo e o aceite |
+
 Para retomar outro dia, peça `Use a skill /conduzir-entrega` ou cole:
 
 > Leia `docs/ROTEIRO-COPILOT-ENTREGA.md` e `artifacts/entrega/estado.md`. Rode `npm run powerbi:conferir` em `app` e continue do primeiro passo pendente, com as mesmas regras.
@@ -24,7 +52,7 @@ Para retomar outro dia, peça `Use a skill /conduzir-entrega` ou cole:
 | Só a pessoa responsável | O agente |
 |---|---|
 | Diz qual arquivo de cada relatório vale | Confere ambiente, testes e código |
-| Abre o kit, entra com a conta e responde às telas | Lê o resultado de `powerbi:conferir` |
+| Abre o kit, entra com a conta e responde às telas; ou autoriza o ciclo uma vez | Lê o resultado de `powerbi:conferir`, ou conduz `entrega:ciclo` se autorizado |
 | Autoriza criar visões ou Genie e publicar a réplica | Corrige o conversor e o kit, com dados fictícios |
 | Diz se a empresa permite o agente ler os resultados | Mantém `artifacts/entrega/estado.md` |
 | Retira algo do escopo e dá o aceite | Diz o que falta, sem declarar homologado |
@@ -114,7 +142,7 @@ Peça ao responsável, logo depois de uma atualização dos dados do modelo:
 5. Deixar desligado criar visões e criar Genie na primeira vez.
 6. Não fechar as duas janelas até o fim.
 
-As telas estão explicadas em `kit-databricks/LEIA-ME.md`. Se o computador só aceitar scripts assinados, o caminho é `kit-databricks/PARA-A-TI.md`. O agente não abre o kit, não digita na tela de login e não muda a política de scripts.
+As telas estão explicadas em `kit-databricks/LEIA-ME.md`. Se o computador só aceitar scripts assinados, o caminho é `kit-databricks/PARA-A-TI.md`. O agente só abre o kit por `npm run entrega:ciclo`, com a autorização dada. Ele não digita na tela de login e não muda a política de scripts.
 
 **Saída:** a execução terminou e existe uma pasta nova em `resultados`.
 
@@ -161,8 +189,8 @@ Para cada forma sem tradução ou traduzida errado:
 5. **Teste os vizinhos:** total, uma linha, filtro ativo, valor vazio, código sem cadastro e empate.
 6. **Atualize** o registro em `melhoria-continua/registros.json`, o guia da área e o `CHANGELOG.md`.
 7. **Repita o passo 1 inteiro.** Se o kit mudou, `montar.mjs` altera arquivos: isso é esperado, e a TI precisa assinar de novo onde há assinatura.
-8. **Mostre a mudança ao responsável.** Commit e push só com pedido dele. Antes, procure nomes reais no diff.
-9. **Volte ao passo 4.** Correção sem nova execução do kit não muda o estado do relatório.
+8. **Mostre a mudança ao responsável.** No modo autônomo, mostre todas juntas no fim. Commit e push só com pedido dele. Antes, procure nomes reais no diff.
+9. **Volte ao passo 4**, ou rode `npm run entrega:ciclo` no modo autônomo. Correção sem nova execução do kit não muda o estado do relatório.
 
 Se a mesma forma falhar em três tentativas, pare e apresente o caso fictício, o que foi tentado e as opções: pedir ajuda, calcular a medida no Databricks com o dono do número, ou retirar do escopo.
 

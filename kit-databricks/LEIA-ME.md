@@ -18,6 +18,8 @@ Precisa de Windows com PowerShell e Microsoft Edge. Não precisa de Node, Python
 
 Na próxima vez, as telas já vêm preenchidas com as suas respostas.
 
+**Sem responder de novo:** `INICIAR.cmd -Automatico -Relatorio <nome>` repete as últimas respostas. Pede só o login, nunca cria nada no Databricks, deixa o catálogo de fora e, se faltar uma resposta, para e diz qual. É o que o ciclo autônomo usa ([roteiro](../docs/ROTEIRO-COPILOT-ENTREGA.md)).
+
 Use uma pasta deste computador em que você possa gravar, como Documentos. Aberto de uma pasta de rede, de dentro do ZIP ou de uma pasta só de leitura, o kit para e diz o que fazer.
 
 Se o kit avisar que o computador só aceita scripts assinados, nada foi executado. Envie a pasta `kit-databricks` para a TI: `PARA-A-TI.md` explica o que revisar e como assinar.
@@ -95,6 +97,7 @@ A Microsoft só entrega a definição a quem tem leitura **e gravação** no mod
 - `relatorio.html`: medidas, linhagem até a coluna de origem e a comparação de cada visual.
 - `mapa-de-tabelas.html`: todas as tabelas do Power BI, os relacionamentos e quais vêm do Unity Catalog, em parte ou não. Quando você entra no Databricks, o kit também confere se cada tabela existe lá, quais ligações são chave declarada e o que alimenta cada uma. Sai mesmo se nenhuma medida converter.
 - `nao-converte.md`: o que não converte, com o motivo, e os campos do relatório que o modelo não tem.
+- `conversao.zip`: as páginas e a definição do modelo, para conferir uma correção do conversor sem novo login. Não tem os dados das tabelas.
 - `parcial.json`: o que já foi lido, para continuar depois de uma parada. **Leva os números dentro dele** e se esvazia quando a execução termina.
 - `1` a `5`, em `.sql`: visões, metric views, verificações, linhagem no Unity Catalog e consultas.
 - `genie-espaco.json` e `genie-selo.json`: a Genie, só com perguntas que já bateram, e o selo para o aplicativo.

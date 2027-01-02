@@ -31908,8 +31908,14 @@ async function ocupado(fazer) {
     f.disabled = false;
   }
 }
+var FaltaResposta = class extends Error {
+};
+var automatico = false;
+var responderSozinho = () => {
+  automatico = true;
+};
 function tela(titulo, corpo, botoes) {
-  return new Promise((pronto) => {
+  return new Promise((pronto, recusar) => {
     const espera = el("p", { role: "status" });
     const nos = botoes.map((b, i) => {
       const n = el("button", { type: i ? "button" : "submit", class: i ? "segundo" : "primeiro" }, b.nome);
@@ -31935,6 +31941,17 @@ function tela(titulo, corpo, botoes) {
       void nos[0].agir();
     });
     lugar().replaceChildren(form);
+    if (automatico) {
+      form.querySelector("fieldset").disabled = true;
+      espera.textContent = botoes[0].enquanto ?? "";
+      void Promise.resolve().then(() => botoes[0].fazer()).then((r) => {
+        lugar().replaceChildren();
+        pronto(r);
+      }, (e) => {
+        recusar(new FaltaResposta(`${titulo} ${e instanceof Error ? e.message : e}`));
+      });
+      return;
+    }
     h.focus();
   });
 }
@@ -33600,6 +33617,7 @@ async function converter(r, entrada, modelo, c) {
     const nomes = diferencas(fonte.spec.model, ler(modelo.conferencia).spec.model);
     if (nomes.length) avisos.push(`As duas leituras da definição discordam em ${nomes.length} item(ns): ${nomes.slice(0, 12).join("; ")}${nomes.length > 12 ? "…" : ""}. Confira esses itens antes de aprovar.`);
   }
+  if (!("DataModel" in modelo.principal)) await gravar(`${r.id}/conversao.zip`, zipSync({ ...entrada.relatorio, ...modelo.principal }));
   const verificacoes = planPowerBIChecks(fonte);
   const alvo = { catalog: c.catalogo || "catalogo_a_definir", schema: c.esquema || "esquema_a_definir", groups: c.gruposPorPapel, fullAccessGroup: c.grupoAcessoTotal || void 0 };
   const entregue = { ...planDatabricks(fonte.spec, verificacoes, alvo), report: r.nome };
@@ -34020,6 +34038,7 @@ var indice = (itens) => `<!doctype html><html lang="pt-BR"><head><meta charset="
 :root{color-scheme:light dark}body{font:16px/1.55 "Segoe UI",system-ui,sans-serif;max-width:880px;margin:auto;padding:40px 20px}h1{font-size:1.8rem;margin:0 0 8px}article{border-top:1px solid #8886;padding:18px 0}h2{font-size:1.15rem;margin:0}p{margin:4px 0;max-width:72ch}</style></head><body>
 <h1>Do Power BI ao Databricks</h1><p>Rodado em ${agora()}. O Power BI é a referência. Estes arquivos têm dados internos e ficam só nesta pasta.</p>
 ${itens.map((i) => `<article><h2>${html4(i.nome)}</h2><p><strong>${html4(i.estado)}</strong></p><p>${html4(i.detalhe)}</p>${i.paginas.length ? `<p>${i.paginas.map(([arquivo, nome]) => `<a href="${i.id}/${arquivo}">${html4(nome)}</a>`).join(" · ")}</p>` : ""}</article>`).join("")}</body></html>`;
+var sozinho = false;
 var CRIAR = "criar";
 async function tabelasDoModelo({ r, entrada, modelo }) {
   let partes = modelo?.principal ?? entrada.modelo;
@@ -34079,6 +34098,7 @@ async function preparar(pedido, enderecos, fazer) {
   let entrada = await lerEntrada(pedido);
   let achado = await localizar(pedido, entrada, enderecos[pedido.id] ?? "");
   if (achado.relatorio.semEndereco) {
+    if (sozinho) throw new FaltaResposta(achado.relatorio.semEndereco);
     const segue = fazer.copia || fazer.catalogo || Object.keys(entrada.modelo).length > 0;
     const campo = texto("Endereço do relatório no Power BI", enderecos[pedido.id], "Abra o relatório no Power BI, no navegador, dentro da área de trabalho, e copie o endereço inteiro.");
     achado = await tela(`Onde está publicado ${pedido.nome}?`, [el("p", {}, achado.relatorio.semEndereco), campo.no], [
@@ -34105,6 +34125,7 @@ async function preparar(pedido, enderecos, fazer) {
     modelo = await obterModelo(r, entrada);
   } catch (e) {
     if (!(e instanceof SemModelo)) return semModelo(e);
+    if (sozinho) throw new FaltaResposta(e.message);
     const chegou = await new Promise((ok) => {
       void tela(`O modelo de ${r.nome} não foi entregue`, [
         el("p", {}, e.message),
@@ -34226,8 +34247,8 @@ async function telaEscolhas(c, prontos) {
   if (!comecar) await telaEscolhas(c, prontos);
 }
 var semSinais = (t) => t.normalize("NFD").replace(/\p{M}/gu, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim().toLowerCase();
-async function telaComparar({ r }) {
-  if (r.semEndereco) return { periodo: false };
+async function telaComparar({ r }, antes = {}) {
+  if (r.semEndereco || sozinho && antes.comparar === "nao") return { periodo: false };
   passo(`${r.nome}: procurando os relatórios publicados`);
   const vistos = new Map(r.publicado ? [[r.publicado.id, r.publicado]] : []);
   let falta = "";
@@ -34243,8 +34264,8 @@ async function telaComparar({ r }) {
   const originais = todos.filter((x) => !ehReplica(x)), nomes = [r.nome, r.nomeModelo ?? ""].map(semSinais);
   const provavel = r.publicado ?? originais.find((x) => nomes.includes(semSinais(x.name))) ?? (originais.length === 1 ? originais[0] : void 0);
   const itens = todos.map((x) => ({ id: x.id, nome: x.name }));
-  const original = lista("Relatório original publicado", itens, provavel?.id ?? "", { fixos: [{ id: "", nome: "Escolha" }], digitar: "Endereço do relatório original", ajuda: falta || "É ele que será fotografado e comparado." });
-  const replica = lista("Réplica publicada", itens, todos.find((x) => ehReplica(x) && semSinais(x.name).startsWith(semSinais(r.nome)))?.id ?? "", { fixos: [{ id: "", nome: "Ainda não publiquei" }], digitar: "Endereço da réplica", ajuda: "O kit cria a réplica, mas não a publica. Abra-a no Power BI Desktop, publique e rode o kit de novo para compará-la aqui." });
+  const original = lista("Relatório original publicado", itens, antes.original || (provavel?.id ?? ""), { fixos: [{ id: "", nome: "Escolha" }], digitar: "Endereço do relatório original", ajuda: falta || "É ele que será fotografado e comparado." });
+  const replica = lista("Réplica publicada", itens, antes.replica || (todos.find((x) => ehReplica(x) && semSinais(x.name).startsWith(semSinais(r.nome)))?.id ?? ""), { fixos: [{ id: "", nome: "Ainda não publiquei" }], digitar: "Endereço da réplica", ajuda: "O kit cria a réplica, mas não a publica. Abra-a no Power BI Desktop, publique e rode o kit de novo para compará-la aqui." });
   let analisador;
   const recebido = el("small", { role: "status" });
   const gravacao = arquivos("Gravação do Analisador de Desempenho (opcional)", ".json", false, async ([f]) => {
@@ -34262,6 +34283,7 @@ async function telaComparar({ r }) {
     if (String(json4.modelo).toLowerCase() !== r.modelo.toLowerCase() && valor === original.valor()) throw new Error("Esse relatório usa outro modelo. Confira o endereço.");
     return json4.publicado;
   };
+  const lembrar = (escolha) => api("comparar/lembrar", { id: r.id, escolha });
   return tela(`Comparar a tela de ${r.nome}?`, [
     el("p", {}, "O kit abre uma segunda janela com o seu acesso, passa por cada página, tira fotos e lê os textos. Tudo fica na pasta de resultados."),
     original.no,
@@ -34274,9 +34296,13 @@ async function telaComparar({ r }) {
       const o = await achar(original.valor()), x = await achar(replica.valor());
       if (!o) throw new Error("Escolha o relatório original, ou siga sem comparar a tela.");
       if (o.id === x?.id) throw new Error("O original e a réplica não podem ser o mesmo relatório.");
+      await lembrar({ comparar: "sim", original: original.valor(), replica: replica.valor() });
       return { original: o, replica: x, analisador, periodo: periodo2.valor() };
     } },
-    { nome: "Só criar os arquivos", fazer: () => ({ periodo: false }) }
+    { nome: "Só criar os arquivos", fazer: async () => {
+      await lembrar({ comparar: "nao" });
+      return { periodo: false };
+    } }
   ]);
 }
 async function prepararCatalogo({ r, entrada, modelo }, antes) {
@@ -34312,17 +34338,25 @@ function resumirCopia(r, c, tela2) {
 async function principal() {
   useServiceDay();
   const { json: json4 } = await api("config");
-  const { relatorios: enderecos = {}, databricks = {}, catalogos: mapas = {}, fazer: antes } = json4.escolhas;
+  const { relatorios: enderecos = {}, databricks = {}, catalogos: mapas = {}, comparacoes: comparadas = {}, fazer: antes } = json4.escolhas;
   const padrao = { endereco: "", warehouse: "", catalogo: "", esquema: "", gruposPorPapel: {}, grupoAcessoTotal: "", genies: {}, criarVisoes: false, continuar: false, maximoDeConsultas: 400, maximoDePerguntas: 20 };
   const c = { ...padrao, ...databricks, criarVisoes: false, continuar: false };
   passo("Responda às telas abaixo. As escolhas ficam guardadas para a próxima vez, só neste computador.");
-  const fazer = await telaFazer(antes);
-  const pedidos = await telaRelatorios(json4.relatorios, new Set(json4.pedidos));
+  if (json4.automatico) {
+    sozinho = true;
+    responderSozinho();
+    if (!json4.respondido) throw new FaltaResposta("O kit ainda não tem as suas respostas. Rode uma vez pelo INICIAR.cmd e responda às telas.");
+    if (!antes.databricks && !antes.copia) throw new FaltaResposta("Na última vez, nem converter nem recriar o relatório estava marcado.");
+    $("passo").textContent = "Execução automática, com as suas últimas respostas. Nada será criado no Databricks.";
+  }
+  const fazer = sozinho ? { ...antes, catalogo: false } : await telaFazer(antes);
+  const pedidos = sozinho ? json4.relatorios.filter((r) => json4.pedidos.includes(r.id)) : await telaRelatorios(json4.relatorios, new Set(json4.pedidos));
   const resumos = [], prontos = [];
   const tentar = async (r, fazer2) => {
     try {
       await fazer2();
     } catch (e) {
+      if (e instanceof FaltaResposta) throw e;
       const esperado = e instanceof Parada || e instanceof PowerBIImportError || e instanceof DatabricksPlanError;
       registrar(`${r.nome}: ${mensagem(e)}`);
       resumos.push({ id: r.id, nome: r.nome, estado: esperado ? "Parou antes do fim" : "Falhou", detalhe: mensagem(e), paginas: [] });
@@ -34340,7 +34374,7 @@ async function principal() {
   }
   const comparacoes = /* @__PURE__ */ new Map();
   if (fazer.copia) for (const p of prontos) await tentar(p.r, async () => {
-    comparacoes.set(p, await telaComparar(p));
+    comparacoes.set(p, await telaComparar(p, comparadas[p.r.id]));
   });
   const catalogos = [];
   if (fazer.catalogo) for (const p of prontos) await tentar(p.r, async () => {
@@ -34391,7 +34425,7 @@ principal().catch(async (e) => {
   passo(`Parei: ${mensagem(e)}`);
   registrar(`Parei: ${mensagem(e)}`);
   await fila;
-  await api("fim").catch(() => {
+  await api(e instanceof FaltaResposta ? "falta" : "fim", { texto: mensagem(e) }).catch(() => {
   });
 });
 export {

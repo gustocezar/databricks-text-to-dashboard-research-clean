@@ -67,6 +67,8 @@ A pessoa pede e aceita. O agente de código, como o Copilot ou o Claude, carrega
 
 Duas skills servem a todos os gates: [`conduzir-entrega`](.claude/skills/conduzir-entrega/SKILL.md) descobre a etapa atual e chama a skill certa, e [`corrigir-erro`](.claude/skills/corrigir-erro/SKILL.md) busca na memória de erros, corrige com teste e registra. O kit faz converter, recriar e comparar pelas telas, sem comandos.
 
+**Modo autônomo:** para não aprovar cada passo, a pessoa autoriza uma vez com `npm run entrega:autorizar`, e o agente repete converter, comparar e corrigir até ficar pronto para o aceite ou até sobrar só o que depende dela. Login, criar no Databricks, publicar e aceitar continuam com a pessoa. Veja o [roteiro](docs/ROTEIRO-COPILOT-ENTREGA.md#modo-autônomo-você-autoriza-uma-vez). Testado com dados fictícios.
+
 **Como usar as skills:** abra o Copilot CLI ou o Claude Code na pasta do repositório e peça `Use a skill /conduzir-entrega`, ou descreva o que precisa. Os dois leem `.claude/skills`, sem instalar nada; no Copilot, `/skills list` mostra a lista. Nenhuma skill libera permissões sozinha. Uma [proteção](docs/PROTECAO-DOS-AGENTES.md) bloqueia ou pergunta antes de ações perigosas e anota um rastro local, sem nomes nem valores; `npm run agentes:protecao`, na pasta `app`, troca ou desliga. As duas ferramentas encontraram as sete skills em teste; falta usá-las com um relatório real.
 
 | Time | Papel | Comece por | Gate |

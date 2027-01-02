@@ -11,7 +11,7 @@ O Power BI é a referência. "Não conferido" nunca conta como igual.
 
 1. Na pasta `app`, rode `npm run powerbi:conferir`. Se o kit estiver em outro lugar, acrescente `-- --resultados <pasta>`.
 2. Resolva o primeiro ponto pendente. A ação de cada um está no passo 5 de `docs/ROTEIRO-COPILOT-ENTREGA.md`.
-3. Peça à pessoa que rode o kit de novo depois de qualquer correção. Sem execução nova, o estado não muda.
+3. Depois de qualquer correção, peça à pessoa que rode o kit de novo. No modo autônomo, rode `npm run entrega:ciclo`. Sem execução nova, o estado não muda.
 
 ## Número diferente
 

@@ -16,7 +16,7 @@ Serve a qualquer gate.
 5. **Teste os vizinhos:** total, uma linha, filtro ativo, valor vazio, código sem cadastro e empate.
 6. **Registre** em `melhoria-continua/registros.json`, conforme `melhoria-continua/README.md`. Erro que voltou usa o mesmo ID. Atualize o guia da área e o `CHANGELOG.md`.
 7. **Confira tudo**, na pasta `app`: `npm test`, `npm run lint` e `npm run build`. Se mudou `app/server` ou o kit, rode na raiz `node kit-databricks/fonte/montar.mjs`.
-8. **Mostre a mudança à pessoa.** Commit e push só com pedido dela.
+8. **Mostre a mudança à pessoa.** No modo autônomo, rode `npm run entrega:ciclo` e mostre todas no fim. Commit e push só com pedido dela.
 
 ## Regras
 
@@ -28,4 +28,4 @@ Serve a qualquer gate.
 
 Depois de três tentativas na mesma forma, pare. Mostre o caso fictício, o que tentou e as opções: pedir ajuda, calcular a medida no Databricks com o dono do número ou retirar do escopo.
 
-**Depois:** volte ao gate em que estava. Se a correção muda a conversão, a pessoa precisa rodar o kit de novo.
+**Depois:** volte ao gate em que estava. Se a correção muda a conversão, o kit precisa rodar de novo: pela pessoa, ou pelo ciclo autônomo.
