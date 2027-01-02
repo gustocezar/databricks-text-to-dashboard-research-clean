@@ -41,7 +41,7 @@ O modo automático não faz perguntas. Ele executa:
 1. **Detecção:** monta os candidatos publicado → OAuth pronto → HTML.
 2. **Verificação publicada:** faz `GET` na URL com timeout de 8 segundos e sem seguir redirect. HTTP 200–399 abre o navegador. HTTP 401/403 abre para login/revisão de acesso, sem tentar outra identidade ou contornar a permissão. Falha de rede/timeout ou outro status passa explicitamente à rota seguinte.
 3. **Reutilização local:** consulta `/api/health` na porta configurada antes de iniciar o estúdio. Uma instância saudável é reutilizada, evitando processos duplicados.
-4. **Inicialização:** se necessário, executa `npm ci` somente quando o `tsx` local está ausente, inicia `server/index.ts` com Node, acompanha a porta escolhida e aguarda até 30 segundos pelo health check.
+4. **Inicialização:** se necessário, executa `npm ci` somente quando o `tsx` local está ausente, inicia `server/index.ts` com Node, acompanha a porta escolhida e espera o health check enquanto o servidor estiver vivo, por até 3 minutos. Se demorar, avisa; se não abrir, diz em que etapa parou.
 5. **Abertura e fallback:** abre o navegador no macOS, Windows ou Linux. Se o React+BFF falhar tecnicamente, informa e tenta a demonstração; se a demonstração também falhar, apresenta o erro. Dados reais nunca são convertidos silenciosamente em fictícios.
 
 O servidor iniciado fica vinculado ao processo do assistente e recebe `SIGTERM` quando você usa `Ctrl+C`. Para forçar uma demonstração sem avaliar URL publicada/OAuth, execute `npm run setup:auto -- --demo`. Para testes automatizados sem abrir o navegador, existe `DTD_SETUP_NO_BROWSER=1`; não é necessário no uso normal.

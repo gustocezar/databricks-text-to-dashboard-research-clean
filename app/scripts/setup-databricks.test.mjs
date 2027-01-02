@@ -7,7 +7,9 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import {
+  ensureDependenciesAutomatic,
   ensureOfflineRuntime,
+  waitForLocalServer,
   npmInvocation,
   automaticNoCliCandidates,
   buildAgentDefinition,
@@ -291,7 +293,7 @@ test('setup:auto inicia demonstração, verifica saúde e encerra sem deixar ser
         child.stdout.on('data', (chunk) => { if (String(chunk).includes('O estúdio permanecerá vinculado')) resolve() })
         child.once('close', (code) => reject(new Error(`Setup encerrou antes do aceite (${code}): ${stdout}\n${stderr}`)))
       }),
-      new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`Timeout do aceite automático: ${stdout}\n${stderr}`)), 30_000) }),
+      new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`Timeout do aceite automático: ${stdout}\n${stderr}`)), 200_000) }),
     ])
     clearTimeout(timer)
     const response = await fetch(`http://localhost:${port}/api/health`)
@@ -372,4 +374,35 @@ test('setup prepara a exportação HTML somente quando ela ainda não existe', a
   assert.equal(await ensureOfflineRuntime(root, build), true)
   assert.equal(await ensureOfflineRuntime(root, build), false)
   assert.equal(builds, 1)
+})
+
+test('setup instala as dependências somente quando faltam, e uma falha do npm aparece', async (t) => {
+  const root = mkdtempSync(path.join(tmpdir(), 'dtd-dependencias-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  let installs = 0
+  await assert.rejects(ensureDependenciesAutomatic(root, async () => { throw new Error('npm ci terminou com código 1.') }), /npm ci terminou/)
+  const install = async () => {
+    installs += 1
+    mkdirSync(path.join(root, 'node_modules', 'tsx'), { recursive: true })
+    writeFileSync(path.join(root, 'node_modules', 'tsx', 'package.json'), '{}')
+  }
+  assert.equal(await ensureDependenciesAutomatic(root, install), true)
+  assert.equal(await ensureDependenciesAutomatic(root, install), false)
+  assert.equal(installs, 1)
+})
+
+test('espera do servidor aceita uma única resposta boa, avisa a demora e diz em que etapa parou', async () => {
+  const aberto = 'Databricks Text to Dashboard em http://localhost:7100'
+  const base = { output: () => aberto, exitCode: () => undefined, intervalMs: 1, limitMs: 40, noticeMs: 10, notify: () => {} }
+  // Regressão: a segunda conferência falhava com o servidor ocupado, e o assistente desistia na hora.
+  const answers = [false, true]
+  const probed = []
+  assert.equal(await waitForLocalServer({ ...base, limitMs: 5_000, health: async (url) => { probed.push(url); return answers.shift() ?? false } }), 'http://localhost:7100')
+  assert.deepEqual(probed, ['http://127.0.0.1:7100', 'http://127.0.0.1:7100'])
+  const notices = []
+  await assert.rejects(waitForLocalServer({ ...base, output: () => '', notify: (text) => notices.push(text) }), /não abriu a porta.*leitura dos módulos/)
+  await assert.rejects(waitForLocalServer({ ...base, output: () => 'Iniciando: escolha da porta...\nIniciando: interface (Vite)...\n' }), /Parou em: interface \(Vite\)/)
+  assert.match(notices[0], /Ainda iniciando/)
+  await assert.rejects(waitForLocalServer({ ...base, health: async () => false }), /abriu a porta, mas não respondeu/)
+  await assert.rejects(waitForLocalServer({ ...base, exitCode: () => 1 }), /código 1/)
 })

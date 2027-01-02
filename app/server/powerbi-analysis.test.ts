@@ -35,7 +35,9 @@ test('análise grande não bloqueia o servidor', async () => {
 })
 
 test('tempo limite interrompe a análise e libera a vaga para as próximas', async () => {
-  await Promise.all(Array.from({ length: 3 }, () => assert.rejects(analyzePowerBIInWorker(modelo(1), 'vendas.pbit', 1), comCodigo('POWERBI_ANALYSIS_TIMEOUT'))))
+  // O prazo só começa com a thread pronta, então o arquivo precisa ser grande para estourar 1 ms.
+  const grande = modelo(4_000)
+  await Promise.all(Array.from({ length: 3 }, () => assert.rejects(analyzePowerBIInWorker(grande.slice(), 'vendas.pbit', 1), comCodigo('POWERBI_ANALYSIS_TIMEOUT'))))
   assert.equal((await analyzePowerBIInWorker(modelo(1), 'vendas.pbit')).summary.tables, 1)
 })
 

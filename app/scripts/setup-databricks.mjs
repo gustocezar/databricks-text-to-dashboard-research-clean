@@ -420,15 +420,14 @@ export async function ensureOfflineRuntime(root = appRoot, build = () => runNpm(
   return true
 }
 
-async function ensureDependenciesAutomatic() {
-  const tsxCli = path.join(appRoot, 'node_modules', 'tsx', 'dist', 'cli.mjs')
+export async function ensureDependenciesAutomatic(root = appRoot, install = () => runNpm(['ci'])) {
   try {
-    await access(tsxCli)
-    return tsxCli
+    await access(path.join(root, 'node_modules', 'tsx', 'package.json'))
+    return false
   } catch { /* Instala somente as dependências já fixadas no lockfile. */ }
   console.log('Dependências locais ausentes; executando npm ci com o lockfile do projeto...')
-  await runNpm(['ci'])
-  return tsxCli
+  await install()
+  return true
 }
 
 async function openBrowser(url) {
@@ -447,9 +446,9 @@ async function openBrowser(url) {
   return opened
 }
 
-async function localHealth(baseUrl) {
+async function localHealth(baseUrl, timeoutMs = 1_500) {
   try {
-    const response = await fetch(`${baseUrl}/api/health`, { signal: AbortSignal.timeout(1_500) })
+    const response = await fetch(`${baseUrl}/api/health`, { signal: AbortSignal.timeout(timeoutMs) })
     await response.body?.cancel()
     return response.ok
   } catch {
@@ -457,8 +456,33 @@ async function localHealth(baseUrl) {
   }
 }
 
+const SERVER_START_LIMIT_MS = 180_000
+
+// Espera enquanto o processo estiver vivo. Uma resposta boa basta: logo depois de abrir a porta o Vite ainda prepara os pacotes, e uma segunda conferência pode passar do tempo.
+export async function waitForLocalServer({ output, exitCode, health = (url) => localHealth(url, 5_000), limitMs = SERVER_START_LIMIT_MS, noticeMs = 15_000, intervalMs = 200, notify = console.log }) {
+  const start = Date.now()
+  const elapsed = () => Math.round((Date.now() - start) / 1000)
+  let nextNotice = noticeMs
+  let url
+  while (Date.now() - start < limitMs) {
+    const code = exitCode()
+    if (code !== undefined) throw new Error(`O servidor encerrou antes do health check (código ${code}).`)
+    url ??= output().match(/Databricks Text to Dashboard em (http:\/\/localhost:\d+)/)?.[1]
+    // O servidor escuta só em IPv4; `localhost` pode tentar IPv6 antes.
+    if (url && await health(url.replace('localhost', '127.0.0.1'))) return url
+    if (Date.now() - start >= nextNotice) {
+      notify(`Ainda iniciando, há ${elapsed()} segundos. A primeira abertura lê muitos arquivos e pode demorar com antivírus.`)
+      nextNotice += noticeMs
+    }
+    await new Promise((resolve) => setTimeout(resolve, intervalMs))
+  }
+  throw new Error(url
+    ? `O servidor abriu a porta, mas não respondeu ao health check em ${elapsed()} segundos.`
+    : `O servidor não abriu a porta em ${elapsed()} segundos. Parou em: ${[...output().matchAll(/Iniciando: (.+)\.\.\./g)].at(-1)?.[1] ?? 'leitura dos módulos do servidor'}.`)
+}
+
 async function startLocalExperience(mode, configuredPort) {
-  const tsxCli = await ensureDependenciesAutomatic()
+  await ensureDependenciesAutomatic()
   const port = process.env.DTD_SETUP_PORT || configuredPort || '7100'
   const existingUrl = `http://localhost:${port}`
   if (await localHealth(existingUrl)) {
@@ -469,7 +493,8 @@ async function startLocalExperience(mode, configuredPort) {
 
   await ensureOfflineRuntime()
   console.log(`Iniciando o estúdio ${mode === 'local' ? 'React+BFF com OAuth configurado' : 'de demonstração com dados sintéticos'}...`)
-  const child = spawn(process.execPath, [tsxCli, 'server/index.ts', '--host', '127.0.0.1', '--port', String(port)], {
+  // Sem o processo intermediário do tsx: no Windows, encerrar só ele deixaria o servidor órfão.
+  const child = spawn(process.execPath, ['--import', 'tsx', 'server/index.ts', '--host', '127.0.0.1', '--port', String(port)], {
     cwd: appRoot,
     env: process.env,
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -489,18 +514,7 @@ async function startLocalExperience(mode, configuredPort) {
   process.once('SIGTERM', stop)
 
   try {
-    const deadline = Date.now() + 30_000
-    let url = ''
-    while (Date.now() < deadline) {
-      if (exited) throw new Error(`O servidor encerrou antes do health check (código ${exitCode}).`)
-      const match = output.match(/Databricks Text to Dashboard em (http:\/\/localhost:\d+)/)
-      if (match) {
-        url = match[1]
-        if (await localHealth(url)) break
-      }
-      await new Promise((resolve) => setTimeout(resolve, 200))
-    }
-    if (!url || !(await localHealth(url))) throw new Error('O servidor não respondeu ao health check em 30 segundos.')
+    const url = await waitForLocalServer({ output: () => output, exitCode: () => exited ? exitCode ?? 'sinal' : undefined })
     console.log(`Health check aprovado em ${url}.`)
     if (mode === 'local') console.log('Abra “Entrar com Databricks” e valide uma pergunta simples, SQL, números e permissões.')
     else console.log('Modo demonstração: selecione “Explorar demonstração”. Todos os números são sintéticos.')

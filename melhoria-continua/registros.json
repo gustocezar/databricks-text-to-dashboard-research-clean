@@ -2904,5 +2904,86 @@
         "event": "Relatado no computador do trabalho e corrigido. Falta confirmar lá e receber a lista das outras falhas."
       }
     ]
+  },
+  {
+    "id": "SETUP-002",
+    "title": "setup:auto desistia com o servidor já pronto",
+    "status": "validated-local",
+    "areas": [
+      "setup",
+      "windows",
+      "testes"
+    ],
+    "symptoms": [
+      "O servidor não respondeu ao health check em 30 segundos",
+      "setup:auto expira de forma intermitente"
+    ],
+    "root_cause": "Depois de uma resposta boa, o assistente conferia de novo, com 1,5 s de prazo, enquanto o Vite ainda preparava os pacotes. Se essa segunda falhasse, desistia na hora e dizia que o prazo tinha acabado.",
+    "double_diamond": {
+      "discover": "Com a CPU disputada, 1 de 4 inícios falhou aos 8 s com a mensagem de 30 s.",
+      "define": "O prazo não era a causa. Teams e Redis, desligados, somavam mais da metade dos arquivos lidos antes de abrir a porta, o que pesa com antivírus.",
+      "develop": "Só aumentar o prazo foi rejeitado: no computador do trabalho, 60 s não resolveram.",
+      "deliver": "Basta uma resposta boa; a espera segue o processo vivo, avisa a demora e diz a etapa em que parou."
+    },
+    "solution": "Uma conferência só, em 127.0.0.1; Teams e Redis carregados quando configurados; servidor sem o processo intermediário do tsx, que no Windows deixava o servidor órfão.",
+    "prevention": [
+      "Não repetir uma conferência já aprovada",
+      "Mensagem de prazo deve medir o tempo real e dizer a etapa",
+      "Não carregar integração desligada ao iniciar"
+    ],
+    "evidence": [
+      "app/scripts/setup-databricks.mjs",
+      "app/server/index.ts"
+    ],
+    "regression": [
+      "app/scripts/setup-databricks.test.mjs"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2027-01-02",
+        "event": "Relatado no computador do trabalho, reproduzido em parte, com CPU disputada, e corrigido. No trabalho, com Node 26, o servidor nem abriu a porta em 60 s; essa causa não foi reproduzida, e o assistente agora diz a etapa."
+      }
+    ]
+  },
+  {
+    "id": "PBI-048",
+    "title": "Prazo da análise contava a abertura da thread e podia derrubar o servidor",
+    "status": "validated-local",
+    "areas": [
+      "powerbi",
+      "servidor",
+      "testes"
+    ],
+    "symptoms": [
+      "POWERBI_ANALYSIS_TIMEOUT com a suíte em paralelo",
+      "Fatal error in , line 0 ao interromper a análise"
+    ],
+    "root_cause": "O prazo começava antes de a thread ler os módulos do disco. E a análise rodava durante a carga do módulo: interromper a thread nesse momento derruba o Node.",
+    "double_diamond": {
+      "discover": "Um teste de análise passou do prazo na suíte paralela do trabalho e passou na serial.",
+      "define": "O prazo deve medir o arquivo da pessoa, não a leitura dos módulos.",
+      "develop": "Ao separar os dois prazos, o teste expôs a queda do processo.",
+      "deliver": "A thread avisa que está pronta, e a análise começa depois da carga."
+    },
+    "solution": "Prazo próprio para abrir a thread e análise fora da carga do módulo.",
+    "prevention": [
+      "Não fazer trabalho pesado na carga do módulo de uma thread que pode ser interrompida",
+      "Testar o prazo com a análise em andamento"
+    ],
+    "evidence": [
+      "app/server/powerbi-analysis.ts",
+      "app/server/powerbi-worker.ts"
+    ],
+    "regression": [
+      "app/server/powerbi-analysis.test.ts"
+    ],
+    "occurrences": 1,
+    "history": [
+      {
+        "date": "2027-01-02",
+        "event": "Relatado no computador do trabalho e corrigido; qual teste passou do prazo lá não foi informado."
+      }
+    ]
   }
 ]

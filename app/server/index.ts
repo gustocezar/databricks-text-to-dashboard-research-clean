@@ -5,8 +5,6 @@ import { createServer as createViteServer } from 'vite'
 import { createApp } from './app'
 import { config } from './config'
 import { localBaseUrlForPort, selectListeningPort, validatePort } from './port'
-import { createTeamsRouter } from './teams'
-import { createConfiguredSessionStore } from './session-store'
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const args = process.argv.slice(2)
@@ -18,6 +16,9 @@ const valueFor = (name: string) => {
 }
 const requestedPort = validatePort(Number(valueFor('--port') || config.port))
 const host = valueFor('--host') || '0.0.0.0'
+// O assistente lê estas linhas para dizer em que etapa uma abertura lenta parou.
+const stage = (name: string) => { if (!config.production) console.log(`Iniciando: ${name}...`) }
+stage('escolha da porta')
 const selection = await selectListeningPort({
   preferredPort: requestedPort,
   host,
@@ -31,8 +32,10 @@ if (selection.changed) {
   console.log(`Porta ${requestedPort} ocupada; usando ${port}. APP_BASE_URL local ajustada para ${config.appBaseUrl}.`)
   if (config.databricksClientId) console.log(`Atenção: para login OAuth, cadastre também ${config.appBaseUrl}/api/auth/callback no OAuth App.`)
 }
-const teamsRouter = config.teamsEnabled ? await createTeamsRouter() : undefined
-const sessionStore = await createConfiguredSessionStore(config.sessionPolicy, process.env)
+stage('integrações configuradas')
+// Teams e Redis somam mais da metade dos arquivos lidos ao iniciar: só carregam quando estão configurados.
+const teamsRouter = config.teamsEnabled ? await (await import('./teams')).createTeamsRouter() : undefined
+const sessionStore = config.sessionPolicy.store !== 'memory' ? await (await import('./session-store')).createConfiguredSessionStore(config.sessionPolicy, process.env) : undefined
 const app = createApp(teamsRouter, {
   sessionStore: sessionStore?.store,
   sessionStoreReady: sessionStore?.isReady,
@@ -43,10 +46,12 @@ if (config.production) {
   app.use(express.static(path.join(root, 'dist'), { index: false, maxAge: '1h' }))
   app.get(/.*/, (_req, res) => res.sendFile(path.join(root, 'dist', 'index.html')))
 } else {
+  stage('interface (Vite)')
   vite = await createViteServer({ root, server: { middlewareMode: true, hmr: { port: selection.hmrPort } }, appType: 'spa' })
   app.use(vite.middlewares)
 }
 
+stage('abertura da porta')
 const server = app.listen(port, host, () => {
   console.log(`Databricks Text to Dashboard em http://localhost:${port}`)
   console.log(`Origem esperada pela aplicação: ${config.appBaseUrl}`)
