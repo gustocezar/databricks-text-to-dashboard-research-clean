@@ -107,4 +107,7 @@ jobs:
           $texto
           if ($texto -notmatch 'so aceita scripts assinados' -or $texto -notmatch 'Nada foi executado') { throw 'O INICIAR.cmd não parou.' }
           if ($texto -match 'Entre com a sua conta|Painel aberto') { throw 'O script foi executado.' }
+          # Na execução automática, o ciclo precisa saber que depende da TI, sem esperar uma tecla.
+          & cmd.exe /c kit-databricks\INICIAR.cmd -Automatico -Relatorio loja | Out-Null
+          if ($LASTEXITCODE -ne 3) { throw "Saída $LASTEXITCODE no lugar de 3." }
           exit 0

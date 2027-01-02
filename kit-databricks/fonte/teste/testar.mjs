@@ -72,6 +72,12 @@ const situacoes = {
   'sem-listas': { rotas: PARTE, telas: ['Como comparar no Databricks', 'Como comparar no Databricks'] },
   // Segunda vez: as telas já vêm preenchidas, e é só confirmar.
   'segunda-vez': { rotas: PARTE },
+  // Sem ninguém na tela: repete as últimas respostas. Sem elas, ou se uma não serve mais, para e diz o que falta.
+  automatico: { rotas: PARTE, sozinho: true, saida: 0, arquivo: 'loja/conversao.zip', texto: 'medida(s) convertida(s)' },
+  'automatico-criar': { rotas: [[94, 0, 0], [0, 0, 22], [0, 0, 22]], sozinho: true, saida: 0, texto: 'medida(s) convertida(s)' },
+  'automatico-sem-respostas': { sozinho: true, saida: 3, texto: 'FALTA: O kit ainda não tem as suas respostas', sem: 'oidc' },
+  'automatico-login': { sozinho: true, saida: 3, texto: 'FALTA: Comparar com o Databricks?', sem: 'sql/statements' },
+  'automatico-sem-permissao': { sozinho: true, saida: 3, texto: 'FALTA: O Fabric não entregou', arquivo: 'loja/pedido-ao-administrador.md', sem: 'oidc' },
   'escolhas-estragadas': { rotas: PARTE, texto: 'As escolhas da última vez não puderam ser lidas' },
   // Comparação da tela, com o relatório publicado simulado: o que precisa sair como diferente, e em quais visuais.
   tela: { tela: { diferentes: [] } },
@@ -112,6 +118,8 @@ const ENDERECO = `https://app.powerbi.com/groups/${MODELO}/reports/${MODELO}/pag
 let segunda = false
 /** O que a pessoa responde em cada tela. */
 function respostas(situacao, porta, pasta) {
+  // Nenhuma tela pode pedir nada: qualquer uma que apareça é erro.
+  if (situacoes[situacao].sozinho) return {}
   const conferir = (certo, texto) => { if (!certo) throw new Error(texto) }
   const pular = { 'sem-endereco': 'Seguir sem comparar os números', 'origem-fora-do-databricks': 'Seguir sem comparar os números', 'sem-area': 'Pular este relatório' }[situacao]
   const tela = situacao.startsWith('tela'), catalogo = situacao.startsWith('catalogo'), converte = !catalogo && (!tela || situacao.startsWith('tela-prova')), copia = tela || ['tudo', 'copia-sem-modelo', 'pbix-grande'].includes(situacao)
@@ -212,7 +220,7 @@ function preparar(kit, situacao, porta) {
   if (situacao === 'modelo-pela-tela') copyFileSync(join(aqui, 'dados/model.bim'), join(kit, 'modelo da região.bim'))
   if (situacao === 'alterado') writeFileSync(join(kit, 'painel/databricks.html'), 'outro')
   if (situacao === 'pasta-vazia') rmSync(pasta, { recursive: true })
-  if (situacao === 'segunda-vez') writeFileSync(join(kit, 'escolhas.json'), JSON.stringify({ relatorios: {}, databricks: { endereco: `http://127.0.0.1:${porta}`, warehouse: 'abc123', catalogo: 'loja_ficticia', esquema: 'power_bi', gruposPorPapel: {}, grupoAcessoTotal: '', genies: { loja: 'genie1' }, maximoDeConsultas: 400, maximoDePerguntas: 4, criarVisoes: true } }))
+  if (situacao === 'segunda-vez' || (situacao.startsWith('automatico') && situacao !== 'automatico-sem-respostas')) writeFileSync(join(kit, 'escolhas.json'), JSON.stringify({ relatorios: {}, ...(situacao === 'segunda-vez' ? {} : { fazer: { databricks: true, copia: false, catalogo: true } }), databricks: { endereco: `http://127.0.0.1:${porta}`, warehouse: 'abc123', catalogo: 'loja_ficticia', esquema: 'power_bi', gruposPorPapel: {}, grupoAcessoTotal: '', genies: { loja: 'genie1' }, maximoDeConsultas: 400, maximoDePerguntas: 4, criarVisoes: true } }))
   if (situacao === 'catalogo-simples') writeFileSync(join(kit, 'escolhas.json'), JSON.stringify({ relatorios: {}, catalogos: { loja: { canal: '' } } }))
   if (situacao === 'escolhas-estragadas') writeFileSync(join(kit, 'escolhas.json'), '{"databricks": ')
 }
@@ -222,7 +230,7 @@ async function rodar(kit, porta, situacao, falhas) {
   const portaNavegador = await portaLivre(), navegador = navegadorDeTeste(kit, process.env.NAVEGADOR || EDGE, portaNavegador)
   // O módulo de login de mentira vem antes dos módulos do Windows PowerShell; os do PowerShell 7 ficam de fora.
   const modulos = [join(aqui, 'modulos'), ...(windows ? [join(process.env.SystemRoot, 'System32/WindowsPowerShell/v1.0/Modules'), join(process.env.ProgramFiles, 'WindowsPowerShell/Modules')] : [])]
-  const argumentos = ['-NoProfile', '-File', join(kit, 'homologar.ps1'), '-Api', `http://127.0.0.1:${porta}`, '-ApiFabric', `http://127.0.0.1:${porta}`, '-IntervaloMs', '0', '-Navegador', navegador, ...(situacao === 'pbix-grande' ? ['-LimitePbix', '1000'] : [])]
+  const argumentos = ['-NoProfile', '-File', join(kit, 'homologar.ps1'), '-Api', `http://127.0.0.1:${porta}`, '-ApiFabric', `http://127.0.0.1:${porta}`, '-IntervaloMs', '0', '-Navegador', navegador, ...(situacoes[situacao].sozinho ? ['-Automatico'] : []), ...(situacao === 'pbix-grande' ? ['-LimitePbix', '1000'] : [])]
   // OS vazio impede que o relatório pronto seja aberto na tela.
   const processo = spawn(process.env.POWERSHELL || (windows ? 'powershell.exe' : 'pwsh'), argumentos, { env: { ...(windows ? {} : { LC_ALL: 'C.UTF-8' }), ...process.env, PSModulePath: modulos.join(delimiter), OS: 'teste' }, stdio: ['ignore', 'pipe', 'pipe'] })
   let texto = ''
@@ -258,7 +266,7 @@ for (const nome of partes ? Object.keys(situacoes).filter((_, i) => i % partes =
   const espera = situacoes[nome], kit = mkdtempSync(join(tmpdir(), 'kit com espaço ')), porta = await portaLivre(), falhas = []
   if (!espera) throw new Error(`Situação desconhecida: ${nome}`)
   preparar(kit, nome, porta)
-  const servidor = spawn(process.execPath, [join(aqui, 'servidor.mjs'), kit, porta, nome, join(aqui, 'dados'), ...(process.env.SPARK ? [process.env.SPARK] : [])], { stdio: ['ignore', 'pipe', 'inherit'] })
+  const servidor = spawn(process.execPath, [join(aqui, 'servidor.mjs'), kit, porta, nome.replace(/^automatico-(?=sem-permissao|login)/, '').replace('automatico-criar', 'sem-visoes'), join(aqui, 'dados'), ...(process.env.SPARK ? [process.env.SPARK] : [])], { stdio: ['ignore', 'pipe', 'inherit'] })
   await new Promise((ok) => servidor.stdout.once('data', ok))
   segunda = false
   if (nome === 'retomar') {
@@ -335,7 +343,7 @@ for (const nome of partes ? Object.keys(situacoes).filter((_, i) => i % partes =
   if (espera.arquivo && !ler(espera.arquivo)) falhas.push(`faltou o arquivo ${espera.arquivo}`)
   if (espera.sem && chamadas.some((c) => c.includes(espera.sem))) falhas.push(`fez uma chamada que não devia: ${espera.sem}`)
   for (const [trecho, vezes] of espera.vezes ?? []) { const feitas = chamadas.filter((c) => c.includes(trecho)).length; if (feitas !== vezes) falhas.push(`${trecho}: esperava ${vezes} chamada(s), fez ${feitas}`) }
-  if (espera.saida && chamadas.length) falhas.push('chamou um serviço depois de um problema que devia parar tudo')
+  if (espera.saida === 1 && chamadas.length) falhas.push('chamou um serviço depois de um problema que devia parar tudo')
   console.log(`${falhas.length ? 'FALHOU' : 'ok'} ${nome}`, rotas ? JSON.stringify(rotas) : '')
   if (falhas.length) { erros++; console.log(falhas.map((f) => `  - ${f}`).join('\n'), `\n${texto}`) }
   if (process.env.GUARDAR) { console.log(kit); continue }

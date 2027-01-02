@@ -637,6 +637,8 @@ Comece com **um relatório só**. As consultas ligam o SQL warehouse escolhido, 
 
 Se o kit parar no meio, rode de novo e deixe marcado **Continuar de onde a última execução parou**.
 
+Se você usa um agente, como o Copilot CLI, pode autorizar uma vez e deixar que ele repita converter, comparar e corrigir, sem aprovar cada passo. Rode `npm run entrega:autorizar` na pasta `app`; o que ainda depende de você está no [roteiro](ROTEIRO-COPILOT-ENTREGA.md#modo-autônomo-você-autoriza-uma-vez).
+
 Um relatório importado mostra os dados da última atualização. Rode o kit logo depois de atualizar, para não comparar dias diferentes.
 
 O HTML e o projeto React levam os números dentro deles. Valem os cuidados da seção 9: não os envie para o Git nem para quem não pode ver os dados. O passo a passo completo está em `kit-databricks/LEIA-ME.md`.

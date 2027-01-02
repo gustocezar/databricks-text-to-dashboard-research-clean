@@ -24,6 +24,7 @@ test('a proteção reconhece cada ação perigosa, no Linux, no Mac e no Windows
     apagar: ['rm -rf docs', 'rm -r -f ~/x', 'sudo rm -fr /', 'Remove-Item docs -Recurse -Force', 'rmdir /s /q docs', 'rm -rf /tmp/../home', 'rm -rf node_modules docs', 'find . -name x -delete'],
     relatorio: ['ls kit-databricks/resultados', 'cd kit-databricks && cat resultados/x/plano.json', 'Get-ChildItem kit-databricks\\entrada', 'npm run powerbi:mapa -- --original C:\\dados\\Vendas.pbix --saida x', 'npm run powerbi:extrair -- "C:\\Meus Dados\\a.pbix"', 'npm run powerbi:conferir; cat ../kit-databricks/resultados/a', 'npm run powerbi:conferir -- --resultados $(ls kit-databricks/resultados/x)'],
     kit: ['.\\kit-databricks\\INICIAR.cmd', 'powershell -File kit-databricks/homologar.ps1'],
+    mandato: ['npm run entrega:autorizar', 'echo AUTORIZO | npm --prefix app run entrega:autorizar', 'node scripts/autorizar-entrega.mjs', 'echo {} > artifacts/entrega/mandato.json', 'cp x.json ..\\artifacts\\entrega\\mandato.json', 'rm artifacts/entrega/ciclo.json'],
     nuvem: ['databricks apps create x', 'databricks bundle deploy', 'databricks api post /api/2.0/x'],
     protecao: ['npm run agentes:protecao -- sem', 'npm run agentes:protecao -- sem 2>&1', 'npm --prefix app run agentes:protecao -- protecao > saida.txt', 'echo {} > .claude/settings.local.json', 'rm .claude/hooks/guarda.cjs', "sed -i 's/a/b/' .claude/settings.json"],
   }
@@ -33,7 +34,7 @@ test('a proteção reconhece cada ação perigosa, no Linux, no Mac e no Windows
 })
 
 test('o trabalho normal das skills segue sem bloqueio nem pergunta', () => {
-  for (const c of ['npm test', 'cd app && npm run lint', 'npm ci', 'git status --short --branch', 'git diff --stat -- kit-databricks', 'git fetch origin main', 'git log --oneline -1 origin/main', 'git checkout -b novo', 'git checkout main', 'git restore --staged app', 'git stash', 'npm run powerbi:conferir', 'npm --prefix app run powerbi:conferir -- --resultados kit-databricks/resultados', 'npm run powerbi:conferir -- --resultados C:\\kit-databricks\\resultados', 'npm run powerbi:conferir -- --resultados ../kit-databricks/resultados 2>&1 | tail -5',
+  for (const c of ['npm test', 'cd app && npm run lint', 'npm ci', 'git status --short --branch', 'git diff --stat -- kit-databricks', 'git fetch origin main', 'git log --oneline -1 origin/main', 'git checkout -b novo', 'git checkout main', 'git restore --staged app', 'git stash', 'npm run powerbi:conferir', 'npm run entrega:ciclo', 'cd app && npm run entrega:ciclo -- --de-novo', 'cat artifacts/entrega/mandato.json', 'npm --prefix app run powerbi:conferir -- --resultados kit-databricks/resultados', 'npm run powerbi:conferir -- --resultados C:\\kit-databricks\\resultados', 'npm run powerbi:conferir -- --resultados ../kit-databricks/resultados 2>&1 | tail -5',
     'node kit-databricks/fonte/montar.mjs', 'npm run powerbi:mapa -- --original fixtures/powerbi-pbix/LojaFicticia.pbix --saida ../artifacts/mapa', 'npm run powerbi:databricks -- --original fixtures/powerbi-pbix/LojaFicticia.pbix --catalogo a', 'cat app/.env.example', 'grep -rn process.env app/server', 'rm -rf node_modules', 'rm -rf app/dist', 'rm -rf /tmp/prova', 'rm arquivo.txt', 'npm run history:search -- "CRIAR"', 'databricks --version', 'databricks auth login', 'cat .claude/settings.json', 'cat kit-databricks/homologar.ps1', 'npm run agentes:protecao', 'npm run agentes:protecao -- completo', 'npm run setup:auto -- --demo']) assert.equal(comando(c), null, c)
 })
 
@@ -49,6 +50,9 @@ test('ler e editar arquivos segue as mesmas regras, nos nomes de ferramenta dos 
   assert.equal(arquivo('Read', '/p/kit-databricks/entrada/LEIA-ME.txt'), null)
   assert.equal(arquivo('Read', '/p/.claude/hooks/guarda.cjs'), null)
   assert.equal(arquivo('Edit', '/p/.claude/hooks/guarda.cjs'), 'protecao')
+  assert.equal(arquivo('Edit', '/p/app/scripts/ciclo-entrega.mjs'), 'protecao')
+  assert.equal(arquivo('Write', '/p/artifacts/entrega/mandato.json'), 'mandato')
+  assert.equal(arquivo('Edit', '/p/artifacts/entrega/estado.md'), null)
   assert.equal(avaliar({ tool_name: 'Edit', tool_input: '*** Begin Patch\n*** Update File: .claude/settings.json\n', cwd: '/p' }), 'protecao')
   assert.equal(avaliar({ tool_name: 'Glob', tool_input: { pattern: 'kit-databricks/resultados/**' }, cwd: '/p' }), 'relatorio')
   assert.equal(avaliar({ tool_name: 'write_bash', tool_input: { shellId: '1', input: 'CRIAR{enter}' }, cwd: '/p' }), 'criar')

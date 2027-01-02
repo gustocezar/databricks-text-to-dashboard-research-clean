@@ -15,7 +15,7 @@ O kit lê a definição de um modelo publicado no Power BI, converte as medidas 
 
 Se scripts estiverem desligados (`Restricted`), a assinatura não basta: a TI precisa também permitir scripts assinados para essa pessoa.
 
-**Uma assinatura protege o kit inteiro.** O script guarda o SHA-256 de `INTEGRIDADE.json`, que lista o de cada arquivo da página. Se algum mudar, ele para antes do login. Ficam fora da lista: `escolhas.json` (as respostas dadas na tela, conferidas antes de cada uso), `entrada`, `fonte` e os textos de ajuda. Qualquer versão nova do kit precisa ser assinada de novo.
+**Uma assinatura protege o kit inteiro.** O script guarda o SHA-256 de `INTEGRIDADE.json`, que lista o de cada arquivo da página. Se algum mudar, ele para antes do login. Ficam fora da lista: `escolhas.json` (as respostas dadas na tela, conferidas antes de cada uso), `entrada`, `fonte` e os textos de ajuda. Qualquer versão nova do kit precisa ser assinada de novo, inclusive as correções do ciclo autônomo (`INICIAR.cmd -Automatico`, que repete as últimas respostas e nunca cria nada no Databricks).
 
 ## O que ele acessa
 | Endereço | Para quê |

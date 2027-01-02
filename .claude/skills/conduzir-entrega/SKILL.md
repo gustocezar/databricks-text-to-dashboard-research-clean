@@ -1,6 +1,6 @@
 ---
 name: conduzir-entrega
-description: Conduz um relatório do Power BI pelos cinco gates até a entrega e diz qual skill usar agora. Use quando pedirem para levar um relatório ao Databricks, começar, continuar ou retomar a entrega, saber em que etapa está ou o que falta.
+description: Conduz um relatório do Power BI pelos cinco gates até a entrega e diz qual skill usar agora. Use quando pedirem para levar um relatório ao Databricks, começar, continuar ou retomar a entrega, trabalhar no modo autônomo, saber em que etapa está ou o que falta.
 ---
 
 # Conduzir a entrega
@@ -25,6 +25,24 @@ Descobre em que gate o trabalho está e chama a skill certa. Não converte nem a
 
 5. Siga a skill escolhida até o gate dela. Só avance quando ele passar.
 6. Atualize `artifacts/entrega/estado.md`, no modelo que está no fim do roteiro. Use "Relatório 1", e nunca o nome.
+
+## Modo autônomo
+
+Use quando a pessoa pedir para seguir sem perguntar a cada passo. Ela autoriza uma vez, no terminal dela, com `npm run entrega:autorizar`. Você não roda esse comando nem muda `artifacts/entrega/mandato.json`.
+
+1. Na pasta `app`, rode `npm run entrega:ciclo`. Ele reconverte, abre o kit quando vale a pena, confere e diz quem age. Com o kit aberto, pode levar horas: rode com espera longa e não o interrompa.
+2. Siga a saída:
+
+| Saída | O que fazer |
+|---|---|
+| 0, pronto para o aceite | Pare e use `entregar-relatorio` |
+| 2, o agente corrige | Use `corrigir-erro` só no caso mostrado, rode os testes e volte ao 1. Não pergunte nem peça confirmação |
+| 3, depende da pessoa | Pare e repasse a lista inteira, de uma vez |
+| 1, erro | Ache a causa com `npm test`. Se não for do código, pare e diga |
+
+3. Se o caso fictício não reproduz o erro, a tradução está certa: `npm run entrega:ciclo -- --passar`. Se a pessoa resolveu algo fora daqui, `npm run entrega:ciclo -- --de-novo`.
+
+Não pare para contar progresso. O ciclo para sozinho depois de 3 tentativas por caso ou no limite de rodadas.
 
 ## Regras
 

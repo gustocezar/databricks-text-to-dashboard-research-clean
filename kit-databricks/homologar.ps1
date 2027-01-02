@@ -6,6 +6,7 @@ Os relatórios escolhidos são copiados para a pasta entrada, e os resultados fi
 
 Uso:  .\homologar.ps1                      (pergunta tudo na tela)
       .\homologar.ps1 -Relatorio vendas    (já abre com um relatório marcado)
+      .\homologar.ps1 -Automatico          (repete as últimas respostas, sem perguntar; nunca cria nada no Databricks)
 #>
 param(
   [string[]]$Relatorio = @(),
@@ -13,7 +14,8 @@ param(
   [string]$Api = 'https://api.powerbi.com',
   [string]$ApiFabric = 'https://api.fabric.microsoft.com',
   [int]$IntervaloMs = 520,
-  [int]$LimitePbix = 300MB
+  [int]$LimitePbix = 300MB,
+  [switch]$Automatico
 )
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -27,7 +29,7 @@ $raiz = $PSScriptRoot
 
 # Resumo (SHA-256) de INTEGRIDADE.json, que lista o resumo de cada arquivo do kit. Como fica dentro deste script,
 # a assinatura do script protege o kit inteiro. Preenchido por fonte/selar.mjs.
-$selo = '55b581784b653e32b24fe685cf4eb5cf6957ac532ca70c527955ff37260c6767'
+$selo = 'dfaf2f511e69a714954ce5466255defc5bdb0dc8e1224ddb5a7133900974f65d'
 
 function Parar($texto) { Write-Host ''; Write-Host $texto -ForegroundColor Yellow; exit 1 }
 
@@ -75,6 +77,8 @@ $enderecos = @{}
 $fazer = @{ databricks = $true; copia = $true; catalogo = $true }
 # Qual campo do relatório é a receita, o produto e assim por diante, para o catálogo de relatórios.
 $catalogos = @{}
+# Com quais relatórios publicados a tela foi comparada na última vez.
+$comparacoes = @{}
 # Permissão para gravar no Databricks: vale só para esta execução e nunca é guardada.
 $podeCriarVisoes = $false; $podeCriarGenie = $false
 
@@ -95,8 +99,9 @@ function Set-Escolhas($p) {
   $consultas = 0; $perguntas = 0
   if (-not [int]::TryParse("$($p.maximoDeConsultas)", [ref]$consultas) -or $consultas -lt 1 -or $consultas -gt 5000) { throw 'O máximo de consultas vai de 1 a 5000.' }
   if (-not [int]::TryParse("$($p.maximoDePerguntas)", [ref]$perguntas) -or $perguntas -lt 1 -or $perguntas -gt 500) { throw 'O máximo de perguntas vai de 1 a 500.' }
-  $script:podeCriarVisoes = $p.criarVisoes -eq $true
-  $script:podeCriarGenie = @($genies.Values) -contains 'criar'
+  # Criar só com a pessoa na tela: a execução automática nunca cria.
+  $script:podeCriarVisoes = -not $Automatico -and $p.criarVisoes -eq $true
+  $script:podeCriarGenie = -not $Automatico -and @($genies.Values) -contains 'criar'
   $dbx.warehouse = "$($p.warehouse)"; $dbx.catalogo = "$($p.catalogo)"; $dbx.esquema = "$($p.esquema)"
   $dbx.gruposPorPapel = ConvertTo-Tabela $p.gruposPorPapel; $dbx.grupoAcessoTotal = "$($p.grupoAcessoTotal)"
   # O pedido de criar uma Genie também não é guardado.
@@ -104,17 +109,20 @@ function Set-Escolhas($p) {
   $dbx.genies = $genies; $dbx.maximoDeConsultas = $consultas; $dbx.maximoDePerguntas = $perguntas
 }
 function Set-Fazer($p) { $fazer.databricks = $p.databricks -eq $true; $fazer.copia = $p.copia -eq $true; $fazer.catalogo = $p.catalogo -ne $false }
-function Get-Escolhas { return (@{ fazer = $fazer; relatorios = $enderecos; databricks = $dbx; catalogos = $catalogos } | ConvertTo-Json -Depth 5) }
+function Get-Escolhas { return (@{ fazer = $fazer; relatorios = $enderecos; databricks = $dbx; catalogos = $catalogos; comparacoes = $comparacoes } | ConvertTo-Json -Depth 5) }
 function Save-Escolhas { try { [IO.File]::WriteAllText($arquivoEscolhas, (Get-Escolhas), $utf8) } catch { Write-Host '  Não consegui guardar as escolhas para a próxima vez. Isso não atrapalha esta execução.' } }
 
+$respondido = $false
 if (Test-Path -LiteralPath $arquivoEscolhas) {
   try {
     $antes = [IO.File]::ReadAllText($arquivoEscolhas, $utf8) | ConvertFrom-Json
     $enderecos = ConvertTo-Tabela $antes.relatorios
     if ($antes.fazer) { Set-Fazer $antes.fazer }
     if ($antes.catalogos) { foreach ($x in $antes.catalogos.PSObject.Properties) { $catalogos[$x.Name] = ConvertTo-Tabela $x.Value } }
+    if ($antes.comparacoes) { foreach ($x in $antes.comparacoes.PSObject.Properties) { $comparacoes[$x.Name] = ConvertTo-Tabela $x.Value } }
     if ($antes.databricks.endereco) { $dbx.endereco = Get-EnderecoDatabricks $antes.databricks.endereco }
     if ($antes.databricks.warehouse) { Set-Escolhas $antes.databricks }
+    $respondido = $true
   } catch { Write-Host 'As escolhas da última vez não puderam ser lidas. Responda às telas de novo.' }
   $podeCriarVisoes = $false; $podeCriarGenie = $false
 }
@@ -666,7 +674,7 @@ $argumentos = @("--user-data-dir=`"$perfil`"", '--no-first-run', '--no-default-b
 $processo = Start-Process -FilePath $Navegador -ArgumentList $argumentos -PassThru
 Write-Host "Painel aberto. Responda às perguntas nele e deixe as duas janelas abertas até terminar."
 
-$fim = $false; $vazias = 0
+$fim = $false; $vazias = 0; $falta = ''
 try {
   $espera = $servidor.BeginGetContext($null, $null)
   while (-not $fim) {
@@ -690,7 +698,7 @@ try {
       switch -Regex ($caminho) {
         '^api/sinal$' { if ($p.janela -eq 'comparar') { $semSinal = 0 }; Send-Json $c '{}'; break }
         '^api/config$' {
-          Send-Json $c ('{"escolhas":' + (Get-Escolhas) + ',"relatorios":' + (Get-ListaRelatorios) + ',"pedidos":[' + (@($pedidos | ForEach-Object { ConvertTo-Json $_ -Compress }) -join ',') + ']}'); break
+          Send-Json $c ('{"escolhas":' + (Get-Escolhas) + ',"relatorios":' + (Get-ListaRelatorios) + ',"pedidos":[' + (@($pedidos | ForEach-Object { ConvertTo-Json $_ -Compress }) -join ',') + '],"automatico":' + "$Automatico".ToLower() + ',"respondido":' + "$respondido".ToLower() + '}'); break
         }
         '^api/relatorios$' { Send-Json $c ('{"relatorios":' + (Get-ListaRelatorios) + '}'); break }
         '^api/adicionar$' {
@@ -700,6 +708,7 @@ try {
         }
         '^api/fazer$' { Set-Fazer $p; Save-Escolhas; Send-Json $c '{}'; break }
         '^api/catalogo/lembrar$' { if ($entradas.Contains("$($p.id)")) { $catalogos["$($p.id)"] = ConvertTo-Tabela $p.mapa; Save-Escolhas }; Send-Json $c '{}'; break }
+        '^api/comparar/lembrar$' { if ($entradas.Contains("$($p.id)")) { $comparacoes["$($p.id)"] = ConvertTo-Tabela $p.escolha; Save-Escolhas }; Send-Json $c '{}'; break }
         '^api/escolhas$' { Set-Escolhas $p; Save-Escolhas; Send-Json $c '{"ok":true}'; break }
         '^api/databricks/entrar$' { Send-Json $c (@{ endereco = Enter-Databricks $p.endereco } | ConvertTo-Json -Compress); break }
         '^api/databricks/listar$' { Send-Json $c (Get-Lista $p.tipo $p.catalogo); break }
@@ -751,6 +760,7 @@ try {
         '^api/textos$' { Send-Json $c (Get-Textos $p); break }
         '^api/passo$' { Write-Host "  $($p.texto)"; Send-Json $c '{}'; break }
         '^api/fim$' { Send-Json $c '{}'; $fim = $true; break }
+        '^api/falta$' { Send-Json $c '{}'; $falta = [string]$p.texto; $fim = $true; break }
         '^painel/[\w. -]+\.(html|js|json)$' {
           if (-not $conferidos[$caminho]) { Send-Json $c '{"erro":"Arquivo fora da lista do kit."}' 404; break }
           $f = Join-Path $raiz $caminho; Send-Resposta $c 200 $tipos[[IO.Path]::GetExtension($f)] ([IO.File]::ReadAllBytes($f)) $(if ($caminho -eq 'painel/comparar.html') { $regrasDaComparacao } else { $regras }); break }
@@ -770,5 +780,8 @@ try {
   Start-Sleep -Seconds 1
   foreach ($pasta in $perfil, $perfilDaComparacao) { Remove-Item -LiteralPath $pasta -Recurse -Force -ErrorAction SilentlyContinue }
 }
+# 3: falta algo que só a pessoa pode responder. 1: o painel fechou antes do fim.
+if ($falta) { Write-Host "FALTA: $falta" -ForegroundColor Yellow; exit 3 }
+if ($Automatico -and -not $fim) { exit 1 }
 $relatorioFinal = Join-Path $resultados 'relatorio.html'
-if (Test-Path -LiteralPath $relatorioFinal) { Write-Host "Pronto: $relatorioFinal" -ForegroundColor Green; if ($env:OS -eq 'Windows_NT') { Invoke-Item -LiteralPath $relatorioFinal } }
+if (Test-Path -LiteralPath $relatorioFinal) { Write-Host "Pronto: $relatorioFinal" -ForegroundColor Green; if ($env:OS -eq 'Windows_NT' -and -not $Automatico) { Invoke-Item -LiteralPath $relatorioFinal } }

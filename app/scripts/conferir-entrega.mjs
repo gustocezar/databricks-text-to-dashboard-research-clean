@@ -7,12 +7,12 @@ import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 
-const EXECUCAO = /^\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d$/
+export const EXECUCAO = /^\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d$/
 // Só nomes desta lista saem na tela: um motivo pode citar uma medida ou uma tabela da empresa.
 const FUNCOES = new Set(('ADDCOLUMNS ALL ALLCROSSFILTERED ALLEXCEPT ALLNOBLANKROW ALLSELECTED AVERAGE AVERAGEX CALCULATE CALCULATETABLE CALENDAR CALENDARAUTO CONCATENATEX COUNTROWS CROSSFILTER CROSSJOIN DATEADD DATEDIFF DATESBETWEEN DATESINPERIOD DATESMTD DATESQTD DATESYTD DISTINCTCOUNT DIVIDE EARLIER EOMONTH EXCEPT FILTER FIRSTDATE FORMAT GENERATE HASONEFILTER HASONEVALUE IFERROR INTERSECT ISFILTERED ISCROSSFILTERED ISINSCOPE KEEPFILTERS LASTDATE LASTNONBLANK LOOKUPVALUE MAXX MEDIAN MINX NATURALINNERJOIN NEXTMONTH OFFSET PARALLELPERIOD PATH PERCENTILEX PREVIOUSDAY PREVIOUSMONTH PREVIOUSQUARTER PREVIOUSYEAR RANKX RELATED RELATEDTABLE REMOVEFILTERS SAMEPERIODLASTYEAR SELECTEDVALUE SUBSTITUTEWITHINDEX SUMMARIZE SUMMARIZECOLUMNS SUMX SWITCH TODAY TOPN TOTALMTD TOTALQTD TOTALYTD TREATAS UNICHAR UNION USERELATIONSHIP VALUES WINDOW ' +
   'DateTime.LocalNow Date.From List.Dates List.Generate Table.AddColumn Table.Buffer Table.Combine Table.Distinct Table.ExpandTableColumn Table.FillDown Table.Group Table.Join Table.NestedJoin Table.Pivot Table.RemoveColumns Table.RenameColumns Table.ReplaceValue Table.SelectColumns Table.SelectRows Table.Sort Table.SplitColumn Table.TransformColumnTypes Table.TransformColumns Table.UnpivotOtherColumns Value.NativeQuery').split(' '))
 
-function funcoes(motivos) {
+export function funcoes(motivos) {
   const vezes = new Map()
   for (const motivo of motivos) for (const nome of new Set(String(motivo ?? '').match(/[A-Za-z]+(?:\.[A-Za-z]+)?/g))) if (FUNCOES.has(nome)) vezes.set(nome, (vezes.get(nome) ?? 0) + 1)
   return [...vezes].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([nome, n]) => `${nome} (${n})`).join(', ')
