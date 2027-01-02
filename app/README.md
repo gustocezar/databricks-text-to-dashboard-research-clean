@@ -248,7 +248,7 @@ Esse comando executa o fluxo **detectar → escolher → verificar → abrir**, 
 1. Monta os candidatos na ordem publicado → OAuth local pronto → HTML.
 2. Se houver URL publicada, faz uma leitura HTTP com timeout de 8 segundos. Respostas 200–399 abrem o navegador; 401/403 também abrem para login/revisão de acesso, sem fallback para contornar permissão. Falha de rede ou outro status leva à próxima rota, com aviso explícito.
 3. Para React+BFF ou demonstração, verifica `GET /api/health` na porta configurada antes de iniciar outro processo. Se já houver instância saudável, reutiliza essa URL e evita duplicação.
-4. Se precisar iniciar, instala as dependências fixadas somente quando `tsx` estiver ausente, aguarda o health check por até 30 segundos e abre o navegador. O servidor fica vinculado ao assistente e é encerrado com `Ctrl+C`.
+4. Se precisar iniciar, instala as dependências fixadas somente quando `tsx` estiver ausente, aguarda o health check por até 3 minutos e abre o navegador. O servidor fica vinculado ao assistente e é encerrado com `Ctrl+C`.
 5. Se o React+BFF falhar tecnicamente, informa a mudança e tenta a demonstração. Números reais nunca são substituídos silenciosamente por fictícios.
 
 Para forçar a demonstração automática sem consultar uma URL publicada, use `npm run setup:auto -- --demo`. A automação não cria recursos, não coleta segredos e não comprova que OAuth, Genie ou permissões estejam corretos; o aceite com uma pergunta simples continua obrigatório.

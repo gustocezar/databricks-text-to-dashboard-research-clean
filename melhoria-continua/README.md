@@ -74,7 +74,7 @@ O arquivo `registros.json` é a fonte de verdade legível por pessoas e agentes.
 
 `npm test` e `npm run build` validam automaticamente o esquema, IDs duplicados, estados, fases e histórico. Ao adicionar um registro, execute também uma busca para confirmar que ele pode ser encontrado pelos sintomas prováveis.
 
-## Índice — 94 registros
+## Índice — 96 registros
 
 | ID | Problema | Estado |
 |---|---|---|
@@ -172,3 +172,5 @@ O arquivo `registros.json` é a fonte de verdade legível por pessoas e agentes.
 | CI-003 | Testes do Windows e do kit não rodavam na main | validated-local |
 | AGT-001 | Proteção dos agentes deixava passar duas formas de comando | validated-local |
 | AGT-002 | Teste exigia o PowerShell 7 e prendia o gate 1 | validated-local |
+| SETUP-002 | setup:auto desistia com o servidor já pronto | validated-local |
+| PBI-048 | Prazo da análise contava a abertura da thread e podia derrubar o servidor | validated-local |

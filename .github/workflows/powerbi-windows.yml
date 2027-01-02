@@ -7,6 +7,8 @@ on:
       - ".github/workflows/powerbi-windows.yml"
       - ".claude/**"
       - "app/scripts/agentes*"
+      - "app/scripts/setup-databricks*"
+      - "app/server/index.ts"
       - "app/package.json"
       - "app/package-lock.json"
       - "app/scripts/ci-workflows.test.mjs"
@@ -24,6 +26,8 @@ on:
       - ".github/workflows/powerbi-windows.yml"
       - ".claude/**"
       - "app/scripts/agentes*"
+      - "app/scripts/setup-databricks*"
+      - "app/server/index.ts"
       - "app/package.json"
       - "app/package-lock.json"
       - "app/scripts/ci-workflows.test.mjs"
@@ -48,9 +52,13 @@ defaults:
 
 jobs:
   env01-sem-mcp:
-    name: ENV-01 · Windows sem MCP ou Desktop
+    name: ENV-01 · Windows sem MCP ou Desktop (Node ${{ matrix.node }})
     runs-on: windows-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ["22", "26"]
     steps:
       - name: Baixar repositório
         uses: actions/checkout@v4
@@ -58,7 +66,7 @@ jobs:
       - name: Preparar Node
         uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: ${{ matrix.node }}
           cache: npm
           cache-dependency-path: app/package-lock.json
 
@@ -99,7 +107,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: powerbi-env01-windows-evidence
+          name: powerbi-env01-windows-evidence-node${{ matrix.node }}
           path: artifacts/powerbi-as-code/
           if-no-files-found: warn
           retention-days: 14
